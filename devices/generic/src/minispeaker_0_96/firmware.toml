@@ -1,0 +1,18 @@
+# Firmware for this board. `sh scripts/fetch-firmware.sh minispeaker_0_96` builds it into
+# firmware/generic/minispeaker_0_96/; the fields are described in devices/README.md.
+
+[[firmware]]
+name = "RealDeco xiaozhi-esphome (MiniSpeaker096.yaml), built"
+kind = "esphome"
+format = "merged-bin"
+offset = 0x0
+file = "esphome-minispeaker096.bin"
+build = "scripts/esphome/build.sh 2026.11.3 RealDeco/xiaozhi-esphome@82c8514f2ccfa36e314bcd3747532137bfe9bc34 devices/Under_Development/Modular/MiniSpeaker096.yaml"
+source = "github.com/RealDeco/xiaozhi-esphome at 82c8514f2ccfa36e314bcd3747532137bfe9bc34, devices/Under_Development/Modular/MiniSpeaker096.yaml (its packages from the same repository taken at that commit), compiled with the Docker image esphome/esphome:2026.11.3; Wi-Fi secrets M5EMU / m5emu-wifi"
+notes = "the board's only firmware is this community configuration, published as source: ESPHome's factory image of it (needs docker); illustrations and sounds are fetched at compile time from the repository's main branch"
+
+[[firmware.proof]]
+name = "esphome"
+seconds = 15
+console = ["wifi cleared Warning flag", "api set Warning flag: waiting for client connection"]
+notes = "Boots, joins the M5EMU access point (its log level shows warnings only) and draws its eyes on the SH1106 while it waits for Home Assistant."

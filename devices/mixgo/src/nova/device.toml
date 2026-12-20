@@ -1,0 +1,46 @@
+# MixGo Nova. The schema is described at the top of crates/board-kit/src/info.rs; the page draws
+# the device from `look`.
+
+[family]
+vendor = "MixGo"
+name = "MixGo Nova (元控·青春)"
+docs = ["https://github.com/78/xiaozhi-esp32/tree/main/main/boards/mixgo-nova"]
+
+[[device]]
+id = "mixgo-nova"
+title = "MixGo Nova"
+summary = "ESP32-S3 (8 MB flash, 2 MB PSRAM), 1.77\" 128x160 TFT (taken as ST7735S), ES8374, four WS2812, BOOT and five more keys (not modelled)"
+parts = ["speaker", "mic", "leds", "wifi"]
+panels = ["ST7735S-128x160-Nova"]
+components = ["st7735s", "es8374"]
+passive = ["WS2812 x4"]
+
+[device.chip]
+soc = "esp32s3"
+package = "ESP32-S3R2"
+flash_mb = 8
+psram_mb = 2
+
+# The education board seen from the front: the 1.77" glass in the middle, the four LEDs along the
+# top, BOOT at the bottom. No drawing is in the sources: sizes and places are estimates.
+[device.look]
+width = 60.0
+height = 60.0
+corner = 8.0
+color = "#2f7d4a"
+screen = [16.6, 12.0, 28.0, 35.0]
+cover = [14.0, 9.0, 33.0, 41.0]
+cover_corner = 1.0
+pixels = [128, 160]
+keys = [
+  { id = "boot", label = "BOOT", kind = "push", at = [27.0, 53.0, 6.0, 4.0] },
+]
+ports = [
+  { id = "usb", label = "USB-C", kind = "usb-c", at = [25.5, 60.0, 9.0, 0.6] },
+]
+lamps = [
+  { source = "strip:led:0", at = [12.0, 3.0, 2.0, 2.0] },
+  { source = "strip:led:1", at = [24.0, 3.0, 2.0, 2.0] },
+  { source = "strip:led:2", at = [34.0, 3.0, 2.0, 2.0] },
+  { source = "strip:led:3", at = [46.0, 3.0, 2.0, 2.0] },
+]

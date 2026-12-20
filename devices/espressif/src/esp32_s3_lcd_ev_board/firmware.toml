@@ -1,0 +1,95 @@
+# Firmware for this board. `sh scripts/fetch-firmware.sh esp32_s3_lcd_ev_board` downloads it into
+# firmware/espressif/esp32_s3_lcd_ev_board/; the fields are described in devices/README.md.
+
+[[firmware]]
+name = "LVGL demos"
+kind = "demo"
+format = "merged-bin"
+offset = 0x0
+url = "https://dl.espressif.com/AE/esp-dev-kits/lvgl_demos-esp32s3-v5.5.bin"
+sha256 = "f36d873409576c5a8b4d6441d0cf6ce91be6e7428f49351b3ec3dd20dfcc79d1"
+size = 977744
+notes = "esp-dev-kits launchpad; also 86box_demo, smart_panel, usb_camera_lcd in the same config"
+
+[[firmware.proof]]
+device = "esp32-s3-lcd-ev-board"
+name = "lvgl-demos"
+seconds = 10
+
+[[firmware.proof]]
+device = "esp32-s3-lcd-ev-board-2"
+name = "lvgl-demos"
+seconds = 10
+console = ["bsp_probe: Detect sub_board3 with 800x480 LCD (ST7262), Touch (GT1151)"]
+notes = "The BSP finds sub board 3 by its GT1151 at 0x14 and runs the music player demo on the 800 x 480 glass."
+
+[[firmware]]
+name = "86box smart panel"
+kind = "demo"
+format = "merged-bin"
+offset = 0x0
+url = "https://dl.espressif.com/AE/esp-dev-kits/86box_smart_panel-esp32s3-v5.5.bin"
+sha256 = "f42cc378b62ddc76a37cdbf10289d9f503357e4772084d79477a57f1d1b050d6"
+size = 11320308
+notes = "Variant sub-board 3 (480x480). esp-dev-kits launchpad"
+
+[[firmware.proof]]
+device = "esp32-s3-lcd-ev-board"
+name = "86box"
+seconds = 12
+notes = "The 86-box smart panel's home page."
+
+[[firmware]]
+name = "xiaozhi v2.6.0 (espressif-esp-s3-lcd-ev-board-1p4)"
+devices = ["esp32-s3-lcd-ev-board", "esp32-s3-lcd-ev-board-v1.4"]
+kind = "xiaozhi"
+format = "zip"
+offset = 0x0
+url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_espressif-esp-s3-lcd-ev-board-1p4.zip"
+sha256 = "123f88ba4153f31ab6626fef9bc12614ff38fd1eb188ca39c3c41a5f1daa3459"
+size = 3107135
+notes = "image: merged-binary.bin (11374509 bytes, sha256 2a843ac53fb02f2f..., merged, bootloader at 0x0)"
+
+[[firmware.proof]]
+device = "esp32-s3-lcd-ev-board-v1.4"
+name = "xiaozhi"
+seconds = 15
+
+[[firmware]]
+name = "xiaozhi v2.6.0 (espressif-esp-s3-lcd-ev-board-1p5)"
+devices = ["esp32-s3-lcd-ev-board", "esp32-s3-lcd-ev-board-v1.4"]
+kind = "xiaozhi"
+format = "zip"
+offset = 0x0
+url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_espressif-esp-s3-lcd-ev-board-1p5.zip"
+sha256 = "687984e6db8211975625608b3baaea723737b70621720f427ee3601815756a4c"
+size = 3107138
+notes = "image: merged-binary.bin (11374509 bytes, sha256 018951610845f10b..., merged, bootloader at 0x0)"
+status = "firmware-bug"
+status_notes = "on the v1.4 sub-board the build's panel set-up fails (no panel handle) and it restarts: it is built for the v1.5 sub-board"
+
+[[firmware.proof]]
+device = "esp32-s3-lcd-ev-board"
+name = "xiaozhi"
+seconds = 12
+console = ["StateMachine: State: starting -> wifi_configuring"]
+notes = "Wi-Fi setup screen on the v1.5 sub-board."
+
+[[firmware]]
+name = "xiaozhi v2.6.0 (espressif-esp-s3-lcd-ev-board-2)"
+kind = "xiaozhi"
+format = "zip"
+offset = 0x0
+url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_espressif-esp-s3-lcd-ev-board-2.zip"
+sha256 = "f216f3b3e4f3b69a4a3cd7d7d74117a81edd2266d3eae70cbcac17182134b106"
+size = 3113257
+notes = "image: merged-binary.bin (11374509 bytes, sha256 4466225c005ed246..., merged, bootloader at 0x0)"
+status = "firmware-bug"
+status_notes = "built for the LCD-EV-Board-2 (sub board 3): with sub board 2 no GT1151 answers at 0x14 (on main board v1.4 nothing answers on GPIO 47/48 either), the touch set-up fails and it restarts"
+
+[[firmware.proof]]
+device = "esp32-s3-lcd-ev-board-2"
+name = "xiaozhi"
+seconds = 8
+console = ["gt1151: IC version: GT1151", "StateMachine: State: starting -> wifi_configuring"]
+notes = "Wi-Fi setup screen on the ST7262's 800 x 480 glass; the GT1151 answers at 0x14."

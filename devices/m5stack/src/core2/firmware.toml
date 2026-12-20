@@ -1,0 +1,151 @@
+# Official firmware for the Core2. `sh scripts/fetch-firmware.sh core2` downloads it into
+# firmware/m5stack/core2/. Fields: name, devices (ids; all of the family when absent), kind,
+# format, offset, url, file (the name to save it as), sha256, notes.
+
+[[firmware]]
+name = "UIFlow2 v2.5.5 (M5Burner)"
+kind = "uiflow2"
+format = "merged-bin"
+offset = 0x0
+url = "https://m5burner-cdn.m5stack.com/firmware/06166180a8993dc0047eda7db671ca44.bin"
+file = "uiflow2-v2.5.5-core2-m5burner.bin"
+sha256 = "262ec17a3eb843b543a6763941d8945584763390b12cb7075ebfa28f88ab4105"
+size = 16773120
+notes = "M5Burner's build of UIFlow2 for Core2, Core2 v1.1 and Tough. Boots to its menu on every revision."
+
+[[firmware.proof]]
+device = "core2-v1.3"
+name = "uiflow2"
+seconds = 10
+
+[[firmware.proof]]
+device = "core2-v1.1"
+name = "uiflow2"
+seconds = 10
+
+[[firmware.proof]]
+device = "core2-v1.3"
+name = "uplink"
+seconds = 25
+script = """
+0.0 world device at 90,0
+6.0 key \\x03
+6.5 serial import network, time, socket
+7.0 serial sta = network.WLAN(network.STA_IF); sta.active(True); sta.connect('M5EMU', 'm5emu-wifi')
+11.0 serial print('CONNECTED', sta.isconnected(), sta.ifconfig()[0])
+11.5 serial b=bytes(1460); t=time.ticks_ms(); s = socket.socket(); s.connect(('10.0.2.101', 5001)); exec("for i in range(200):\\n s.write(b)"); s.close(); print('UPLOADED', time.ticks_diff(time.ticks_ms(), t) < 2000)
+"""
+console = ["CONNECTED True 10.0.2.15", "UPLOADED True"]
+log = ["data frames by rate (Mbit/s): 19.5: 11, 13.0: 204, 6.0: 33"]
+screen = false
+notes = "The station sends at the rate its library writes into the slot's PLCP1 word: 90 m from the access point it sends at 13 Mbit/s (MCS 1), at 2 m at 72.2 (MCS 7), and a 292 kB upload to the world's sink completes."
+
+[[firmware.proof]]
+device = "core2-v1.3"
+name = "uplink-walk"
+seconds = 26
+script = """
+0.0 world device at 2,0
+6.0 key \\x03
+6.5 serial import network, time, socket
+7.0 serial sta = network.WLAN(network.STA_IF); sta.active(True); sta.connect('M5EMU', 'm5emu-wifi')
+11.0 serial print('CONNECTED', sta.isconnected(), sta.ifconfig()[0])
+11.2 serial b=bytes(1460); s=socket.socket(); s.connect(('10.0.2.101', 5001)); T=time.ticks_ms; D=time.ticks_diff
+11.6 world move device to 100,0 speed 10
+11.7 serial t0=T(); n=0; exec("while D(T(), t0) < 12000:\\n s.write(b)\\n if D(T(), t0) > 10000: n+=1460")
+11.9 serial print('LAST 2 S AT 100 M', n > 200000)
+"""
+console = ["CONNECTED True 10.0.2.15", "LAST 2 S AT 100 M True"]
+screen = false
+notes = "An upload to the world's sink while the device walks from 2 to 100 m at 10 m/s keeps going: the library steps its rate down from 72.2 Mbit/s (MCS 7) as the ACKs' SNR (the transmit result word's bits 23:16) and its retries tell it, and moves over 200 kB in its last 2 s at 100 m."
+
+[[firmware.proof]]
+device = "core2-v1.3"
+name = "downlink-jump"
+seconds = 21
+script = """
+0.0 world device at 2,0
+6.0 key \\x03
+6.5 serial import network, time, socket
+7.0 serial sta = network.WLAN(network.STA_IF); sta.active(True); sta.connect('M5EMU', 'm5emu-wifi')
+11.0 serial print('CONNECTED', sta.isconnected(), sta.ifconfig()[0])
+11.2 serial b=bytearray(1460); s=socket.socket(); s.connect(('10.0.2.100', 5001)); T=time.ticks_ms; D=time.ticks_diff
+11.7 serial t0=T(); n=0; m=0; exec("while D(T(), t0) < 8000:\\n x=s.readinto(b)\\n n+=x\\n if D(T(), t0) > 4000: m+=x"); print('BEFORE', n - m > 1000000, 'AFTER', m > 30000)
+13.0 world device at 90,0
+"""
+console = ["CONNECTED True 10.0.2.15", "BEFORE True AFTER True"]
+log = ["data at 21.6 Mbit/s"]
+screen = false
+notes = "A download from the world's source, the device moved at once from 2 to 90 m 1.3 s in: the access point's Minstrel-HT (as Linux v6.12 runs it, behind ath9k's status rules) walks down from 72.2 Mbit/s on the source's retransmissions and the transfer resumes 1.9 s after the jump, at 21.6 Mbit/s (MCS 2, short GI) as at 90 m from the start."
+
+[[firmware.proof]]
+device = "core2-v1.3"
+name = "uplink-jump"
+seconds = 21
+script = """
+0.0 world device at 2,0
+0.1 world ap LAB ssid=Lab psk=m5emu-lab profile=openwrt-mt7915 at 0,0
+6.0 key \\x03
+6.5 serial import network, time, socket
+7.0 serial sta = network.WLAN(network.STA_IF); sta.active(True); sta.connect('Lab', 'm5emu-lab')
+11.0 serial print('CONNECTED', sta.isconnected(), sta.ifconfig()[0])
+11.2 serial b=bytes(1460); s=socket.socket(); s.connect(('10.0.2.101', 5001)); T=time.ticks_ms; D=time.ticks_diff
+11.7 serial t0=T(); n=0; m=0; exec("while D(T(), t0) < 8000:\\n s.write(b)\\n n+=1460\\n if D(T(), t0) > 4000: m+=1460"); print('BEFORE', n - m > 1000000, 'AFTER', m > 1000000)
+13.0 world device at 90,0
+"""
+console = ["CONNECTED True 10.0.2.15", "BEFORE True AFTER True"]
+log = ["(openwrt-mt7915)"]
+screen = false
+notes = "An upload to the world's sink through a second access point with the openwrt-mt7915 profile (MediaTek's MAC and firmware rate control: each frame falls back on its own, to MCS 0 and then single frames at 6 and 1 Mbit/s), the device moved at once from 2 to 90 m 1.3 s in: the TCP acknowledgements reach the station through the jump (the first after it at MCS 0 on its fourth transmission) and the upload goes on at about 330 kB/s. With openwrt-ath9k the same upload resumes only after 94 s (docs/world/rate-control.md)."
+
+[[firmware]]
+name = "UIFlow2 v2.5.5 (GitHub release)"
+kind = "uiflow2"
+format = "merged-bin"
+offset = 0x0
+url = "https://github.com/m5stack/uiflow-micropython/releases/download/2.5.5/uiflow-a61a294-esp32-spiram-16mb-core2-v2.5.5-20261118.bin"
+sha256 = "69a1635b93f9831844803d9f0619916d08dc4fdbd5f62e2427f5402585121cde"
+size = 16773120
+notes = "The same version as the M5Burner image, built separately."
+
+[[firmware.proof]]
+device = "core2-v1.3"
+name = "uiflow2-release"
+seconds = 10
+notes = "UIFlow2's start page."
+
+[[firmware]]
+name = "Core2 factory test v2.2"
+devices = ["core2-v1.0", "core2-v1.1"]
+kind = "factory"
+format = "merged-bin"
+offset = 0x0
+url = "https://m5burner-cdn.m5stack.com/firmware/050cf382ce10e7ab39b6a7489a8531dc.bin"
+file = "core2-factory-test-v2.2.bin"
+sha256 = "4dbddb210d382ed3ca536fc07c962521b238c025016213c947fb4ff7a1bbd4ef"
+size = 1552480
+notes = "M5Burner \"Core2FactoryTest\"; also the payload of the Core2 v1.1 EasyLoader. It knows only the MPU6886: it reads WHO_AM_I (0x75) at 0x68 and expects 0x19, so on a v1.3, whose IMU at 0x68 is a BMI270 (docs.m5stack.com/en/core/Core2_v1.3), it shows \"IMU Check failed\", in m5emu as on the board. It drives only an AXP192: on a v1.1, whose power chip is an AXP2101, it never enables ALDO2, so the LCD stays in reset and dark."
+status = "firmware-bug"
+status_notes = "on core2-v1.1 the LCD stays dark: the image drives only an AXP192 and never enables the AXP2101's ALDO2, as on the board"
+
+[[firmware.proof]]
+device = "core2-v1.0"
+name = "factory"
+seconds = 8
+
+[[firmware]]
+name = "UIFlow_Core2 v1.15.5"
+kind = "uiflow1"
+format = "merged-bin"
+offset = 0x0
+url = "https://m5burner-cdn.m5stack.com/firmware/4ae9f9cfc5e1aa1faacfea9cd0b02283.bin"
+file = "m5burner_uiflow_core2_v1.15.5.bin"
+sha256 = "3b389eea45b2c1a45b65c29e6de969635e19c486cd5876a048724d6c551f7d1b"
+size = 12574720
+notes = "M5Burner catalogue (https://m5burner-api.m5stack.com/api/firmware)"
+
+[[firmware.proof]]
+device = "core2-v1.3"
+name = "uiflow1"
+seconds = 8
+notes = "UIFlow1's start screen, the right way up: it reverses the scan in Display Function Control (B6h: GS and SS) and sends MADCTL C8h."

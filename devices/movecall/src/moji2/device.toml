@@ -1,0 +1,47 @@
+# Movecall Moji 2.0 (ESP32-C5). The schema is described at the top of crates/board-kit/src/info.rs;
+# the page draws the device from `look`.
+
+[family]
+vendor = "Movecall"
+name = "Moji 2.0"
+docs = ["https://oshwhub.com/movecall/moji2", "https://github.com/78/xiaozhi-esp32/tree/main/main/boards/movecall/moji2-esp32c5"]
+
+# Seen from the front: the 46.3 mm acrylic front (OSHWHub) over the round 1.5" glass (38.1 mm
+# across), the white shell around it, the LED's light guide below; BOOT on the side, USB-C at the
+# bottom. The shell's size and the places are estimates.
+[[device]]
+id = "movecall-moji2"
+aliases = ["movecall-moji2-esp32c5", "moji2"]
+title = "Movecall Moji 2.0 (ESP32-C5)"
+summary = "ESP32-C5 with quad PSRAM, round ST77916 360 x 360, ES8311, WS2812, BOOT key"
+parts = ["battery", "speaker", "mic", "leds", "wifi"]
+panels = ["ST77916"]
+components = ["st77916", "es8311"]
+passive = ["MEMS microphone", "speaker amplifier (unnamed)", "WS2812"]
+
+[device.chip]
+soc = "esp32c5"
+package = "ESP32-C5"
+flash_mb = 16
+psram_mb = 8
+psram = "quad"
+
+[device.look]
+width = 52.0
+height = 52.0
+corner = 26.0
+color = "#f1f2f4"
+screen = [6.95, 6.95, 38.1, 38.1]
+screen_shape = "round"
+cover = [2.85, 2.85, 46.3, 46.3]
+cover_corner = 23.15
+pixels = [360, 360]
+keys = [
+  { id = "boot", label = "BOOT", kind = "push", at = [52.0, 30.0, 1.0, 4.0] },
+]
+ports = [
+  { id = "usb", label = "USB-C", kind = "usb-c", at = [21.5, 51.4, 9.0, 0.8] },
+]
+lamps = [
+  { source = "strip:led:0", at = [25.0, 48.0, 2.0, 1.5] },
+]

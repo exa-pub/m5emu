@@ -1,0 +1,49 @@
+# LCDWIKI ES3C40P (Freenove FNK0104, 4.0"). The schema is described at the top of
+# crates/board-kit/src/info.rs; the page draws the device from `look`.
+
+[family]
+vendor = "LCDWIKI"
+name = "ES3C40P 4.0\" ESP32-S3 Display"
+docs = ["https://www.lcdwiki.com/4.0inch_ESP32-S3_Display",
+        "https://github.com/Freenove/Freenove_ESP32_S3_Display",
+        "https://github.com/78/xiaozhi-esp32/tree/main/main/boards/quandong/esp32-s3-spi-4.0"]
+
+[[device]]
+id = "es3c40p"
+aliases = ["lcdwiki-es3c40p", "quandong-esp32-s3-spi-4.0", "freenove-esp32s3-display-4.0-lcd"]
+title = "LCDWIKI ES3C40P 4.0\" ESP32-S3 Display"
+summary = "ESP32-S3R8, 16 MB flash, ST7796S 320x480 IPS, FT6336U touch, ES8311 + SC8002B, WS2812B, BOOT key, microSD"
+parts = ["touch", "speaker", "mic", "leds", "wifi"]
+panels = ["ST7796S-ES3C40P"]
+components = ["st7796", "ft6336u", "es8311", "sc8002b", "lma2718b381_oa7", "tp4054"]
+passive = ["WS2812B"]
+
+[device.chip]
+soc = "esp32s3"
+package = "ESP32-S3R8"
+flash_mb = 16
+psram_mb = 8
+
+# The module seen from the glass side, portrait as xiaozhi draws on it: the 4.0" active area
+# (55.98 x 83.82 mm) on a 61 x 112 mm module (LCDWIKI's size drawing); where the keys and ports
+# sit along the edges is an estimate.
+[device.look]
+width = 61.0
+height = 112.0
+corner = 2.0
+color = "#1b1b1b"
+screen = [2.5, 8.0, 56.0, 83.8]
+cover = [1.0, 6.0, 59.0, 88.0]
+cover_corner = 1.0
+pixels = [320, 480]
+touch = [320, 480]
+keys = [
+  { id = "boot", label = "BOOT", kind = "push", at = [40.0, 112.0, 5.0, 1.0] },
+]
+ports = [
+  { id = "usb", label = "USB-C", kind = "usb-c", at = [26.0, 112.0, 9.0, 0.6] },
+  { id = "sd", label = "microSD", kind = "microsd", at = [-0.6, 50.0, 0.6, 12.0] },
+]
+lamps = [
+  { source = "strip:led:0", at = [8.0, 100.0, 2.0, 2.0] },
+]

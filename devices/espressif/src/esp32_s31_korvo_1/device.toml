@@ -1,0 +1,38 @@
+# Espressif ESP32-S31-Korvo-1. The schema is described at the top of crates/board-kit/src/info.rs;
+# the page draws the device from `look`.
+
+[family]
+vendor = "Espressif"
+name = "ESP32-S31-Korvo-1"
+docs = ["https://docs.espressif.com/projects/esp-dev-kits/en/latest/esp32s31/esp32-s31-korvo-1/user_guide.html",
+        "https://github.com/78/xiaozhi-esp32/tree/main/main/boards/espressif/esp32-s31-korvo-1"]
+
+# The main board with the ESP32-S3-LCD-EV-Board-SUB3 (4.3" 800 x 480) on top, drawn from the
+# front. Sizes and places are estimates: the dimension drawing was not measured.
+[[device]]
+id = "esp32-s31-korvo-1"
+aliases = ["s31-korvo-1", "korvo-s31"]
+title = "Espressif ESP32-S31-Korvo-1"
+summary = "ESP32-S31-WROOM-3-N16R16V, 4.3\" ST7262 800 x 480 RGB LCD, GT1151 touch, ES8389 + two NS4150B, two microphones"
+parts = ["touch", "speaker", "mic", "leds", "wifi"]
+panels = ["ST7262"]
+components = ["st7262", "gt1151", "es8389", "ns4150b", "lma3729t381_oy3s"]
+
+[device.chip]
+soc = "esp32s31"
+package = "ESP32-S31"
+module = "ESP32-S31-WROOM-3-N16R16V"
+flash_mb = 16
+psram_mb = 16
+
+[device.look]
+width = 120.0
+height = 90.0
+corner = 3.0
+color = "#1d2a3a"
+screen = [12.6, 13.9, 95.0, 54.0]
+pixels = [800, 480]
+touch = [800, 480]
+lamps = [{ source = "strip:led:0", at = [108.0, 80.0, 2.0, 2.0] }]
+keys = [{ id = "boot", label = "BOOT", kind = "push", at = [100.0, 90.0, 6.0, 1.0] }]
+ports = [{ id = "usb", label = "USB-C", kind = "usb-c", at = [0.0, 70.0, 1.0, 9.0] }]

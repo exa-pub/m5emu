@@ -1,0 +1,78 @@
+# Waveshare ESP32-S3-Touch-AMOLED-1.75 / 1.75C
+
+Emulated as `esp32-s3-touch-amoled-1.75` and `esp32-s3-touch-amoled-1.75c`. Parts on pins and
+wiring: [mod.rs](mod.rs); description and looks: [device.toml](device.toml); official firmware:
+[firmware.toml](firmware.toml). The panel is mounted mirrored in both axes.
+
+One schematic covers every 1.75 version; the GPS version (-G) is a separate SKU. The 1.75C is a
+different board with its own schematic: the same audio, AXP2101 and QMI8658, but no TCA9554, RTC,
+TF slot or GPS, a speaker built into the case, the PWR key on GPIO3, and other pins (MCLK, LCD and
+touch reset) in xiaozhi. Its schematic shows an XM25QH128DHIQT (16 MB) where the docs and product
+page say 32 MB (unresolved).
+
+## Summary
+
+- SoC: ESP32-S3R8, 2 cores at 240 MHz; 16 MB flash, 8 MB octal PSRAM
+- Display: 1.75" 466x466 AMOLED (CO5300, QSPI); touch CST9217 (Hynitron)
+- Audio: ES8311 + ES7210 + NS4150B; mics: 2 x analog MEMS (part unlabeled); duplex full, echo
+  reference board-loopback (ES7210 MIC3 from the codec's output, per the schematic;
+  wired in the model); the 1.75 comes with an 8 ohm 2 W speaker (package list)
+
+## Parts
+
+| Function | Part | Bus |
+| --- | --- | --- |
+| soc | [ESP32-S3](../../../../crates/soc/esp32s3) |  |
+| codec | [ES8311](../../../../crates/chips/src/audio/es8311) | I2C + I2S |
+| codec | [ES7210](../../../../crates/chips/src/audio/es7210) | I2C + I2S/TDM |
+| amp | [NS4150B](../../../../crates/chips/src/audio/ns4150b) | analog (GPIO enable) |
+| display | [CO5300](../../../../crates/chips/src/display/co5300) | QSPI |
+| touch | [CST9217](../../../../crates/chips/src/touch/cst9217) | I2C |
+| power | [AXP2101](../../../../crates/chips/src/power/axp2101) | I2C |
+| ioexp | [TCA9554](../../../../crates/chips/src/io_expander/tca9554) | I2C |
+| rtc | [PCF85063A](../../../../crates/chips/src/rtc/pcf85063a) | I2C |
+| imu | [QMI8658](../../../../crates/chips/src/motion/qmi8658) | I2C |
+
+Other parts: W25Q128JVSIQ (16 MB SPI flash); LC76GABMD (GNSS module, GPS version only); TF card
+slot (SD over SPI)
+
+## Links
+
+- product: https://www.waveshare.com/esp32-s3-touch-amoled-1.75.htm
+- product: https://www.waveshare.com/esp32-s3-touch-amoled-1.75c.htm
+- wiki: https://docs.waveshare.com/ESP32-S3-Touch-AMOLED-1.75
+- wiki: https://www.waveshare.com/wiki/ESP32-S3-Touch-AMOLED-1.75
+- schematic: https://files.waveshare.com/wiki/ESP32-S3-Touch-AMOLED-1.75/ESP32-S3-Touch-AMOLED-1.75.pdf
+- schematic: https://github.com/waveshareteam/ESP32-S3-Touch-AMOLED-1.75C/raw/main/hardware/schematic/ESP32-S3-Touch-AMOLED-1.75C-schematic.pdf
+- firmware: Waveshare demos [1.75](https://github.com/waveshareteam/ESP32-S3-Touch-AMOLED-1.75), [1.75C](https://github.com/waveshareteam/ESP32-S3-Touch-AMOLED-1.75C)
+- firmware: [ESP-IDF BSP waveshare/esp32_s3_touch_amoled_1_75 (and _1_75c)](https://components.espressif.com/components/waveshare/esp32_s3_touch_amoled_1_75)
+- firmware: [esp-brookesia board](https://github.com/espressif/esp-brookesia/tree/master/hal/brookesia_hal_boards/boards/waveshare)
+- firmware: [ESPHome community (mohoel)](https://github.com/mohoel/home-assistant-voice-display)
+- firmware: [xiaozhi config](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/waveshare/esp32-s3-touch-amoled-1.75)
+- sources: [docs.waveshare.com](https://docs.waveshare.com/ESP32-S3-Touch-AMOLED-1.75C)
+
+## Looks
+
+- 1.75C: silver CNC aluminium badge dia. 55.0 x 15.05 mm, glass dia. 48.96, active dia. 43.76 mm;
+  2 buttons on the right rim, mic/speaker holes and USB-C on the edge;
+  [dimensions](https://docs.waveshare.com/ESP32-S3-Touch-AMOLED-1.75C#dimensions)
+- 1.75: bare round board dia. 46 mm under dia. 48.96 mm glass, 10.4 mm thick; PWR/BOOT on the
+  left edge, USB-C right, header at the bottom; [dimensions](https://docs.waveshare.com/ESP32-S3-Touch-AMOLED-1.75#dimensions)
+- inputs: BOOT button (GPIO0); PWR button (AXP2101 PWRON); capacitive touch; IMU QMI8658 (QST)
+- battery: MX1.25 2-pin 3.7 V Li-po header
+- GNSS on the -G version: Quectel LC76G, UART GPS_TXD/RXD, IPEX1 antenna; Wi-Fi on a chip
+  antenna or IPEX1, chosen by a resistor
+
+## Known discrepancies
+
+- Which AXP2101 outputs its factory programming starts is a guess made from the official firmware
+  (ALDO1, the audio supply); an amplifier's enable is taken to be pulled low while its GPIO floats.
+- Not modelled: the AMOLED's TE output and the SD card in SDMMC mode.
+
+## Correctness
+
+[Evidence](../../../../CONTRIBUTING.md#evidence-levels) counted by `scripts/catalog.py` (chips: their READMEs):
+
+- E4: 5 proofs on 2 of 2 devices ([firmware.toml](firmware.toml)), 2 with console checks, 5 with a golden (recorded here); they reached 7 of 10 modelled parts, not ns4150b, pcf85063a, sdcard ([coverage](../../../../docs/coverage.json)).
+- E3: 3 unit tests.
+- E1: 2 guesses marked in the code.

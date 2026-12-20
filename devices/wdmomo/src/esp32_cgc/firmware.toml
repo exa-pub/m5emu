@@ -1,0 +1,44 @@
+# Firmware for this board. `sh scripts/fetch-firmware.sh esp32_cgc` downloads it into
+# firmware/wdmomo/esp32_cgc/; the fields are described in devices/README.md.
+
+[[firmware]]
+name = "xiaozhi v2.6.0 wdmomo-esp32-cgc"
+devices = ["esp32-cgc"]
+kind = "xiaozhi"
+format = "zip"
+offset = 0x0
+url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_wdmomo-esp32-cgc.zip"
+sha256 = "c7a6e07b06aeb2be2ba532493d1062e37ace3c303e541e626fa0affb1bb6c099"
+size = 1517386
+notes = "zip holds merged-binary.bin (3415609 B, sha256 5876114141b046a76b1e7778398a1b097b4842481f1b8bb0be165b374eca7aee), flash from 0x0, bootloader at 0x1000, 4 MB flash"
+
+[[firmware.proof]]
+name = "xiaozhi"
+seconds = 8
+script = """
+5.0 board {"t":"key","name":"boot","down":true}
+5.2 board {"t":"key","name":"boot","down":false}
+"""
+console = ["Wi-Fi Configuration Mode", "wifi_configuring -> audio_testing"]
+notes = "BOOT starts the audio test."
+
+[[firmware]]
+name = "xiaozhi v2.6.0 wdmomo-esp32-cgc-144"
+devices = ["esp32-cgc-144"]
+kind = "xiaozhi"
+format = "zip"
+offset = 0x0
+url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_wdmomo-esp32-cgc-144.zip"
+sha256 = "4147e41d7dda237773a2bba95efd4c041ed9c6d1977b3aeda89eb8d7c8f10282"
+size = 1521493
+notes = "zip holds merged-binary.bin (3415609 B, sha256 dac3bd6cc7cd7068c255c2547b4f1563090f46ddf02c79759ef3a3d6beb25e56), flash from 0x0, bootloader at 0x1000, 4 MB flash"
+
+[[firmware.proof]]
+name = "xiaozhi"
+seconds = 8
+script = """
+5.0 board {"t":"key","name":"boot","down":true}
+5.2 board {"t":"key","name":"boot","down":false}
+"""
+console = ["Wi-Fi Configuration Mode", "wifi_configuring -> audio_testing"]
+notes = "BOOT starts the audio test."

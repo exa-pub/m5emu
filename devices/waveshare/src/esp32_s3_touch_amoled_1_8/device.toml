@@ -1,0 +1,55 @@
+# Waveshare ESP32-S3-Touch-AMOLED-1.8, V2 (CO5300) and V1 (SH8601). The schema is described at the
+# top of crates/board-kit/src/info.rs; the page draws the device from `look`.
+
+[family]
+vendor = "Waveshare"
+name = "ESP32-S3-Touch-AMOLED-1.8"
+docs = ["https://docs.waveshare.com/ESP32-S3-Touch-AMOLED-1.8", "https://www.waveshare.com/wiki/ESP32-S3-Touch-AMOLED-1.8"]
+
+[common]
+parts = ["power", "battery", "imu", "rtc", "touch", "speaker", "mic", "wifi"]
+expansion = [[14, "I2C SCL"], [15, "I2C SDA"], [43, "TXD"], [44, "RXD"]]
+
+[common.chip]
+soc = "esp32s3"
+package = "ESP32-S3R8"
+flash_mb = 16
+psram_mb = 8
+
+# The watch-style case seen from the front: 37.6 x 45.2 mm, the glass's visible area 28.70 x 34.94
+# mm (the wiki's dimensions); BOOT (top) and PWR (bottom) on the right edge with USB-C between
+# them, the microSD slot on the left. Positions of the keys and ports are estimates.
+[common.look]
+width = 37.6
+height = 45.2
+corner = 6.0
+color = "#141518"
+screen = [4.45, 5.13, 28.7, 34.94]
+screen_corner = 3.0
+screen_kind = "emissive"
+pixels = [368, 448]
+touch = [368, 448]
+keys = [
+  { id = "boot", label = "BOOT", kind = "push", at = [37.6, 9.0, 1.0, 4.0] },
+  { id = "power", label = "PWR", kind = "push", at = [37.6, 32.0, 1.0, 4.0] },
+]
+ports = [
+  { id = "usb", label = "USB-C", kind = "usb-c", at = [37.6, 18.0, 1.0, 9.0] },
+  { id = "sd", label = "microSD", kind = "microsd", at = [-1.0, 17.0, 1.0, 11.0] },
+]
+
+[[device]]
+id = "esp32-s3-touch-amoled-1.8-v2"
+aliases = ["waveshare-esp32-s3-touch-amoled-1.8-v2", "s3-amoled-1.8-v2"]
+title = "Waveshare ESP32-S3-Touch-AMOLED-1.8 (V2)"
+summary = "ESP32-S3R8 (16 MB flash, 8 MB PSRAM), CO5300 368 x 448 AMOLED on QSPI, CST820 touch, AXP2101, TCA9554, ES8311 + NS4150B, PCF85063A, QMI8658, microSD"
+panels = ["CO5300-368x448"]
+components = ["co5300", "cst820", "axp2101", "tca9554", "es8311", "ns4150b", "pcf85063a", "qmi8658", "W25Q128JVSIQ"]
+
+[[device]]
+id = "esp32-s3-touch-amoled-1.8"
+aliases = ["waveshare-esp32-s3-touch-amoled-1.8", "s3-amoled-1.8"]
+title = "Waveshare ESP32-S3-Touch-AMOLED-1.8 (V1)"
+summary = "ESP32-S3R8 (16 MB flash, 8 MB PSRAM), SH8601 368 x 448 AMOLED on QSPI, FT3168 touch, AXP2101, TCA9554, ES8311 + NS4150B, PCF85063A, QMI8658, microSD"
+panels = ["SH8601-368x448"]
+components = ["sh8601", "ft3168", "axp2101", "tca9554", "es8311", "ns4150b", "pcf85063a", "qmi8658", "W25Q128JVSIQ"]

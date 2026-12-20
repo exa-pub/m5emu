@@ -1,0 +1,67 @@
+# Firmware for this board. `sh scripts/fetch-firmware.sh esp32_s3_epaper_1_54` downloads it into
+# firmware/waveshare/esp32_s3_epaper_1_54/; the fields are described in devices/README.md. All three run in m5emu:
+# the factory image to its test screen, the xiaozhi builds to Wi-Fi configuration.
+
+[[firmware]]
+name = "ESP32-S3-ePaper-1.54_FactoryOnly_20260416"
+devices = ["esp32-s3-epaper-1.54-v2"]
+kind = "factory"
+format = "merged-bin"
+offset = 0x0
+url = "https://github.com/waveshareteam/ESP32-S3-ePaper-1.54/raw/main/firmware/ESP32-S3-ePaper-1.54_FactoryOnly_20260416.bin"
+sha256 = "29be91047ff789b311886da81f2817087b6b747d33aae0ca73d5ae611eb43282"
+size = 1183440
+notes = "flash 4 MB (image header); for V2 (octal PSRAM): on a V1 its octal driver finds no PSRAM and aborts (\"PSRAM chip is not connected, or wrong PSRAM line mode\"), as Waveshare's firmware README warns"
+
+[[firmware.proof]]
+device = "esp32-s3-epaper-1.54-v2"
+name = "factory"
+seconds = 10
+
+[[firmware]]
+name = "ESP32-S3-ePaper-1.54_FactoryOnly_20260415"
+devices = ["esp32-s3-epaper-1.54-v1"]
+kind = "factory"
+format = "merged-bin"
+offset = 0x0
+url = "https://github.com/waveshareteam/ESP32-S3-ePaper-1.54/raw/main/firmware/ESP32-S3-ePaper-1.54_FactoryOnly_20260415.bin"
+sha256 = "1c6ac4b123b61abcbf53b8ceb59b3abbb25c3950e6b7fc6cf97939c9f6e12ad7"
+size = 1179376
+notes = "the V1 build (firmware/README.md: \"the firmware is specific to each revision\"), with ESP-IDF's quad PSRAM driver"
+
+[[firmware.proof]]
+name = "factory"
+seconds = 10
+console = ["esp_psram: Found 2MB PSRAM device", "esp_psram: SPI SRAM memory test OK"]
+absent = ["Guru Meditation", "abort()"]
+notes = "The quad driver finds the FH4R2's 2 MB die, which answers only quad commands; the clock, sensor and battery screen follows."
+
+[[firmware]]
+name = "xiaozhi v2.6.0 s3-epaper-1.54-v1"
+devices = ["esp32-s3-epaper-1.54-v1"]
+kind = "xiaozhi"
+format = "zip"
+offset = 0x0
+url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_waveshare-esp32-s3-epaper-1.54-v1.zip"
+sha256 = "5c4663b0af826aa408e3b181beb90694f5e06fc9f6a0e6e24e5ae740924d8bcd"
+size = 1936844
+notes = "image inside: merged-binary.bin (merged, flash 4 MB)"
+
+[[firmware.proof]]
+name = "xiaozhi"
+seconds = 15
+
+[[firmware]]
+name = "xiaozhi v2.6.0 s3-epaper-1.54-v2"
+devices = ["esp32-s3-epaper-1.54-v2"]
+kind = "xiaozhi"
+format = "zip"
+offset = 0x0
+url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_waveshare-esp32-s3-epaper-1.54-v2.zip"
+sha256 = "a954b7c78c55bc9ec67b435de7750f6e0efb6b69ff35744359ceafbaaa1fb4c7"
+size = 2579271
+notes = "image inside: merged-binary.bin (merged, flash 8 MB)"
+
+[[firmware.proof]]
+name = "xiaozhi"
+seconds = 15

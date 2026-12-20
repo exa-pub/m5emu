@@ -1,0 +1,49 @@
+# Espressif ESP-Spot (ESP32-C5). The schema is described at the top of crates/board-kit/src/info.rs;
+# the page draws the device from `look`.
+
+[family]
+vendor = "Espressif"
+name = "ESP-Spot"
+docs = ["https://oshwhub.com/esp-college/esp-spot", "https://docs.espressif.com/projects/esp-board-manager/en/latest/references/boards/esp32_c5_spot.html"]
+
+# Seen from the top: a small rounded puck (about 40 mm, an estimate from the oshwhub photos)
+# with the LED behind a window, KEY in the middle of its face, BOOT and USB-C on the edge.
+# Positions approximate.
+[[device]]
+id = "esp-spot"
+aliases = ["esp-spot-c5", "espressif-esp-spot-c5"]
+title = "Espressif ESP-Spot (ESP32-C5)"
+summary = "ESP32-C5-WROOM-1-N8R8, ES8311 + NS4150B, BMI270, WS2812, KEY and BOOT, battery"
+parts = ["imu", "speaker", "mic", "leds", "wifi"]
+components = ["es8311", "ns4150b", "bmi270"]
+passive = ["ZTS6216 microphone", "WS2812"]
+
+[device.chip]
+soc = "esp32c5"
+package = "ESP32-C5"
+module = "ESP32-C5-WROOM-1-N8R8"
+flash_mb = 8
+psram_mb = 8
+psram = "quad"
+
+[device.look]
+width = 40.0
+height = 40.0
+corner = 12.0
+color = "#f4f4f1"
+screen = [0.0, 0.0, 0.0, 0.0]
+pixels = [0, 0]
+keys = [
+  { id = "key", label = "KEY", kind = "push", at = [14.0, 14.0, 12.0, 12.0] },
+  { id = "boot", label = "BOOT", kind = "push", at = [40.0, 18.0, 1.0, 4.0] },
+]
+lamps = [
+  { source = "strip:led:0", at = [19.0, 6.0, 2.0, 2.0] },
+]
+ports = [
+  { id = "usb", label = "USB-C", kind = "usb-c", at = [15.5, 40.0, 9.0, 1.0] },
+]
+holes = [
+  { kind = "speaker", at = [10.0, 29.0, 20.0, 6.0], shape = "rect", label = "speaker" },
+  { kind = "mic", at = [19.5, 36.5, 1.0, 1.0], label = "microphone" },
+]

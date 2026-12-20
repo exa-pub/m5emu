@@ -1,0 +1,489 @@
+# Firmware for this board. `sh scripts/fetch-firmware.sh esp32_p4_wifi6_touch_lcd` downloads it into
+# firmware/waveshare/esp32_p4_wifi6_touch_lcd/; the fields are described in devices/README.md. The 4B runs
+# as --device esp32-p4-wifi6-touch-lcd-4b, its C6 with --coprocessor and the ESP-Hosted image below.
+
+[[firmware]]
+name = "ESP32-P4-WIFI6-Touch-LCD-4B_FactoryOnly_20261209"
+kind = "factory"
+devices = ["esp32-p4-wifi6-touch-lcd-4b"]
+format = "merged-bin"
+offset = 0x0
+url = "https://github.com/waveshareteam/ESP32-P4-WIFI6-Touch-LCD-4B/raw/main/firmware/ESP32-P4-WIFI6-Touch-LCD-4B_FactoryOnly_20261209.bin"
+sha256 = "9474156ee0f4416ad3a4e81970e20ed988a84f869b4ecfd5d41dd2846ea795bf"
+size = 18874368
+notes = "flash 32 MB (image header); ESP32-P4 v1.x (bootloader accepts 1.00-1.99)"
+
+[[firmware.proof]]
+name = "factory"
+seconds = 10
+coprocessor = "esp_hosted-3.0.10.bin"
+console = ["FACTORY READY"]
+
+[[firmware.proof]]
+name = "wifi"
+seconds = 22
+coprocessor = "esp_hosted-3.0.10.bin"
+args = ["--wifi", "ssid=M5EMU,psk=qwertyui"]
+notes = "Settings -> WLAN, the switch on, M5EMU from the scan, the passphrase typed on the keyboard: the C6 associates and the P4 gets its address over ESP-Hosted"
+console = ["Total APs scanned = 1", "wifi:connected with M5EMU", "got ip:10.0.2.15"]
+script = """
+5.0 touch 450 520 1
+5.15 touch 450 520 0
+6.5 touch 360 220 1
+6.65 touch 360 220 0
+9.0 touch 637 212 1
+9.15 touch 637 212 0
+13.5 touch 360 360 1
+13.65 touch 360 360 0
+14.20 touch 124 428 1
+14.28 touch 124 428 0
+14.45 touch 174 428 1
+14.53 touch 174 428 0
+14.70 touch 224 428 1
+14.78 touch 224 428 0
+14.95 touch 274 428 1
+15.03 touch 274 428 0
+15.20 touch 324 428 1
+15.28 touch 324 428 0
+15.45 touch 374 428 1
+15.53 touch 374 428 0
+15.70 touch 424 428 1
+15.78 touch 424 428 0
+15.95 touch 474 428 1
+16.03 touch 474 428 0
+16.40 touch 632 657 1
+16.48 touch 632 657 0
+"""
+
+[[firmware]]
+name = "ESP32-C6 co-processor: ESP-Hosted 3.0.10 (eh_cp_wifi_sta)"
+kind = "coprocessor"
+chip = "esp32c6"
+format = "app-bin"
+offset = 0x10000
+url = "https://github.com/waveshareteam/ESP32-P4-WIFI6-Touch-LCD-4B/raw/3baa421773102df589fb338c4ec1ab8d94eafe4b/examples/factory/spiffs/c6/esp_hosted-3.0.10.bin"
+sha256 = "79c319a4da846472fcb18093a22f9d79bdf00bf0e0845a8a3310451f0bb8f91f"
+size = 1353104
+notes = "for the on-board ESP32-C6, not the P4: pass it with --coprocessor (source commit 2e3f6c8b of esp-hosted-mcu, per the json next to it)"
+
+[[firmware]]
+name = "ESP32-C6 co-processor: ESP-Hosted 1.4.7 slave (XC and X series)"
+kind = "coprocessor"
+chip = "esp32c6"
+format = "merged-bin"
+file = "esp-hosted-c6-1.4.7.bin"
+build = "scripts/esp-hosted/build.sh 1.4.7 esp32c6"
+source = "espressif/esp_hosted 1.4.7 from the ESP Component Registry (its slave/ directory), built with the Docker image espressif/idf:v5.5, with scripts/esp-hosted/1.4.7.patch"
+notes = "for the on-board ESP32-C6 of the 3.4C, 4C, 7, 8 and 10.1, whose factory images carry the ESP-Hosted 1.x host (XC repository: espressif/esp_hosted ^1.4.7; X repository docs/p4-c6-hosted-wifi.md: 1.4.* on ESP-IDF v5.5) and whose C6 image Waveshare does not publish: built from the registry's esp_hosted 1.4.7 slave/ with its defaults (needs docker)"
+
+[[firmware]]
+name = "ESP32-C6 co-processor: ESP-Hosted 2.13.1 slave (xiaozhi)"
+kind = "coprocessor"
+chip = "esp32c6"
+format = "merged-bin"
+file = "esp-hosted-c6-2.13.1.bin"
+build = "scripts/esp-hosted/build.sh 2.13.1 esp32c6"
+source = "espressif/esp_hosted 2.13.1 from the ESP Component Registry (its slave/ directory), built with the Docker image espressif/idf:v5.5"
+notes = "for the on-board ESP32-C6 under xiaozhi v2.6.0, whose P4 images carry the ESP-Hosted 2.x host (host/api/src/esp_hosted_transport_config.c): built from the registry's esp_hosted 2.13.1 slave/ with its defaults (needs docker)"
+
+[[firmware]]
+name = "ESP32-P4-WIFI6-Touch-LCD-3.4C_FactoryOnly_20261106"
+kind = "factory"
+devices = ["esp32-p4-wifi6-touch-lcd-3.4c"]
+format = "merged-bin"
+offset = 0x0
+url = "https://github.com/waveshareteam/ESP32-P4-WIFI6-Touch-LCD-XC/raw/main/firmware/ESP32-P4-WIFI6-Touch-LCD-3.4C/ESP32-P4-WIFI6-Touch-LCD-3.4C_FactoryOnly_20261106.bin"
+sha256 = "1b717c089bafb96b7c430d2f2d9ddbaf383663606a5f121e89f9dacaff9bbf6c"
+size = 16777216
+notes = "flash 32 MB (image header)"
+
+[[firmware.proof]]
+name = "home"
+seconds = 13
+coprocessor = "esp-hosted-c6-1.4.7.bin"
+console = ["jd9365: LCD ID: 93 65 04", "GT911: TouchPad_ID:0x39,0x31,0x31", "transport: Base transport is set-up", "main_task: Returned from app_main()"]
+notes = "The Brookesia home screen, with the board's C6 running an ESP-Hosted 1.4.7 slave (built: Waveshare publishes none for this series)."
+
+[[firmware.proof]]
+name = "wifi"
+seconds = 32
+coprocessor = "esp-hosted-c6-1.4.7.bin"
+args = ["--wifi", "ssid=M5EMU,psk=qwertyui"]
+notes = "Settings -> WLAN, the switch on, M5EMU from the scan, the passphrase typed on the keyboard: the C6 associates, the P4 gets its address over ESP-Hosted and the time by SNTP"
+console = ["Wi-Fi scan done: 1 records", "wifi:connected with M5EMU", "WIFI_SEL: IP event: got IP", "SNTP time synced"]
+script = """
+13.0 touch 400 590 1
+13.15 touch 400 590 0
+14.5 touch 400 230 1
+14.65 touch 400 230 0
+16.0 touch 630 228 1
+16.15 touch 630 228 0
+19.8 touch 400 375 1
+19.95 touch 400 375 0
+21.20 touch 133 370 1
+21.28 touch 133 370 0
+21.45 touch 189 370 1
+21.53 touch 189 370 0
+21.70 touch 245 370 1
+21.78 touch 245 370 0
+21.95 touch 301 370 1
+22.03 touch 301 370 0
+22.20 touch 357 370 1
+22.28 touch 357 370 0
+22.45 touch 414 370 1
+22.53 touch 414 370 0
+22.70 touch 470 370 1
+22.78 touch 470 370 0
+22.95 touch 527 370 1
+23.03 touch 527 370 0
+23.6 touch 667 570 1
+23.68 touch 667 570 0
+"""
+
+[[firmware]]
+name = "ESP32-P4-WIFI6-Touch-LCD-4C_FactoryOnly_20261106"
+kind = "factory"
+devices = ["esp32-p4-wifi6-touch-lcd-4c"]
+format = "merged-bin"
+offset = 0x0
+url = "https://github.com/waveshareteam/ESP32-P4-WIFI6-Touch-LCD-XC/raw/main/firmware/ESP32-P4-WIFI6-Touch-LCD-4C/ESP32-P4-WIFI6-Touch-LCD-4C_FactoryOnly_20261106.bin"
+sha256 = "de8059d216df906bb1ebde61d674da893ae5029aa3ec31c6d0e428095c9d4f08"
+size = 16777216
+notes = "flash 32 MB (image header)"
+
+[[firmware.proof]]
+name = "home"
+seconds = 12
+coprocessor = "esp-hosted-c6-1.4.7.bin"
+console = ["jd9365: LCD ID: 93 65 04", "GT911: TouchPad_ID:0x39,0x31,0x31", "transport: Base transport is set-up", "main_task: Returned from app_main()"]
+notes = "The Brookesia home screen, with the board's C6 running an ESP-Hosted 1.4.7 slave (built: Waveshare publishes none for this series)."
+
+[[firmware]]
+name = "ESP32-P4-WIFI6-Touch-LCD-7_FactoryOnly_20261105"
+kind = "factory"
+devices = ["esp32-p4-wifi6-touch-lcd-7"]
+format = "merged-bin"
+offset = 0x0
+url = "https://github.com/waveshareteam/ESP32-P4-WIFI6-Touch-LCD-X/raw/main/firmware/ESP32-P4-WIFI6-Touch-LCD-7/ESP32-P4-WIFI6-Touch-LCD-7_FactoryOnly_20261105.bin"
+sha256 = "1a4d1514ccfc8ba43878cbc6db95333823fded5971c11498b247139583514d91"
+size = 16777216
+notes = "flash 32 MB (image header)"
+
+[[firmware.proof]]
+name = "home"
+seconds = 6
+coprocessor = "esp-hosted-c6-1.4.7.bin"
+console = ["GT911: TouchPad_ID:0x39,0x31,0x31", "transport: Base transport is set-up", "main_task: Returned from app_main()"]
+notes = "The Brookesia home screen (in landscape, turned onto the portrait panel by the PPA), with the board's C6 running an ESP-Hosted 1.4.7 slave (built: Waveshare publishes none for this series)."
+
+[[firmware]]
+name = "ESP32-P4-WIFI6-Touch-LCD-8_FactoryOnly_20261105"
+kind = "factory"
+devices = ["esp32-p4-wifi6-touch-lcd-8"]
+format = "merged-bin"
+offset = 0x0
+url = "https://github.com/waveshareteam/ESP32-P4-WIFI6-Touch-LCD-X/raw/main/firmware/ESP32-P4-WIFI6-Touch-LCD-8/ESP32-P4-WIFI6-Touch-LCD-8_FactoryOnly_20261105.bin"
+sha256 = "dc38bdb2a26681b430234b155614fd37ffe91ac61c105fc57019ccdb568a8110"
+size = 16777216
+notes = "flash 32 MB (image header)"
+
+[[firmware.proof]]
+name = "home"
+seconds = 6
+coprocessor = "esp-hosted-c6-1.4.7.bin"
+console = ["jd9365: LCD ID: 93 65 04", "GT911: TouchPad_ID:0x39,0x31,0x31", "transport: Base transport is set-up", "main_task: Returned from app_main()"]
+notes = "The Brookesia home screen (in landscape, turned onto the portrait panel by the PPA), with the board's C6 running an ESP-Hosted 1.4.7 slave (built: Waveshare publishes none for this series)."
+
+[[firmware]]
+name = "ESP32-P4-WIFI6-Touch-LCD-10.1_FactoryOnly_20261105"
+kind = "factory"
+devices = ["esp32-p4-wifi6-touch-lcd-10.1"]
+format = "merged-bin"
+offset = 0x0
+url = "https://github.com/waveshareteam/ESP32-P4-WIFI6-Touch-LCD-X/raw/main/firmware/ESP32-P4-WIFI6-Touch-LCD-10.1/ESP32-P4-WIFI6-Touch-LCD-10.1_FactoryOnly_20261105.bin"
+sha256 = "763b94ffe2ff0a5177141177481b8a6f5e6b6c629b5b57dfcd4ab0fdd1fd8330"
+size = 16777216
+notes = "flash 32 MB (image header)"
+
+[[firmware.proof]]
+name = "home"
+seconds = 6
+coprocessor = "esp-hosted-c6-1.4.7.bin"
+console = ["jd9365: LCD ID: 93 65 04", "GT911: TouchPad_ID:0x39,0x31,0x31", "transport: Base transport is set-up", "main_task: Returned from app_main()"]
+notes = "The Brookesia home screen (in landscape, turned onto the portrait panel by the PPA), with the board's C6 running an ESP-Hosted 1.4.7 slave (built: Waveshare publishes none for this series)."
+
+[[firmware]]
+name = "xiaozhi v2.6.0 p4-wifi6-touch-lcd-3.4c"
+kind = "xiaozhi"
+devices = ["esp32-p4-wifi6-touch-lcd-3.4c"]
+format = "zip"
+offset = 0x0
+url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_waveshare-esp32-p4-wifi6-touch-lcd-3.4c.zip"
+sha256 = "b75d29111d192c8c61f013607894d03aa888de50a231bd7c0d39053b21128f70"
+size = 3367357
+notes = "Variant 3.4C, P4 rev<3. image inside: merged-binary.bin (merged, flash 16 MB)"
+status = "firmware-bug"
+status_notes = "run on the board with v1.x silicon (`--chip-rev 1`): stops in ESP-Hosted's start (sdio_mempool_create: \"mempool create failed: no mem\") as the 4B's v1 build does: ESP-Hosted 2.13.1 creates its DMA pools before the L2MEM heaps are enabled, which on v1 silicon leaves too little internal DMA-capable RAM, as on the board"
+status_link = "crates/soc/esp32p4/README.md#known-discrepancies"
+
+[[firmware]]
+name = "xiaozhi v2.6.0 p4x-wifi6-touch-lcd-3.4c"
+kind = "xiaozhi"
+devices = ["esp32-p4-wifi6-touch-lcd-3.4c"]
+format = "zip"
+offset = 0x0
+url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_waveshare-esp32-p4x-wifi6-touch-lcd-3.4c.zip"
+sha256 = "81d42c99167c6c308eb4a6493f0fb9992e6763c7bdf72f1d486730a924017295"
+size = 3364807
+notes = "Variant 3.4C, P4 rev3. image inside: merged-binary.bin (merged, flash 16 MB)"
+status = "firmware-bug"
+status_notes = "runs out of internal RAM: the SDIO link to the C6 comes up as on the 4C and 7 builds, but ESP-Hosted's receive double buffer then fails to allocate (\"failed to allocate buffer for slot 1 in double_buf\") and transport_drv.c line 1011 aborts. At 450 ms this build has 16 KB less free internal RAM than the 4C and 7 builds (109771 against 125767 bytes, SystemInfo) on the same model paths; that the board fails the same way is a guess from that"
+
+[[firmware]]
+name = "xiaozhi v2.6.0 p4-wifi6-touch-lcd-4b"
+kind = "xiaozhi"
+devices = ["esp32-p4-wifi6-touch-lcd-4b"]
+format = "zip"
+offset = 0x0
+url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_waveshare-esp32-p4-wifi6-touch-lcd-4b.zip"
+sha256 = "a3d1ae9cc15e0e65e3e6fe8c46359648141dc5cb34968f9634453f79cb2329ee"
+size = 3367844
+notes = "Variant 4B, P4 rev<3. image inside: merged-binary.bin (merged, flash 16 MB)"
+status = "firmware-bug"
+status_notes = "stops in ESP-Hosted's start (sdio_mempool_create: \"mempool create failed: no mem\"): ESP-Hosted 2.13.1 creates its DMA pools before the L2MEM heaps are enabled, which on v1 silicon leaves too little internal DMA-capable RAM, as on the board"
+status_link = "crates/soc/esp32p4/README.md#known-discrepancies"
+
+[[firmware]]
+name = "xiaozhi v2.6.0 p4x-wifi6-touch-lcd-4b"
+kind = "xiaozhi"
+devices = ["esp32-p4-wifi6-touch-lcd-4b"]
+format = "zip"
+offset = 0x0
+url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_waveshare-esp32-p4x-wifi6-touch-lcd-4b.zip"
+sha256 = "dde025393dbe29698b826d3516bafb125020cb5ac307dd504627a2ee5e1504d9"
+size = 3366306
+notes = "Variant 4B, P4 rev3. image inside: merged-binary.bin (merged, flash 16 MB)"
+
+[[firmware.proof]]
+name = "xiaozhi-p4x"
+seconds = 8
+args = ["--chip-rev", "3"]
+coprocessor = "esp-hosted-c6-2.13.1.bin"
+console = ["transport: Base transport is set-up", "StateMachine: State: starting -> wifi_configuring", "WifiBoard: WiFi config mode entered"]
+notes = "The 4B with v3 silicon (`--chip-rev 3`; the board was sold with both): Wi-Fi setup screen, the C6 running ESP-Hosted 2.13.1 (built)."
+
+[[firmware]]
+name = "xiaozhi v2.6.0 p4-wifi6-touch-lcd-4c"
+kind = "xiaozhi"
+devices = ["esp32-p4-wifi6-touch-lcd-4c"]
+format = "zip"
+offset = 0x0
+url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_waveshare-esp32-p4-wifi6-touch-lcd-4c.zip"
+sha256 = "6881c645e434a6b238c967f849f87cad723ff23ff5d69472ced072745c0e9a2b"
+size = 3367329
+notes = "Variant 4C, P4 rev<3. image inside: merged-binary.bin (merged, flash 16 MB)"
+status = "firmware-bug"
+status_notes = "run on the board with v1.x silicon (`--chip-rev 1`): stops in ESP-Hosted's start (sdio_mempool_create: \"mempool create failed: no mem\") as the 4B's v1 build does: ESP-Hosted 2.13.1 creates its DMA pools before the L2MEM heaps are enabled, which on v1 silicon leaves too little internal DMA-capable RAM, as on the board"
+status_link = "crates/soc/esp32p4/README.md#known-discrepancies"
+
+[[firmware]]
+name = "xiaozhi v2.6.0 p4x-wifi6-touch-lcd-4c"
+kind = "xiaozhi"
+devices = ["esp32-p4-wifi6-touch-lcd-4c"]
+format = "zip"
+offset = 0x0
+url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_waveshare-esp32-p4x-wifi6-touch-lcd-4c.zip"
+sha256 = "98d8e690248bbf9f9c51d70dc74e3b3b55ffd34b1ef79bbe196550d32769877e"
+size = 3364732
+notes = "Variant 4C, P4 rev3. image inside: merged-binary.bin (merged, flash 16 MB)"
+
+[[firmware.proof]]
+device = "esp32-p4-wifi6-touch-lcd-4c"
+name = "xiaozhi-p4x"
+seconds = 8
+coprocessor = "esp-hosted-c6-2.13.1.bin"
+console = ["transport: Base transport is set-up", "StateMachine: State: starting -> wifi_configuring"]
+notes = "Wi-Fi setup screen, with the C6 running ESP-Hosted 2.13.1 (built)."
+
+[[firmware]]
+name = "xiaozhi v2.6.0 p4-wifi6-touch-lcd-4.3"
+kind = "xiaozhi"
+devices = ["esp32-p4-wifi6-touch-lcd-4.3"]
+format = "zip"
+offset = 0x0
+url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_waveshare-esp32-p4-wifi6-touch-lcd-4.3.zip"
+sha256 = "1006c81ed83549569ac7ccffe727fedf6eb358bf817c799ea5c352c74986e128"
+size = 3376071
+notes = "Variant 4.3, P4 rev<3. image inside: merged-binary.bin (merged, flash 16 MB)"
+status = "firmware-bug"
+status_notes = "run on the board with v1.x silicon (`--chip-rev 1`): stops in ESP-Hosted's start (sdio_mempool_create: \"mempool create failed: no mem\") as the 4B's v1 build does: ESP-Hosted 2.13.1 creates its DMA pools before the L2MEM heaps are enabled, which on v1 silicon leaves too little internal DMA-capable RAM, as on the board"
+status_link = "crates/soc/esp32p4/README.md#known-discrepancies"
+
+[[firmware]]
+name = "xiaozhi v2.6.0 p4x-wifi6-touch-lcd-4.3"
+kind = "xiaozhi"
+devices = ["esp32-p4-wifi6-touch-lcd-4.3"]
+format = "zip"
+offset = 0x0
+url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_waveshare-esp32-p4x-wifi6-touch-lcd-4.3.zip"
+sha256 = "ba869ea455ce351ed791be945d67df0cd03de28893fa318508b1a632b8b7c2fa"
+size = 3372937
+notes = "Variant 4.3, P4 rev3. image inside: merged-binary.bin (merged, flash 16 MB)"
+
+
+[[firmware.proof]]
+name = "xiaozhi"
+seconds = 8
+coprocessor = "esp-hosted-c6-2.13.1.bin"
+console = ["st7701_mipi: LCD ID: 88 80 00", "transport: Base transport is set-up", "StateMachine: State: starting -> wifi_configuring", "Access Point started with SSID Xiaozhi-", "WifiBoard: WiFi config mode entered"]
+notes = "Wi-Fi configuration mode: the soft AP runs on the C6 (ESP-Hosted 2.13.1 slave, built); the OV5647 on the camera connector is not modelled."
+[[firmware]]
+name = "xiaozhi v2.6.0 p4-wifi6-touch-lcd-5"
+kind = "xiaozhi"
+devices = ["esp32-p4-wifi6-touch-lcd-5"]
+format = "zip"
+offset = 0x0
+url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_waveshare-esp32-p4-wifi6-touch-lcd-5.zip"
+sha256 = "e58b519892939f22220beb6d839e568ad79489377306caae055658f3aef3bf0b"
+size = 3369154
+notes = "Variant 5, P4 rev<3. image inside: merged-binary.bin (merged, flash 16 MB)"
+status = "firmware-bug"
+status_notes = "run on the board with v1.x silicon (`--chip-rev 1`): stops in ESP-Hosted's start (sdio_mempool_create: \"mempool create failed: no mem\") as the 4B's v1 build does: ESP-Hosted 2.13.1 creates its DMA pools before the L2MEM heaps are enabled, which on v1 silicon leaves too little internal DMA-capable RAM, as on the board"
+status_link = "crates/soc/esp32p4/README.md#known-discrepancies"
+
+[[firmware]]
+name = "xiaozhi v2.6.0 p4x-wifi6-touch-lcd-5"
+kind = "xiaozhi"
+devices = ["esp32-p4-wifi6-touch-lcd-5"]
+format = "zip"
+offset = 0x0
+url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_waveshare-esp32-p4x-wifi6-touch-lcd-5.zip"
+sha256 = "64d5bf46d67ff38df8f660945359027af52d0eae5ab089c982e93ed93cb4f7b5"
+size = 3368202
+notes = "Variant 5, P4 rev3. image inside: merged-binary.bin (merged, flash 16 MB)"
+
+
+[[firmware.proof]]
+name = "xiaozhi"
+seconds = 8
+coprocessor = "esp-hosted-c6-2.13.1.bin"
+console = ["transport: Base transport is set-up", "StateMachine: State: starting -> wifi_configuring", "Access Point started with SSID Xiaozhi-", "WifiBoard: WiFi config mode entered"]
+notes = "Wi-Fi configuration mode: the soft AP runs on the C6 (ESP-Hosted 2.13.1 slave, built); the OV5647 on the camera connector is not modelled."
+[[firmware]]
+name = "xiaozhi v2.6.0 p4-wifi6-touch-lcd-7"
+kind = "xiaozhi"
+devices = ["esp32-p4-wifi6-touch-lcd-7"]
+format = "zip"
+offset = 0x0
+url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_waveshare-esp32-p4-wifi6-touch-lcd-7.zip"
+sha256 = "c8e116879b0767d3f2c63fa5330a60ce47b18118c0415765d7528bd554d61f04"
+size = 3367568
+notes = "Variant 7, P4 rev<3. image inside: merged-binary.bin (merged, flash 16 MB)"
+status = "firmware-bug"
+status_notes = "run on the board with v1.x silicon (`--chip-rev 1`): stops in ESP-Hosted's start (sdio_mempool_create: \"mempool create failed: no mem\") as the 4B's v1 build does: ESP-Hosted 2.13.1 creates its DMA pools before the L2MEM heaps are enabled, which on v1 silicon leaves too little internal DMA-capable RAM, as on the board"
+status_link = "crates/soc/esp32p4/README.md#known-discrepancies"
+
+[[firmware]]
+name = "xiaozhi v2.6.0 p4x-wifi6-touch-lcd-7"
+kind = "xiaozhi"
+devices = ["esp32-p4-wifi6-touch-lcd-7"]
+format = "zip"
+offset = 0x0
+url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_waveshare-esp32-p4x-wifi6-touch-lcd-7.zip"
+sha256 = "2e8409ab13b41cb2379f4a214cb77a34df80ca662a1437de95e75a2b08ceaf7a"
+size = 3365023
+notes = "Variant 7, P4 rev3. image inside: merged-binary.bin (merged, flash 16 MB)"
+
+[[firmware.proof]]
+device = "esp32-p4-wifi6-touch-lcd-7"
+name = "xiaozhi-p4x"
+seconds = 8
+coprocessor = "esp-hosted-c6-2.13.1.bin"
+console = ["transport: Base transport is set-up", "StateMachine: State: starting -> wifi_configuring"]
+notes = "Wi-Fi setup screen, with the C6 running ESP-Hosted 2.13.1 (built)."
+
+[[firmware]]
+name = "xiaozhi v2.6.0 p4-wifi6-touch-lcd-7b"
+kind = "xiaozhi"
+devices = ["esp32-p4-wifi6-touch-lcd-7b"]
+format = "zip"
+offset = 0x0
+url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_waveshare-esp32-p4-wifi6-touch-lcd-7b.zip"
+sha256 = "b316a97a39fd85826c45921594b7ed869d57b6193b1154a327a91ed20493101e"
+size = 3368282
+notes = "Variant 7B, P4 rev<3. image inside: merged-binary.bin (merged, flash 32 MB)"
+status = "firmware-bug"
+status_notes = "run on the board with v1.x silicon (`--chip-rev 1`): stops in ESP-Hosted's start (sdio_mempool_create: \"mempool create failed: no mem\") as the 4B's v1 build does: ESP-Hosted 2.13.1 creates its DMA pools before the L2MEM heaps are enabled, which on v1 silicon leaves too little internal DMA-capable RAM, as on the board"
+status_link = "crates/soc/esp32p4/README.md#known-discrepancies"
+
+[[firmware]]
+name = "xiaozhi v2.6.0 p4x-wifi6-touch-lcd-7b"
+kind = "xiaozhi"
+devices = ["esp32-p4-wifi6-touch-lcd-7b"]
+format = "zip"
+offset = 0x0
+url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_waveshare-esp32-p4x-wifi6-touch-lcd-7b.zip"
+sha256 = "0c38d51a4efcf04df117c3955d733f8f5027ff60e0660084da471a0f1ca850fd"
+size = 3366181
+notes = "Variant 7B, P4 rev3. image inside: merged-binary.bin (merged, flash 32 MB)"
+
+
+[[firmware.proof]]
+name = "xiaozhi"
+seconds = 0.5
+screen = false
+console = ["main_task: Calling app_main()", "ek79007: version", "LcdDisplay: Initialize LVGL library"]
+notes = "The EK79007 is set up over MIPI-DSI and LVGL starts; the 180-degree software rotation's buffer then does not fit in internal DMA-capable RAM, as on the P4X Function EV board (crates/soc/esp32p4/README.md). The v1.x build stops earlier, in ESP-Hosted's mempool, as on that board. The proof ends at LVGL's start: right after it the firmware takes a store access fault on the freed display, which the strict verdict would rightly fail."
+[[firmware]]
+name = "xiaozhi v2.6.0 p4-wifi6-touch-lcd-8"
+kind = "xiaozhi"
+devices = ["esp32-p4-wifi6-touch-lcd-8"]
+format = "zip"
+offset = 0x0
+url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_waveshare-esp32-p4-wifi6-touch-lcd-8.zip"
+sha256 = "c254c477efe1c2546b737b1ad3d398fdb674c73c2644cdf490d5e6c6b1f9e71f"
+size = 3367066
+notes = "Variant 8, P4 rev<3. image inside: merged-binary.bin (merged, flash 16 MB)"
+status = "firmware-bug"
+status_notes = "run on the board with v1.x silicon (`--chip-rev 1`): stops in ESP-Hosted's start (sdio_mempool_create: \"mempool create failed: no mem\") as the 4B's v1 build does: ESP-Hosted 2.13.1 creates its DMA pools before the L2MEM heaps are enabled, which on v1 silicon leaves too little internal DMA-capable RAM, as on the board"
+status_link = "crates/soc/esp32p4/README.md#known-discrepancies"
+
+[[firmware]]
+name = "xiaozhi v2.6.0 p4x-wifi6-touch-lcd-8"
+kind = "xiaozhi"
+devices = ["esp32-p4-wifi6-touch-lcd-8"]
+format = "zip"
+offset = 0x0
+url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_waveshare-esp32-p4x-wifi6-touch-lcd-8.zip"
+sha256 = "baa10e51e0296267acaadcda544211d45c20c7cfee1883a3fff199db90d94ec2"
+size = 3364520
+notes = "Variant 8, P4 rev3. image inside: merged-binary.bin (merged, flash 16 MB)"
+status = "firmware-bug"
+status_notes = "v2.6.0 asks for a 52 MHz DPI clock, which the 240 MHz source divides to 48 MHz; IDF's timing compensation then wants a negative front porch (\"invalid compensated timing: hfp=-28\") and no panel is created, as on the board (xiaozhi 72e8011a moved the LCD-8 and LCD-10.1 to the vendor's 80 MHz)"
+
+[[firmware]]
+name = "xiaozhi v2.6.0 p4-wifi6-touch-lcd-10.1"
+kind = "xiaozhi"
+devices = ["esp32-p4-wifi6-touch-lcd-10.1"]
+format = "zip"
+offset = 0x0
+url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_waveshare-esp32-p4-wifi6-touch-lcd-10.1.zip"
+sha256 = "a52475544b67afefde6c5999274bfaf9271e0c21041baad6fa262f72c831a49d"
+size = 3367419
+notes = "Variant 10.1, P4 rev<3. image inside: merged-binary.bin (merged, flash 16 MB)"
+status = "firmware-bug"
+status_notes = "run on the board with v1.x silicon (`--chip-rev 1`): stops in ESP-Hosted's start (sdio_mempool_create: \"mempool create failed: no mem\") as the 4B's v1 build does: ESP-Hosted 2.13.1 creates its DMA pools before the L2MEM heaps are enabled, which on v1 silicon leaves too little internal DMA-capable RAM, as on the board"
+status_link = "crates/soc/esp32p4/README.md#known-discrepancies"
+
+[[firmware]]
+name = "xiaozhi v2.6.0 p4x-wifi6-touch-lcd-10.1"
+kind = "xiaozhi"
+devices = ["esp32-p4-wifi6-touch-lcd-10.1"]
+format = "zip"
+offset = 0x0
+url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_waveshare-esp32-p4x-wifi6-touch-lcd-10.1.zip"
+sha256 = "900d2662fd6059abc3b6329b80a8eb9c7d2805c63ec62510f7f20f1452b42c6e"
+size = 3364883
+notes = "Variant 10.1, P4 rev3. image inside: merged-binary.bin (merged, flash 16 MB)"
+status = "firmware-bug"
+status_notes = "v2.6.0 asks for a 52 MHz DPI clock, which the 240 MHz source divides to 48 MHz; IDF's timing compensation then wants a negative front porch (\"invalid compensated timing: hfp=-28\") and no panel is created, as on the board (xiaozhi 72e8011a moved the LCD-8 and LCD-10.1 to the vendor's 80 MHz)"

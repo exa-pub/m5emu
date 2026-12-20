@@ -1,4 +1,7 @@
 target
+**/target
 *.tmp
 .git
+.claude
 *.img
+firmware

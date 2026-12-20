@@ -1,0 +1,61 @@
+# Espressif ESP32-S3-BOX-Lite. The schema is described at the top of crates/board-kit/src/info.rs;
+# the page draws the device from `look`.
+
+[family]
+vendor = "Espressif"
+name = "ESP32-S3-BOX-Lite"
+docs = ["https://github.com/espressif/esp-box/blob/master/docs/hardware_overview/esp32_s3_box_lite/hardware_overview_for_lite.md"]
+
+[common]
+parts = ["speaker", "mic", "wifi"]
+panels = ["ST7789"]
+# the two Pmod headers on the back (esp-bsp esp-box-lite.h L133-L149)
+expansion = [[42, "Pmod1 IO1"], [21, "Pmod1 IO2"], [19, "Pmod1 IO3 (USB D-)"], [20, "Pmod1 IO4 (USB D+)"], [38, "Pmod1 IO5"], [39, "Pmod1 IO6"],
+             [40, "Pmod1 IO7 (I2C SCL)"], [41, "Pmod1 IO8 (I2C SDA)"], [10, "Pmod2 IO1"], [11, "Pmod2 IO2"], [13, "Pmod2 IO3"], [12, "Pmod2 IO4"],
+             [9, "Pmod2 IO5"], [43, "Pmod2 IO6 (U0TXD)"], [44, "Pmod2 IO7 (U0RXD)"], [14, "Pmod2 IO8"]]
+
+[common.chip]
+soc = "esp32s3"
+package = "ESP32-S3"
+module = "ESP32-S3-WROOM-1-N16R8"
+flash_mb = 16
+psram_mb = 8
+
+# From the front view of the hardware overview (esp_box_lite_hardware.png, scaled by the 2.4"
+# glass to 6.88 px per mm: 65.4 x 60.8 mm, close to the BOX; the spec table's 62.6 x 52.2 does
+# not match the drawing). A black body, the glass 8.1 mm from the left and 11.8 mm from the top,
+# three keys under it, two microphone holes above; Boot, USB-C and Reset on the left side, the
+# power LED on top, the speaker on the right, the Pmod headers at the bottom.
+[common.look]
+width = 65.4
+height = 60.8
+corner = 4.0
+color = "#232325"
+screen = [8.1, 11.8, 48.96, 36.72]
+pixels = [320, 240]
+keys = [
+  { id = "prev", label = "◀", kind = "push", at = [13.5, 53.0, 7.9, 4.6] },
+  { id = "enter", label = "●", kind = "push", at = [28.8, 53.0, 7.7, 4.6] },
+  { id = "next", label = "▶", kind = "push", at = [43.9, 53.0, 7.7, 4.6] },
+  { id = "boot", label = "Boot", kind = "push", at = [-1.2, 15.5, 1.2, 3.4] },
+]
+lamps = [{ source = "power", at = [33.1, 0.4, 1.0, 1.0], color = "#4ade80" }]
+ports = [
+  { id = "usb", label = "USB-C (USB Serial/JTAG, 5 V in)", kind = "usb-c", at = [-1.0, 26.6, 1.0, 8.7] },
+  { id = "pmod1", label = "Pmod header 1", kind = "header", at = [20.0, 60.8, 13.5, 1.0] },
+  { id = "pmod2", label = "Pmod header 2", kind = "header", at = [41.5, 60.8, 13.5, 1.0] },
+]
+holes = [
+  { kind = "key", at = [-1.2, 43.1, 1.2, 3.4], shape = "rect", label = "Reset key (EN): the page's reset button" },
+  { kind = "mic", at = [16.1, 4.9, 1.0, 1.0], label = "microphone" },
+  { kind = "mic", at = [49.8, 4.9, 1.0, 1.0], label = "microphone" },
+  { kind = "speaker", at = [65.4, 29.5, 0.8, 23.7], shape = "rect", label = "speaker" },
+]
+
+[[device]]
+id = "esp32-s3-box-lite"
+aliases = ["esp-box-lite", "box-lite"]
+title = "Espressif ESP32-S3-BOX-Lite"
+summary = "ESP32-S3, ST7789V on SPI, ES8156 + NS4150 speaker, ES7243E microphones, three keys on an ADC ladder"
+components = ["st7789", "es8156", "es7243e", "ns4150b"]
+passive = ["MSM381A3729H9BPC microphones"]

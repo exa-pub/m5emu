@@ -1,0 +1,45 @@
+# LCEDA course example EDA-Super-Bear. The schema is described at the top of
+# crates/board-kit/src/info.rs; the page draws the device from `look`.
+
+[family]
+vendor = "LCEDA"
+name = "EDA-Super-Bear (EDA 课程案例)"
+docs = ["https://wiki.lceda.cn/zh-hans/course-projects/smart-internet/eda-superbear/eda-superbear-introduce.html",
+        "https://github.com/78/xiaozhi-esp32/tree/main/main/boards/lceda-course-examples/eda-super-bear"]
+
+[[device]]
+id = "eda-super-bear"
+aliases = ["lceda-eda-super-bear", "lceda-course-examples-eda-super-bear"]
+title = "LCEDA EDA-Super-Bear"
+summary = "ESP32-S3 N16R8, no display, INMP441 microphone, MAX98357 speaker, BOOT key, six servos (not modelled)"
+parts = ["speaker", "mic", "wifi"]
+components = ["inmp441", "max98357a"]
+passive = ["SG90 servo x6"]
+
+[device.chip]
+soc = "esp32s3"
+package = "ESP32-S3"
+module = "ESP32S3-N16R8"
+flash_mb = 16
+psram_mb = 8
+
+# The bear's body seen from the front: no screen, the speaker grille on its belly, BOOT on the
+# back edge. The course's 3D files are on its page but no dimensions are quoted: sizes and colour
+# are estimates.
+[device.look]
+width = 50.0
+height = 60.0
+corner = 18.0
+color = "#c08a52"
+screen = [0.0, 0.0, 0.0, 0.0]
+pixels = [0, 0]
+keys = [
+  { id = "boot", label = "BOOT", kind = "push", at = [45.0, 40.0, 5.0, 4.0] },
+]
+ports = [
+  { id = "usb", label = "USB-C", kind = "usb-c", at = [20.5, 60.0, 9.0, 0.6] },
+]
+holes = [
+  { kind = "speaker", at = [17.0, 30.0, 16.0, 16.0], label = "speaker" },
+  { kind = "mic", at = [24.0, 12.0, 2.0, 2.0], label = "microphone" },
+]

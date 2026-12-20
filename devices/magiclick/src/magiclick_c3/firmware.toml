@@ -1,0 +1,70 @@
+# Firmware for this board. `sh scripts/fetch-firmware.sh magiclick_c3` downloads it into
+# firmware/magiclick/magiclick_c3/; the fields are described in devices/README.md.
+
+[[firmware]]
+name = "xiaozhi v2.6.0 magiclick-c3"
+devices = ["magiclick-c3"]
+kind = "xiaozhi"
+format = "zip"
+offset = 0x0
+url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_magiclick-c3.zip"
+sha256 = "01176cb3b83f796fd99ad298a49354e09d7eb17dcc723cb2b97194fce47965c6"
+size = 2003773
+notes = "zip holds merged-binary.bin (9312013 B, sha256 7d7a077cdcddab3a5e1075ab32debb040ef3e5bc3cd4797de8d9c787e5c04aef), flash from 0x0, bootloader at 0x0, 16 MB flash. Panics at start (load from 0x28): the board's NV3023Display::SetupUI styles content_, which only the WeChat layout creates — the MagiClick 2.4's bug, a firmware bug"
+status = "firmware-bug"
+status_notes = "panics at start in the board's own SetupUI, which styles content_, an object only the WeChat message layout creates (the MagiClick 2.4's bug)"
+
+[[firmware]]
+name = "xiaozhi v2.6.0 magiclick-c3-v2"
+devices = ["magiclick-c3-v2"]
+kind = "xiaozhi"
+format = "zip"
+offset = 0x0
+url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_magiclick-c3-v2.zip"
+sha256 = "bc9577688a032e13b31d532a1e5e6ab7d43eb34fba6433d9e03b3fa8406ebc34"
+size = 2004101
+notes = "zip holds merged-binary.bin (9312013 B, sha256 351f4917478efe051b51e73938fb05e15a0f5fe383a4b8caf05e751c0522b0a3), flash from 0x0, bootloader at 0x0, 16 MB flash. Panics at start like the C3's: its GC9107Display::SetupUI styles content_ too (a firmware bug)"
+status = "firmware-bug"
+status_notes = "panics at start in the board's own SetupUI, which styles content_, an object only the WeChat message layout creates (the MagiClick 2.4's bug)"
+
+[[firmware]]
+name = "xiaozhi v1.9.4 magiclick-c3"
+devices = ["magiclick-c3"]
+kind = "xiaozhi"
+format = "zip"
+offset = 0x0
+url = "https://github.com/78/xiaozhi-esp32/releases/download/v1.9.4/v1.9.4_magiclick-c3.zip"
+sha256 = "8545fb74a5711aa1d7c09a22130d01b6bcaf6a79c85af88355597558ee7135ea"
+size = 1941780
+notes = "zip holds merged-binary.bin (4101920 B), flash from 0x0; the last release before the layout change that breaks the board's SetupUI; Chinese UI"
+
+[[firmware.proof]]
+name = "xiaozhi"
+seconds = 8
+script = """
+6.0 board {"t":"key","name":"key","down":true}
+6.2 board {"t":"key","name":"key","down":false}
+"""
+console = ["STATE: configuring", "STATE: audio_testing"]
+notes = "The Wi-Fi setup screen; the key starts the audio test."
+
+[[firmware]]
+name = "xiaozhi v1.9.4 magiclick-c3-v2"
+devices = ["magiclick-c3-v2"]
+kind = "xiaozhi"
+format = "zip"
+offset = 0x0
+url = "https://github.com/78/xiaozhi-esp32/releases/download/v1.9.4/v1.9.4_magiclick-c3-v2.zip"
+sha256 = "66fc8766f77009bc89dc85d1a8c21981ba195e34a0faae29c979a86d9667af79"
+size = 1942238
+notes = "zip holds merged-binary.bin (4103136 B), flash from 0x0; Chinese UI"
+
+[[firmware.proof]]
+name = "xiaozhi"
+seconds = 8
+script = """
+6.0 board {"t":"key","name":"key","down":true}
+6.2 board {"t":"key","name":"key","down":false}
+"""
+console = ["STATE: configuring", "STATE: audio_testing"]
+notes = "The Wi-Fi setup screen; the key starts the audio test."

@@ -1,0 +1,59 @@
+# Home Assistant Voice Preview Edition. The schema is described at the top of
+# crates/board-kit/src/info.rs; the page draws the device from `look`.
+
+[family]
+vendor = "Nabu Casa"
+name = "Home Assistant Voice PE"
+docs = ["https://www.home-assistant.io/voice-pe/", "https://github.com/esphome/home-assistant-voice-pe"]
+
+# 84 x 84 x 21 mm (product page), seen from the top: the dial (a ring that turns the encoder)
+# round the centre button, the twelve LEDs of the ring under the translucent top, the mute
+# switch on the side, USB-C and the 3.5 mm jack on the back (not drawn), the Grove port on the
+# bottom (not drawn). The ring's radius and the key sizes are a guess from the product photos.
+[[device]]
+id = "home-assistant-voice-pe"
+aliases = ["voice-pe", "ha-voice-pe"]
+title = "Home Assistant Voice Preview Edition"
+summary = "ESP32-S3R8, XMOS XU316 voice front end, TLV320AIC3204, TPA6211A1, two PDM microphones, LED ring, dial"
+parts = ["speaker", "mic", "leds", "wifi"]
+expansion = [[1, "Grove SDA"], [2, "Grove SCL"]]
+components = ["xu316", "tlv320aic3204", "tpa6211a1", "sk6812"]
+passive = ["2 x MSM261DHP006 PDM microphones (on the XMOS)"]
+
+[device.chip]
+soc = "esp32s3"
+package = "ESP32-S3R8"
+flash_mb = 16
+psram_mb = 8
+
+[device.look]
+width = 84.0
+height = 84.0
+corner = 14.0
+color = "#f4f4f2"
+screen = [0.0, 0.0, 0.0, 0.0]
+pixels = [0, 0]
+keys = [
+  { id = "dial", label = "Dial", kind = "encoder", at = [14.0, 14.0, 56.0, 56.0] },
+  { id = "center", label = "", kind = "push", at = [30.0, 30.0, 24.0, 24.0] },
+  { id = "mute", label = "Mute", kind = "push", at = [84.0, 36.0, 1.6, 12.0] },
+]
+lamps = [
+  { source = "strip:ring:0", at = [41.0, 14.0, 2.0, 2.0] },
+  { source = "strip:ring:1", at = [54.5, 17.6, 2.0, 2.0] },
+  { source = "strip:ring:2", at = [64.4, 27.5, 2.0, 2.0] },
+  { source = "strip:ring:3", at = [68.0, 41.0, 2.0, 2.0] },
+  { source = "strip:ring:4", at = [64.4, 54.5, 2.0, 2.0] },
+  { source = "strip:ring:5", at = [54.5, 64.4, 2.0, 2.0] },
+  { source = "strip:ring:6", at = [41.0, 68.0, 2.0, 2.0] },
+  { source = "strip:ring:7", at = [27.5, 64.4, 2.0, 2.0] },
+  { source = "strip:ring:8", at = [17.6, 54.5, 2.0, 2.0] },
+  { source = "strip:ring:9", at = [14.0, 41.0, 2.0, 2.0] },
+  { source = "strip:ring:10", at = [17.6, 27.5, 2.0, 2.0] },
+  { source = "strip:ring:11", at = [27.5, 17.6, 2.0, 2.0] },
+]
+holes = [
+  { kind = "mic", at = [24.0, 6.0, 1.0, 1.0], label = "microphone" },
+  { kind = "mic", at = [59.0, 6.0, 1.0, 1.0], label = "microphone" },
+  { kind = "speaker", at = [36.0, 76.0, 12.0, 3.0], shape = "rect", label = "speaker" },
+]

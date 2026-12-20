@@ -1,0 +1,46 @@
+# Waveshare ESP32-Touch-LCD-3.5. The schema is described at the top of
+# crates/board-kit/src/info.rs; the page draws the device from `look`.
+
+[family]
+vendor = "Waveshare"
+name = "ESP32-Touch-LCD-3.5"
+docs = ["https://docs.waveshare.com/ESP32-Touch-LCD-3.5"]
+
+# The black case from the front (the wiki's dimensions): 95.11 x 63.67 mm, the visible 73.44 x
+# 48.96 mm, the 320 x 480 panel on its side; PWR, RST and BOOT and the microSD slot on the bottom
+# edge, USB-C on the right. Places along the edges are estimates.
+[[device]]
+id = "esp32-touch-lcd-3.5"
+aliases = ["waveshare-esp32-touch-lcd-3.5", "touch-lcd-3.5"]
+title = "Waveshare ESP32-Touch-LCD-3.5"
+summary = "ESP32-D0WDR2-V3 (16 MB flash, 2 MB PSRAM), ST7796 320 × 480 on SPI, FT6336 touch, AXP2101, TCA9554, ES8311 + NS4150B, PCF85063A, microSD"
+parts = ["power", "battery", "rtc", "touch", "sd", "speaker", "mic", "wifi"]
+panels = ["ST7796-ESP32-3.5"]
+components = ["st7796", "ft6336u", "axp2101", "tca9554", "es8311", "ns4150b", "pcf85063a", "sdcard"]
+expansion = [[21, "I2C SDA"], [22, "I2C SCL"]]
+
+[device.chip]
+soc = "esp32"
+package = "ESP32-D0WDR2-V3"
+flash_mb = 16
+psram_mb = 2
+
+[device.look]
+width = 95.11
+height = 63.67
+corner = 7.3
+color = "#16181c"
+screen = [10.83, 7.34, 73.44, 48.96]
+screen_rotation = 90
+pixels = [320, 480]
+touch = [320, 480]
+label = "WAVESHARE"
+label_at = [47.5, 61.0]
+keys = [
+  { id = "power", label = "PWR", kind = "push", at = [20.0, 63.67, 4.0, 1.5] },
+  { id = "boot", label = "BOOT", kind = "push", at = [40.0, 63.67, 4.0, 1.5] },
+]
+ports = [
+  { id = "sd", label = "microSD", kind = "microsd", at = [60.0, 63.67, 11.0, 1.0] },
+  { id = "usb", label = "USB-C", kind = "usb-c", at = [95.11, 27.3, 1.0, 9.0] },
+]

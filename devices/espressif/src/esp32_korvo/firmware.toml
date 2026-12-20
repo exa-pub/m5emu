@@ -1,0 +1,40 @@
+# Firmware for this board. `sh scripts/fetch-firmware.sh esp32_korvo` downloads it into
+# firmware/espressif/esp32_korvo/; the fields are described in devices/README.md.
+
+[[firmware]]
+name = "ESP-Skainet default firmware (Korvo v1.1)"
+kind = "factory"
+format = "merged-bin"
+offset = 0x0
+url = "https://raw.githubusercontent.com/espressif/esp-skainet/master/tools/default_firmware/esp32_korvo_v1_1_fw_v0_1_20200323.bin"
+sha256 = "e60f6c08c359b2fffd25beb32fcff2550421bf65ad84eea3d896cc8b2285332e"
+size = 2505952
+notes = "flash at 0x0 per tools/default_firmware/README.md"
+
+[[firmware.proof]]
+name = "boot"
+seconds = 6
+screen = false
+console = ["Loaded app from partition at offset 0x10000", "WYB:ES7210_MCLK_CTL_REG02 = 0xC3!", "enter es8311 init", "Quantized wakeNet5: wakeNet5_v1_hilexin", "Command ID7, phrase 7: da kai zi deng", "ESP32-Korvo V1.1 Firmware V0.1"]
+notes = "Past the bootloader: the APLL's calibration ends, the ES7210 and ES8311 are set up, WakeNet5 (\"Hi Lexin\") and MultiNet load and the banner prints; I2S0 and I2S1 run at 16 kHz on the APLL. The firmware logs nothing more until it hears its wake word."
+
+[[firmware.proof]]
+name = "wake"
+seconds = 9
+screen = false
+script = """
+4.0 micwav tests/audio/hilexin.wav 0.5
+"""
+console = ["ESP32-Korvo V1.1 Firmware V0.1", "Wake-up word detected."]
+notes = "ESP-Skainet's own recording of \"Hi Lexin\" reaches the three microphones (MIC1, MIC2, MIC4 of the ES7210, read as 16-bit TDM slots in 32-bit words) while MIC3 hears the speaker (the AEC reference): WakeNet5 detects it and the LED ring answers."
+
+[[firmware.proof]]
+name = "other-word"
+seconds = 9
+screen = false
+script = """
+4.0 micwav tests/audio/xiaoaitongxue.wav 0.5
+"""
+console = ["ESP32-Korvo V1.1 Firmware V0.1"]
+absent = ["Wake-up word detected."]
+notes = "Another wake word (\"Xiao Ai Tong Xue\", from the same ESP-Skainet tools) does not wake it."

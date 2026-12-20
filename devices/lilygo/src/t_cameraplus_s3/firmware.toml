@@ -1,0 +1,85 @@
+# Firmware for this board. `sh scripts/fetch-firmware.sh t_cameraplus_s3` downloads it into
+# firmware/lilygo/t_cameraplus_s3/; the fields are described in devices/README.md.
+
+[[firmware]]
+name = "Lvgl_UI factory (V1.0-V1.1)"
+devices = ["t-cameraplus-s3"]
+kind = "factory"
+format = "merged-bin"
+offset = 0x0
+url = "https://raw.githubusercontent.com/Xinyuan-LilyGO/T-CameraPlus-S3/arduino-esp32-libs_V2.0.14/firmware/[T-CameraPlus-S3][Lvgl_UI]/[T-CameraPlus-S3_V1.0-V1.1][Lvgl_UI]_firmware_202406142310.bin"
+file = "T-CameraPlus-S3_V1.0-V1.1_Lvgl_UI__firmware_202406142310.bin"
+sha256 = "91dd92582d2310669aa1705f9d05cce9e4c3b4f43114f9bf23586470609a83c1"
+size = 5050032
+
+[[firmware.proof]]
+name = "factory"
+seconds = 10
+
+[[firmware]]
+name = "Lvgl_UI factory (V1.2)"
+devices = ["t-cameraplus-s3-v1.2"]
+kind = "factory"
+format = "merged-bin"
+offset = 0x0
+url = "https://raw.githubusercontent.com/Xinyuan-LilyGO/T-CameraPlus-S3/arduino-esp32-libs_V2.0.14/firmware/[T-CameraPlus-S3][Lvgl_UI]/[T-CameraPlus-S3_V1.2][Lvgl_UI]_firmware_202504081446.bin"
+file = "T-CameraPlus-S3_V1.2_Lvgl_UI__firmware_202504081446.bin"
+sha256 = "25b77114190ffef9b1c71532eb919fbea4e113076e9f837c0803835ad52acb0a"
+size = 4988224
+
+[[firmware.proof]]
+name = "factory"
+seconds = 10
+
+[[firmware]]
+name = "xiaozhi v2.6.0 (lilygo-t-cameraplus-s3)"
+devices = ["t-cameraplus-s3"]
+kind = "xiaozhi"
+format = "zip"
+offset = 0x0
+url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_lilygo-t-cameraplus-s3.zip"
+sha256 = "0947d5111f1bb1ccbb20b0e8803877107811ea452301c934df7aa49c743172f3"
+size = 2687869
+notes = "image: merged-binary.bin (10052877 bytes, sha256 d8d384fea34dfd5a..., merged, bootloader at 0x0)"
+
+[[firmware.proof]]
+name = "xiaozhi"
+seconds = 15
+
+[[firmware]]
+name = "xiaozhi v2.6.0 (lilygo-t-cameraplus-s3-v1.2)"
+devices = ["t-cameraplus-s3-v1.2"]
+kind = "xiaozhi"
+format = "zip"
+offset = 0x0
+url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_lilygo-t-cameraplus-s3-v1.2.zip"
+sha256 = "eabf0ecca1fd3ecd1a0c87288940157689e6e67b4b51c20fa62d1083626568ea"
+size = 2689792
+notes = "image: merged-binary.bin (10052877 bytes, sha256 3f789cb2bee1078a..., merged, bootloader at 0x0)"
+
+[[firmware.proof]]
+device = "t-cameraplus-s3-v1.2"
+name = "xiaozhi"
+seconds = 10
+console = ["StateMachine: State: starting -> wifi_configuring"]
+notes = "Wi-Fi setup screen."
+
+[[firmware]]
+name = "LilyGO xiaozhi V2.1.0 (V1.2)"
+devices = ["t-cameraplus-s3-v1.2"]
+kind = "xiaozhi"
+format = "merged-bin"
+offset = 0x0
+url = "https://raw.githubusercontent.com/Xinyuan-LilyGO/T-CameraPlus-S3/arduino-esp32-libs_V2.0.14/firmware/[T-CameraPlus-S3][xiaozhi]/[T-CameraPlus-S3_V1.2][xiaozhi_V2.1.0]_firmware_202606261623.bin"
+file = "T-CameraPlus-S3_V1.2_xiaozhi_V2.1.0__firmware_202606261623.bin"
+sha256 = "cfcec1fe5e4fb4aacf420c4e22eb20d1c679e69a2b19bb70ce773941fe124ebd"
+size = 9981139
+notes = "vendor build in the repo firmware folder"
+
+[[firmware.proof]]
+name = "xiaozhi-lilygo-audio"
+seconds = 15
+log = ["audio out on GPIO39"]
+absent = ["samples, silent", "Guru Meditation"]
+screen = false
+notes = "LilyGO's own build enables its I2S channels and plays its prompt through the MAX98357A: the I2S path works on this board; v2.6.0's Tcamerapluss3AudioCodec never calls i2s_channel_enable (see the README)."

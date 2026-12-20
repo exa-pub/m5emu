@@ -1,0 +1,124 @@
+# Waveshare ESP32-P4-WIFI6-Touch-LCD-4B. The schema is described at the top of
+# crates/board-kit/src/info.rs; the page draws the device from `look`.
+
+[family]
+vendor = "Waveshare"
+name = "ESP32-P4-WIFI6-Touch-LCD"
+docs = ["https://docs.waveshare.com/ESP32-P4-WIFI6-Touch-LCD-4B"]
+
+[common]
+parts = ["wifi", "touch", "speaker", "mic", "sd"]
+expansion = []
+
+[common.chip]
+soc = "esp32p4"
+package = "ESP32-P4NRW32"
+flash_mb = 32
+psram_mb = 32
+# GD25Q256EYIGR (the 4B's schematic): GigaDevice C8h, type 40h, 2^25 bytes
+flash_id = "c84019"
+
+# The 4B: a 4" 720 x 720 panel on an 86 mm square board. Sizes approximate.
+[common.look]
+width = 86.0
+height = 86.0
+corner = 3.0
+color = "#16181c"
+screen = [10.0, 10.0, 66.0, 66.0]
+pixels = [720, 720]
+touch = [720, 720]
+label = "WAVESHARE · ESP32-P4"
+label_at = [43.0, 82.0]
+keys = [
+  { id = "boot", label = "BOOT", kind = "push", at = [87.0, 30.0, 1.5, 4.0] },
+]
+ports = [
+  { id = "usb", label = "USB-C", kind = "usb-c", at = [38.0, 86.0, 9.0, 1.0] },
+]
+
+[[device]]
+id = "esp32-p4-wifi6-touch-lcd-4b"
+aliases = ["waveshare-esp32-p4-wifi6-touch-lcd-4b", "p4-lcd-4b"]
+title = "Waveshare ESP32-P4-WIFI6-Touch-LCD-4B"
+summary = "ESP32-P4 (v1.x chip, 32 MB flash, 32 MB PSRAM), ST7703 720 × 720 on MIPI-DSI, GT911, ES8311, ES7210, ESP32-C6 co-processor on SDIO (ESP-Hosted, --coprocessor)"
+components = ["st7703", "gt911", "es8311", "es7210", "sdcard"]
+
+# The round 3.4" and 4" panels of the XC series and the 7", 8" and 10.1" open-frame boards of the
+# X series (Waveshare's wikis; the open-frame boards stand in landscape, their factory UI turns its
+# picture onto the portrait panels), with v3 silicon (ESP32-P4NRW32X; their factory images accept chip
+# revisions 3.00/3.01..3.99 only). Sizes approximate.
+[[device]]
+id = "esp32-p4-wifi6-touch-lcd-3.4c"
+chip.package = "ESP32-P4X (P4NRW32X)"
+aliases = ["waveshare-esp32-p4-wifi6-touch-lcd-3.4c", "p4-lcd-3.4c"]
+title = "Waveshare ESP32-P4-WIFI6-Touch-LCD-3.4C"
+summary = "The 4B's board with a round 3.4\" 800 × 800 JD9365 panel on MIPI-DSI, GT911"
+components = ["jd9365", "gt911", "es8311", "es7210", "sdcard"]
+look = { pixels = [800, 800], touch = [800, 800], screen = [8.0, 8.0, 70.0, 70.0], screen_shape = "round" }
+
+[[device]]
+id = "esp32-p4-wifi6-touch-lcd-4c"
+chip.package = "ESP32-P4X (P4NRW32X)"
+aliases = ["waveshare-esp32-p4-wifi6-touch-lcd-4c", "p4-lcd-4c"]
+title = "Waveshare ESP32-P4-WIFI6-Touch-LCD-4C"
+summary = "The 4B's board with a round 4\" 720 × 720 JD9365 panel on MIPI-DSI, GT911"
+components = ["jd9365", "gt911", "es8311", "es7210", "sdcard"]
+look = { screen = [8.0, 8.0, 70.0, 70.0], screen_shape = "round" }
+
+[[device]]
+id = "esp32-p4-wifi6-touch-lcd-7"
+chip.package = "ESP32-P4X (P4NRW32X)"
+aliases = ["waveshare-esp32-p4-wifi6-touch-lcd-7", "p4-lcd-7"]
+title = "Waveshare ESP32-P4-WIFI6-Touch-LCD-7"
+summary = "The 4B's board with a 7\" 720 × 1280 ILI9881C panel on MIPI-DSI, GT911"
+components = ["ili9881c", "gt911", "es8311", "es7210", "sdcard"]
+look = { width = 170.0, height = 100.0, pixels = [720, 1280], touch = [720, 1280], screen = [6.0, 6.0, 156.0, 88.0], screen_rotation = 90, label_at = [85.0, 97.0] }
+
+[[device]]
+id = "esp32-p4-wifi6-touch-lcd-8"
+chip.package = "ESP32-P4X (P4NRW32X)"
+aliases = ["waveshare-esp32-p4-wifi6-touch-lcd-8", "p4-lcd-8"]
+title = "Waveshare ESP32-P4-WIFI6-Touch-LCD-8"
+summary = "The 4B's board with an 8\" 800 × 1280 JD9365 panel on MIPI-DSI, GT911"
+components = ["jd9365", "gt911", "es8311", "es7210", "sdcard"]
+look = { width = 190.0, height = 120.0, pixels = [800, 1280], touch = [800, 1280], screen = [8.0, 8.0, 172.0, 104.0], screen_rotation = 90, label_at = [95.0, 117.0] }
+
+[[device]]
+id = "esp32-p4-wifi6-touch-lcd-10.1"
+chip.package = "ESP32-P4X (P4NRW32X)"
+aliases = ["waveshare-esp32-p4-wifi6-touch-lcd-10.1", "p4-lcd-10.1"]
+title = "Waveshare ESP32-P4-WIFI6-Touch-LCD-10.1"
+summary = "The 4B's board with a 10.1\" 800 × 1280 JD9365 panel on MIPI-DSI, GT911"
+components = ["jd9365", "gt911", "es8311", "es7210", "sdcard"]
+look = { width = 235.0, height = 145.0, pixels = [800, 1280], touch = [800, 1280], screen = [8.0, 8.0, 216.0, 129.0], screen_rotation = 90, label_at = [117.0, 142.0] }
+
+# The 4.3", 5" and 7B boards of the 4B's generation (Waveshare's wikis; xiaozhi's
+# `esp32-p4-wifi6-touch-lcd` board, `config.h`: the same I2C, I2S and C6 pins, GT911 touch; the 7B
+# with its panel's reset and backlight on GPIO 33 and 32). Their firmware is xiaozhi's, built for
+# both silicon revisions; m5emu runs the v3 builds. Sizes approximate.
+[[device]]
+id = "esp32-p4-wifi6-touch-lcd-4.3"
+chip.package = "ESP32-P4X (P4NRW32X)"
+aliases = ["waveshare-esp32-p4-wifi6-touch-lcd-4.3", "p4-lcd-4.3"]
+title = "Waveshare ESP32-P4-WIFI6-Touch-LCD-4.3"
+summary = "The 4B's board with a 4.3\" 480 × 800 ST7701S panel on MIPI-DSI, GT911"
+components = ["st7701s", "gt911", "es8311", "es7210", "sdcard"]
+look = { width = 72.0, height = 120.0, pixels = [480, 800], touch = [480, 800], screen = [6.0, 10.0, 60.0, 100.0], label_at = [36.0, 116.0] }
+
+[[device]]
+id = "esp32-p4-wifi6-touch-lcd-5"
+chip.package = "ESP32-P4X (P4NRW32X)"
+aliases = ["waveshare-esp32-p4-wifi6-touch-lcd-5", "p4-lcd-5"]
+title = "Waveshare ESP32-P4-WIFI6-Touch-LCD-5"
+summary = "The 4B's board with a 5\" 720 × 1280 HX8394 panel on MIPI-DSI, GT911"
+components = ["hx8394", "gt911", "es8311", "es7210", "sdcard"]
+look = { width = 78.0, height = 132.0, pixels = [720, 1280], touch = [720, 1280], screen = [7.0, 8.0, 63.0, 112.0], label_at = [39.0, 128.0] }
+
+[[device]]
+id = "esp32-p4-wifi6-touch-lcd-7b"
+chip.package = "ESP32-P4X (P4NRW32X)"
+aliases = ["waveshare-esp32-p4-wifi6-touch-lcd-7b", "p4-lcd-7b"]
+title = "Waveshare ESP32-P4-WIFI6-Touch-LCD-7B"
+summary = "The 4B's board with a 7\" 1024 × 600 EK79007 panel on MIPI-DSI, GT911"
+components = ["ek79007", "gt911", "es8311", "es7210", "sdcard"]
+look = { width = 170.0, height = 108.0, pixels = [1024, 600], touch = [1024, 600], screen = [7.0, 9.0, 155.0, 90.0], label_at = [85.0, 105.0] }

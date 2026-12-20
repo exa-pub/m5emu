@@ -1,0 +1,24 @@
+# Firmware for this board. `sh scripts/fetch-firmware.sh dtd` builds it into
+# firmware/xiaozhi_vietnam/dtd/; the fields are described in devices/README.md.
+
+[[firmware]]
+name = "xiaozhi 2.0.5.06 (Vietnam fork, xiaozhi-ai-iot-vietnam-dtd), built"
+kind = "xiaozhi"
+format = "merged-bin"
+offset = 0x0
+file = "xiaozhi-vn-2.0.5.06-dtd.bin"
+build = "scripts/xiaozhi/build.sh v5.5.4 TienHuyIoT/xiaozhi-esp32_vietnam@a1153367d186ab924efa5cbeb17d884a90af0b97 xiaozhi-ai-iot-vietnam-dtd xiaozhi-ai-iot-vietnam-dtd"
+version = "2.0.5.06"
+source = "github.com/TienHuyIoT/xiaozhi-esp32_vietnam at a1153367d186ab924efa5cbeb17d884a90af0b97 (branch develop_vn), built with the steps of the fork's scripts/release.py in the Docker image espressif/idf:v5.5.4 (the fork's CI uses the moving release-v5.5)"
+notes = "the fork publishes the board's source, no image of it: the steps of the fork's scripts/release.py (ESP-IDF 5.5.4) for the board's config.json build (needs docker)"
+
+[[firmware.proof]]
+name = "xiaozhi"
+seconds = 8
+script = """
+5.0 board {"t":"key","name":"vol+","down":true}
+5.2 board {"t":"key","name":"vol+","down":false}
+"""
+console = ["SKU=xiaozhi-ai-iot-vietnam-dtd", "Access Point started with SSID TienHuyIoT-", "STATE: configuring", "AudioCodec: Set output volume to 80"]
+absent = ["assert failed"]
+notes = "Boots to the Wi-Fi configuration screen (in Vietnamese) and plays its prompt; a volume key is taken. (BOOT's audio test aborts with a heap assert, see the README.)"

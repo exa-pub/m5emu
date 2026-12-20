@@ -1,0 +1,20 @@
+# Firmware for this board. `sh scripts/fetch-firmware.sh home_assistant_voice_pe` downloads it into
+# firmware/nabucasa/home_assistant_voice_pe/; the fields are described in devices/README.md.
+
+[[firmware]]
+name = "Home Assistant Voice PE 26.11.0"
+kind = "factory"
+format = "merged-bin"
+offset = 0x0
+url = "https://github.com/esphome/home-assistant-voice-pe/releases/download/26.11.0/home-assistant-voice-esp32s3.factory.bin"
+sha256 = "ce9b4ef6fbc5e6b3da7da383a99f833b25255ab5cf33cde8938db74c6755eb63"
+size = 3295088
+notes = "ESPHome; the XMOS XU316 image is embedded and flashed by the ESP32; web installer https://firmware.nabucasa.com/install/voice-pe/"
+
+[[firmware.proof]]
+name = "setup"
+seconds = 8
+screen = false
+console = ["DFU version: 1.3.1", "setup() finished successfully!", "BLE server setup successfully", "Improv service", "AWAITING_AUTHORIZATION"]
+absent = ["Communication with Voice Kit failed", "Updating..."]
+notes = "ESPHome resets the XU316, reads its DFU version over I2C (no update: it matches), sets up the AIC3204 and finishes setup; its loop enables BLE on the S3's own controller and advertises Improv, awaiting authorisation by the centre button."

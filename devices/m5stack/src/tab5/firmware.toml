@@ -1,0 +1,159 @@
+# Firmware for this board. `sh scripts/fetch-firmware.sh tab5` downloads it into
+# firmware/m5stack/tab5/; the fields are described in devices/README.md. The Tab5 runs as
+# --device tab5 (v1.x chip) and tab5-p4x (v3), its C6 with --coprocessor.
+
+[[firmware]]
+name = "Tab5 UserDemo v0.4"
+kind = "factory"
+devices = ["tab5"]
+format = "merged-bin"
+offset = 0x0
+url = "https://m5burner-cdn.m5stack.com/firmware/608b6b248c443db5d050882724c8a090.bin"
+file = "m5burner_tab5_userdemo_v0.4.bin"
+sha256 = "2d30fa8918bac1e8d09b59eb2fc72ea40500d097efa4812e241ac875ee86e781"
+size = 5813840
+notes = "M5Burner catalogue (https://m5burner-api.m5stack.com/api/firmware)"
+
+[[firmware.proof]]
+name = "factory"
+seconds = 6
+console = ["Detected GT911 touch controller", "Display initialized with resolution 720x1280", "GT911: TouchPad_ID:0x39,0x31,0x31", "Installing USB Host"]
+notes = "The UserDemo's board diagram (in landscape on the portrait panel). Without the C6 the SDIO card init fails; the temperature sensor is not modelled."
+
+[[firmware]]
+name = "xiaozhi v2.6.0 (m5stack-tab5)"
+kind = "xiaozhi"
+devices = ["tab5", "tab5-st7123", "tab5-st7121"]
+format = "zip"
+offset = 0x0
+url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_m5stack-tab5.zip"
+sha256 = "8e229886acdd584daa305b5217a34427ffc13bff5c024d94474e29cc2f889408"
+size = 3399917
+notes = "image: merged-binary.bin (11374509 bytes, sha256 c59983ef61710eef..., merged, bootloader at 0x2000)"
+
+[[firmware.proof]]
+device = "tab5"
+name = "xiaozhi"
+seconds = 8
+console = ["ST712x not found at 0x55", "StateMachine: State: unknown -> starting"]
+notes = "Wi-Fi configuration mode on the panel (ESP-Hosted's pools in PSRAM, `CONFIG_ESP_HOSTED_MEMPOOL_PREFER_SPIRAM`); no C6 image is published for the Tab5, so its link stays down."
+
+[[firmware.proof]]
+device = "tab5-st7123"
+name = "xiaozhi"
+seconds = 8
+console = ["Detected ST7123 panel (touch firmware version 3)", "ST7123 display initialized with resolution 720x1280", "Max.X: 720, Max.Y: 1280, Max.Touchs: 10"]
+notes = "The same build on the ST7123 revision: it finds the TDDI's touch half at 0x55, drives the panel with its ST7123 init table and reaches Wi-Fi configuration mode."
+
+[[firmware.proof]]
+device = "tab5-st7121"
+name = "xiaozhi"
+seconds = 8
+console = ["Detected ST7121 panel (touch firmware version 1)", "ST7121 display initialized with resolution 720x1280"]
+notes = "The same build on the ST7121 revision, told apart by the touch half's firmware version."
+
+[[firmware]]
+name = "xiaozhi v2.6.0 (m5stack-tab5-p4x)"
+kind = "xiaozhi"
+devices = ["tab5-p4x"]
+format = "zip"
+offset = 0x0
+url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_m5stack-tab5-p4x.zip"
+sha256 = "2ac9b173cc368570af46e83d7af70b0fde7d20b980781706582d46e7635de338"
+size = 3397631
+notes = "image: merged-binary.bin (11374509 bytes, sha256 64ca1b62742b6ee2..., merged, bootloader at 0x2000)"
+
+[[firmware.proof]]
+name = "xiaozhi"
+seconds = 8
+console = ["ST712x not found at 0x55", "StateMachine: State: unknown -> starting"]
+notes = "The v3 build: Wi-Fi configuration mode on the panel."
+
+[[firmware]]
+name = "ESPHome HMI (ILI9881C panel)"
+kind = "esphome"
+devices = ["tab5"]
+format = "merged-bin"
+offset = 0x0
+url = "https://github.com/m5stack/esphome-yaml/releases/download/2026.11.0/tab5-hmi-ili9881c.factory.bin"
+sha256 = "2c825bb9d53871a76ad090194f0007e89c8eeedf9f30a0d0d6f911901f34cbc9"
+size = 5706544
+notes = "M5Stack esphome-yaml 2026.11.0; st7121/st7123 panel builds sit next to it"
+
+[[firmware.proof]]
+device = "tab5"
+name = "esphome"
+seconds = 10
+console = ["setup() finished successfully!"]
+notes = "ESPHome's Home Assistant panel: LVGL's home page on the ILI9881C. Its setup hashes through the SHA accelerator in DMA mode (the AXI DMA feeding it), which must finish for the main loop to run."
+
+[[firmware]]
+name = "ESPHome HMI (ST7123 panel)"
+kind = "esphome"
+devices = ["tab5-st7123"]
+format = "merged-bin"
+offset = 0x0
+url = "https://github.com/m5stack/esphome-yaml/releases/download/2026.11.0/tab5-hmi-st7123.factory.bin"
+sha256 = "852e853570ee454f51d38dd711213772d2cbcd964f91a0d07c213ee3ca5caaad"
+size = 5705392
+notes = "M5Stack esphome-yaml 2026.11.0"
+
+[[firmware.proof]]
+name = "esphome"
+seconds = 10
+script = """
+8.0 touch 220 1215 1
+8.2 touch 220 1215 0
+"""
+console = ["setup() finished successfully!"]
+notes = "ESPHome's Home Assistant panel on the ST7123: a tap on Rooms in the tab bar reaches the TDDI's touch half (INT, reporting table) and opens that page."
+
+[[firmware]]
+name = "ESPHome HMI (ST7121 panel)"
+kind = "esphome"
+devices = ["tab5-st7121"]
+format = "merged-bin"
+offset = 0x0
+url = "https://github.com/m5stack/esphome-yaml/releases/download/2026.11.0/tab5-hmi-st7121.factory.bin"
+sha256 = "6824c22c5fe491177d2e50d8717a9d4243aa111aeb81c931473ea47fd7e1417d"
+size = 5705408
+notes = "M5Stack esphome-yaml 2026.11.0; built for the v1.x chip (on v3 silicon it faults at start), as are the other panels' builds"
+
+[[firmware.proof]]
+name = "esphome"
+seconds = 10
+script = """
+8.0 touch 220 1215 1
+8.2 touch 220 1215 0
+"""
+console = ["setup() finished successfully!"]
+notes = "ESPHome's Home Assistant panel on the ST7121: a tap on Rooms opens that page."
+
+[[firmware]]
+name = "UIFlow2.0 v2.5.5"
+kind = "uiflow2"
+devices = ["tab5"]
+format = "merged-bin"
+offset = 0x0
+url = "https://m5burner-cdn.m5stack.com/firmware/de748c1072c12cac101b988672d9b799.bin"
+file = "m5burner_uiflow2.0_v2.5.5.bin"
+sha256 = "979fb10cf27af7f3211e416531c255ffeaaa3415f22c35f41fa06811149733a8"
+size = 16121856
+notes = "M5Burner catalogue (https://m5burner-api.m5stack.com/api/firmware)"
+
+[[firmware.proof]]
+device = "tab5"
+name = "uiflow2"
+seconds = 20
+coprocessor = "esp-hosted-c6-2.13.1.bin"
+notes = "UIFlow2's start page (offline, its web IDE QR code, the tools). It waits for the C6's ESP-Hosted link before it draws: without a co-processor the panel stays white. The C6 runs ESP-Hosted 2.13.1 (built); which slave M5Stack flashes is not published."
+
+[[firmware]]
+name = "ESP32-C6 co-processor: ESP-Hosted 2.13.1 slave"
+kind = "coprocessor"
+chip = "esp32c6"
+format = "merged-bin"
+file = "esp-hosted-c6-2.13.1.bin"
+build = "scripts/esp-hosted/build.sh 2.13.1 esp32c6"
+source = "espressif/esp_hosted 2.13.1 from the ESP Component Registry (its slave/ directory), built with the Docker image espressif/idf:v5.5"
+notes = "for the on-board ESP32-C6 under UIFlow2, whose P4 image carries the ESP-Hosted host; M5Stack publishes no C6 image: built from the registry's esp_hosted 2.13.1 slave/ with its defaults (needs docker)"

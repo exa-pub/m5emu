@@ -1,0 +1,54 @@
+# Firmware for the M5Stack Core Ink. `sh scripts/fetch-firmware.sh core_ink` downloads it into
+# firmware/m5stack/core_ink/; the fields are described in devices/README.md. The M5Burner
+# catalogue (https://m5burner-api.m5stack.com/api/firmware) names the files.
+
+[[firmware]]
+name = "CoreInk Factory Test v1.0.1"
+kind = "factory"
+format = "merged-bin"
+offset = 0x0
+url = "https://m5burner-cdn.m5stack.com/firmware/c95323ca0f145cb15b98d4f87ceb078d.bin"
+file = "m5burner_coreink_factory_test_v1.0.1.bin"
+sha256 = "6da3668ac2f528493a1122699b8c380b1e370ff45e269ff758c2a22e738ddbc7"
+size = 1426288
+notes = "M5Burner, category coreink; the bootloader at 0x1000"
+
+[[firmware.proof]]
+name = "factory"
+seconds = 8
+console = ["[Autodetect] M5StackCoreInk", "createSprite success"]
+notes = "M5GFX finds the GDEW0154M09 by its revision read (70h) and the clock page shows the BM8563's time."
+
+[[firmware]]
+name = "UIFlow2.0 CoreInk v2.5.5"
+kind = "uiflow2"
+format = "merged-bin"
+offset = 0x0
+url = "https://m5burner-cdn.m5stack.com/firmware/cdb95c04afcef817ea4b004f15a5e656.bin"
+file = "m5burner_uiflow2_coreink_v2.5.5.bin"
+sha256 = "7020a2eda5b44cb2fb06238e8dd63b00a43fd18d7e2d329071473c9726fea88f"
+size = 4186112
+notes = "M5Burner UIFlow2.0, category coreink"
+
+[[firmware.proof]]
+name = "uiflow2"
+seconds = 16
+console = ["Corink startup", "Flow Launch"]
+notes = "MicroPython starts and draws UIFlow's start page with the MAC address."
+
+[[firmware]]
+name = "UIFlow CoreInk v1.15.5"
+kind = "uiflow1"
+format = "merged-bin"
+offset = 0x0
+url = "https://m5burner-cdn.m5stack.com/firmware/f96b70fec0a7efa06ee88facc7659356.bin"
+file = "m5burner_uiflow1_coreink_v1.15.5.bin"
+sha256 = "62e5cf696390263eebe5b03816a93528482b9747849d84ba18763c4e0ee3ea51"
+size = 4186112
+notes = "M5Burner UIFlow 1"
+
+[[firmware.proof]]
+name = "uiflow1"
+seconds = 12
+console = ["BOARD NAME: M5STACK-COREINK"]
+notes = "UIFlow 1 opens its access point and shows how to reach it."

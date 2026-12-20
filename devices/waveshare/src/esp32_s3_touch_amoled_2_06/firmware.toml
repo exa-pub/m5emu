@@ -1,0 +1,44 @@
+# Firmware for this board. `sh scripts/fetch-firmware.sh esp32_s3_touch_amoled_2_06` downloads it into
+# firmware/waveshare/esp32_s3_touch_amoled_2_06/; the fields are described in devices/README.md. Both run in
+# m5emu: the factory image to its launcher, xiaozhi to Wi-Fi configuration.
+
+[[firmware]]
+name = "ESP32-S3-Touch-AMOLED-2.06_FactoryOnly_20261016"
+kind = "factory"
+format = "merged-bin"
+offset = 0x0
+url = "https://github.com/waveshareteam/ESP32-S3-Touch-AMOLED-2.06/raw/main/firmware/ESP32-S3-Touch-AMOLED-2.06_FactoryOnly_20261016.bin"
+sha256 = "a70e1c14228a6a8ae4f53b1a11fbe356c0043a5c64365820a6f32497a248aa51"
+size = 16777216
+notes = "flash 16 MB (image header)"
+
+[[firmware.proof]]
+name = "factory"
+seconds = 10
+
+[[firmware.proof]]
+name = "vibration"
+seconds = 11
+script = """
+8.0 touch 305 190 1
+8.15 touch 305 190 0
+9.5 touch 205 200 1
+9.6 touch 205 201 1
+9.8 touch 205 202 1
+10.2 touch 205 202 0
+"""
+notes = "The Vibration app counts a held press (\"Pulses sent: 1\"): its touch is read on the FT3168's interrupt, which rises again once the driver has found TD_STATUS empty after the lift-up that opened the app."
+
+[[firmware]]
+name = "xiaozhi v2.6.0 s3-touch-amoled-2.06"
+kind = "xiaozhi"
+format = "zip"
+offset = 0x0
+url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_waveshare-esp32-s3-touch-amoled-2.06.zip"
+sha256 = "bd8e3667c496b5efdff6753aeb77013cfd75d68ce6139c8d14527756917f6524"
+size = 3107190
+notes = "image inside: merged-binary.bin (merged, flash 16 MB)"
+
+[[firmware.proof]]
+name = "xiaozhi"
+seconds = 15

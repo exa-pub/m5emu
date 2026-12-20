@@ -1,0 +1,117 @@
+# Firmware for this board. `sh scripts/fetch-firmware.sh esp32_s3_lcd_0_85` downloads it into
+# firmware/waveshare/esp32_s3_lcd_0_85/; the fields are described in devices/README.md.
+
+[[firmware]]
+name = "ESP32-S3-LCD-0.85_FactoryOnly_20260320"
+kind = "factory"
+format = "merged-bin"
+offset = 0x0
+url = "https://github.com/waveshareteam/ESP32-S3-LCD-0.85/raw/main/firmware/ESP32-S3-LCD-0.85_FactoryOnly_20260320.bin"
+sha256 = "5221f67c0609a5600860f9f2cd45f5c970a954860d83c087fa6057d57b177531"
+size = 1272432
+notes = "flash 8 MB (image header)"
+
+[[firmware.proof]]
+name = "factory"
+seconds = 8
+script = """
+5.0 board {"t":"key","name":"boot","down":true}
+5.2 board {"t":"key","name":"boot","down":false}
+"""
+console = ["st7735: send init commands success", "factory: BOOT KEY BUTTON_SINGLE_CLICK"]
+notes = "The factory UI's first tile fills the screen with red, green and blue in turn, a second each (`rgb_tile.c`); a click of BOOT moves the tileview on to the page with the IP address. The microSD card is not found."
+
+[[firmware]]
+name = "02_button_example"
+kind = "demo"
+format = "merged-bin"
+offset = 0x0
+url = "https://github.com/waveshareteam/ESP32-S3-LCD-0.85/raw/main/firmware/examples/02_button_example.bin"
+sha256 = "c407afaa748d8b7f8e4b84f4efef56908f1cb56d587cdcebf10c5b042c542a4b"
+size = 288448
+notes = "flash 2 MB (image header)"
+
+[[firmware.proof]]
+device = "esp32-s3-lcd-0.85"
+name = "buttons"
+seconds = 3
+script = """
+1.0 board {"t":"key","name":"plus","down":true}
+1.4 board {"t":"key","name":"plus","down":false}
+2.0 board {"t":"key","name":"pwr","down":true}
+2.4 board {"t":"key","name":"pwr","down":false}
+"""
+screen = false
+console = ["Right Button event: BUTTON_SINGLE_CLICK", "Middle Button event: BUTTON_SINGLE_CLICK"]
+notes = "The keys wake the iot_button driver through their level interrupts and it reports the clicks."
+
+[[firmware]]
+name = "03_ws2812b_example"
+kind = "demo"
+format = "merged-bin"
+offset = 0x0
+url = "https://github.com/waveshareteam/ESP32-S3-LCD-0.85/raw/main/firmware/examples/03_ws2812b_example.bin"
+sha256 = "62bc8297db87ec08bddc4b55f23b4ea4d4be0fa438fdcbebe5ec88663d7a2fa0"
+size = 278464
+notes = "flash 2 MB (image header)"
+
+[[firmware.proof]]
+device = "esp32-s3-lcd-0.85"
+name = "ws2812b"
+seconds = 3
+screen = false
+console = ["example: LED ON!", "example: LED OFF!"]
+notes = "The LED ring blinks."
+
+[[firmware]]
+name = "04_sd_card_test"
+kind = "demo"
+format = "merged-bin"
+offset = 0x0
+url = "https://github.com/waveshareteam/ESP32-S3-LCD-0.85/raw/main/firmware/examples/04_sd_card_test.bin"
+sha256 = "2f92a7fadeb1291f5c0c2e48b95a13a6d84134980139d7398ecca276063db312"
+size = 356816
+notes = "flash 2 MB (image header)"
+
+[[firmware.proof]]
+name = "sd-card"
+seconds = 4
+screen = false
+console = ["Filesystem mounted", "Read from file: 'Hello EMUSD!'", "Read from file: 'Nihao EMUSD!'", "Card unmounted"]
+notes = "The SD host brings the card up in SD mode with four data lines; the example writes, renames and reads back files on its FAT volume."
+
+[[firmware]]
+name = "05_lvgl_example"
+kind = "demo"
+format = "merged-bin"
+offset = 0x0
+url = "https://github.com/waveshareteam/ESP32-S3-LCD-0.85/raw/main/firmware/examples/05_lvgl_example.bin"
+sha256 = "b1494b653f89050065a5b2fbe80f48a9af19ca95fafc51c4bb083edc3ab7836f"
+size = 548672
+notes = "flash 8 MB (image header)"
+
+[[firmware.proof]]
+device = "esp32-s3-lcd-0.85"
+name = "lvgl"
+seconds = 4
+notes = "\"Hello LVGL\"."
+
+[[firmware]]
+name = "xiaozhi v2.6.0 s3-lcd-0.85"
+kind = "xiaozhi"
+format = "zip"
+offset = 0x0
+url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_waveshare-esp32-s3-lcd-0.85.zip"
+sha256 = "d05d2c814c94f1d8ce7a909a686e9f35adbe71e14f9abeecf5c625d7e0b831d4"
+size = 2445165
+notes = "image inside: merged-binary.bin (merged, flash 8 MB)"
+
+[[firmware.proof]]
+name = "xiaozhi"
+seconds = 8
+script = """
+6.0 board {"t":"key","name":"pwr","down":true}
+6.2 board {"t":"key","name":"pwr","down":false}
+"""
+console = ["Wi-Fi Configuration Mode", "wifi_configuring -> audio_testing"]
+notes = "Wi-Fi setup screen; PWR starts the audio test (BOOT is volume down here)."

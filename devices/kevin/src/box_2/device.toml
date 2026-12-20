@@ -1,0 +1,53 @@
+# Kevin Box 2 (Tudouzi). The schema is described at the top of crates/board-kit/src/info.rs; the
+# page draws the device from `look`.
+
+[family]
+vendor = "Kevin"
+name = "Box 2 (Tudouzi)"
+docs = ["https://github.com/78/xiaozhi-esp32/tree/main/main/boards/kevin/box-2"]
+
+[[device]]
+id = "kevin-box-2"
+aliases = ["tudouzi", "kevin-box"]
+title = "Kevin Box 2"
+summary = "ESP32-S3, SSD1306 128x64 OLED, AXP2101, ES8311 + ES7210, WS2812, BOOT, volume and power keys, ML307R 4G (not modelled)"
+parts = ["power", "battery", "speaker", "mic", "leds", "wifi"]
+panels = ["SSD1306"]
+components = ["ssd1306", "axp2101", "es8311", "es7210", "ml307"]
+passive = ["WS2812"]
+
+[device.chip]
+soc = "esp32s3"
+package = "ESP32-S3"
+flash_mb = 16
+psram_mb = 8
+
+# A small box with the 0.96" OLED on its face, the keys on the top and the AXP2101's power key on
+# the side. No product page, drawing or photo is published: the size, colour and places are
+# guesses; memory sizes are xiaozhi's defaults.
+[device.look]
+width = 46.0
+height = 40.0
+corner = 6.0
+color = "#2b2d31"
+screen = [11.0, 8.0, 24.0, 12.0]
+cover = [8.0, 5.0, 30.0, 18.0]
+cover_corner = 2.0
+pixels = [128, 64]
+screen_kind = "emissive"
+palette = ["#000000", "#e8f4ff"]
+keys = [
+  { id = "vol-", label = "-", kind = "push", at = [10.0, -1.2, 5.0, 1.2] },
+  { id = "boot", label = "BOOT", kind = "push", at = [20.5, -1.2, 5.0, 1.2] },
+  { id = "vol+", label = "+", kind = "push", at = [31.0, -1.2, 5.0, 1.2] },
+  { id = "power", label = "PWR", kind = "push", at = [46.0, 10.0, 1.0, 5.0] },
+]
+ports = [
+  { id = "usb", label = "USB-C", kind = "usb-c", at = [18.5, 40.0, 9.0, 0.6] },
+]
+lamps = [
+  { source = "strip:led:0", at = [22.0, 30.0, 2.0, 2.0] },
+]
+holes = [
+  { kind = "speaker", at = [12.0, 26.0, 8.0, 8.0], label = "speaker" },
+]

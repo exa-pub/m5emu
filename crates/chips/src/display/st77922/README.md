@@ -1,0 +1,29 @@
+# ST77922
+
+Sitronix display controller, SPI, QSPI, RGB or MIPI-DSI.
+
+## For the model
+
+- Vendor pages via 0xF0/0xF1/0xF2 ([driver](https://github.com/espressif/esp-iot-solution/blob/11ba5269a35a5a37f1fdb9982352b26091bf7f94/components/display/lcd/esp_lcd_st77922/priv_include/st77922_interface.h#L21)); QSPI framing as for the ST77916.
+- Integrated touch: not seen in esp-iot-solution (unverified).
+- m5emu: modelled in [mod.rs](mod.rs) (the QSPI DCS side) and [touch.rs](touch.rs) (the touch side
+  at I2C 0x55, from xiaozhi's LCDWIKI board code).
+
+## Correctness
+
+[Evidence](../../../../../CONTRIBUTING.md#evidence-levels) counted by `scripts/catalog.py` (other bullets are kept):
+
+- E4: 2 proofs reached it (2 with console checks, 2 with a golden picture) on 1 device, of 2 on devices that carry it ([coverage](../../../../../docs/coverage.json)).
+- E3: 2 unit tests here; not reviewed whether their expected values come from the datasheet or from the model.
+- E3 (robustness): `tests/fuzz.rs` sends it any I2C transaction without a panic.
+- E2: the facts under *For the model* cite pinned drivers or datasheets.
+- E1: 3 guesses marked in the code; none listed under Known discrepancies yet.
+
+## Datasheets
+
+- [ST77922_SPEC_V1.2.pdf](https://github.com/Freenove/Freenove_ESP32_S3_Display/blob/main/Datasheet/ST77922_SPEC_V1.2.pdf) (github.com copy)
+- [ST77922 spec V0.1 (Espressif copy)](https://dl.espressif.com/AE/esp-iot-solution/ST77922_SPEC_V0.1.pdf)
+
+## Reference drivers
+
+- [esp-iot-solution: esp_lcd_st77922](https://github.com/espressif/esp-iot-solution/tree/11ba5269a35a5a37f1fdb9982352b26091bf7f94/components/display/lcd/esp_lcd_st77922)

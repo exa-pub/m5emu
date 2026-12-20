@@ -1,0 +1,53 @@
+# RaspiAudio Muse Proto. The schema is described at the top of crates/board-kit/src/info.rs; the
+# page draws the device from `look`.
+
+[family]
+vendor = "RaspiAudio"
+name = "Muse Proto"
+docs = ["https://raspiaudio.com/product/muse-proto/", "https://github.com/RASPIAUDIO/esphomeProto"]
+
+[common]
+parts = ["speaker", "mic", "leds", "wifi"]
+passive = ["MAX98357A", "I2S microphone", "WS2812"]
+
+[common.chip]
+soc = "esp32"
+package = "ESP32-D0WD-V3"
+module = "ESP32-WROVER"
+flash_mb = 4
+psram_mb = 8
+
+# A bare prototyping board: the WROVER module, the button, the LED, the microphone port, the
+# speaker terminals and the microSD slot. No display. Sizes and positions estimated; RaspiAudio
+# publishes no drawing.
+[common.look]
+width = 80.0
+height = 40.0
+corner = 2.0
+color = "#1f3f8f"
+screen = [0.0, 0.0, 0.0, 0.0]
+pixels = [0, 0]
+label = "MUSE PROTO"
+label_at = [52.0, 34.0]
+keys = [
+  { id = "button", label = "BTN", kind = "push", at = [60.0, 6.0, 5.0, 5.0] },
+]
+lamps = [
+  { source = "strip:led:0", at = [70.0, 7.0, 3.0, 3.0] },
+]
+ports = [
+  { id = "usb", label = "USB", kind = "usb-c", at = [-1.0, 16.0, 1.0, 8.0] },
+  { id = "speaker", label = "speaker", kind = "terminal", at = [74.0, 16.0, 5.0, 8.0] },
+  { id = "sd", label = "microSD", kind = "microsd", at = [40.0, 39.4, 12.0, 0.6] },
+]
+holes = [
+  { kind = "module", shape = "rect", at = [4.0, 6.0, 18.0, 25.5], label = "ESP32-WROVER" },
+  { kind = "mic", at = [62.0, 22.0, 1.4, 1.4], label = "microphone" },
+]
+
+[[device]]
+id = "muse-proto"
+aliases = ["raspiaudio-muse-proto"]
+title = "RaspiAudio Muse Proto"
+summary = "ESP32-WROVER, MAX98357A, I2S microphone, WS2812, button, no display"
+components = []

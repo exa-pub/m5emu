@@ -1,0 +1,43 @@
+# LILYGO T-Display-S3 AMOLED
+
+An ESP32-S3R8 with 16 MB of flash and a 1.91" 240 × 536 AMOLED on an RM67162 over quad SPI, two
+keys (one on the touch version, whose IO21 carries the CST816T's interrupt), a green LED, a
+STEMMA QT port and a battery connector.
+
+Emulated as `--device t-display-s3-amoled` and `--device t-display-s3-amoled-touch`
+([mod.rs](mod.rs), [device.toml](device.toml)), firmware in [firmware.toml](firmware.toml). Pins
+from LilyGO's factory example, pinout picture and the LilyGo-AMOLED-Series board table; the
+series' factory image tells the two versions apart by the CST816T.
+
+## Parts
+
+| Function | Part | Bus |
+| --- | --- | --- |
+| soc | [ESP32-S3R8](../../../../crates/soc/esp32s3) | |
+| display | [RM67162](../../../../crates/chips/src/display/rm67162) | QSPI |
+| touch | [CST816T](../../../../crates/chips/src/touch/cst816) (touch version) | I2C 0x15 on IO3/IO2 |
+
+## Links
+
+- product: https://www.lilygo.cc/products/t-display-s3-amoled
+- [T-Display-S3-AMOLED](https://github.com/Xinyuan-LilyGO/T-Display-S3-AMOLED) (non-touch:
+  examples, schematic, 3D files), [LilyGo-AMOLED-Series](https://github.com/Xinyuan-LilyGO/LilyGo-AMOLED-Series)
+  (both versions, the factory images)
+
+## Looks
+
+About 62 × 26 mm (the T-Display layout), black; the AMOLED over nearly the whole face, held in
+landscape with the USB-C at the right end, BOOT on the top edge and IO21 on the bottom edge.
+
+## Known discrepancies
+
+- The LED on IO38 (which the library calls the PMIC enable) is taken to light while high and not
+  to switch the AMOLED's supply.
+
+## Correctness
+
+[Evidence](../../../../CONTRIBUTING.md#evidence-levels) counted by `scripts/catalog.py` (chips: their READMEs):
+
+- E4: 3 proofs on 2 of 2 devices ([firmware.toml](firmware.toml)), 3 with console checks, 3 with a golden (recorded here); they reached 2 of 2 modelled parts ([coverage](../../../../docs/coverage.json)).
+- E3: 2 unit tests.
+- E1: 1 guess marked in the code.

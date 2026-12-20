@@ -7,15 +7,79 @@ build = "build.rs"
 description = "Emulator of ESP32 development boards: runs unmodified firmware, controlled from a web page"
 
 [dependencies]
+emu-snap.workspace = true
 emu-core.workspace = true
 esp-periph.workspace = true
+world.workspace = true
 esp-soc.workspace = true
 esp32.workspace = true
+esp32s3.workspace = true
+esp32c3.workspace = true
+esp32c6.workspace = true
+esp32c5.workspace = true
+esp32p4.workspace = true
+esp32s31.workspace = true
 board-kit.workspace = true
-m5stack-core2.workspace = true
-m5stack-core.workspace = true
-m5stack-stickc.workspace = true
+m5stack.workspace = true
+waveshare.workspace = true
+espressif.workspace = true
+wireless_tag.workspace = true
+lilygo.workspace = true
+dfrobot.workspace = true
+seeed.workspace = true
+nabucasa.workspace = true
+guition.workspace = true
+spotpear.workspace = true
+raspiaudio.workspace = true
+freenove.workspace = true
+nologo.workspace = true
+genjutech.workspace = true
+generic.workspace = true
+minsi.workspace = true
+nulllab.workspace = true
+lceda.workspace = true
+movecall.workspace = true
+magiclick.workspace = true
+kevin.workspace = true
+doit.workspace = true
+diy.workspace = true
+du.workspace = true
+lckfb.workspace = true
+rymcu.workspace = true
+xorigin.workspace = true
+yunliao.workspace = true
+wdmomo.workspace = true
+lcdwiki.workspace = true
+xmini.workspace = true
+alientek.workspace = true
+mixgo.workspace = true
+maza_ai.workspace = true
+cyberai.workspace = true
+folotoy.workspace = true
+jiuchuan.workspace = true
+chd.workspace = true
+wk.workspace = true
+zhengchen.workspace = true
+zectrix.workspace = true
+futureproofhomes.workspace = true
+onju.workspace = true
+qebabe.workspace = true
+xiaozhi_vietnam.workspace = true
+assistant_core.workspace = true
+labplus.workspace = true
+xtensa-lx7 = { workspace = true, optional = true }
+riscv-rv32 = { workspace = true, optional = true }
+
+# fork() and descriptors for --branches
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
 
 [features]
 # put the mask ROM into the binary (see build.rs)
 embed-rom = []
+# `--profile-jit`: where the time of a run goes, by phase of the run loop and by compiled op
+profile = ["dep:xtensa-lx7", "emu-core/profile", "esp-soc/profile", "esp32/profile", "xtensa-lx7/profile", "dep:riscv-rv32", "riscv-rv32/profile"]
+
+[dev-dependencies]
+xtensa-lx7.workspace = true
+riscv-rv32.workspace = true

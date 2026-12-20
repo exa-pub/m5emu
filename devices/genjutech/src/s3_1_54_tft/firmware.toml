@@ -1,0 +1,16 @@
+# Firmware for this board. `sh scripts/fetch-firmware.sh s3_1_54_tft` downloads it into
+# firmware/genjutech/s3_1_54_tft/; the fields are described in devices/README.md.
+
+[[firmware]]
+name = "xiaozhi v2.6.0 genjutech-s3-1.54tft"
+kind = "xiaozhi"
+format = "zip"
+offset = 0x0
+url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_genjutech-s3-1.54tft.zip"
+sha256 = "be104f27f7162123a9b61c88245dfd5a269c215bb12915b5e4a59e10cd974d11"
+size = 2690583
+notes = "zip holds merged-binary.bin (10052877 B, sha256 b313d035e20c7c811f4c1c6b462d9f9bb2544810bb82aedb256b858d4b469244), flash from 0x0, bootloader at 0x0, 16 MB flash"
+
+[[firmware.proof]]
+name = "xiaozhi"
+seconds = 15

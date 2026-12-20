@@ -1,0 +1,60 @@
+# Freenove Media Kit for ESP32-S3, 1.14" media board. The schema is described at the top of
+# crates/board-kit/src/info.rs; the page draws the device from `look`.
+
+[family]
+vendor = "Freenove"
+name = "Media Kit for ESP32-S3 (1.14\")"
+docs = ["https://store.freenove.com/products/fnk0102", "https://github.com/Freenove/Freenove_Media_Kit_for_ESP32-S3"]
+
+[common]
+parts = ["speaker", "mic", "leds", "wifi", "camera"]
+panels = ["ST7789-135x240"]
+expansion = [[38, "header"], [39, "header"], [40, "header"], [43, "TX"], [44, "RX"]]
+passive = ["WS2812B", "CH343"]
+
+[common.chip]
+soc = "esp32s3"
+package = "ESP32-S3"
+module = "ESP32-S3-WROOM-1-N16R8"
+flash_mb = 16
+psram_mb = 8
+
+# The red 1.14" media board from the front, as in Freenove's kit picture but turned a quarter to
+# the left, the way its firmware draws (landscape): the glass at the left, the five-way switch to
+# its right with the BOOT key (S1) and the LED D3 below it and the microphone above, a row of
+# header pins along each long edge. About 44 x 24 mm, measured from the 2.54 mm header pitch in
+# the picture; positions approximate.
+[common.look]
+width = 43.5
+height = 24.3
+corner = 1.0
+color = "#d8261a"
+screen = [3.0, 4.74, 24.91, 14.86]
+pixels = [240, 135]
+label = "FREENOVE"
+label_at = [36.0, 6.0]
+keys = [
+  { id = "enter", label = "●", kind = "push", at = [35.1, 10.7, 2.8, 2.8] },
+  { id = "left", label = "◀", kind = "push", at = [32.4, 10.7, 2.4, 2.8] },
+  { id = "right", label = "▶", kind = "push", at = [38.2, 10.7, 2.4, 2.8] },
+  { id = "down", label = "▼", kind = "push", at = [35.1, 13.8, 2.8, 2.4] },
+  { id = "up", label = "▲", kind = "push", at = [35.1, 8.0, 2.8, 2.4] },
+  { id = "boot", label = "S1", kind = "push", at = [36.8, 18.1, 2.6, 2.6] },
+]
+lamps = [
+  { source = "strip:led:0", at = [33.0, 18.3, 1.2, 1.6] },
+]
+ports = [
+  { id = "bottom-header", label = "header", kind = "header", at = [0.8, 22.3, 41.8, 1.6] },
+  { id = "top-header", label = "header", kind = "header", at = [0.8, 0.4, 41.8, 1.6] },
+]
+holes = [
+  { kind = "mic", at = [40.0, 4.5, 1.2, 1.2], label = "microphone" },
+]
+
+[[device]]
+id = "freenove-media-kit-1.14"
+aliases = ["fnk0102a", "freenove-media-kit-1.14-lcd"]
+title = "Freenove Media Kit for ESP32-S3 (1.14\")"
+summary = "ESP32-S3, ST7789 135x240, I2S microphone and amplifier, five-way switch, WS2812, OV2640"
+components = ["st7789", "i2s_mic", "i2s_amp", "ov2640"]

@@ -1,0 +1,68 @@
+# Firmware for this board. `sh scripts/fetch-firmware.sh atoms3r_cam_m12_echo_base` downloads it into
+# firmware/m5stack/atoms3r_cam_m12_echo_base/; the fields are described in devices/README.md.
+
+[[firmware]]
+name = "AtomS3R-CAM M12 User Demo v0.1"
+kind = "factory"
+format = "merged-bin"
+offset = 0x0
+url = "https://m5burner-cdn.m5stack.com/firmware/1b10ef1ebf96562ab98113bec1f4158b.bin"
+file = "m5burner_atoms3r-cam_m12_user_demo_v0.1.bin"
+sha256 = "96b9acc65047e05dc1b37797896e8297691c3fbf2355eb035c5f8d2db15a0bd0"
+size = 2413726
+devices = ["atoms3r-m12-echo-base"]
+notes = "Variant AtomS3R-M12 controller. M5Burner catalogue (https://m5burner-api.m5stack.com/api/firmware). A USB (UVC) webcam (project usb_webcam)."
+
+[[firmware.proof]]
+device = "atoms3r-m12-echo-base"
+name = "uvc"
+seconds = 5
+screen = false
+log = ["uvc: streaming MJPEG 1920x1080 (format 1, frame 1) at 30.0 fps from interface 1, alternate setting 1, isochronous", "uvc: frame 1, 1920x1080,", "uvc: frame 5, 1920x1080,"]
+absent = ["not a whole JPEG", "not started"]
+notes = "A USB webcam on the OTG port (TinyUSB's video class, MJPEG over an isochronous endpoint of 512 bytes). The emulated host opens it as Linux's uvcvideo does for a viewer (probe, commit, alternate setting 1) and checks the frames it streams: whole JPEG images of the OV3660's test card, 1920x1080, about 5 a second (the full-speed bus carries 512 bytes a millisecond). The firmware's console goes with the USB connector to the OTG core, so the emulator's lines are what is checked."
+
+[[firmware]]
+name = "xiaozhi v2.6.0 (m5stack-atoms3r-cam-m12-echo-base)"
+kind = "xiaozhi"
+format = "zip"
+offset = 0x0
+url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_m5stack-atoms3r-cam-m12-echo-base.zip"
+sha256 = "5c5a44b7669bdef4ba3e3a99f2300ecce3d1aced0493bd655b5296d4e0cfcdd3"
+size = 1733676
+notes = "image: merged-binary.bin (6852557 bytes, sha256 b46e76adacd7a811..., merged, bootloader at 0x0)"
+
+[[firmware.proof]]
+device = "atoms3r-cam-echo-base"
+name = "xiaozhi"
+seconds = 6
+screen = false
+console = ["Detected GC0308 camera", "Camera initialized", "Wi-Fi Configuration Mode"]
+notes = "No screen and no key in xiaozhi's board: the camera is found and configured, the Echo Base answers, and it starts the Wi-Fi setup access point."
+
+[[firmware.proof]]
+device = "atoms3r-m12-echo-base"
+name = "xiaozhi"
+seconds = 6
+screen = false
+console = ["Detected OV3660 camera", "Camera initialized", "Wi-Fi Configuration Mode"]
+
+[[firmware]]
+name = "ESPHome AtomS3R-M12"
+kind = "esphome"
+format = "merged-bin"
+offset = 0x0
+url = "https://github.com/m5stack/esphome-yaml/releases/download/2026.3.0/atoms3r-m12.factory.bin"
+sha256 = "d483553c7f2e5ff99ae77a2832d10b6d77e22a29d9463f91a064e713e9f93397"
+size = 1368432
+devices = ["atoms3r-m12-echo-base"]
+notes = "M5Stack esphome-yaml 2026.3.0 (camera only)"
+
+[[firmware.proof]]
+device = "atoms3r-m12-echo-base"
+name = "esphome"
+seconds = 12
+screen = false
+console = ["Soft reset sucessful", "Config loaded successfully", "setup() finished successfully!"]
+absent = ["Guru Meditation"]
+notes = "ESPHome sets up the BMI270 on its own bus (SDA 45, SCL 0) and the OV3660 on the SCCB lines. With the BMI270 missing there, the component's setup dereferences a null pointer after the I2C error (LoadProhibited)."

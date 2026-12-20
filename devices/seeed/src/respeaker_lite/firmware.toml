@@ -1,0 +1,33 @@
+# Firmware for this board. `sh scripts/fetch-firmware.sh respeaker_lite` downloads it into
+# firmware/seeed/respeaker_lite/; the fields are described in devices/README.md.
+
+[[firmware]]
+name = "formatBCE ESPHome (ReSpeaker Lite)"
+kind = "esphome"
+format = "merged-bin"
+offset = 0x0
+url = "https://github.com/formatBCE/Respeaker-ESPHome-integration/releases/download/2026.12.5/lite-firmware-esp32s3-2026.12.5.bin"
+sha256 = "8beec63605df4c8691b720d891ac580e827c70cb932a370075fc8167a40abca4"
+size = 3071200
+devices = ["respeaker-lite"]
+notes = "Variant Lite kit (XIAO ESP32-S3). Seeed-endorsed; ESP32 side only, the XMOS XU316 runs its own firmware (respeaker/ReSpeaker_Lite xmos_firmwares)"
+
+[[firmware.proof]]
+device = "respeaker-lite"
+name = "setup"
+seconds = 8
+screen = false
+console = ["DFU version: 1.1.0", "Mic mute state: 0", "setup() finished successfully!", "BLE server setup successfully", "AWAITING_AUTHORIZATION"]
+absent = ["Updating..."]
+notes = "ESPHome resets the XU316, reads its version over I2C (no update) and finishes its setup; its loop enables BLE on the S3's own controller and advertises Improv."
+
+[[firmware]]
+name = "formatBCE ESPHome (Koala satellite)"
+kind = "esphome"
+format = "merged-bin"
+offset = 0x0
+url = "https://github.com/formatBCE/Respeaker-ESPHome-integration/releases/download/2026.12.5/koala-firmware-esp32s3-2026.12.5.bin"
+sha256 = "9426277f6fa0e9b1951d27291152cf6c7a0b0a821d9e6332a95acc8f82fb321b"
+size = 3080560
+status = "firmware-bug"
+status_notes = "its image header declares 16 MB of flash, the XIAO ESP32S3 has 8 MB: IDF's flash probe fails (\"Detected size(8192k) smaller than the size in the binary image header\") and it restarts, as on the board"

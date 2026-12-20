@@ -1,0 +1,22 @@
+# Firmware for this board. `sh scripts/fetch-firmware.sh yunliao_s3` downloads it into
+# firmware/yunliao/yunliao_s3/; the fields are described in devices/README.md.
+
+[[firmware]]
+name = "xiaozhi v2.6.0 yunliao-s3"
+kind = "xiaozhi"
+format = "zip"
+offset = 0x0
+url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_yunliao-s3.zip"
+sha256 = "d05dcd2aadedf4adf4cf95daeb46e9e3632a692e10eb0d104f72adecb9bb0b31"
+size = 2719502
+notes = "zip holds merged-binary.bin (10052877 B, sha256 9012ecd39a063c655ceabad4527c240d7b79e6f7d932b30499777335e3e35274), flash from 0x0, bootloader at 0x0, 16 MB flash"
+
+[[firmware.proof]]
+name = "xiaozhi"
+seconds = 7
+script = """
+5.0 board {"t":"key","name":"key","down":true}
+5.2 board {"t":"key","name":"key","down":false}
+"""
+console = ["Wi-Fi Configuration Mode", "wifi_configuring -> audio_testing"]
+notes = "A click of the key starts the audio test."

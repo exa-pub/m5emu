@@ -1,0 +1,38 @@
+# Firmware for this board. `sh scripts/fetch-firmware.sh atk_dnesp32s3_box2` downloads it into
+# firmware/alientek/atk_dnesp32s3_box2/; the fields are described in devices/README.md.
+
+[[firmware]]
+name = "xiaozhi v2.6.0 (alientek-atk-dnesp32s3-box2-4g)"
+kind = "xiaozhi"
+format = "zip"
+offset = 0x0
+url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_alientek-atk-dnesp32s3-box2-4g.zip"
+sha256 = "ca420978c38b29faf3157cd46d7b56c05cb031539d3ab4e15d0f2affe8759630"
+size = 2819249
+notes = "image: merged-binary.bin (10164289 bytes, sha256 22fc76624dd380ff..., merged, bootloader at 0x0)"
+
+[[firmware.proof]]
+name = "4g"
+seconds = 4
+console = ["Detected modem: ML307R-DL-MBRH0S00", "PDP Context 1 IP: 10.0.2.15", "HTTP connection created, ID: 0, protocol: https, host: api.tenclass.net", "HTTP request error: Connection to server failed", "Check new version failed, retry in 10 seconds (1/10)"]
+notes = "The ML307R answers on the UART (through UHCI and GDMA): it is found at 115200 baud, moved to 921600, registers and brings up its PDP context; the OTA check goes out through the module's HTTP client into its operator's network, which is closed in the suite, so the connection is refused and the firmware retries."
+
+[[firmware]]
+name = "xiaozhi v2.6.0 (alientek-atk-dnesp32s3-box2-wifi)"
+kind = "xiaozhi"
+format = "zip"
+offset = 0x0
+url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_alientek-atk-dnesp32s3-box2-wifi.zip"
+sha256 = "49e1a57ad307122d025ec96e8a1bce0140831a8d2c2c461cc0f04f008d51fce6"
+size = 2781135
+notes = "image: merged-binary.bin (10164289 bytes, sha256 33c61f08797b04f5..., merged, bootloader at 0x0)"
+
+[[firmware.proof]]
+name = "xiaozhi"
+seconds = 8
+script = """
+6.0 board {"t":"key","name":"m","down":true}
+6.2 board {"t":"key","name":"m","down":false}
+"""
+console = ["Wi-Fi Configuration Mode", "wifi_configuring -> audio_testing"]
+notes = "Wi-Fi setup screen; M starts the audio test."

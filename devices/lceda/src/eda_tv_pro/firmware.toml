@@ -1,0 +1,35 @@
+# Firmware for this board. `sh scripts/fetch-firmware.sh eda_tv_pro` downloads it into
+# firmware/lceda/eda_tv_pro/; the fields are described in devices/README.md.
+
+[[firmware]]
+name = "xiaozhi v2.6.0 lceda-course-examples-eda-tv-pro (8 MB, built)"
+kind = "xiaozhi"
+format = "merged-bin"
+offset = 0x0
+file = "xiaozhi-v2.6.0-eda-tv-pro-8m.bin"
+build = "scripts/xiaozhi/build.sh v6.1 78/xiaozhi-esp32@v2.6.0 lceda-course-examples/eda-tv-pro eda-tv-pro CONFIG_ESPTOOLPY_FLASHSIZE_8MB=y CONFIG_PARTITION_TABLE_CUSTOM_FILENAME=\"partitions/v2/8m.csv\""
+version = "v2.6.0"
+source = "github.com/78/xiaozhi-esp32 tag v2.6.0, built with its scripts/build.py in the Docker image espressif/idf:v6.1 (the release CI's release-v6.1)"
+notes = "The board's own README (main/boards/lceda-course-examples/eda-tv-pro/README.md) says its module has 8 MB of flash and the build must use partitions/v2/8m.csv; its config.json does not, so the release is laid out for 16 MB. This is the tag's build with the flash size and partition table the README asks for (needs docker)."
+
+[[firmware.proof]]
+name = "xiaozhi"
+seconds = 10
+script = """
+8.0 board {"t":"key","name":"boot","down":true}
+8.2 board {"t":"key","name":"boot","down":false}
+"""
+console = ["The assets map size is 576 KB (partition 2048 KB)", "State: starting -> wifi_configuring", "wifi_configuring -> audio_testing"]
+notes = "Boots from the 8 MB layout to the Wi-Fi configuration screen; BOOT starts the audio test."
+
+[[firmware]]
+name = "xiaozhi v2.6.0 lceda-course-examples-eda-tv-pro"
+kind = "xiaozhi"
+format = "zip"
+offset = 0x0
+url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_lceda-course-examples-eda-tv-pro.zip"
+sha256 = "cdda35ca98c4b7da47d348fe660fbe745bd7f8948d2437cacfb389381bd0435f"
+size = 1938296
+notes = "zip holds merged-binary.bin (8949709 B, sha256 2066d9c6bf6eaabf6a11fd6b958931a644043dfae88f66c165e9d4d53bfa32f8), flash from 0x0, bootloader at 0x0, 16 MB flash"
+status = "firmware-bug"
+status_notes = "laid out for 16 MB of flash (its assets partition at 0x800000..0xFFFFFF) while the board's module has 8 MB, as the board's README in the source says: it cannot be written to the board, and on its 8 MB it does not start"

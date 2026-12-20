@@ -7,21 +7,28 @@ info:
     messages over HTTP and exposes the emulator's state, the device's description and its
     display. The emulator also serves this document at `/api/openapi.yaml`.
 
-    Commands are queued and applied by the emulator at its next input poll (within a few
-    milliseconds of emulated time). `POST` endpoints therefore answer `{"ok":true}` as soon as
-    the message is accepted: a command the device does not understand is reported in the
-    emulator's log, not in the HTTP response. Read `/api/state` to see the effect.
+    `POST /api/command` checks the message against this description (400 when it breaks it),
+    then waits for the emulator to apply it at its next input poll: `{"ok":true}` once it did,
+    422 with the reason when the device cannot (a part or key it does not have), 202 when the
+    emulator has not polled within five seconds (the message stays queued). The other `POST`
+    endpoints answer `{"ok":true}` as soon as their data is queued; what becomes of it is in the
+    emulator's log. Read `/api/state` to see the effect.
 
     A press — the first finger on the touch panel, or a key — lasts at least 60 ms of the
     device's time: a release that arrives sooner is applied when that time has passed, so that
     a quick click is not lost on firmware that polls its inputs.
 
-    There is no authentication. Requests carrying an `Origin` header are accepted only from a
-    page served by the emulator itself.
+    There is no authentication. Every request must address the emulator by an IP address, as
+    `localhost`, or by a name it was started with (`--allow-host NAME`); requests addressed to
+    any other name are refused, so that a page that DNS rebinding moved onto the emulator's
+    address cannot use it. Requests carrying an `Origin` header are accepted only from a page
+    served by the emulator itself. Files a command names (`path` of a card image or a camera
+    picture) are taken from the directory the emulator was started with (`--files DIR`) and
+    must stay inside it; without that option no path is accepted.
 
     The page uses a WebSocket on the same port (`ws://host:port/`) for what does not fit
     request and response: console output, display frames, audio, microphone input. That
-    protocol is described at the top of `third_party/esp-soc/src/machine/web.rs`.
+    protocol is described at the top of `crates/core/esp-soc/src/machine/web.rs`.
   version: "1"
   license:
     name: MIT
@@ -50,6 +57,7 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/State" }
+        "400": { $ref: "#/components/responses/BadRequest" }
         "403": { $ref: "#/components/responses/ForeignOrigin" }
 
   /api/device:
@@ -66,6 +74,7 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Hello" }
+        "400": { $ref: "#/components/responses/BadRequest" }
         "403": { $ref: "#/components/responses/ForeignOrigin" }
 
   /api/screenshot.bmp:
@@ -80,12 +89,27 @@ paths:
           content:
             image/bmp:
               schema: { type: string, format: binary }
+        "400": { $ref: "#/components/responses/BadRequest" }
         "403": { $ref: "#/components/responses/ForeignOrigin" }
         "503":
           description: Nothing has been drawn since the emulator started
           content:
             text/plain:
               schema: { type: string }
+
+  /api/openapi.yaml:
+    get:
+      tags: [read]
+      operationId: getOpenApi
+      summary: This description of the API
+      responses:
+        "200":
+          description: The document
+          content:
+            application/yaml:
+              schema: { type: string }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/ForeignOrigin" }
 
   /api/command:
     post:
@@ -121,8 +145,33 @@ paths:
                 value: { t: run, action: pause }
       responses:
         "200": { $ref: "#/components/responses/Accepted" }
+        "202":
+          description: The emulator has not polled its input within five seconds; the message stays queued
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ok, queued]
+                properties:
+                  ok: { type: boolean, const: true }
+                  queued: { type: boolean, const: true }
+        "400":
+          description: >-
+            The request names no valid Host, or the message is not JSON, of no known kind, lacks
+            a member its kind requires, or has a value out of range (`get`, whose answer is a
+            WebSocket message, is refused here too)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Refusal" }
+            text/plain:
+              schema: { type: string }
         "403": { $ref: "#/components/responses/ForeignOrigin" }
         "413": { $ref: "#/components/responses/TooLarge" }
+        "422":
+          description: The emulator could not apply the message (the reason, as its log has it)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Refusal" }
 
   /api/firmware:
     post:
@@ -146,6 +195,7 @@ paths:
             schema: { type: string, format: binary, maxLength: 67108864 }
       responses:
         "200": { $ref: "#/components/responses/Accepted" }
+        "400": { $ref: "#/components/responses/BadRequest" }
         "403": { $ref: "#/components/responses/ForeignOrigin" }
         "413": { $ref: "#/components/responses/TooLarge" }
 
@@ -162,13 +212,40 @@ paths:
             schema: { type: string, format: binary, maxLength: 67108864 }
       responses:
         "200": { $ref: "#/components/responses/Accepted" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/ForeignOrigin" }
+        "413": { $ref: "#/components/responses/TooLarge" }
+
+  /api/camera:
+    post:
+      tags: [control]
+      operationId: postCameraPicture
+      summary: Put a picture in front of the camera
+      description: >
+        With `width` and `height` the body is that many RGBA pixels (4 bytes each, row by row);
+        without them it is an image file, binary PPM (P6) or uncompressed 24/32-bit BMP. The
+        sensor sees the picture stretched over its pixel array and streams it in the size and
+        format the firmware set. `live=1` marks a frame of a stream (a webcam): the state then
+        reports the source as `live`. Devices without a camera report an error in the log.
+      parameters:
+        - { name: width, in: query, required: false, schema: { type: integer, minimum: 1, maximum: 4096 } }
+        - { name: height, in: query, required: false, schema: { type: integer, minimum: 1, maximum: 4096 } }
+        - { name: live, in: query, required: false, schema: { type: integer, enum: [0, 1] } }
+      requestBody:
+        required: true
+        content:
+          application/octet-stream:
+            schema: { type: string, format: binary, maxLength: 67108864 }
+      responses:
+        "200": { $ref: "#/components/responses/Accepted" }
+        "400": { $ref: "#/components/responses/BadRequest" }
         "403": { $ref: "#/components/responses/ForeignOrigin" }
         "413": { $ref: "#/components/responses/TooLarge" }
 
 components:
   responses:
     Accepted:
-      description: The message was queued
+      description: The message was applied, or the data queued
       content:
         application/json:
           schema:
@@ -176,8 +253,16 @@ components:
             required: [ok]
             properties:
               ok: { type: boolean, const: true }
+    BadRequest:
+      description: The request has no Host header, more than one, or one that is not a valid host and port
+      content:
+        text/plain:
+          schema: { type: string }
     ForeignOrigin:
-      description: The request names an `Origin` other than the emulator's own page
+      description: >-
+        The request addresses the emulator by a name it does not know (not an IP address, not
+        `localhost`, not one given with `--allow-host`), or names an `Origin` other than the
+        emulator's own page
       content:
         text/plain:
           schema: { type: string }
@@ -188,6 +273,13 @@ components:
           schema: { type: string }
 
   schemas:
+    Refusal:
+      type: object
+      required: [ok, error]
+      properties:
+        ok: { type: boolean, const: false }
+        error: { type: string, description: Why. }
+
     Flag:
       description: A boolean; 0 / 1 and "true" / "1" are accepted as well.
       oneOf:
@@ -205,7 +297,9 @@ components:
         - $ref: "#/components/schemas/GpioCommand"
         - $ref: "#/components/schemas/AdcCommand"
         - $ref: "#/components/schemas/WifiCommand"
+        - $ref: "#/components/schemas/WorldCommand"
         - $ref: "#/components/schemas/BoardCommand"
+        - $ref: "#/components/schemas/GetCommand"
       discriminator:
         propertyName: t
         mapping:
@@ -217,7 +311,9 @@ components:
           gpio: "#/components/schemas/GpioCommand"
           adc: "#/components/schemas/AdcCommand"
           wifi: "#/components/schemas/WifiCommand"
+          world: "#/components/schemas/WorldCommand"
           board: "#/components/schemas/BoardCommand"
+          get: "#/components/schemas/GetCommand"
 
     TouchCommand:
       description: The first finger on the touch panel, in the panel's own coordinates (see `look.touch` of the device).
@@ -230,22 +326,25 @@ components:
         down: { $ref: "#/components/schemas/Flag" }
 
     SerialCommand:
-      description: A line, with a newline added, into a UART's receiver.
+      description: >-
+        A line, with a newline added, into a UART's receiver or into the serial port on the USB
+        connector (`usb`: USB-Serial/JTAG, or the CDC-ACM port of a device the firmware builds
+        on the USB OTG controller, whichever the connector is routed to).
       type: object
       required: [t, line]
       properties:
         t: { const: serial }
         line: { type: string }
-        src: { type: string, enum: [uart0, uart1, uart2], default: uart0 }
+        src: { type: string, enum: [uart0, uart1, uart2, usb], default: uart0 }
 
     KeyboardCommand:
-      description: Bytes into a UART's receiver exactly as given, with nothing added (a terminal).
+      description: Bytes into a UART's receiver or the USB serial port exactly as given, with nothing added (a terminal).
       type: object
       required: [t, data]
       properties:
         t: { const: key }
         data: { type: string }
-        src: { type: string, enum: [uart0, uart1, uart2], default: uart0 }
+        src: { type: string, enum: [uart0, uart1, uart2, usb], default: uart0 }
 
     ResetCommand:
       description: The device's reset button. Resumes a paused run.
@@ -262,12 +361,14 @@ components:
         action: { type: string, enum: [pause, resume] }
 
     GpioCommand:
-      description: Drive a pin from outside to a level, or stop driving it.
+      description: >-
+        Drive a pin from outside to a level, or stop driving it. Pins are the SoC's GPIO numbers
+        (ESP32 0 to 39, S3 0 to 48, P4 0 to 54, ...); a number the SoC lacks changes nothing.
       type: object
       required: [t, pin]
       properties:
         t: { const: gpio }
-        pin: { type: integer, minimum: 0, maximum: 39 }
+        pin: { type: integer, minimum: 0, maximum: 63 }
         level: { $ref: "#/components/schemas/Flag" }
         release: { $ref: "#/components/schemas/Flag" }
 
@@ -277,7 +378,7 @@ components:
       required: [t, pin, raw]
       properties:
         t: { const: adc }
-        pin: { type: integer, minimum: 0, maximum: 39, description: An ADC-capable pin (ADC1 is GPIO 32 to 39). }
+        pin: { type: integer, minimum: 0, maximum: 63, description: "An ADC-capable pin of the SoC (on the ESP32, ADC1 is GPIO 32 to 39); others are refused (422)." }
         raw: { type: integer, minimum: 0, maximum: 4095 }
 
     WifiCommand:
@@ -294,6 +395,62 @@ components:
         internet:
           $ref: "#/components/schemas/Flag"
           description: Relay outbound TCP and UDP to the host's network.
+        profile:
+          type: string
+          enum: [openwrt-ath9k, openwrt-mt7915, consumer-broadcom, enterprise, keenetic-kn1011, bench]
+          default: openwrt-ath9k
+          description: >-
+            The access point's implementation (docs/world/ap-profiles.md): its timers, rate
+            control, retries and queue limits.
+
+    GetCommand:
+      description: >-
+        WebSocket only: ask for the storage card's image (`sd`, a card inserted as an image) or
+        the flash. The answer is a binary message of type 8 (`id` u32le, then the bytes);
+        `POST /api/command` refuses it.
+      type: object
+      required: [t, what, id]
+      properties:
+        t: { const: get }
+        what: { type: string, enum: [sd, flash] }
+        id: { type: integer, description: Echoed in the answer. }
+
+    WorldCommand:
+      description: >-
+        A scenario command for the world around the device (docs/world/README.md), applied at the
+        emulated time it arrives; the log says what it did. The first one puts the access point
+        at the origin and the device 2 m east on a radio medium; until then the link is fixed.
+      type: object
+      required: [t, cmd]
+      properties:
+        t: { const: world }
+        cmd:
+          type: string
+          description: >-
+            One of: `device at X,Y [floor N]`, `ap at X,Y [floor N]`, `move device|ap to X,Y
+            [speed M/S]`, `wall X1,Y1 X2,Y2 [drywall|brick|concrete|NdB]`, `interference chan=N
+            power=DBM for T[ms|s]`, `pathloss tgax`, `pathloss logdist N`, `medium off`, `ap NAME
+            [ssid=S] [psk=P] [chan=N] [profile=P] [at X,Y]` (another access point; the first is AP1),
+            `ap NAME off|on`, `ap NAME deauth [reason=N]`, `ap NAME btm TARGET [disassoc=N]` (an
+            802.11v BSS transition request; the `enterprise` profile, which also runs 802.11k and
+            802.11r FT-PSK), `move ap NAME to X,Y [speed M/S]`, `net
+            captive on|off`; BLE peers on the same medium: `ble NAME beacon|ibeacon|sensor|phone
+            [at X,Y] [tx=DBM] [interval=MS] [name=S] [uuid=HEX] [major=N] [minor=N] [data=HEX]
+            [rsp=HEX] [addr=HEX] [shadowing=DB]` (an advertiser from now), `ble NAME at X,Y|off|on`,
+            `move ble NAME to X,Y [speed M/S]`, `ble central at X,Y` (the phone that connects
+            through `--ble`'s controller); the Bluetooth Classic phone (the ESP32's own
+            controller): `bt phone at X,Y`, `bt inquire [SECONDS]`, `bt pin DIGITS`, `bt connect
+            [ADDR]` (page and set the link up), `bt spp` (open the serial port profile's channel),
+            `bt send TEXT`, `bt a2dp` (open an AVDTP stream), `bt play tone HZ [SECONDS]`, `bt stop`,
+            `bt disconnect`; interference: `bss NAME chan=N power=DBM duty=F
+            [burst=MS]` (another BSS's traffic as busy time), `microwave NAME [at X,Y] [eirp=DBM]
+            [mains=50|60]`, `bss|microwave NAME off|on`, `coex ble=PERCENT` (a fixed share of a BLE scan
+            window the device's radio spends on BLE, instead of following the station's slices); `net ping every MS`, `net ping off` (the
+            gateway pings the device; the summary goes to the log); the physical world:
+            `ambient temperature|humidity|pressure|light VALUE [over T]`, `ambient sound DB [tone
+            HZ] [at X,Y]`, `ambient sound off`, `pose roll|pitch|yaw DEGREES [over T]`, `battery
+            PERCENT [over T]` (handed to the device's sensors, power chip and microphones). Metres.
+          examples: ["move device to 30,0 speed 1", "wall 5,-10 5,10 concrete", "interference chan=6 power=-60 for 200ms", "ble B1 ibeacon at 3,0 major=10 minor=1", "bt play tone 1000 3", "bss B2 chan=6 power=-60 duty=0.5", "ambient temperature 30 over 60s", "pose roll 90 over 2s"]
 
     BoardCommand:
       description: A message for the device's own parts. Parts a device lacks are refused (see the log).
@@ -309,8 +466,13 @@ components:
             - $ref: "#/components/schemas/MotionCommand"
             - $ref: "#/components/schemas/FingerCommand"
             - $ref: "#/components/schemas/ClockCommand"
+            - $ref: "#/components/schemas/EnvironmentCommand"
+            - $ref: "#/components/schemas/LightCommand"
+            - $ref: "#/components/schemas/FieldCommand"
             - $ref: "#/components/schemas/CardCommand"
             - $ref: "#/components/schemas/PanelCommand"
+            - $ref: "#/components/schemas/CameraCommand"
+            - $ref: "#/components/schemas/EncoderCommand"
           discriminator:
             propertyName: t
             mapping:
@@ -320,8 +482,13 @@ components:
               imu: "#/components/schemas/MotionCommand"
               touch: "#/components/schemas/FingerCommand"
               rtc: "#/components/schemas/ClockCommand"
+              env: "#/components/schemas/EnvironmentCommand"
+              light: "#/components/schemas/LightCommand"
+              mag: "#/components/schemas/FieldCommand"
               sd: "#/components/schemas/CardCommand"
               lcd: "#/components/schemas/PanelCommand"
+              camera: "#/components/schemas/CameraCommand"
+              encoder: "#/components/schemas/EncoderCommand"
 
     PowerCommand:
       description: What feeds the device from outside.
@@ -345,14 +512,28 @@ components:
 
     PushKeyCommand:
       description: >
-        A key by its id from `look.keys` of the device, or `power` for the power chip's key.
-        Send `down: true`, then `down: false`; how long it is held is the time between the two.
+        A key by its id from `look.keys` of the device (a push key, a key on a resistor ladder that
+        the ADC reads, a key of the touch controller, or a key into the board's own logic such as a
+        mute flip-flop), or `power` for the power
+        chip's key. Send `down: true`, then `down: false`; how long it is held is the time between the two.
       type: object
       required: [t, name, down]
       properties:
         t: { const: key }
         name: { type: string, examples: [A, B, C, power] }
         down: { $ref: "#/components/schemas/Flag" }
+
+    EncoderCommand:
+      description: >
+        Turn a rotary encoder, by its id from `look.keys` (a key of kind `encoder`), by a number of
+        detents: clockwise when positive. Each detent is a full quadrature cycle on its two pins,
+        played 2 ms a phase; turns sent while one plays are queued.
+      type: object
+      required: [t, name, steps]
+      properties:
+        t: { const: encoder }
+        name: { type: string, examples: [dial] }
+        steps: { type: integer, examples: [1, -1] }
 
     MotionCommand:
       description: What the motion sensor measures.
@@ -383,16 +564,56 @@ components:
         t: { const: rtc }
         unix: { type: integer, description: Seconds since 1970-01-01 UTC. }
 
+    EnvironmentCommand:
+      description: The air at the temperature, humidity, pressure or gas sensor. Members left out keep their value.
+      type: object
+      required: [t]
+      properties:
+        t: { const: env }
+        temperature: { type: number, description: Degrees Celsius. }
+        humidity: { type: number, minimum: 0, maximum: 100, description: Relative humidity, per cent. }
+        pressure: { type: number, description: hPa. }
+        gas: { type: number, description: Resistance of a metal-oxide gas sensor, kΩ (falls as VOCs rise). }
+
+    LightCommand:
+      description: The light at the ambient-light sensor and what is in front of its proximity LED. Members left out keep their value.
+      type: object
+      required: [t]
+      properties:
+        t: { const: light }
+        lux: { type: number, minimum: 0, description: Illuminance, lux. }
+        infrared: { type: number, minimum: 0, maximum: 1, description: Infrared share of the light (sunlight about 0.3, white LEDs about 0.05). }
+        proximity: { type: number, minimum: 0, maximum: 1, description: How much of the proximity LED's light comes back, 0 (nothing) to 1 (covered). }
+
+    FieldCommand:
+      description: The magnetic field at the magnetometer, in its own axes.
+      type: object
+      required: [t, field]
+      properties:
+        t: { const: mag }
+        field: { $ref: "#/components/schemas/Vector", description: µT. }
+
     CardCommand:
-      description: Eject the storage card, or insert a blank FAT16 one or an image file on the emulator's machine.
+      description: Eject the storage card, or insert a blank FAT16 one or an image file from the emulator's `--files` directory.
       type: object
       required: [t, action]
       properties:
         t: { const: sd }
         action: { type: string, enum: [eject, insert] }
         megabytes: { type: integer, minimum: 8, maximum: 2000, default: 64 }
-        path: { type: string, description: An image file as the emulator sees it (inside its container). }
+        path: { type: string, description: "An image file in the directory given with `--files`, relative to it (inside the container, for Docker); refused without that option or outside the directory." }
         read_only: { $ref: "#/components/schemas/Flag" }
+
+    CameraCommand:
+      description: >
+        What the camera looks at: the test card, or an image file on the emulator's machine.
+        Pictures from the page or a webcam go to `POST /api/camera`.
+      type: object
+      required: [t]
+      properties:
+        t: { const: camera }
+        source: { type: string, enum: [test, image], default: test }
+        path: { type: string, description: "With `image`: a binary PPM or 24/32-bit BMP file in the directory given with `--files`, relative to it; refused without that option or outside the directory." }
 
     PanelCommand:
       description: Which display controller the device carries, for devices built with more than one.
@@ -466,7 +687,8 @@ components:
             reset: { type: boolean }
             "on": { type: boolean }
             sleeping: { type: boolean }
-            frames: { type: integer }
+            frames: { type: integer, description: RAM writes started, or refreshes of an e-paper glass. }
+            busy: { type: boolean, description: The BUSY output of a controller that has one (e-paper), high while it works. }
         touch:
           type: array
           description: Fingers on the panel.
@@ -488,11 +710,38 @@ components:
             reads: { type: integer, description: Blocks read. }
             writes: { type: integer, description: Blocks written. }
         rtc: { type: integer, description: The clock chip's time, seconds since 1970-01-01 UTC. }
+        camera:
+          type: object
+          properties:
+            chip: { type: string, examples: [OV2640, GC0308] }
+            source: { type: string, enum: [test, image, live], description: What the camera looks at. }
+            frames: { type: integer, description: "Frames the sensor has put on the bus, one per VSYNC, whether or not the SoC captured them." }
+            streaming: { type: boolean, description: The sensor is out of reset and power down and its output is on. }
+            width: { type: integer }
+            height: { type: integer }
+            format: { type: string, enum: [rgb565, rgb565le, yuyv, yvyu, uyvy, vyuy, y8, jpeg] }
+            pattern: { type: boolean, description: The sensor streams a test pattern of its own. }
         imu:
           type: object
           properties:
             accel: { $ref: "#/components/schemas/Vector" }
             gyro: { $ref: "#/components/schemas/Vector" }
+        env:
+          type: object
+          description: What the environment sensor is given.
+          properties:
+            temperature: { type: number, description: Degrees Celsius. }
+            humidity: { type: number, description: Relative humidity, per cent. }
+            pressure: { type: number, description: hPa. }
+            gas: { type: number, description: kΩ. }
+        light:
+          type: object
+          description: What the light sensor is given.
+          properties:
+            lux: { type: number }
+            infrared: { type: number }
+            proximity: { type: number }
+        mag: { $ref: "#/components/schemas/Vector", description: "The magnetometer's field, µT." }
         leds:
           type: object
           description: Addressable LED strips by id; one [red, green, blue] per LED.
@@ -512,6 +761,48 @@ components:
         channel: { type: integer }
         secured: { type: boolean }
         internet: { type: boolean }
+        profile: { type: string, description: The access point's profile (see WifiCommand). }
+        rssi: { type: number, description: The access point's signal at the device in dBm (the fixed link's, or the medium's). }
+        snr: { type: number, description: Signal over noise and interference in dB, on the medium. }
+        ap_at:
+          type: array
+          description: The access point's position on the medium, metres east and north, and floor.
+          items: { type: number }
+          minItems: 3
+          maxItems: 3
+        device_at:
+          type: array
+          description: The device's position on the medium.
+          items: { type: number }
+          minItems: 3
+          maxItems: 3
+        rate_mbps: { type: number, description: The rate the access point sends data at now. }
+        aps:
+          type: array
+          description: Every access point on the air (`world ap NAME ...` adds more); the first is the one the station is with.
+          items:
+            type: object
+            properties:
+              name: { type: string }
+              ssid: { type: string }
+              bssid: { type: string }
+              channel: { type: integer }
+              on: { type: boolean, description: On the air (`world ap NAME off` takes it off). }
+              state: { type: string, description: "The station's state with it: Idle, Authenticated or Associated." }
+              rssi: { type: number }
+              at: { type: array, items: { type: number }, minItems: 3, maxItems: 3 }
+        ble:
+          type: array
+          description: The BLE peers on the medium (`world ble NAME ...`), when there are any.
+          items:
+            type: object
+            properties:
+              name: { type: string }
+              kind: { type: string, enum: [Beacon, IBeacon, Sensor, Phone] }
+              addr: { type: string, description: Its address, most significant byte first. }
+              on: { type: boolean, description: Advertising. }
+              rssi: { type: [number, "null"], description: What the device receives from it, dBm. }
+              at: { type: array, items: { type: number }, minItems: 3, maxItems: 3 }
         report: { type: string, description: Counters of the access point and of the network behind it, as text. }
 
     Hello:
@@ -520,7 +811,7 @@ components:
       properties:
         t: { const: hello }
         board: { type: string, description: The device's id. }
-        chip: { type: string, examples: [ESP32] }
+        chip: { type: string, description: "The SoC the emulator runs.", examples: [esp32, esp32s3] }
         lcd:
           type: array
           description: Display width and height in pixels.
@@ -538,18 +829,34 @@ components:
       required: [id, title, summary, chip, look, parts, panels, expansion]
       properties:
         id: { type: string, examples: [core2-v1.3] }
+        aliases: { type: array, items: { type: string }, description: Other names the command line accepts. }
         title: { type: string }
         summary: { type: string, description: What is on the board, in one line. }
         chip:
           type: object
+          required: [soc, package, flash_mb, psram_mb]
           properties:
-            package: { type: string }
+            soc: { type: string, description: "Which SoC the emulator builds: esp32, esp32s3, ...", examples: [esp32, esp32s3] }
+            package: { type: string, description: The chip's package as Espressif names it., examples: [ESP32-D0WDQ6-V3, ESP32-S3R8] }
+            module: { type: string, description: The module the chip sits in, when it is one. }
             flash_mb: { type: integer }
             psram_mb: { type: integer }
+            psram: { type: string, enum: [quad, octal], description: "The PSRAM's line mode, where the package and module part numbers do not tell it (ESP32-S3: R2 parts are quad, R8, R8V and R16V octal)." }
+            flash: { type: string, enum: [octal], description: "`octal` where the flash is an octal (OPI) part that the SoC's eFuses mark as such (ESP32-S3)." }
+            flash_id: { type: string, description: "The flash chip's JEDEC ID (manufacturer, type, capacity) in hex, when the board says which chip it carries.", examples: [c84019] }
+            efuse_user_data: { type: string, description: "What the board's maker programmed into the eFuse user-data block (block 3), bytes in hex from the first; firmware reads a hardware revision from it.", examples: ["0201"] }
+        components:
+          type: array
+          description: The chips on the board, by the name of their model where there is one.
+          items: { type: string }
+        passive:
+          type: array
+          description: Parts without a control interface, covered by what the SoC models (an I2S amplifier, a PDM microphone).
+          items: { type: string }
         parts:
           type: array
           description: What the device has and the page offers controls for.
-          items: { type: string, enum: [power, battery, imu, rtc, sd, touch, speaker, mic, leds, wifi] }
+          items: { type: string, enum: [power, battery, imu, rtc, env, light, mag, sd, touch, speaker, mic, leds, wifi, camera] }
         panels:
           type: array
           description: Display controller variants the device was built with; the first is the default.
@@ -576,6 +883,42 @@ components:
               items: { type: integer }
               minItems: 2
               maxItems: 2
+            screen_shape:
+              type: string
+              enum: [rect, round]
+              description: The outline of the glass; a round one is masked to the circle in the screen rectangle.
+            screen_corner:
+              type: number
+              description: The corner radius of a rectangular glass's visible area, mm (0 for square corners).
+            screen_rotation:
+              type: integer
+              enum: [0, 90, 180, 270]
+              description: How the panel is mounted, its own picture turned clockwise by this many degrees to fill `screen`; `pixels` and `touch` are in the panel's own axes.
+            cover:
+              type: array
+              items: { type: number }
+              minItems: 4
+              maxItems: 4
+              description: The dark cover glass around the screen, [x, y, width, height] in mm, where it reaches beyond a narrow frame.
+            cover_corner:
+              type: number
+              description: The cover glass's corner radius, mm.
+            screen_kind:
+              type: string
+              enum: [backlit, emissive, led, reflective, epaper]
+              description: >
+                How the glass makes its picture: lit from behind (the board's backlight dims it),
+                emitting (OLED: the picture carries its own brightness), an LED matrix (emitting,
+                each pixel drawn as a round LED), reflecting room light
+                (memory LCD), or e-paper (reflective and keeping its picture without power).
+            palette:
+              type: array
+              description: >
+                For a monochrome glass, the colours of an unlit and a lit pixel ([dark, light],
+                CSS colours); the frame's luminance is mapped between them.
+              items: { type: string }
+              minItems: 2
+              maxItems: 2
             touch:
               description: >
                 Size of the touch panel in its own coordinates, or null without one. It starts at
@@ -593,12 +936,12 @@ components:
                   label: { type: string }
                   kind:
                     type: string
-                    enum: [push, touch]
-                    description: A `push` key takes the key command; a `touch` key is a marked area of the touch panel.
+                    enum: [push, touch, encoder]
+                    description: A `push` key takes the key command; a `touch` key is a marked area of the touch panel, touched at `touch` or, without it, a key of the touch controller that takes the key command; an `encoder` is a knob or wheel that takes the encoder command.
                   at: { $ref: "#/components/schemas/Rect" }
                   touch:
                     type: array
-                    description: Where to touch for a `touch` key, panel coordinates.
+                    description: Where to touch for a `touch` key, panel coordinates; absent for a key the touch controller reports as a key.
                     items: { type: integer }
                     minItems: 2
                     maxItems: 2
@@ -610,6 +953,35 @@ components:
                   source: { type: string, description: "An entry of `outputs`, or `strip:<id>:<n>` for an LED of a strip." }
                   at: { $ref: "#/components/schemas/Rect" }
                   color: { type: string }
+            ports:
+              type: array
+              description: Connectors on the body, drawn and named.
+              items:
+                type: object
+                required: [id, label, kind, at]
+                properties:
+                  id: { type: string }
+                  label: { type: string }
+                  kind: { type: string, examples: [grove, usb-c, microsd, header, mbus] }
+                  at: { $ref: "#/components/schemas/Rect" }
+                  pins:
+                    type: array
+                    description: The GPIOs it carries, as [GPIO, signal].
+                    items:
+                      type: array
+                      prefixItems: [{ type: integer }, { type: string }]
+                  color: { type: string }
+            holes:
+              type: array
+              description: Openings and features of the enclosure (microphone, speaker grille, camera, light sensor, screws).
+              items:
+                type: object
+                required: [kind, at, shape]
+                properties:
+                  kind: { type: string, examples: [mic, speaker, camera, light, screw] }
+                  at: { $ref: "#/components/schemas/Rect" }
+                  shape: { type: string, enum: [round, rect] }
+                  label: { type: string }
             label: { type: string }
             label_at:
               type: array

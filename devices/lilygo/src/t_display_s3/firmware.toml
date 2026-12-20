@@ -1,0 +1,38 @@
+# Firmware for the T-Display-S3. `sh scripts/fetch-firmware.sh t_display_s3` downloads it into
+# firmware/lilygo/t_display_s3/; the fields are described in devices/README.md.
+
+[[firmware]]
+name = "Factory (touch and no-touch, 20231013)"
+kind = "factory"
+format = "merged-bin"
+offset = 0x0
+url = "https://raw.githubusercontent.com/Xinyuan-LilyGO/T-Display-S3/main/firmware/t-display-s3-no-touch-20231013_0x0.bin"
+sha256 = "f288081645eecf7bf6a17fd7b5bc2e724121d00cdc2099b5a5ea7db5107eb9fa"
+size = 1601328
+file = "t-display-s3-no-touch-20231013_0x0.bin"
+notes = "the same image as t-display-s3-touch-20230417_0x0.bin"
+
+[[firmware.proof]]
+device = "t-display-s3"
+name = "factory"
+seconds = 12
+console = ["1: M5EMU (-40)*", "Connecting to xinyuandianzi"]
+notes = "esp_lcd's i80 driver brings the ST7789 up through LCD_CAM; LVGL shows the WiFi scan, then the connection attempt to the factory's built-in network."
+
+[[firmware]]
+name = "LVGL demo (20250109)"
+kind = "demo"
+format = "merged-bin"
+offset = 0x0
+url = "https://raw.githubusercontent.com/Xinyuan-LilyGO/T-Display-S3/main/firmware/t-display-s3-lvgl-demo-20250109_0x0.bin"
+file = "t-display-s3-lvgl-demo-20250109_0x0.bin"
+sha256 = "4af91e520a3f5037d9b0420aa620f8736e4e6469601098fea6eb4985323d847f"
+size = 675920
+notes = "LVGL's widgets demo; it waits for a touch controller (CST328 or CST816) and repeats \"Not find touch device!\" without one"
+
+[[firmware.proof]]
+device = "t-display-s3-touch"
+name = "lvgl-demo"
+seconds = 10
+absent = ["Not find touch device!"]
+notes = "The demo finds the CST816 and draws the widgets demo's profile page over the i80 bus."

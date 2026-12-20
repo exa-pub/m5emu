@@ -1,0 +1,65 @@
+# Firmware for this board. `sh scripts/fetch-firmware.sh sticks3` downloads it into
+# firmware/m5stack/sticks3/; the fields are described in devices/README.md.
+
+[[firmware]]
+name = "Walkie-Talkie Demo v1.0"
+kind = "demo"
+format = "merged-bin"
+offset = 0x0
+url = "https://m5burner-cdn.m5stack.com/firmware/e797892f7db7c55c185b454164d82869.bin"
+file = "m5burner_walkie-talkie_demo_v1.0.bin"
+sha256 = "fa0432248182fcc7a89cc058585812d4a4463a55a93ce358ad316bc3aa916dd4"
+size = 8388608
+notes = "M5Burner catalogue (https://m5burner-api.m5stack.com/api/firmware)"
+
+[[firmware.proof]]
+device = "sticks3"
+name = "walkie-talkie"
+seconds = 8
+notes = "The walkie-talkie demo, scanning for its peer."
+
+[[firmware]]
+name = "xiaozhi v2.6.0 (m5stack-stick-s3)"
+kind = "xiaozhi"
+format = "zip"
+offset = 0x0
+url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_m5stack-stick-s3.zip"
+sha256 = "af72e94d955eb1faa36dad11f00cd6b4d5f75b4fd3e46826ef9fabaaedaeb047"
+size = 2475664
+notes = "image: merged-binary.bin (7554213 bytes, sha256 2b5dcf9d374f85a9..., merged, bootloader at 0x0)"
+
+[[firmware.proof]]
+name = "xiaozhi"
+seconds = 15
+
+[[firmware]]
+name = "UIFlow2.0 StickS3 v2.5.5"
+kind = "uiflow2"
+format = "merged-bin"
+offset = 0x0
+url = "https://m5burner-cdn.m5stack.com/firmware/2c502e1be1d0bdf268c036e9bc880248.bin"
+file = "m5burner_uiflow2.0_sticks3_v2.5.5.bin"
+sha256 = "b6e024fe156b7d4d418b2d3674b94687d7d66fb88dcd7e4b2c8c3672b8b162eb"
+size = 8384512
+notes = "M5Burner catalogue (https://m5burner-api.m5stack.com/api/firmware)"
+
+[[firmware.proof]]
+name = "uiflow2"
+seconds = 10
+
+[[firmware]]
+name = "StickS3 xiaozhi (M5Burner)"
+version = "2.2.6"
+kind = "xiaozhi"
+format = "merged-bin"
+offset = 0x0
+url = "https://m5burner-cdn.m5stack.com/firmware/c92cfbbb653418a3377b23b1961ec301.bin"
+sha256 = "118b2afbea04832ee323e4e6edf9ea6b64bbdf9ba3ab7535660f09447ab32dba"
+size = 7477968
+notes = "M5Burner 'StickS3 xiaozhi voice assistant' v2.2.6; the upstream v2.6.0 build is listed above"
+
+[[firmware.proof]]
+device = "sticks3"
+name = "xiaozhi-m5burner"
+seconds = 10
+notes = "xiaozhi's Wi-Fi setup screen."

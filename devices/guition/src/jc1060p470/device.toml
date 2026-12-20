@@ -1,0 +1,43 @@
+# Guition JC1060P470 (7" ESP32-P4). The schema is described at the top of
+# crates/board-kit/src/info.rs; the page draws the device from `look`.
+
+[family]
+vendor = "Guition"
+name = "JC1060P470 (7\" ESP32-P4)"
+docs = ["https://spotpear.com/wiki/ESP32-P4-Display-7inch-TouchScreen-JC1060P470C.html",
+        "https://pan.jczn1688.com/directlink/1/HMI%20display/JC1060P470C_I_W.zip"]
+
+[[device]]
+id = "jc1060p470"
+aliases = ["jc1060p470c", "jc1060p470c-i-w", "guition-jc1060p470"]
+title = "Guition JC1060P470 (7\")"
+summary = "ESP32-P4 with 32 MB PSRAM and an ESP32-C6: 7\" 1024x600 JD9165 MIPI-DSI panel, GT911 touch, ES8311 + NS4150, microphone, RTC, microSD"
+parts = ["touch", "speaker", "mic", "wifi", "sd"]
+panels = ["JD9165"]
+components = ["jd9165", "gt911", "es8311", "ns4150b", "rx8025t", "ip5306", "sdcard"]
+passive = ["MSM381A3729H9CP microphone", "WS2812"]
+
+[device.chip]
+soc = "esp32p4"
+package = "ESP32-P4NRW32"
+flash_mb = 16
+psram_mb = 32
+
+# The front: the 7" glass (154.21 x 85.92 mm active, the usual 7" 1024 x 600 module) in a frame
+# of about 165 x 100 mm. Sizes are estimates from the product photos.
+[device.look]
+width = 165.0
+height = 100.0
+corner = 3.0
+color = "#111214"
+screen = [5.4, 7.0, 154.21, 85.92]
+cover = [2.0, 3.0, 161.0, 94.0]
+cover_corner = 2.0
+pixels = [1024, 600]
+touch = [1024, 600]
+keys = [
+  { id = "boot", label = "BOOT", kind = "push", at = [150.0, 99.0, 6.0, 1.0] },
+]
+ports = [
+  { id = "usb", label = "USB-C", kind = "usb-c", at = [78.0, 100.0, 9.0, 0.6] },
+]

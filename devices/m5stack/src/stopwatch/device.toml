@@ -1,0 +1,50 @@
+# M5Stack StopWatch. The schema is described at the top of crates/board-kit/src/info.rs; the page
+# draws the device from `look`.
+
+[family]
+vendor = "M5Stack"
+name = "StopWatch"
+docs = ["https://docs.m5stack.com/en/core/StopWatch"]
+
+# Seen from the front: a round 52 mm body (docs: 52.0 x 52.0 x 15.5 mm) around the 1.75" round
+# AMOLED (44.45 mm across); KEY A and KEY B on the upper rim at about 11 and 1 o'clock (as the User Demo draws them), USB-C
+# and the HY2.0-4P port at the bottom. Positions approximate (product photos).
+[[device]]
+id = "stopwatch"
+aliases = ["m5stack-stopwatch", "m5stopwatch"]
+title = "M5Stack StopWatch"
+summary = "ESP32-S3R8 (16 MB flash, 8 MB PSRAM), round CO5300 466 x 466 AMOLED on QSPI, CST820B touch, ES8311 + AW8737A, BMI270, RX8130CE, M5PM1, M5IOE1, two keys"
+parts = ["imu", "rtc", "touch", "speaker", "mic", "wifi"]
+panels = ["CO5300-466x466"]
+components = ["co5300", "cst820", "es8311", "aw8737a", "bmi270", "rx8130ce", "m5pm1", "m5ioe1", "lgs4056", "CH442E"]
+passive = ["LMA3729T381-OY3S microphone", "vibration motor"]
+
+[device.chip]
+soc = "esp32s3"
+package = "ESP32-S3R8"
+flash_mb = 16
+psram_mb = 8
+
+[device.look]
+width = 52.0
+height = 52.0
+corner = 26.0
+color = "#26282c"
+screen = [3.78, 3.78, 44.45, 44.45]
+screen_shape = "round"
+screen_kind = "emissive"
+cover = [2.5, 2.5, 47.0, 47.0]
+cover_corner = 23.5
+pixels = [466, 466]
+touch = [466, 466]
+keys = [
+  { id = "a", label = "A", kind = "push", at = [10.5, 1.6, 5.0, 1.6] },
+  { id = "b", label = "B", kind = "push", at = [36.5, 1.6, 5.0, 1.6] },
+]
+ports = [
+  { id = "usb", label = "USB-C", kind = "usb-c", at = [21.5, 51.4, 9.0, 0.8] },
+  { id = "port-a", label = "PORT.A", kind = "hy2.0", at = [-0.6, 22.0, 0.8, 8.0], color = "#d33" },
+]
+lamps = [
+  { source = "vibration", at = [25.0, 49.0, 2.0, 1.0], color = "#f59e0b" },
+]

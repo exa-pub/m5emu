@@ -1,0 +1,53 @@
+# "MiniSpeaker 0.96". The schema is described at the top of crates/board-kit/src/info.rs; the
+# page draws the device from `look`.
+
+[family]
+vendor = "Generic"
+name = "MiniSpeaker 0.96 (xiaozhi kit)"
+docs = ["https://github.com/RealDeco/xiaozhi-esphome/blob/main/devices/Under_Development/Modular/MiniSpeaker096.yaml"]
+
+[[device]]
+id = "minispeaker-0.96"
+aliases = ["minispeaker096", "minispeaker"]
+title = "MiniSpeaker 0.96\""
+summary = "ESP32-S3 mini speaker: 0.96\" SH1106 128x64 OLED, I2S microphone and amplifier, volume keys, WS2812, battery"
+parts = ["speaker", "mic", "leds", "battery", "wifi"]
+panels = ["SH1106"]
+components = ["sh1106", "i2s_mic", "i2s_amp"]
+passive = ["WS2812"]
+
+[device.chip]
+soc = "esp32s3"
+package = "ESP32-S3"
+module = "ESP32-S3-WROOM-1-N16R8"
+flash_mb = 16
+psram_mb = 8
+
+# The speaker's front: the 0.96" OLED (21.74 x 10.86 mm active) above the grille, the volume keys
+# on top. RealDeco's 3D print (3D_Files/MiniSpeaker096.3mf) is the case; sizes here are estimates.
+[device.look]
+width = 60.0
+height = 60.0
+corner = 10.0
+color = "#7b4fa0"
+screen = [19.1, 10.0, 21.74, 10.86]
+cover = [16.0, 7.0, 28.0, 17.0]
+cover_corner = 2.0
+pixels = [128, 64]
+screen_kind = "emissive"
+palette = ["#000000", "#e8f4ff"]
+keys = [
+  { id = "vol-", label = "-", kind = "push", at = [16.0, -1.0, 6.0, 1.0] },
+  { id = "boot", label = "BOOT", kind = "push", at = [27.0, -1.0, 6.0, 1.0] },
+  { id = "vol+", label = "+", kind = "push", at = [38.0, -1.0, 6.0, 1.0] },
+]
+ports = [
+  { id = "usb", label = "USB-C", kind = "usb-c", at = [25.5, 60.0, 9.0, 0.6] },
+]
+lamps = [
+  { source = "strip:led:0", at = [29.0, 22.0, 2.0, 2.0] },
+]
+holes = [
+  { kind = "speaker", at = [15.0, 30.0, 30.0, 24.0], label = "speaker" },
+  { kind = "mic", at = [48.0, 12.0, 1.5, 1.5], label = "mic" },
+]

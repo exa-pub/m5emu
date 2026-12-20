@@ -1,0 +1,13 @@
+[package]
+name = "generic"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Boards sold without a maker's name: xiaozhi kits (LC-S3-WIFI 1.54-inch TFT, HU-087, ...)"
+
+[dependencies]
+emu-snap.workspace = true
+board-kit.workspace = true
+chips.workspace = true
+esp-periph.workspace = true
+esp-soc.workspace = true

@@ -1,0 +1,13 @@
+[package]
+name = "nabucasa"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Nabu Casa devices: Home Assistant Voice Preview Edition"
+
+[dependencies]
+emu-snap.workspace = true
+board-kit.workspace = true
+chips.workspace = true
+esp-periph.workspace = true
+esp-soc.workspace = true

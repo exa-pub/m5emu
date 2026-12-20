@@ -6,6 +6,11 @@ license.workspace = true
 description = "What boards are assembled with: buses that carry chips on named pins, buttons, LED strips, the host protocol of a device and its description for the web page"
 
 [dependencies]
+emu-snap.workspace = true
 esp-periph.workspace = true
 esp-soc.workspace = true
 chips.workspace = true
+world.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+toml.workspace = true

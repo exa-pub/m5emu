@@ -1,0 +1,69 @@
+# WDMomo ESP32-CGC and ESP32-CGC-144. The schema is described at the top of
+# crates/board-kit/src/info.rs; the page draws the device from `look`.
+
+[family]
+vendor = "WDMomo"
+name = "ESP32-CGC"
+docs = ["https://oshwhub.com/wdmomo/esp32-xiaozhi-kidpcb",
+        "https://github.com/78/xiaozhi-esp32/tree/main/main/boards/wdmomo/esp32-cgc"]
+
+[common]
+parts = ["speaker", "mic", "wifi"]
+panels = ["ST7735S-128x128-CGC"]
+components = ["st7735s", "inmp441", "max98357a"]
+
+[common.chip]
+soc = "esp32"
+package = "ESP32-D0WD-V3"
+flash_mb = 4
+psram_mb = 0
+
+[[device]]
+id = "esp32-cgc"
+aliases = ["wdmomo-esp32-cgc"]
+title = "WDMomo ESP32-CGC"
+summary = "Classic ESP32 dev board on a carrier: ST7735 128x128, INMP441 and MAX98357 modules, BOOT and ASR keys, 18650 holder"
+
+# The open carrier board (oshwhub V1/V2) seen from the component side: the plug-in ESP32 dev board
+# along its length, the 1.44" module at the top, the microphone and amplifier modules, the 18650
+# holder on the back. No dimensions are published: sizes are estimates; the dev board's module
+# (and so the package) depends on the builder.
+[device.look]
+width = 60.0
+height = 80.0
+corner = 2.0
+color = "#1f5c99"
+screen = [16.0, 6.0, 28.0, 28.0]
+cover = [13.0, 3.0, 34.0, 34.0]
+cover_corner = 1.0
+pixels = [128, 128]
+keys = [
+  { id = "boot", label = "BOOT", kind = "push", at = [8.0, 70.0, 6.0, 4.0] },
+  { id = "asr", label = "ASR", kind = "push", at = [46.0, 70.0, 6.0, 4.0] },
+]
+ports = [
+  { id = "usb", label = "USB", kind = "usb-micro", at = [25.5, 80.0, 9.0, 0.6] },
+]
+
+[[device]]
+id = "esp32-cgc-144"
+aliases = ["wdmomo-esp32-cgc-144"]
+title = "WDMomo ESP32-CGC-144"
+summary = "Classic ESP32 dev board on a carrier: 1.44\" ST7735 128x128, I2S microphone and amplifier, BOOT and ASR keys"
+
+[device.look]
+width = 50.0
+height = 60.0
+corner = 2.0
+color = "#2b2b2b"
+screen = [11.0, 6.0, 28.0, 28.0]
+cover = [8.0, 3.0, 34.0, 34.0]
+cover_corner = 1.0
+pixels = [128, 128]
+keys = [
+  { id = "boot", label = "BOOT", kind = "push", at = [6.0, 50.0, 6.0, 4.0] },
+  { id = "asr", label = "ASR", kind = "push", at = [38.0, 50.0, 6.0, 4.0] },
+]
+ports = [
+  { id = "usb", label = "USB", kind = "usb-micro", at = [20.5, 60.0, 9.0, 0.6] },
+]

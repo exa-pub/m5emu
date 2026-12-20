@@ -1,0 +1,22 @@
+# Firmware for this board. `sh scripts/fetch-firmware.sh esp32_s3` downloads it into
+# firmware/jiuchuan/esp32_s3/; the fields are described in devices/README.md.
+
+[[firmware]]
+name = "xiaozhi v2.6.0 jiuchuan-s3"
+kind = "xiaozhi"
+format = "zip"
+offset = 0x0
+url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_jiuchuan-s3.zip"
+sha256 = "6971d22f840947a1661dad0b557fec97c8034df903b0163ffe11a8103fd239c2"
+size = 2698557
+notes = "zip holds merged-binary.bin (10052877 B, sha256 0243460906b1009de85e9a0c1d418bcaca8734112cbb7e9202e3911be5e8f231), flash from 0x0, bootloader at 0x0, 16 MB flash"
+
+[[firmware.proof]]
+name = "xiaozhi"
+seconds = 15
+script = """
+13.0 board {"t":"key","name":"vol+","down":true}
+13.2 board {"t":"key","name":"vol+","down":false}
+"""
+console = ["Wi-Fi Configuration Mode", "Volume up button pressed"]
+notes = "Boots to the Wi-Fi configuration screen; volume + (GPIO 6) raises the volume."

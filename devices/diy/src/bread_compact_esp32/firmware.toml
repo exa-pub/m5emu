@@ -1,0 +1,214 @@
+# Firmware for this board. `sh scripts/fetch-firmware.sh bread_compact_esp32` downloads it into
+# firmware/diy/bread_compact_esp32/; the fields are described in devices/README.md.
+
+[[firmware]]
+name = "xiaozhi v2.6.0 bread-compact-esp32"
+devices = ["bread-compact-esp32"]
+kind = "xiaozhi"
+format = "zip"
+offset = 0x0
+url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_bread-compact-esp32.zip"
+sha256 = "54bd4acd95fe262e8a70631e86a6a22c1f0eeee13eae5df5e691dc4e0f5dc951"
+size = 1492134
+notes = "zip holds merged-binary.bin (3415609 B, sha256 f589296d57cd335673f711c9b5fc09e7d4cc323ca95014d9512f00f0dd667954), flash from 0x0, bootloader at 0x1000, 4 MB flash"
+
+[[firmware.proof]]
+name = "xiaozhi"
+seconds = 8
+script = """
+5.0 board {"t":"key","name":"boot","down":true}
+5.2 board {"t":"key","name":"boot","down":false}
+"""
+console = ["Wi-Fi Configuration Mode", "wifi_configuring -> audio_testing"]
+notes = "BOOT starts the audio test."
+
+[[firmware]]
+name = "xiaozhi v2.6.0 bread-compact-esp32-128x32"
+devices = ["bread-compact-esp32-128x32"]
+kind = "xiaozhi"
+format = "zip"
+offset = 0x0
+url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_bread-compact-esp32-128x32.zip"
+sha256 = "acbae1ad33c5c4f607275d34e7beb1cbb549340374dcad201eff9ef1ae9c2540"
+size = 1492099
+notes = "zip holds merged-binary.bin (3415609 B, sha256 681a86e3bb1b75b01b4f0649985436e62b477c91a717c8456e9efd138ca55ba6), flash from 0x0, bootloader at 0x1000, 4 MB flash"
+
+[[firmware.proof]]
+name = "xiaozhi"
+seconds = 8
+script = """
+5.0 board {"t":"key","name":"boot","down":true}
+5.2 board {"t":"key","name":"boot","down":false}
+"""
+console = ["Wi-Fi Configuration Mode", "wifi_configuring -> audio_testing"]
+notes = "BOOT starts the audio test."
+
+[[firmware]]
+name = "xiaozhi v2.6.0 bread-compact-esp32-lcd"
+devices = ["bread-compact-esp32-lcd"]
+kind = "xiaozhi"
+format = "zip"
+offset = 0x0
+url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_bread-compact-esp32-lcd.zip"
+sha256 = "033dd4a65c4e2ab8c1242b2893adc5e91cbfa18f5b49bd4da195b16797374290"
+size = 1517032
+notes = "zip holds merged-binary.bin (3415609 B, sha256 d0aabbd31cd0a14e53b6eefd47cb4a16338555c344b261c64ed2ee86f3479545), flash from 0x0, bootloader at 0x1000, 4 MB flash"
+
+[[firmware.proof]]
+name = "xiaozhi"
+seconds = 8
+script = """
+5.0 board {"t":"key","name":"boot","down":true}
+5.2 board {"t":"key","name":"boot","down":false}
+"""
+console = ["Wi-Fi Configuration Mode", "wifi_configuring -> audio_testing"]
+notes = "BOOT starts the audio test."
+
+# ESP-IDF's own NimBLE heart-rate peripheral: no published firmware for the board advertises over
+# BLE on the classic ESP32's own controller.
+[[firmware]]
+name = "ESP-IDF v5.5 bluetooth/nimble/blehr (built)"
+devices = ["bread-compact-esp32"]
+kind = "demo"
+format = "merged-bin"
+file = "idf-blehr-esp32.bin"
+build = "scripts/idf-example/build.sh v5.5 bluetooth/nimble/blehr esp32"
+source = "ESP-IDF v5.5's examples/bluetooth/nimble/blehr, as the Docker image espressif/idf:v5.5 ships it"
+notes = "needs docker"
+
+[[firmware.proof]]
+device = "bread-compact-esp32"
+name = "blehr"
+seconds = 3
+args = ["--debug", "ble"]
+screen = false
+console = ["GAP procedure initiated: advertise"]
+log = ["channel=37 type=ADV_IND AdvA=24:0a:c4:4d:35:03 name=\"blehr_sensor_1.0\" flags=0x06", "channel=39 type=ADV_IND", "advertising PDUs sent"]
+absent = ["ASSERT_PARAM", "[ble-error]"]
+notes = "The ESP32's own BLE controller on its modelled BT core (crates/soc/esp32/src/btdm/mod.rs): NimBLE's heart-rate sensor advertises on the world's air, ADV_IND on 37, 38 and 39 in each event."
+
+[[firmware.proof]]
+device = "bread-compact-esp32"
+name = "blehr-gatt"
+seconds = 5
+screen = false
+script = """
+0.0 world ble central at 4,0
+1.0 ble connect
+1.5 ble discover
+3.0 ble read 0x0003
+3.2 ble read 0x0013
+3.4 ble subscribe 0x0011
+"""
+console = ["connection established; status=0", "subscribe event; cur_notify=1"]
+log = ["service start=0x000e end=0x0013 uuid=180d", "read handle=0x0003 value=626c6568725f73656e736f725f312e30 text=\"blehr_sensor_1.0\"", "read handle=0x0013 value=01", "notification handle=0x0010"]
+absent = ["ASSERT_PARAM", "disconnect;"]
+notes = "The world's central connects to the ESP32's own controller (slave connection events, control structure format 3): NimBLE's heart-rate sensor is discovered, its device name and body sensor location are read, and after the subscription a heart-rate notification arrives each second."
+
+# A project of this repository (scripts/idf-example/ble_scan): a NimBLE observer that prints each
+# advertiser it hears; no published firmware for the board scans and reports it.
+[[firmware]]
+name = "ESP-IDF v5.5 NimBLE observer (built)"
+devices = ["bread-compact-esp32"]
+kind = "demo"
+format = "merged-bin"
+file = "idf-ble-scan-esp32.bin"
+build = "scripts/idf-example/build.sh v5.5 scripts/idf-example/ble_scan esp32"
+source = "scripts/idf-example/ble_scan of this repository, built with the Docker image espressif/idf:v5.5 (the build keeps the ELF beside the image)"
+notes = "needs docker"
+
+[[firmware.proof]]
+device = "bread-compact-esp32"
+name = "ble-scan"
+seconds = 6
+screen = false
+script = """
+0.0 world ble B1 beacon at 3,0 name=Lamp
+0.0 world ble B2 ibeacon at 12,0
+"""
+console = ["scan: scan start rc=0", "heard c0:4d:e5:b1:00:01 rssi -38 name 'Lamp'", "heard c0:4d:e5:b1:00:02 rssi -71", "reports from 2 advertisers"]
+absent = ["ASSERT_PARAM"]
+notes = "The ESP32's own controller scans the world's air: its scan windows fill receive descriptors, NimBLE hears the world's beacon 3 m away at -38 dBm and its iBeacon 12 m away at -71 dBm."
+
+# ESP-IDF's own NimBLE central on the ESP32's own controller.
+[[firmware]]
+name = "ESP-IDF v5.5 bluetooth/nimble/blecent (built)"
+devices = ["bread-compact-esp32"]
+kind = "demo"
+format = "merged-bin"
+file = "idf-blecent-esp32.bin"
+build = "scripts/idf-example/build.sh v5.5 bluetooth/nimble/blecent esp32"
+source = "ESP-IDF v5.5's examples/bluetooth/nimble/blecent, as the Docker image espressif/idf:v5.5 ships it"
+notes = "needs docker"
+
+[[firmware.proof]]
+device = "bread-compact-esp32"
+name = "blecent"
+seconds = 3
+screen = false
+script = "0.0 world ble ANS sensor at 3,0 data=0201060302111807096e696d626c65"
+console = ["GAP procedure initiated: connect", "Connection established", "Service discovery complete; status=0", "Peer doesn't support the Supported New Alert Category characteristic", "disconnect; reason=534"]
+absent = ["ASSERT_PARAM", "reason=574"]
+notes = "The ESP32 initiates (control structure format 15): its own controller answers the world sensor's ADV_IND with a CONNECT_IND and runs master connection events (format 2); blecent discovers the peer's GATT (Generic Access and the Heart Rate service), finds no Alert Notification characteristics and ends the link, as it does on hardware with such a peer."
+
+# ESP-IDF's own Bluetooth Classic examples on the ESP32's own BR/EDR controller, against the
+# world's phone (docs/world/bluetooth.md).
+[[firmware]]
+name = "ESP-IDF v5.5 bluetooth/bluedroid/classic_bt/bt_spp_acceptor (built)"
+devices = ["bread-compact-esp32"]
+kind = "demo"
+format = "merged-bin"
+file = "idf-bt-spp-acceptor-esp32.bin"
+build = "scripts/idf-example/build.sh v5.5 bluetooth/bluedroid/classic_bt/bt_spp_acceptor esp32"
+source = "ESP-IDF v5.5's examples/bluetooth/bluedroid/classic_bt/bt_spp_acceptor, as the Docker image espressif/idf:v5.5 ships it"
+notes = "needs docker"
+
+[[firmware.proof]]
+device = "bread-compact-esp32"
+name = "spp"
+seconds = 11
+screen = false
+script = """
+1.0 bt inquire 2
+3.5 bt connect
+4.5 bt spp
+6.0 bt send hello from the phone
+6.5 bt send hello from the phone
+7.0 bt send hello from the phone
+7.5 bt send hello from the phone
+8.0 bt send hello from the phone
+8.5 bt send hello from the phone
+9.0 bt send hello from the phone
+9.5 bt send hello from the phone
+10.0 bt send hello from the phone
+10.5 bt send hello from the phone
+10.8 bt disconnect
+"""
+console = ["Input pin code: 1234", "authentication success: m5emu phone", "ESP_SPP_SRV_OPEN_EVT status:0", "speed(7.284415s ~ 10.284415s)", "ESP_SPP_CLOSE_EVT status:0 handle:129 close_by_remote:1"]
+log = ["inquiry: found 24:0a:c4:4d:35:03 class 0x001f00", "name \"ESP_SPP_ACCEPTOR\"", "sdp: serial port on RFCOMM channel 1", "spp: connected on channel 1", "link ended: reason 0x13"]
+absent = ["ASSERT", "Guru Meditation", "no credits"]
+notes = "The phone finds the acceptor by inquiry (its name in the EIR), pages it, finds the serial port on RFCOMM channel 1 by SDP, pairs with the PIN the example answers, opens the channel and sends a line every half second; the example counts what arrives (its speed line). The phone then detaches and the example sees the channel closed by the remote."
+
+[[firmware]]
+name = "ESP-IDF v5.5 bluetooth/bluedroid/classic_bt/a2dp_sink (built)"
+devices = ["bread-compact-esp32"]
+kind = "demo"
+format = "merged-bin"
+file = "idf-a2dp-sink-esp32.bin"
+build = "scripts/idf-example/build.sh v5.5 bluetooth/bluedroid/classic_bt/a2dp_sink esp32"
+source = "ESP-IDF v5.5's examples/bluetooth/bluedroid/classic_bt/a2dp_sink, as the Docker image espressif/idf:v5.5 ships it"
+notes = "needs docker"
+
+[[firmware.proof]]
+device = "bread-compact-esp32"
+name = "a2dp"
+seconds = 7
+screen = false
+script = """
+1.0 bt connect
+2.5 bt play tone 440 3
+"""
+console = ["A2DP audio stream configuration, codec type: 0", "A2DP audio state: Started", "Audio packet count: 300", "A2DP audio state: Suspended"]
+log = ["(loudest 440 Hz at -6.2 dBFS)"]
+absent = ["ASSERT", "Guru Meditation"]
+notes = "The phone pages the sink, pairs with its fixed PIN, configures SBC (44.1 kHz stereo, bitpool 35) and streams three seconds of a 440 Hz sine; the example decodes it and writes it to I2S (the run's report names the loudest tone sent)."

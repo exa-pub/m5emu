@@ -1,0 +1,129 @@
+# Firmware for this board. `sh scripts/fetch-firmware.sh esp32_s3_touch_lcd_1_54` downloads it into
+# firmware/waveshare/esp32_s3_touch_lcd_1_54/; the fields are described in devices/README.md. The factory,
+# esp-brookesia and xiaozhi images run in m5emu (`--device esp32-s3-touch-lcd-1.54`); the SD card test
+# mounts the card through the SD host.
+
+[[firmware]]
+name = "01_factory"
+kind = "factory"
+format = "merged-bin"
+offset = 0x0
+url = "https://github.com/waveshareteam/ESP32-S3-Touch-LCD-1.54/raw/main/Firmware/ESP32-S3-Touch-LCD-1.54/01_factory.bin"
+sha256 = "5d8ac232da18c7779d4060361b6e09dd9fbe6979b83088a79760566d7f65a8c5"
+size = 1270304
+notes = "Variant Touch-LCD-1.54. flash 16 MB (image header); same image as firmware/ESP32-S3-LCD-1.54_FactoryOnly_20260319.bin (non-touch version)"
+
+[[firmware.proof]]
+device = "esp32-s3-touch-lcd-1.54"
+name = "factory"
+seconds = 12
+script = """
+8.0 board {"t":"key","name":"plus","down":true}
+8.3 board {"t":"key","name":"plus","down":false}
+"""
+console = ["PLUS KEY BUTTON_SINGLE_CLICK"]
+notes = "The image cycles red, green and blue until the + key leaves the colour test for its pages."
+
+[[firmware.proof]]
+device = "esp32-s3-lcd-1.54"
+name = "factory"
+seconds = 12
+script = """
+8.0 board {"t":"key","name":"plus","down":true}
+8.3 board {"t":"key","name":"plus","down":false}
+"""
+console = ["PLUS KEY BUTTON_SINGLE_CLICK"]
+notes = "The image cycles red, green and blue until the + key leaves the colour test for its pages."
+
+[[firmware]]
+name = "02_button_example"
+kind = "demo"
+format = "merged-bin"
+offset = 0x0
+url = "https://github.com/waveshareteam/ESP32-S3-Touch-LCD-1.54/raw/main/Firmware/ESP32-S3-Touch-LCD-1.54/02_button_example.bin"
+sha256 = "7ef2943368e703a86ee7a16d905fcce5070ea065060c76f848430f67b8791065"
+size = 288448
+notes = "flash 2 MB (image header)"
+
+[[firmware.proof]]
+device = "esp32-s3-touch-lcd-1.54"
+name = "buttons"
+seconds = 3
+script = """
+1.0 board {"t":"key","name":"plus","down":true}
+1.4 board {"t":"key","name":"plus","down":false}
+2.0 board {"t":"key","name":"pwr","down":true}
+2.4 board {"t":"key","name":"pwr","down":false}
+"""
+screen = false
+console = ["Right Button event: BUTTON_SINGLE_CLICK", "Middle Button event: BUTTON_SINGLE_CLICK"]
+notes = "The keys wake the iot_button driver through their level interrupts and it reports the clicks."
+
+[[firmware]]
+name = "03_qmi8658_example"
+kind = "demo"
+format = "merged-bin"
+offset = 0x0
+url = "https://github.com/waveshareteam/ESP32-S3-Touch-LCD-1.54/raw/main/Firmware/ESP32-S3-Touch-LCD-1.54/03_qmi8658_example.bin"
+sha256 = "e849482ef7213d753da9e5bc57acdacf474d9de74b6f9791d5e9799d75c7a91a"
+size = 300960
+notes = "flash 2 MB (image header)"
+
+[[firmware.proof]]
+device = "esp32-s3-touch-lcd-1.54"
+name = "qmi8658"
+seconds = 4
+screen = false
+console = ["ACCEL--x: 0.00 y: 0.00 z: 1.00"]
+notes = "The QMI8658 example prints the board lying flat."
+
+[[firmware]]
+name = "04_sd_card_test"
+kind = "demo"
+format = "merged-bin"
+offset = 0x0
+url = "https://github.com/waveshareteam/ESP32-S3-Touch-LCD-1.54/raw/main/Firmware/ESP32-S3-Touch-LCD-1.54/04_sd_card_test.bin"
+sha256 = "d5e2196730cfce3fa40f566c29b545d578a3389c4057cd733e930809f5dcbd9a"
+size = 356816
+notes = "flash 2 MB (image header)"
+
+[[firmware.proof]]
+device = "esp32-s3-touch-lcd-1.54"
+name = "sd-card"
+seconds = 4
+screen = false
+console = ["Filesystem mounted", "Read from file: 'Hello EMUSD!'", "Read from file: 'Nihao EMUSD!'", "Card unmounted"]
+notes = "The SD host brings the card up in SD mode with four data lines; the example writes, renames and reads back files on its FAT volume."
+
+[[firmware]]
+name = "06_esp-brookesia"
+kind = "demo"
+format = "merged-bin"
+offset = 0x0
+url = "https://github.com/waveshareteam/ESP32-S3-Touch-LCD-1.54/raw/main/Firmware/ESP32-S3-Touch-LCD-1.54/06_esp-brookesia.bin"
+sha256 = "dbc177ca6aa69889a7d7b5c6874c193d327e3f34ad9a5f1d6a2c912aa92b14bb"
+size = 12537043
+notes = "Variant Touch-LCD-1.54. flash 16 MB (image header); ESP-Brookesia phone-style UI demo"
+status = "firmware-bug"
+status_notes = "on the ESP32-S3-LCD-1.54 (no touch panel) the backlight's set-up fails (\"LEDC is not initialized\") and the screen stays dark: it is built for the touch board"
+
+[[firmware.proof]]
+device = "esp32-s3-touch-lcd-1.54"
+name = "brookesia"
+seconds = 10
+notes = "ESP-Brookesia's launcher."
+
+[[firmware]]
+name = "xiaozhi v2.6.0 s3-touch-lcd-1.54"
+kind = "xiaozhi"
+format = "zip"
+offset = 0x0
+url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_waveshare-esp32-s3-touch-lcd-1.54.zip"
+sha256 = "6c50de226b9ebf004c78332dc11d1be3d50433fdf21ab5c35e9150c335d96f4e"
+size = 2686378
+notes = "image inside: merged-binary.bin (merged, flash 16 MB)"
+
+[[firmware.proof]]
+device = "esp32-s3-touch-lcd-1.54"
+name = "xiaozhi"
+seconds = 15

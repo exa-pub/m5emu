@@ -1,0 +1,153 @@
+# Bread Compact (xiaozhi's breadboard kit) on an ESP32-S3 dev board. The schema is described at
+# the top of crates/board-kit/src/info.rs; the page draws the device from `look`.
+
+[family]
+vendor = "DIY"
+name = "Bread Compact ESP32-S3 (breadboard kit)"
+docs = ["https://github.com/78/xiaozhi-esp32/tree/main/main/boards/bread-compact-wifi",
+        "https://github.com/78/xiaozhi-esp32/tree/main/main/boards/bread-compact-wifi-s3cam"]
+
+[common]
+parts = ["speaker", "mic", "leds", "wifi"]
+passive = ["WS2812"]
+
+[common.chip]
+soc = "esp32s3"
+package = "ESP32-S3"
+module = "ESP32-S3-WROOM-1-N16R8"
+flash_mb = 16
+psram_mb = 8
+
+# A half-size breadboard (82 x 55 mm) seen from above: the dev board along its lower edge with
+# BOOT and the WS2812 on it, the display module above it, the microphone and amplifier modules at
+# the sides. Places are estimates for the usual layout of the kit's wiring guide.
+[common.look]
+width = 82.0
+height = 55.0
+corner = 2.0
+color = "#f2f2ee"
+holes = [
+  { kind = "mic", at = [4.0, 4.0, 3.0, 3.0], label = "INMP441" },
+  { kind = "speaker", at = [68.0, 3.0, 10.0, 10.0], label = "speaker" },
+]
+ports = [
+  { id = "usb", label = "USB-C", kind = "usb-c", at = [36.5, 55.0, 9.0, 0.6] },
+]
+lamps = [
+  { source = "strip:led:0", at = [52.0, 46.0, 2.0, 2.0] },
+]
+
+[[device]]
+id = "bread-compact-s3"
+aliases = ["bread-compact-wifi", "bread-compact-s3-128x32"]
+title = "Bread Compact ESP32-S3 (0.91\" OLED)"
+summary = "ESP32-S3 dev board on a breadboard: SSD1306 128x32 OLED, INMP441, MAX98357A, BOOT, touch and volume keys, WS2812"
+panels = ["SSD1306-128x32"]
+components = ["ssd1306", "inmp441", "max98357a"]
+
+[device.look]
+screen = [30.0, 12.0, 22.4, 5.6]
+cover = [27.0, 9.0, 28.4, 11.6]
+pixels = [128, 32]
+screen_kind = "emissive"
+palette = ["#000000", "#e8f4ff"]
+keys = [
+  { id = "boot", label = "BOOT", kind = "push", at = [30.0, 45.0, 5.0, 4.0] },
+  { id = "touch", label = "touch", kind = "push", at = [10.0, 28.0, 7.0, 7.0] },
+  { id = "vol+", label = "+", kind = "push", at = [60.0, 26.0, 6.0, 6.0] },
+  { id = "vol-", label = "-", kind = "push", at = [70.0, 26.0, 6.0, 6.0] },
+]
+
+[[device]]
+id = "bread-compact-s3-128x64"
+aliases = ["bread-compact-wifi-128x64"]
+title = "Bread Compact ESP32-S3 (0.96\" OLED)"
+summary = "ESP32-S3 dev board on a breadboard: SSD1306 128x64 OLED, INMP441, MAX98357A, BOOT, touch and volume keys, WS2812"
+panels = ["SSD1306"]
+components = ["ssd1306", "inmp441", "max98357a"]
+
+[device.look]
+screen = [30.0, 8.0, 21.7, 10.9]
+cover = [27.0, 5.0, 27.7, 16.9]
+pixels = [128, 64]
+screen_kind = "emissive"
+palette = ["#000000", "#e8f4ff"]
+keys = [
+  { id = "boot", label = "BOOT", kind = "push", at = [30.0, 45.0, 5.0, 4.0] },
+  { id = "touch", label = "touch", kind = "push", at = [10.0, 28.0, 7.0, 7.0] },
+  { id = "vol+", label = "+", kind = "push", at = [60.0, 26.0, 6.0, 6.0] },
+  { id = "vol-", label = "-", kind = "push", at = [70.0, 26.0, 6.0, 6.0] },
+]
+
+[[device]]
+id = "bread-compact-s3-lcd"
+aliases = ["bread-compact-wifi-lcd"]
+title = "Bread Compact ESP32-S3 (2.0\" LCD)"
+summary = "ESP32-S3 dev board on a breadboard: ST7789 240x320 LCD, INMP441, MAX98357A, BOOT, WS2812"
+panels = ["ST7789-240x320"]
+components = ["st7789", "inmp441", "max98357a"]
+
+[device.look]
+height = 70.0
+screen = [25.7, 3.0, 30.6, 40.8]
+cover = [23.7, 1.0, 34.6, 46.8]
+pixels = [240, 320]
+keys = [
+  { id = "boot", label = "BOOT", kind = "push", at = [30.0, 60.0, 5.0, 4.0] },
+]
+ports = [
+  { id = "usb", label = "USB-C", kind = "usb-c", at = [36.5, 70.0, 9.0, 0.6] },
+]
+lamps = [
+  { source = "strip:led:0", at = [52.0, 61.0, 2.0, 2.0] },
+]
+
+[[device]]
+id = "bread-compact-s3cam"
+aliases = ["bread-compact-wifi-s3cam"]
+title = "Bread Compact ESP32-S3 CAM (2.0\" LCD, camera)"
+summary = "ESP32-S3 CAM dev board on a breadboard: ST7789 240x320 LCD, OV2640 camera, INMP441, MAX98357A, BOOT, WS2812"
+parts = ["speaker", "mic", "leds", "camera", "wifi"]
+panels = ["ST7789-240x320"]
+components = ["st7789", "ov2640", "inmp441", "max98357a"]
+
+[device.look]
+height = 70.0
+screen = [25.7, 3.0, 30.6, 40.8]
+cover = [23.7, 1.0, 34.6, 46.8]
+pixels = [240, 320]
+keys = [
+  { id = "boot", label = "BOOT", kind = "push", at = [30.0, 60.0, 5.0, 4.0] },
+]
+ports = [
+  { id = "usb", label = "USB-C", kind = "usb-c", at = [36.5, 70.0, 9.0, 0.6] },
+]
+lamps = [
+  { source = "strip:led:0", at = [52.0, 61.0, 2.0, 2.0] },
+]
+holes = [
+  { kind = "camera", at = [62.0, 50.0, 6.0, 6.0], label = "OV2640" },
+  { kind = "mic", at = [4.0, 4.0, 3.0, 3.0], label = "INMP441" },
+  { kind = "speaker", at = [68.0, 3.0, 10.0, 10.0], label = "speaker" },
+]
+
+[[device]]
+id = "bread-compact-s3-nt26"
+aliases = ["bread-compact-nt26"]
+title = "Bread Compact ESP32-S3 (0.91\" OLED, NT26 4G)"
+summary = "ESP32-S3 dev board on a breadboard: SSD1306 128x32 OLED, INMP441, MAX98357A, BOOT, touch and volume keys, WS2812, NT26K 4G module"
+panels = ["SSD1306-128x32"]
+components = ["ssd1306", "inmp441", "max98357a"]
+
+[device.look]
+screen = [30.0, 12.0, 22.4, 5.6]
+cover = [27.0, 9.0, 28.4, 11.6]
+pixels = [128, 32]
+screen_kind = "emissive"
+palette = ["#000000", "#e8f4ff"]
+keys = [
+  { id = "boot", label = "BOOT", kind = "push", at = [30.0, 45.0, 5.0, 4.0] },
+  { id = "touch", label = "touch", kind = "push", at = [10.0, 28.0, 7.0, 7.0] },
+  { id = "vol+", label = "+", kind = "push", at = [60.0, 26.0, 6.0, 6.0] },
+  { id = "vol-", label = "-", kind = "push", at = [70.0, 26.0, 6.0, 6.0] },
+]

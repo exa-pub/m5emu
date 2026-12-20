@@ -1,0 +1,88 @@
+# M5Stack AtomS3R on the Echo Pyramid. The schema is described at the top of
+# crates/board-kit/src/info.rs; the page draws the device from `look`.
+
+[family]
+vendor = "M5Stack"
+name = "AtomS3R + Echo Pyramid"
+docs = ["https://docs.m5stack.com/en/atom/Echo_Pyramid", "https://docs.m5stack.com/en/core/AtomS3R"]
+
+# Seen from above: the pyramid's 83.6 mm square base (docs) with the AtomS3R (24 mm) at its apex;
+# the LED strings (14 LEDs each, string 1 in front, string 2 behind) and the four touch points
+# (two a side) along two opposite sloping faces. Where the strings and pads run is an estimate:
+# no drawing of the pyramid is published. The AtomS3R sits on the pyramid half a turn from how it
+# sits on the Echo Base: xiaozhi mirrors both axes of each panel the other way on the two bases.
+[[device]]
+id = "atoms3r-echo-pyramid"
+aliases = ["m5stack-atoms3r-echo-pyramid", "echo-pyramid"]
+title = "M5Stack AtomS3R + Echo Pyramid"
+summary = "ESP32-S3-PICO-1-N8R8, ST7735S (or GC9107) 128 x 128, BMI270, LP5562; Echo Pyramid: ES8311 + AW87559, ES7210, Si5351, STM32 with 4 touch pads and 28 RGB LEDs"
+parts = ["imu", "speaker", "mic", "leds", "wifi"]
+panels = ["ST7735S-128x128", "GC9107-128x128"]
+components = ["st7735s", "gc9107", "bmi270", "lp5562", "es8311", "es7210", "aw87559", "si5351", "stm32g030", "pt2042ad4", "CH213K"]
+passive = ["LMA3729T381-OY3S microphone", "WS2812C-2020 x28", "IR LED"]
+
+[device.chip]
+soc = "esp32s3"
+package = "ESP32-S3"
+module = "ESP32-S3-PICO-1-N8R8"
+flash_mb = 8
+psram_mb = 8
+
+[device.look]
+width = 83.6
+height = 83.6
+corner = 6.0
+color = "#e8e8e6"
+screen = [34.15, 33.4, 15.3, 15.3]
+cover = [29.8, 29.8, 24.0, 24.0]
+cover_corner = 2.5
+pixels = [128, 128]
+screen_rotation = 180
+keys = [
+  { id = "screen", label = "Screen key", kind = "push", at = [34.15, 33.4, 15.3, 15.3] },
+  { id = "touch1", label = "Touch 1", kind = "push", at = [10.0, 64.0, 26.0, 8.0] },
+  { id = "touch2", label = "Touch 2", kind = "push", at = [47.6, 64.0, 26.0, 8.0] },
+  { id = "touch3", label = "Touch 3", kind = "push", at = [10.0, 11.6, 26.0, 8.0] },
+  { id = "touch4", label = "Touch 4", kind = "push", at = [47.6, 11.6, 26.0, 8.0] },
+]
+lamps = [
+  { source = "strip:ring:0", at = [12.0, 76.0, 2.4, 2.4] },
+  { source = "strip:ring:1", at = [16.6, 76.0, 2.4, 2.4] },
+  { source = "strip:ring:2", at = [21.2, 76.0, 2.4, 2.4] },
+  { source = "strip:ring:3", at = [25.8, 76.0, 2.4, 2.4] },
+  { source = "strip:ring:4", at = [30.4, 76.0, 2.4, 2.4] },
+  { source = "strip:ring:5", at = [35.0, 76.0, 2.4, 2.4] },
+  { source = "strip:ring:6", at = [39.6, 76.0, 2.4, 2.4] },
+  { source = "strip:ring:7", at = [44.2, 76.0, 2.4, 2.4] },
+  { source = "strip:ring:8", at = [48.8, 76.0, 2.4, 2.4] },
+  { source = "strip:ring:9", at = [53.4, 76.0, 2.4, 2.4] },
+  { source = "strip:ring:10", at = [58.0, 76.0, 2.4, 2.4] },
+  { source = "strip:ring:11", at = [62.6, 76.0, 2.4, 2.4] },
+  { source = "strip:ring:12", at = [67.2, 76.0, 2.4, 2.4] },
+  { source = "strip:ring:13", at = [71.8, 76.0, 2.4, 2.4] },
+  { source = "strip:ring:14", at = [12.0, 5.2, 2.4, 2.4] },
+  { source = "strip:ring:15", at = [16.6, 5.2, 2.4, 2.4] },
+  { source = "strip:ring:16", at = [21.2, 5.2, 2.4, 2.4] },
+  { source = "strip:ring:17", at = [25.8, 5.2, 2.4, 2.4] },
+  { source = "strip:ring:18", at = [30.4, 5.2, 2.4, 2.4] },
+  { source = "strip:ring:19", at = [35.0, 5.2, 2.4, 2.4] },
+  { source = "strip:ring:20", at = [39.6, 5.2, 2.4, 2.4] },
+  { source = "strip:ring:21", at = [44.2, 5.2, 2.4, 2.4] },
+  { source = "strip:ring:22", at = [48.8, 5.2, 2.4, 2.4] },
+  { source = "strip:ring:23", at = [53.4, 5.2, 2.4, 2.4] },
+  { source = "strip:ring:24", at = [58.0, 5.2, 2.4, 2.4] },
+  { source = "strip:ring:25", at = [62.6, 5.2, 2.4, 2.4] },
+  { source = "strip:ring:26", at = [67.2, 5.2, 2.4, 2.4] },
+  { source = "strip:ring:27", at = [71.8, 5.2, 2.4, 2.4] },
+  { source = "red", at = [50.4, 31.0, 1.2, 1.2], color = "#ef4444" },
+  { source = "green", at = [50.4, 31.0, 1.2, 1.2], color = "#22c55e" },
+  { source = "blue", at = [50.4, 31.0, 1.2, 1.2], color = "#3b82f6" },
+  { source = "ir", at = [32.0, 31.0, 1.2, 1.2], color = "#7c3aed" },
+]
+ports = [
+  { id = "port-a", label = "PORT.A", kind = "hy2.0", at = [-0.8, 37.8, 0.8, 8.0], color = "#d33" },
+]
+holes = [
+  { kind = "speaker", at = [62.0, 30.0, 18.0, 24.0], shape = "rect", label = "speaker grille" },
+  { kind = "mic", at = [41.3, 56.0, 1.0, 1.0], label = "microphone" },
+]

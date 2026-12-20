@@ -1,0 +1,24 @@
+# Firmware for this board. `sh scripts/fetch-firmware.sh xiaoche` builds it into
+# firmware/qebabe/xiaoche/; the fields are described in devices/README.md.
+
+[[firmware]]
+name = "xiaozhi 2.1.0 (qebabe fork, qebabe-xiaoche-128x64), built"
+kind = "xiaozhi"
+format = "merged-bin"
+offset = 0x0
+file = "xiaozhi-qb-2.1.0-qebabe-xiaoche-128x64.bin"
+build = "scripts/xiaozhi/build.sh v5.5.2 qebabe/xiaozhi-esp32@94969e50e892fecc3f682385fb6a88163271154a qebabe-xiaoche qebabe-xiaoche-128x64"
+version = "2.1.0"
+source = "github.com/qebabe/xiaozhi-esp32 at 94969e50e892fecc3f682385fb6a88163271154a (branch main), built with the steps of the fork's scripts/release.py in the Docker image espressif/idf:v5.5.2 (ESP-IDF v5.5.3 and later fault on the fork's ledc_fade_func_install before any LEDC channel; v5.5.0's component manager cannot resolve today's lvgl)"
+notes = "the fork publishes the board's source, no image of it; the 128 x 64 SSD1306 build of its config.json (needs docker)"
+
+[[firmware.proof]]
+name = "xiaozhi"
+seconds = 8
+script = """
+5.0 board {"t":"key","name":"boot","down":true}
+5.2 board {"t":"key","name":"boot","down":false}
+"""
+console = ["LEDC fade service initialized successfully", "SKU=qebabe-xiaoche-128x64", "starting -> wifi_configuring", "wifi_configuring -> audio_testing"]
+absent = ["Guru Meditation"]
+notes = "Boots to the Wi-Fi configuration screen on the OLED (in Chinese, the fork's default) and plays its prompt; BOOT starts the audio test."

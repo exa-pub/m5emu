@@ -1,0 +1,51 @@
+# The D-Solution 2.0" 2-mic touch box (Assistant Core 2.0" Touch). The schema is described at the
+# top of crates/board-kit/src/info.rs; the page draws the device from `look`.
+
+[family]
+vendor = "Assistant Core"
+name = "2.0\" 2-mic touch box (Assistant Core 2.0\" / OSTB Xiaozhi 3ST)"
+docs = ["https://github.com/assistant-core/xiaozhi-esp32/tree/assistantcore/main/boards/assistantcore-2.0-touch",
+        "https://github.com/TienHuyIoT/xiaozhi-esp32_vietnam/tree/develop_vn/main/boards/ostb-xiaozhi-3st/PINOUT.md"]
+
+[[device]]
+id = "assistantcore-2.0-touch"
+aliases = ["box-2.0-touch", "ostb-xiaozhi-3st"]
+title = "Assistant Core 2.0\" Touch"
+summary = "ESP32-S3-WROOM-1-N16R8 box: 2.0\" 296x240 NV3030B LCD with CST816S touch, ES8311 + NS4150, ES7210 with two microphones, BOOT and volume keys, LiPo"
+parts = ["touch", "speaker", "mic", "battery", "wifi"]
+panels = ["NV3030B-296x240"]
+components = ["nv3030b", "cst816", "es8311", "es7210", "ns4150b"]
+
+[device.chip]
+soc = "esp32s3"
+package = "ESP32-S3"
+module = "ESP32-S3-WROOM-1-N16R8"
+flash_mb = 16
+psram_mb = 8
+
+# The box's front. No drawing or photo with dimensions was found: a box around the 2.0" glass
+# (about 39.5 x 32 mm active at 296:240, rounded corners), the keys on its top edge; all estimates.
+[device.look]
+width = 52.0
+height = 50.0
+corner = 6.0
+color = "#f4f4f2"
+screen = [6.25, 7.0, 39.5, 32.0]
+screen_corner = 4.0
+cover = [4.0, 4.5, 44.0, 37.0]
+cover_corner = 5.0
+pixels = [296, 240]
+touch = [296, 240]
+keys = [
+  { id = "vol-", label = "-", kind = "push", at = [12.0, -1.0, 6.0, 1.0] },
+  { id = "boot", label = "BOOT", kind = "push", at = [23.0, -1.0, 6.0, 1.0] },
+  { id = "vol+", label = "+", kind = "push", at = [34.0, -1.0, 6.0, 1.0] },
+]
+ports = [
+  { id = "usb", label = "USB-C", kind = "usb-c", at = [21.5, 50.0, 9.0, 0.6] },
+]
+holes = [
+  { kind = "mic", at = [8.0, 43.0, 1.5, 1.5], label = "MIC1" },
+  { kind = "mic", at = [42.5, 43.0, 1.5, 1.5], label = "MIC2" },
+  { kind = "speaker", at = [20.0, 42.0, 12.0, 5.0], label = "speaker" },
+]

@@ -1,0 +1,103 @@
+# Firmware for this board. `sh scripts/fetch-firmware.sh esp32_s3_box_3` downloads it into
+# firmware/espressif/esp32_s3_box_3/; the fields are described in devices/README.md.
+
+[[firmware]]
+name = "Factory demo 1.2.4"
+kind = "factory"
+format = "merged-bin"
+offset = 0x0
+url = "https://espressif.github.io/esp-box/factory_demo-ESP-BOX-3-1_2_4.bin"
+sha256 = "7ab7755adaf46afe625dc0b4250b43555469fcee4cd4d42b77806abc74ac8a57"
+size = 15157656
+notes = "from the esp-box ESP Launchpad config https://espressif.github.io/esp-box/launchpad.toml"
+
+[[firmware.proof]]
+device = "esp32-s3-box-3"
+name = "factory"
+seconds = 15
+
+[[firmware.proof]]
+device = "esp32-s3-box-3-tt21100"
+name = "factory"
+seconds = 15
+
+[[firmware]]
+name = "Factory test"
+kind = "factory"
+format = "merged-bin"
+offset = 0x0
+url = "https://espressif.github.io/esp-box/factory_test_fw-ESP-BOX-3.bin"
+sha256 = "8164ac1635b1523f8eee1da090f460d65a4fab97824236a2244fe2a77da34199"
+size = 1095184
+notes = "production test image from the esp-box launchpad config"
+
+[[firmware.proof]]
+device = "esp32-s3-box-3"
+name = "factory-test"
+seconds = 10
+notes = "The factory test's menu (main board, dock, bracket, sensor tests)."
+
+[[firmware]]
+name = "LVGL demos"
+kind = "demo"
+format = "merged-bin"
+offset = 0x0
+url = "https://espressif.github.io/esp-box/lv_demos-ESP-BOX-3-0_0_1.bin"
+sha256 = "eec401ca6c9792cae228e471cd143342f9e28d607ae5afad74df02f451eb9093"
+size = 660496
+notes = "esp-box launchpad; more demos (mp3, usb_headset, matter_switch) in the same config"
+
+[[firmware.proof]]
+device = "esp32-s3-box-3"
+name = "lv-demos"
+seconds = 12
+notes = "LVGL's widgets demo."
+
+[[firmware]]
+name = "Brookesia chatbot"
+kind = "demo"
+format = "merged-bin"
+offset = 0x0
+url = "https://espressif.github.io/esp-brookesia/agent/chatbot/chatbot_esp32s3_espressif_esp_box_3.bin"
+sha256 = "f275336cce4f4103c0bebed4c1599a02e2057939183663de4f3e7ec331127a0d"
+size = 16018850
+notes = "esp-brookesia GitHub Pages image"
+
+[[firmware.proof]]
+device = "esp32-s3-box-3"
+name = "chatbot"
+seconds = 12
+console = ["DHCP server started on interface WIFI_AP_DEF"]
+notes = "The ChatGPT demo's set-up page: its soft AP and the QR code to reach it."
+
+[[firmware]]
+name = "xiaozhi v2.6.0 (espressif-esp-box-3)"
+kind = "xiaozhi"
+format = "zip"
+offset = 0x0
+url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_espressif-esp-box-3.zip"
+sha256 = "e3caba567b2632381c6769a5fdaa0276e880443deb8ee04de8d25ab3cc260609"
+size = 2787922
+notes = "image: merged-binary.bin (10164289 bytes, sha256 942c1b78c2a8d697..., merged, bootloader at 0x0)"
+
+[[firmware.proof]]
+device = "esp32-s3-box-3"
+name = "xiaozhi"
+seconds = 15
+
+[[firmware]]
+name = "ESPHome voice assistant"
+kind = "esphome"
+format = "merged-bin"
+offset = 0x0
+url = "https://github.com/esphome/wake-word-voice-assistants/releases/download/26.6.1/esp32-s3-box-3-esp32s3.factory.bin"
+sha256 = "bfa4073f2aa7e6c51384b5f2c242c696a99bfc2e8b70b7a112d782db5206e7d0"
+size = 4840944
+notes = "ESPHome wake-word-voice-assistants 26.6.1"
+
+[[firmware.proof]]
+device = "esp32-s3-box-3"
+name = "esphome"
+seconds = 34
+console = ["Setting MADCTL for rotation 0, value C8", "setup() finished successfully!"]
+notes = "The panel stays dark for the first 30 s, as on the board: the on_boot draw (priority 600) runs before the display is set up, and ESPHome's component.update skips a component that is not ready (UpdateComponentAction, esphome/core/base_automation.h); the on_boot 30 s retry then draws the No Wi-Fi page with its QR code."

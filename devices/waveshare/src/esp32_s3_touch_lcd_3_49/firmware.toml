@@ -1,0 +1,71 @@
+# Firmware for this board. `sh scripts/fetch-firmware.sh esp32_s3_touch_lcd_3_49` downloads it into
+# firmware/waveshare/esp32_s3_touch_lcd_3_49/; the fields are described in devices/README.md. The xiaozhi v2.6.0
+# builds run in m5emu to Wi-Fi configuration; the factory program runs its test screen and scans the world's BLE peers.
+
+[[firmware]]
+name = "ESP32-S3-Touch-LCD-3.49-FactoryProgram"
+kind = "factory"
+format = "merged-bin"
+offset = 0x0
+url = "https://github.com/waveshareteam/ESP32-S3-Touch-LCD-3.49/raw/main/Firmware/ESP32-S3-Touch-LCD-3.49-FactoryProgram.bin"
+sha256 = "921c41a413e75dce5f0da4954023864c21e159b16bf3b36311823acd9b96e4dc"
+size = 2813728
+notes = "flash 16 MB (image header)"
+
+[[firmware.proof]]
+device = "esp32-s3-touch-lcd-3.49"
+name = "factory"
+seconds = 14
+script = """
+0.0 world ble B1 beacon at 3,0 name=Lamp
+0.0 world ble B2 ibeacon at 8,4
+0.0 world ble H1 sensor at 2,2 name=HRM
+"""
+console = ["scan: (3,1)"]
+notes = "Three BLE peers in the world: the scan counts them (BLE_Scan : 3) through the S3's own controller."
+
+[[firmware]]
+name = "ESP32-S3-Touch-LCD-3.49-xiaozhi-v1.9.1"
+kind = "xiaozhi"
+format = "merged-bin"
+offset = 0x0
+url = "https://github.com/waveshareteam/ESP32-S3-Touch-LCD-3.49/raw/main/Firmware/ESP32-S3-Touch-LCD-3.49-xiaozhi-v1.9.1.bin"
+sha256 = "9c440ab2ee806d83f442742a5d235b03c023be61f9879be3e983a4601f044572"
+size = 11240285
+notes = "flash 16 MB (image header)"
+
+[[firmware.proof]]
+device = "esp32-s3-touch-lcd-3.49"
+name = "xiaozhi-1.9.1"
+seconds = 10
+notes = "Wi-Fi setup screen of Waveshare's build."
+
+[[firmware]]
+name = "xiaozhi v2.6.0 s3-touch-lcd-3.49"
+devices = ["esp32-s3-touch-lcd-3.49"]
+kind = "xiaozhi"
+format = "zip"
+offset = 0x0
+url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_waveshare-esp32-s3-touch-lcd-3.49.zip"
+sha256 = "5f4c2adc6eee1024bb01980fb96474ef97d0413a591e915c02ab899c867b0a3d"
+size = 3102294
+notes = "Variant V1. image inside: merged-binary.bin (merged, flash 16 MB)"
+
+[[firmware.proof]]
+name = "xiaozhi"
+seconds = 15
+
+[[firmware]]
+name = "xiaozhi v2.6.0 s3-touch-lcd-3.49-v2"
+devices = ["esp32-s3-touch-lcd-3.49-v2"]
+kind = "xiaozhi"
+format = "zip"
+offset = 0x0
+url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_waveshare-esp32-s3-touch-lcd-3.49-v2.zip"
+sha256 = "ac9d3c80ce5e5aec55ba455ea88372ed18723999debf1898cf2a0b0c0eb1398d"
+size = 3102349
+notes = "image inside: merged-binary.bin (merged, flash 16 MB)"
+
+[[firmware.proof]]
+name = "xiaozhi"
+seconds = 15

@@ -1,0 +1,66 @@
+# M5Stack StackChan: a CoreS3-class head on the servo base. The schema is described at the top of
+# crates/board-kit/src/info.rs; the page draws the device from `look`.
+
+[family]
+vendor = "M5Stack"
+name = "StackChan"
+docs = ["https://docs.m5stack.com/en/StackChan"]
+
+# Seen from the front: the 54 mm head (drawn as the CoreS3's face) above the base, 61.5 x 70.5 mm
+# overall (docs); the ring's 12 LEDs shown in a row along the base's front, the base's touch
+# zones on its top not drawn. Positions of the base's parts approximate.
+[[device]]
+id = "stackchan"
+aliases = ["m5stack-stackchan", "stack-chan"]
+title = "M5Stack StackChan"
+summary = "CoreS3-class head (ESP32-S3, 16 MB flash, 8 MB PSRAM, ILI9342C, FT6336U, AXP2101, ES7210 + AW88298, BMI270, GC0308) on a base with two SCS0009 servos, 12 WS2812C and a PY32 M5IOE1 expander"
+parts = ["power", "battery", "imu", "rtc", "sd", "touch", "speaker", "mic", "wifi", "camera", "mag", "light", "leds"]
+panels = ["ILI9342C"]
+expansion = [[2, "Port A SDA"], [1, "Port A SCL"], [9, "Port B"], [8, "Port B"], [18, "Port C RXD"], [17, "Port C TXD"]]
+components = ["axp2101", "aw9523b", "bmi270", "bmm150", "ft6336u", "bm8563", "ili9342c", "sdcard", "aw88298", "es7210", "ltr553", "gc0308", "m5ioe1", "si12t", "ina226", "SCS0009 x2", "ST25R3916", "TPS61088"]
+passive = ["WS2812C x12", "IRM-56384 IR receiver", "IR LED"]
+
+[device.chip]
+soc = "esp32s3"
+package = "ESP32-S3"
+flash_mb = 16
+psram_mb = 8
+
+[device.look]
+width = 61.5
+height = 70.5
+corner = 5.0
+color = "#2b2d31"
+screen = [10.35, 7.4, 40.8, 30.6]
+pixels = [320, 240]
+touch = [320, 240]
+label = "StackChan"
+label_at = [30.75, 46.0]
+keys = [
+  { id = "power", label = "PWR", kind = "push", at = [2.75, 17.0, 1.6, 6.5] },
+]
+ports = [
+  { id = "port-a", label = "PORT.A", kind = "grove", at = [2.55, 38.0, 1.2, 8.0], color = "#d33", pins = [[2, "SDA"], [1, "SCL"]] },
+  { id = "usb", label = "USB-C", kind = "usb-c", at = [61.5, 60.0, 1.0, 9.0] },
+]
+lamps = [
+  { source = "strip:ring:0", at = [7.8, 64.0, 2.0, 2.0] },
+  { source = "strip:ring:1", at = [11.9, 64.0, 2.0, 2.0] },
+  { source = "strip:ring:2", at = [16.1, 64.0, 2.0, 2.0] },
+  { source = "strip:ring:3", at = [20.4, 64.0, 2.0, 2.0] },
+  { source = "strip:ring:4", at = [24.6, 64.0, 2.0, 2.0] },
+  { source = "strip:ring:5", at = [28.8, 64.0, 2.0, 2.0] },
+  { source = "strip:ring:6", at = [33.0, 64.0, 2.0, 2.0] },
+  { source = "strip:ring:7", at = [37.2, 64.0, 2.0, 2.0] },
+  { source = "strip:ring:8", at = [41.4, 64.0, 2.0, 2.0] },
+  { source = "strip:ring:9", at = [45.6, 64.0, 2.0, 2.0] },
+  { source = "strip:ring:10", at = [49.8, 64.0, 2.0, 2.0] },
+  { source = "strip:ring:11", at = [54.0, 64.0, 2.0, 2.0] },
+]
+holes = [
+  { kind = "camera", at = [29.75, 2.3, 2.2, 2.2], label = "GC0308 camera" },
+  { kind = "light", at = [33.75, 2.8, 1.2, 1.2], label = "LTR-553 light and proximity sensor" },
+  { kind = "mic", at = [13.75, 3.0, 0.8, 0.8], label = "microphone" },
+  { kind = "mic", at = [46.95, 3.0, 0.8, 0.8], label = "microphone" },
+  { kind = "ir", at = [55.0, 66.0, 2.0, 2.0], label = "IR transmitter and receiver (base)" },
+]

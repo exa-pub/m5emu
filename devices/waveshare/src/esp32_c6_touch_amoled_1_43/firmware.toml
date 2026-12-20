@@ -1,0 +1,42 @@
+# Firmware for this board. `sh scripts/fetch-firmware.sh esp32_c6_touch_amoled_1_43` downloads it into
+# firmware/waveshare/esp32_c6_touch_amoled_1_43/; the fields are described in devices/README.md.
+
+[[firmware]]
+name = "ESP32-C6-Touch-AMOLED-1.43-factory"
+kind = "factory"
+format = "merged-bin"
+offset = 0x0
+url = "https://github.com/waveshareteam/ESP32-C6-Touch-AMOLED-1.43/raw/main/Firmware/ESP32-C6-Touch-AMOLED-1.43-factory.bin"
+sha256 = "4e62fac513a3727277a453be5ef090dc1d6bf7817efc121b44200498df8d7c5f"
+size = 6944416
+notes = "flash 16 MB (image header)"
+
+[[firmware.proof]]
+name = "factory"
+seconds = 8
+script = """
+5.0 board {"t":"key","name":"boot","down":true}
+5.2 board {"t":"key","name":"boot","down":false}
+6.5 touch 300 150 1
+"""
+notes = "BOOT opens the touch test, which shows where the finger is."
+
+[[firmware]]
+name = "xiaozhi v2.6.0 c6-touch-amoled-1.43"
+kind = "xiaozhi"
+format = "zip"
+offset = 0x0
+url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_waveshare-esp32-c6-touch-amoled-1.43.zip"
+sha256 = "3099812a64d83b6cb2010e787cc5efa90c998800165e1fee27076172460f543c"
+size = 2867130
+notes = "image inside: merged-binary.bin (merged, flash 16 MB)"
+
+[[firmware.proof]]
+name = "xiaozhi"
+seconds = 8
+script = """
+6.0 board {"t":"key","name":"boot","down":true}
+6.2 board {"t":"key","name":"boot","down":false}
+"""
+console = ["Wi-Fi Configuration Mode", "wifi_configuring -> audio_testing"]
+notes = "Wi-Fi setup screen; BOOT starts the audio test."

@@ -1,0 +1,53 @@
+# Freenove Media Kit 3.5" (FNK0102B). The schema is described at the top of
+# crates/board-kit/src/info.rs; the page draws the device from `look`.
+
+[family]
+vendor = "Freenove"
+name = "Media Kit 3.5\""
+docs = ["https://github.com/Freenove/Freenove_Media_Kit_for_ESP32-S3"]
+
+# The media board from the front, the 3.5" panel lying on its side (the LVGL demo draws 480 x 320
+# with MADCTL 28h, which shows upright with the glass turned a quarter turn anticlockwise), the
+# five-way switch, BOOT and the LEDs to its right. Freenove publishes 3D models but no dimensions;
+# sizes and places are estimates.
+[[device]]
+id = "freenove-media-kit-3.5"
+aliases = ["fnk0102b", "freenove-media-kit-3-5"]
+title = "Freenove Media Kit 3.5\""
+summary = "ESP32-S3-WROOM-1 (16 MB flash, 8 MB PSRAM), ST7796 320 × 480 on SPI, PCM510x DAC, two I2S microphones, camera (OV2640 assumed), five WS2812s, five-way switch"
+parts = ["camera", "sd", "speaker", "mic", "leds", "wifi"]
+panels = ["ST7796-FNK0102B"]
+components = ["st7796", "pcm5102a", "i2s_mic", "ov2640", "sk6812"]
+expansion = []
+
+[device.chip]
+soc = "esp32s3"
+package = "ESP32-S3"
+module = "ESP32-S3-WROOM-1"
+flash_mb = 16
+psram_mb = 8
+
+[device.look]
+width = 104.0
+height = 64.0
+corner = 3.0
+color = "#d8261a"
+screen = [5.0, 5.28, 80.16, 53.44]
+screen_rotation = 270
+pixels = [320, 480]
+label = "FREENOVE"
+label_at = [94.5, 60.0]
+keys = [
+  { id = "up", label = "▲", kind = "push", at = [92.0, 14.0, 5.0, 3.0] },
+  { id = "left", label = "◀", kind = "push", at = [87.5, 17.5, 3.0, 5.0] },
+  { id = "enter", label = "●", kind = "push", at = [92.0, 18.0, 5.0, 4.0] },
+  { id = "right", label = "▶", kind = "push", at = [98.5, 17.5, 3.0, 5.0] },
+  { id = "down", label = "▼", kind = "push", at = [92.0, 22.5, 5.0, 3.0] },
+  { id = "boot", label = "BOOT", kind = "push", at = [92.0, 34.0, 5.0, 4.0] },
+]
+lamps = [
+  { source = "strip:led:1", at = [89.0, 44.0, 2.0, 2.0] },
+  { source = "strip:led:2", at = [93.0, 44.0, 2.0, 2.0] },
+  { source = "strip:led:3", at = [97.0, 44.0, 2.0, 2.0] },
+  { source = "strip:led:4", at = [101.0, 44.0, 2.0, 2.0] },
+]

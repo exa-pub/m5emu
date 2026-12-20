@@ -1,0 +1,43 @@
+# Waveshare ESP32-C6-Touch-AMOLED-1.43. The schema is described at the top of
+# crates/board-kit/src/info.rs; the page draws the device from `look`.
+
+[family]
+vendor = "Waveshare"
+name = "ESP32-C6-Touch-AMOLED-1.43"
+docs = ["https://docs.waveshare.com/ESP32-C6-Touch-AMOLED-1.43"]
+
+# The -B kit's round case (the wiki's dimensions): 48 mm across, the visible glass 36.75 mm; one
+# key, a hole and USB-C on its side. Places on the rim are estimates.
+[[device]]
+id = "esp32-c6-touch-amoled-1.43"
+aliases = ["waveshare-esp32-c6-touch-amoled-1.43", "c6-amoled-1.43"]
+title = "Waveshare ESP32-C6-Touch-AMOLED-1.43"
+summary = "ESP32-C6 (16 MB flash), CO5300 466 × 466 round AMOLED on QSPI, FT6146 touch, TCA9554, ES8311 + NS4150B speaker, ES7210 microphones, PCF85063A, QMI8658, microSD"
+parts = ["imu", "rtc", "touch", "sd", "speaker", "mic", "wifi"]
+panels = ["CO5300-466x466"]
+components = ["co5300", "ft6146", "tca9554", "es8311", "es7210", "ns4150b", "pcf85063a", "qmi8658", "sdcard"]
+expansion = [[18, "I2C SDA"], [8, "I2C SCL"], [16, "TXD"], [17, "RXD"]]
+
+[device.chip]
+soc = "esp32c6"
+package = "ESP32-C6"
+flash_mb = 16
+psram_mb = 0
+
+[device.look]
+width = 48.0
+height = 48.0
+corner = 24.0
+color = "#1b1c1f"
+screen = [5.63, 5.63, 36.75, 36.75]
+screen_shape = "round"
+screen_kind = "emissive"
+pixels = [466, 466]
+touch = [466, 466]
+keys = [
+  { id = "power", label = "PWR", kind = "push", at = [47.4, 15.0, 1.0, 4.0] },
+  { id = "boot", label = "BOOT", kind = "push", at = [47.4, 29.0, 1.0, 4.0] },
+]
+ports = [
+  { id = "usb", label = "USB-C", kind = "usb-c", at = [19.5, 47.4, 9.0, 1.0] },
+]

@@ -1,0 +1,66 @@
+# Zectrix S3 ePaper 4.2
+
+The ZecTrix Note 4: an ESP32-S3 voice note with a 4.2" e-paper, an ES8311 codec, a clock and an
+NFC tag.
+
+Emulated as `--device zectrix-note4` ([mod.rs](mod.rs), [device.toml](device.toml)): the SSD2683
+e-paper (a variant of the [UC81xx model](../../../../crates/chips/src/display/ssd2683)), ES8311,
+PCF8563, the three keys, the power LED and the battery pad. Pins from the demo's
+`zectrix_board_config.h` and xiaozhi's config.h, which agree. Firmware:
+[firmware.toml](firmware.toml).
+
+## Summary
+
+- SoC: ESP32-S3, 2 cores at 240 MHz; 16 MB flash, 8 MB octal (firmware-implied) PSRAM
+- Display: 4.2" 400x300 e-paper (SSD2683, SPI)
+- Audio: ES8311; mics: ? x analog; duplex full, echo reference codec-internal
+
+## Parts
+
+| Function | Part | Bus |
+| --- | --- | --- |
+| soc | [ESP32-S3](../../../../crates/soc/esp32s3) |  |
+| codec | [ES8311](../../../../crates/chips/src/audio/es8311) | I2C + I2S |
+| display | [SSD2683](../../../../crates/chips/src/display/ssd2683) | SPI |
+| rtc | [PCF8563](../../../../crates/chips/src/rtc/pcf8563) | I2C |
+
+Other parts: GT23SC6699 (NFC tag, I2C 0x55, power GPIO 21, field-detect GPIO 7)
+
+## Links
+
+- product: https://wiki.zectrix.com/en/hardware/note/spec
+- pinout: https://github.com/itopinion/zectrix-note4-epd-demo/blob/main/docs/HARDWARE.md
+- source: [Zectrix EPD and hardware reference demo](https://github.com/itopinion/zectrix-note4-epd-demo)
+  (ESP-IDF, MIT, vendor-licensed),
+  [xiaozhi board](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/zectrix/zectrix-s3-epaper-4.2)
+  and its [pull request](https://github.com/78/xiaozhi-esp32/pull/2154),
+  [xiaozhi-zectrix (dual boot)](https://github.com/cattei/xiaozhi-zectrix/tree/zectrix)
+- [Tindie](https://www.tindie.com/products/zectrix/zectrix-note-4/),
+  [CNX review](https://www.cnx-software.com/2026/08/05/zectrix-note-4-a-4-2-inch-esp32-s3-wireless-e-paper-display-for-voice-tasks/)
+
+## Looks
+
+- case: ABS, 97 x 97 x 8.75 mm including the magnetic back; no mechanical drawing published
+- front: the e-paper (Note 4C: four-colour BWRY) and the voice/confirm key; side: function and
+  power keys (count and exact positions not published)
+- USB-C, one status LED, speaker, microphone, NFC; expansion pads 3.3V/GND/TX/RX/2x GPIO
+- inputs: OK/voice GPIO 0; UP GPIO 39; DOWN/power GPIO 18 (3 s hold = shutdown)
+- battery: 2000+ mAh Li-ion (vendor spec); latch GPIO 17; ADC voltage
+
+## Known discrepancies
+
+- The SSD2683 has no public datasheet; it is modelled from the two drivers (UC81xx-style
+  commands, 2-bit pixels, an 83h partial window; xiaozhi's 44h/45h/4Eh/4Fh windows are ignored).
+  Its busy times and the demo's 16-grey mode (shown black and white) are guesses.
+- The GT23SC6699 NFC tag (0x55), the latch and the charger are not modelled; the board is taken
+  to be on USB and charging.
+- Key positions on the body are estimates.
+- Not stated: the amplifier, microphone, charger parts and the module's name.
+
+## Correctness
+
+[Evidence](../../../../CONTRIBUTING.md#evidence-levels) counted by `scripts/catalog.py` (chips: their READMEs):
+
+- E4: 2 proofs on 1 of 1 device ([firmware.toml](firmware.toml)), 2 with console checks, 2 with a golden (recorded here); they reached 3 of 3 modelled parts ([coverage](../../../../docs/coverage.json)).
+- E3: 2 unit tests.
+- E1: 2 guesses marked in the code.

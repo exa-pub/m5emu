@@ -87,6 +87,31 @@ jobs:
       - name: Test
         run: cargo test --release --workspace --locked
 
+      - name: Catalog up to date
+        run: python3 scripts/catalog.py --check
+
+      - name: Tests of the proof scripts
+        run: python3 -m unittest discover -s scripts -p 'test_*.py'
+
+      - name: Documentation size
+        run: python3 scripts/doclint.py
+
+  # The same tests on an arm64 Linux runner: the AArch64 JIT backends and encoder, which the
+  # x86-64 job cannot reach (docs/risks.md R2).
+  test-arm64:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Rust toolchain
+        run: rustup toolchain install stable --profile minimal && rustup default stable
+
+      - name: Test
+        run: cargo test --release --workspace --locked
+
   # Release binaries with the mask ROM built in: statically linked on Linux, native on macOS.
   dist:
     needs: version
@@ -127,7 +152,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p dist/"$NAME"
-          cp target/${{ matrix.target }}/release/m5emu LICENSE THIRD_PARTY.md dist/"$NAME"/
+          cp -r target/${{ matrix.target }}/release/m5emu LICENSE THIRD_PARTY.md licenses dist/"$NAME"/
           tar -C dist -czf dist/"$NAME".tar.gz "$NAME"
           tar -tzf dist/"$NAME".tar.gz
 
@@ -143,8 +168,19 @@ jobs:
           echo "$out"
           grep -qxF "m5emu $VERSION" <<<"$out"
           "$bin" --list-devices
-          # away from the repository and with nothing to run: fails unless the ROM is built in
-          (cd "$RUNNER_TEMP" && "$GITHUB_WORKSPACE/$bin" --no-web --no-wifi --fast --seconds 2)
+          # Away from the repository and with nothing to run, so the ROM must be the one built in.
+          # A missing ROM stops the run before the flash is looked at ("the mask ROM … was not
+          # found"), and a ROM read from a file is announced as "mask ROM: <path>"; reaching the
+          # empty flash without either proves the built-in ROM loaded. The run then stops at
+          # 0 s, which a headless run reports with exit status 1; anything else (a panic, a
+          # signal) is a failure.
+          status=0
+          out="$(cd "$RUNNER_TEMP" && "$GITHUB_WORKSPACE/$bin" --no-web --no-wifi --fast --seconds 2 2>&1)" || status=$?
+          echo "$out"
+          echo "exit status $status"
+          [ "$status" -le 1 ] || { echo "the run crashed" >&2; exit 1; }
+          if grep -qF 'mask ROM' <<<"$out"; then echo "the mask ROM is not built in" >&2; exit 1; fi
+          grep -qF 'the flash holds no firmware' <<<"$out" || { echo "the run did not reach the empty flash" >&2; exit 1; }
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

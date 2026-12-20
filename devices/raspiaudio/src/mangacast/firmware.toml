@@ -1,0 +1,17 @@
+# Firmware for this board. `sh scripts/fetch-firmware.sh mangacast` downloads it into
+# firmware/raspiaudio/mangacast/; the fields are described in devices/README.md.
+
+[[firmware]]
+name = "esphomeMangaCast microWakeWord (merged)"
+kind = "esphome"
+format = "merged-bin"
+offset = 0x0
+url = "https://raw.githubusercontent.com/RASPIAUDIO/esphomeMangaCast/main/manga_microWW.bin"
+sha256 = "7e6a7e1cfcfd8105c1b0209f3df57d2775b00055289151e956f45d67eca0313e"
+size = 4194304
+notes = "full 4 MB image"
+
+[[firmware.proof]]
+name = "factory"
+seconds = 8
+notes = "The OLED's Playing screen with the volume bar."

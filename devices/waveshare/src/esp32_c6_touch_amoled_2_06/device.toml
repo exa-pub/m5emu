@@ -1,0 +1,48 @@
+# Waveshare ESP32-C6-Touch-AMOLED-2.06. The schema is described at the top of
+# crates/board-kit/src/info.rs; the page draws the device from `look`.
+
+[family]
+vendor = "Waveshare"
+name = "ESP32-C6-Touch-AMOLED-2.06"
+docs = ["https://docs.waveshare.com/ESP32-C6-Touch-AMOLED-2.06"]
+
+# The black watch case (the wiki's dimensions): 42.0 x 50.8 mm, the visible 33.09 x 40.51 mm with
+# R9.2 corners; BOOT (top), USB-C and PWR (bottom) on the right edge with two microphone holes, as
+# on the ESP32-S3 sibling.
+[[device]]
+id = "esp32-c6-touch-amoled-2.06"
+aliases = ["waveshare-esp32-c6-touch-amoled-2.06", "c6-amoled-2.06"]
+title = "Waveshare ESP32-C6-Touch-AMOLED-2.06"
+summary = "ESP32-C6 (16 MB flash), CO5300 410 × 502 AMOLED on QSPI, FT3168 touch, AXP2101, ES8311 + NS4150B speaker, ES7210 microphones, PCF85063A, QMI8658"
+parts = ["power", "battery", "imu", "rtc", "touch", "speaker", "mic", "wifi"]
+panels = ["CO5300-410x502"]
+components = ["axp2101", "co5300", "ft3168", "es8311", "es7210", "ns4150b", "pcf85063a", "qmi8658"]
+expansion = [[7, "I2C SCL"], [8, "I2C SDA"]]
+
+[device.chip]
+soc = "esp32c6"
+package = "ESP32-C6"
+flash_mb = 16
+psram_mb = 0
+
+[device.look]
+width = 42.0
+height = 50.8
+corner = 6.0
+color = "#18191b"
+screen = [4.56, 4.84, 33.09, 40.51]
+screen_corner = 9.2
+screen_kind = "emissive"
+pixels = [410, 502]
+touch = [410, 502]
+keys = [
+  { id = "boot", label = "BOOT", kind = "push", at = [42.0, 13.1, 0.9, 3.5] },
+  { id = "power", label = "PWR", kind = "push", at = [42.0, 34.1, 0.9, 3.8] },
+]
+ports = [
+  { id = "usb", label = "USB-C", kind = "usb-c", at = [42.0, 18.8, 0.6, 13.5] },
+]
+holes = [
+  { kind = "mic", at = [41.4, 8.1, 0.6, 0.6], label = "microphone" },
+  { kind = "mic", at = [41.4, 42.2, 0.6, 0.6], label = "microphone" },
+]

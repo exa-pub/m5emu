@@ -40,16 +40,34 @@ main { flex: 1; display: grid; grid-template-columns: minmax(360px, 46%) 1fr; mi
 .bezel { background: #0b0b0c; border-radius: 3px; box-shadow: inset 0 0 0 1px #000; }
 .glass { background: #050505; overflow: hidden; touch-action: none; }
 .glass.touch { cursor: crosshair; }
+.glass.round, #bezel.round { border-radius: 50%; }
+.glass[data-kind="reflective"], .glass[data-kind="epaper"] { background: #d9d7cf; }
+/* an LED matrix: every pixel a round LED, dark between them (app.js sets the cell counts) */
+.glass[data-kind="led"]::after { content: ''; position: absolute; inset: 0; pointer-events: none;
+  background: radial-gradient(circle at center, transparent 55%, #050505 70%);
+  background-size: calc(100% / var(--px-w, 64)) calc(100% / var(--px-h, 64)); }
 #lcd { display: block; width: 100%; image-rendering: pixelated; background: #000; }
 .off-label { position: absolute; inset: 0; display: none; place-items: center; color: #555; font-size: 12px; pointer-events: none; }
 .device.off .off-label { display: grid; }
 .mark { border-radius: 50%; border: 2px solid #c8372d; opacity: .9; pointer-events: none; }
+.mark.key-mark { pointer-events: auto; cursor: pointer; }
+.mark.key-mark.down { background: rgba(200, 55, 45, .35); }
 .key { padding: 0; border: 0; border-radius: 3px; background: color-mix(in srgb, var(--body) 70%, black); box-shadow: inset 0 0 0 1px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.12);
   color: rgba(255,255,255,.6); font-size: 10px; letter-spacing: .08em; display: grid; place-items: center; overflow: hidden; }
-.key.side { background: #1a1b1e; color: transparent; }
+.key.side { background: color-mix(in srgb, var(--body) 82%, black); color: transparent; }
+/* keys and lamps over the openings drawn around them (a key in a speaker grille) */
+.key, .lamp { z-index: 1; }
+.key.glass { background: transparent; box-shadow: none; z-index: 2; }
+.key.glass.down { background: rgba(255, 255, 255, .14); filter: none; }
 .key.power { background: #b3261e; }
+.key.encoder { z-index: 0; cursor: ew-resize; background: repeating-conic-gradient(color-mix(in srgb, var(--body) 62%, black) 0 3deg, color-mix(in srgb, var(--body) 78%, black) 3deg 6deg); }
+.key.encoder.round { border-radius: 50%; }
 .key:active, .key.down { filter: brightness(1.6); }
 .lamp { border-radius: 30%; background: #17181a; --lum: 0; --glow: #5dff7a; box-shadow: 0 0 calc(var(--lum) * 10px) calc(var(--lum) * 2px) var(--glow); }
+.port { --port: #1a1b1e; background: var(--port); border-radius: 1px; box-shadow: inset 0 0 0 1px rgba(0,0,0,.5); opacity: .9; }
+.hole { background: color-mix(in srgb, var(--body) 40%, black); box-shadow: inset 0 1px 1px rgba(0,0,0,.6); pointer-events: none; }
+.hole.round { border-radius: 50%; }
+.hole.rect { border-radius: 1px; }
 .brand { color: color-mix(in srgb, var(--body) 45%, #9aa0a8); font-size: 10px; letter-spacing: .18em; white-space: nowrap; translate: -50% 0; pointer-events: none; }
 .stage-info { display: flex; gap: 14px; color: var(--dim); font-size: 12px; flex-wrap: wrap; justify-content: center; font-variant-numeric: tabular-nums; }
 .hint { color: var(--dim); font-size: 12px; max-width: 52ch; text-align: center; margin: 4px 0 0; }

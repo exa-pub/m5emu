@@ -1,0 +1,181 @@
+# Official firmware for the CoreS3. `sh scripts/fetch-firmware.sh cores3` downloads it into
+# firmware/m5stack/cores3/. Fields as in core2/firmware.toml.
+
+[[firmware]]
+name = "UIFlow2 v2.5.5 CoreS3"
+kind = "uiflow2"
+format = "merged-bin"
+offset = 0x0
+url = "https://github.com/m5stack/uiflow-micropython/releases/download/2.5.5/uiflow-a61a294-esp32s3-spiram-16mb-cores3-v2.5.5-20261118.bin"
+sha256 = "8fd4e6e0f210a774a6f64a5decf1b25945948f23da772cc3524ebd5baee643d0"
+size = 16121856
+
+[[firmware.proof]]
+device = "cores3"
+name = "uiflow2-release"
+seconds = 10
+notes = "UIFlow2's start page."
+
+[[firmware]]
+name = "CoreS3 UserDemo v0.12"
+devices = ["cores3"]
+kind = "factory"
+format = "merged-bin"
+offset = 0x0
+url = "https://m5burner-cdn.m5stack.com/firmware/814dba58deaf2918cc19b8088e3f602f.bin"
+file = "m5burner_cores3_userdemo_v0.12.bin"
+sha256 = "b85af8bd116897ee71e00b5111b8b5643754f18990fcf322bd15638f98a6c5ea"
+size = 7138816
+notes = "M5Burner catalogue (https://m5burner-api.m5stack.com/api/firmware)"
+
+[[firmware.proof]]
+name = "userdemo"
+seconds = 10
+
+[[firmware]]
+name = "CoreS3SE UserDemo v0.6"
+devices = ["cores3-se"]
+kind = "factory"
+format = "merged-bin"
+offset = 0x0
+url = "https://m5burner-cdn.m5stack.com/firmware/fed93812db65b5347b706d1f237021b9.bin"
+file = "m5burner_cores3se_userdemo_v0.6.bin"
+sha256 = "c6990a38bd3c42ab85ad77d377ebf47118b43a126c7623022e102f9f4d60063a"
+size = 6072032
+notes = "Variant CoreS3 SE. M5Burner catalogue (https://m5burner-api.m5stack.com/api/firmware)"
+
+[[firmware.proof]]
+name = "userdemo"
+seconds = 10
+
+[[firmware]]
+name = "xiaozhi v2.6.0 (m5stack-core-s3)"
+kind = "xiaozhi"
+format = "zip"
+offset = 0x0
+url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_m5stack-core-s3.zip"
+sha256 = "b12e049086f0a22b25624ee4bfaa3cdccaf1667b80b9cd2b544a2f942d40323e"
+size = 2696554
+notes = "image: merged-binary.bin (10052877 bytes, sha256 f9eda57e63251938..., merged, bootloader at 0x0)"
+
+[[firmware.proof]]
+device = "cores3"
+name = "xiaozhi"
+seconds = 15
+
+[[firmware]]
+name = "ESPHome voice assistant"
+kind = "esphome"
+format = "merged-bin"
+offset = 0x0
+url = "https://github.com/m5stack/esphome-yaml/releases/download/2026.3.0/cores3-voice-assistant.factory.bin"
+sha256 = "006e05c5a64ce79aa33c3ad4390ab7cc5df534c6bb42aff822c0d9e5830656de"
+size = 4668736
+notes = "M5Stack esphome-yaml 2026.3.0"
+
+[[firmware.proof]]
+device = "cores3"
+name = "esphome"
+seconds = 12
+console = ["[I][app:"]
+notes = "ESPHome's voice assistant, idle."
+
+[[firmware]]
+name = "UIFlow2.0 v2.5.5"
+kind = "uiflow2"
+format = "merged-bin"
+offset = 0x0
+url = "https://m5burner-cdn.m5stack.com/firmware/6a13089432603b10caf1a2f555e24944.bin"
+file = "m5burner_uiflow2.0_v2.5.5.bin"
+sha256 = "60441fe0dc16ab08865ad3cb4f83bd246a6efae61536103bd915109786bd3833"
+size = 16121856
+notes = "M5Burner catalogue (https://m5burner-api.m5stack.com/api/firmware)"
+
+[[firmware.proof]]
+device = "cores3"
+name = "coex"
+seconds = 21
+boot = 6
+script = """
+6.0 world ble B1 beacon at 3,0 name=Lamp
+6.0 key \\x03
+6.5 serial import network, time, socket, bluetooth
+7.0 serial sta = network.WLAN(network.STA_IF); sta.active(True); sta.connect('M5EMU', 'm5emu-wifi')
+11.0 serial print('CONNECTED', sta.isconnected(), sta.ifconfig()[0])
+11.5 serial n=[0]; ble = bluetooth.BLE(); ble.active(True)
+12.5 serial exec("def cb(e, d):\\n n[0] += 1"); ble.irq(cb); ble.gap_scan(0, 100000, 50000); print('SCAN' + 'NING')
+13.0 serial t=time.ticks_ms(); s = socket.socket(); s.connect(('10.0.2.103', 80)); s.send(b'GET /200000 HTTP/1.0\\r\\n\\r\\n'); m=0
+13.5 serial exec("while 1:\\n b=s.recv(4096)\\n if not b: break\\n m+=len(b)\\nprint('GOT', m)")
+20.0 serial print('ADV', n[0] > 0)
+"""
+console = ["CONNECTED True 10.0.2.15", "SCANNING", "GOT 200083", "ADV True"]
+screen = false
+notes = "WiFi and BLE together: with MicroPython's gap_scan running, a 200 kB download from the world's HTTP server completes and the scan reports the world's beacon. ESP-IDF's coexistence puts the station into power save for the BLE slices and wakes it at the MAC's TBTT interrupt."
+
+# A project of this repository (scripts/idf-example/coex_scan): a station that downloads while
+# NimBLE scans; no published firmware does both and reports it.
+[[firmware]]
+name = "ESP-IDF v5.5 WiFi + BLE scan (built)"
+kind = "demo"
+format = "merged-bin"
+file = "idf-coex-scan-s3.bin"
+build = "scripts/idf-example/build.sh v5.5 scripts/idf-example/coex_scan esp32s3"
+source = "scripts/idf-example/coex_scan of this repository, built with the Docker image espressif/idf:v5.5"
+notes = "needs docker"
+
+[[firmware.proof]]
+device = "cores3"
+name = "coex-idf"
+seconds = 7
+script = "0.0 world ble B1 beacon at 3,0 name=Lamp"
+screen = false
+console = ["coex: wifi alone: 100083 bytes", "coex: with scan: 100083 bytes", "coex: done"]
+absent = ["with scan: -1 bytes"]
+notes = "Five 100 kB downloads while NimBLE scans (passive, 100 ms interval, 50 ms window) complete, and the scan reports advertisements: the S3's coexistence on the MAC's TBTT interrupt."
+
+# ESP-IDF's own NimBLE peripheral on the S3's own controller: no published firmware for the
+# board takes a BLE connection and reports it.
+[[firmware]]
+name = "ESP-IDF v5.5 bluetooth/nimble/bleprph (built)"
+kind = "demo"
+format = "merged-bin"
+file = "idf-bleprph-s3.bin"
+build = "scripts/idf-example/build.sh v5.5 bluetooth/nimble/bleprph esp32s3"
+source = "ESP-IDF v5.5's examples/bluetooth/nimble/bleprph, as the Docker image espressif/idf:v5.5 ships it"
+notes = "needs docker"
+
+[[firmware.proof]]
+device = "cores3"
+name = "bleprph"
+seconds = 6
+screen = false
+script = """
+0.0 world ble central at 4,0
+3.0 ble connect
+3.5 ble discover
+5.0 ble read 0x0003
+"""
+console = ["connection established; status=0"]
+log = ["service start=0x000e end=0x001a uuid=1811", "discovery complete", "read handle=0x0003 value=6e696d626c652d626c6570727068 text=\"nimble-bleprph\""]
+absent = ["BLE assert"]
+notes = "The chip's own controller (ROM and library link layer on the link controller model) and the world's link-layer central: CONNECT_IND, connection events on hopping channels, acknowledgements; the central discovers the services and reads the device name."
+
+# ESP-IDF's own NimBLE central on the S3's own controller.
+[[firmware]]
+name = "ESP-IDF v5.5 bluetooth/nimble/blecent (built)"
+kind = "demo"
+format = "merged-bin"
+file = "idf-blecent-s3.bin"
+build = "scripts/idf-example/build.sh v5.5 bluetooth/nimble/blecent esp32s3"
+source = "ESP-IDF v5.5's examples/bluetooth/nimble/blecent, as the Docker image espressif/idf:v5.5 ships it"
+notes = "needs docker"
+
+[[firmware.proof]]
+device = "cores3"
+name = "blecent"
+seconds = 3
+screen = false
+script = "0.0 world ble ANS sensor at 3,0 data=0201060302111807096e696d626c65"
+console = ["GAP procedure initiated: connect", "Connection established", "Service discovery complete; status=0", "Peer doesn't support the Supported New Alert Category characteristic", "disconnect; reason=534"]
+absent = ["BLE assert", "reason = 0x3e"]
+notes = "The S3 initiates: the world's sensor advertises the Alert Notification service, the chip's own controller answers its ADV_IND with a CONNECT_IND and runs master connection events; blecent discovers the peer's GATT (Generic Access and the Heart Rate service), finds no Alert Notification characteristics and ends the link."

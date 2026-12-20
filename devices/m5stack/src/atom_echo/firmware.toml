@@ -1,0 +1,62 @@
+# Firmware for this board. `sh scripts/fetch-firmware.sh atom_echo` downloads it into
+# firmware/m5stack/atom_echo/; the fields are described in devices/README.md.
+
+[[firmware]]
+name = "Atom Voice BT Audio v1.0.0"
+kind = "demo"
+format = "merged-bin"
+offset = 0x0
+url = "https://m5burner-cdn.m5stack.com/firmware/776bd8c3e6b5b3ca14ea7ef8c0da304a.bin"
+file = "m5burner_atom_voice_bt_audio_v1.0.0.bin"
+sha256 = "fa9a4c4491a83fa5b60310ee35b14e3cef71bfeac5e1cd0883b84448f6923951"
+size = 2097152
+notes = "M5Burner catalogue (https://m5burner-api.m5stack.com/api/firmware)"
+
+[[firmware.proof]]
+name = "bt-speaker"
+seconds = 10
+screen = false
+script = """
+1.5 bt inquire 2
+4.0 bt connect
+6.0 bt play tone 1000 3
+"""
+console = ["A2DP audio state: Started", "AVRC conn_state evt: state 1", "Audio packet count 300", "A2DP audio state: Suspended"]
+log = ["inquiry: found 24:0a:c4:4d:35:03 class 0x240414", "name \"M5_SPEAKER_T1\"", "pairing: the device's SRES matches: paired", "(loudest 1000 Hz at -6.2 dBFS)"]
+absent = ["ASSERT", "Guru Meditation"]
+notes = "A Bluetooth speaker on the ESP32's own BR/EDR controller (crates/soc/esp32/src/btdm/bredr.rs): the world's phone finds it by inquiry (its name in the EIR), pages it, pairs with PIN 1234, opens an AVDTP stream and sends three seconds of a 1 kHz sine as SBC; the firmware decodes it and plays it on I2S (the run's report names the loudest tone sent). Its AVRCP controller connects to the phone's target."
+
+[[firmware]]
+name = "ESPHome voice assistant"
+kind = "esphome"
+format = "merged-bin"
+offset = 0x0
+url = "https://github.com/esphome/wake-word-voice-assistants/releases/download/26.6.1/m5stack-atom-echo-esp32.factory.bin"
+sha256 = "4d4b6779699d000977b7bb139b9af20a772bed0b8111bc5b75f358831556f12e"
+size = 1535216
+notes = "ESPHome wake-word-voice-assistants 26.6.1; HA web installer uses the same image"
+
+[[firmware.proof]]
+name = "esphome"
+seconds = 10
+console = ["setup() finished successfully!", "State changed from STARTING to DETECTING_WAKE_WORD"]
+screen = false
+
+[[firmware]]
+name = "UIFlow2.0 v2.5.5-ATOM-ECHO"
+kind = "uiflow2"
+format = "merged-bin"
+offset = 0x0
+url = "https://m5burner-cdn.m5stack.com/firmware/fc3506f77e739da0abdcfb9c6aab2292.bin"
+file = "m5burner_uiflow2.0_v2.5.5-ATOM-ECHO.bin"
+sha256 = "840aa9e64e479c8c8b4bec158775a3c651bc65e39bb7eacadb6eb785802de29e"
+size = 4186112
+notes = "M5Burner catalogue (https://m5burner-api.m5stack.com/api/firmware)"
+
+[[firmware.proof]]
+device = "atom-echo"
+name = "uiflow2"
+seconds = 6
+screen = false
+console = ["M5STACK Atom Echo with ESP32", ">>>"]
+notes = "MicroPython's prompt on the console."

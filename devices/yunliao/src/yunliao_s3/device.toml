@@ -1,0 +1,43 @@
+# Yunliao S3 (小智云聊). The schema is described at the top of crates/board-kit/src/info.rs; the
+# page draws the device from `look`.
+
+[family]
+vendor = "Yunliao"
+name = "Yunliao S3 (小智云聊)"
+docs = ["https://github.com/78/xiaozhi-esp32/tree/main/main/boards/yunliao-s3"]
+
+[[device]]
+id = "yunliao-s3"
+title = "Yunliao S3"
+summary = "ESP32-S3, ST7789 320x240 2.8\" IPS, ES8388 speaker and microphone, one key, Bluetooth audio and ML307R 4G modules (not modelled)"
+parts = ["speaker", "mic", "wifi"]
+panels = ["ST7789-320x240-Yunliao"]
+components = ["st7789", "es8388", "ml307"]
+
+[device.chip]
+soc = "esp32s3"
+package = "ESP32-S3"
+flash_mb = 16
+psram_mb = 8
+
+# A desk box with the 2.8" landscape glass on its face and the one key on the top. Nothing but the
+# board code and its README (a 2000 mAh battery) is published: size, colour and places are
+# guesses; memory sizes are xiaozhi's defaults.
+[device.look]
+width = 80.0
+height = 62.0
+corner = 6.0
+color = "#2c2f36"
+screen = [11.2, 6.0, 57.6, 43.2]
+cover = [8.0, 3.5, 64.0, 48.0]
+cover_corner = 2.0
+pixels = [320, 240]
+keys = [
+  { id = "key", label = "KEY", kind = "push", at = [36.0, -1.2, 8.0, 1.2] },
+]
+ports = [
+  { id = "usb", label = "USB-C", kind = "usb-c", at = [35.5, 62.0, 9.0, 0.6] },
+]
+holes = [
+  { kind = "speaker", at = [25.0, 53.0, 30.0, 5.0], shape = "rect", label = "speaker" },
+]

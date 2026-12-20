@@ -1,0 +1,104 @@
+# The first-generation M5Stack Core: Basic, Gray, M5GO and Fire. The schema is described at the
+# top of crates/board-kit/src/info.rs; the page draws the device from `look`.
+
+[family]
+vendor = "M5Stack"
+name = "Basic, Gray, M5GO, Fire"
+docs = ["https://docs.m5stack.com/en/core/basic", "https://docs.m5stack.com/en/core/gray", "https://docs.m5stack.com/en/core/m5go", "https://docs.m5stack.com/en/core/fire"]
+
+[common]
+parts = ["power", "battery", "sd", "speaker", "wifi"]
+panels = ["ILI9342C", "ILI9342C-TN"]
+expansion = [[21, "Port A SDA"], [22, "Port A SCL"], [26, "M-Bus DAC"], [35, "M-Bus ADC"], [36, "M-Bus ADC"], [2, "M-Bus GPIO"], [5, "M-Bus GPIO"],
+             [12, "M-Bus GPIO"], [13, "M-Bus GPIO"], [16, "M-Bus RXD2"], [17, "M-Bus TXD2"]]
+components = ["ip5306", "ili9342c", "sdcard"]
+
+[common.chip]
+soc = "esp32"
+package = "ESP32-D0WDQ6-V3"
+flash_mb = 16
+psram_mb = 0
+
+[common.look]
+width = 54.0
+height = 54.0
+corner = 5.0
+color = "#3a3d42"
+screen = [6.6, 5.5, 40.8, 30.6]
+pixels = [320, 240]
+label = "M5STACK"
+label_at = [27.0, 40.5]
+keys = [
+  { id = "A", label = "A", kind = "push", at = [8.5, 44.6, 9.0, 4.6] },
+  { id = "B", label = "B", kind = "push", at = [22.5, 44.6, 9.0, 4.6] },
+  { id = "C", label = "C", kind = "push", at = [36.5, 44.6, 9.0, 4.6] },
+  { id = "power", label = "PWR", kind = "push", at = [-1.0, 12.0, 1.6, 6.5] },
+]
+# positions on the sides are approximate
+ports = [
+  { id = "port-a", label = "PORT.A", kind = "grove", at = [54.0, 38.0, 1.2, 8.0], color = "#d33", pins = [[21, "SDA"], [22, "SCL"]] },
+  { id = "usb", label = "USB-C", kind = "usb-c", at = [-1.0, 22.0, 1.0, 9.0] },
+  { id = "sd", label = "microSD", kind = "microsd", at = [-0.8, 33.0, 0.8, 11.0] },
+]
+
+[[device]]
+id = "core-basic"
+aliases = ["basic", "core", "m5stack-basic"]
+title = "M5Stack Basic"
+summary = "IP5306, ILI9342C, microSD, three keys, speaker on the DAC"
+
+[[device]]
+id = "core-gray"
+aliases = ["gray", "grey", "m5stack-gray"]
+title = "M5Stack Gray"
+summary = "IP5306, MPU6886, ILI9342C, microSD, three keys, speaker on the DAC"
+parts = ["power", "battery", "sd", "speaker", "wifi", "imu"]
+components = ["ip5306", "mpu6886", "ili9342c", "sdcard"]
+look.color = "#8d9197"
+
+[[device]]
+id = "m5go"
+aliases = ["go"]
+title = "M5GO"
+summary = "IP5306, MPU6886, ILI9342C, microSD, three keys, speaker on the DAC, 10 SK6812 LEDs"
+parts = ["power", "battery", "sd", "speaker", "wifi", "imu", "leds"]
+components = ["ip5306", "mpu6886", "ili9342c", "sdcard", "sk6812"]
+look.color = "#e9e9e6"
+# LEDs 0..4 run down the right side, 5..9 back up the left
+look.lamps = [
+  { source = "strip:side:0", at = [54.6, 8.0, 1.4, 5.0] },
+  { source = "strip:side:1", at = [54.6, 16.4, 1.4, 5.0] },
+  { source = "strip:side:2", at = [54.6, 24.8, 1.4, 5.0] },
+  { source = "strip:side:3", at = [54.6, 33.2, 1.4, 5.0] },
+  { source = "strip:side:4", at = [54.6, 41.6, 1.4, 5.0] },
+  { source = "strip:side:5", at = [-2.0, 41.6, 1.4, 5.0] },
+  { source = "strip:side:6", at = [-2.0, 33.2, 1.4, 5.0] },
+  { source = "strip:side:7", at = [-2.0, 24.8, 1.4, 5.0] },
+  { source = "strip:side:8", at = [-2.0, 16.4, 1.4, 5.0] },
+  { source = "strip:side:9", at = [-2.0, 8.0, 1.4, 5.0] },
+]
+
+[[device]]
+id = "fire"
+aliases = ["m5stack-fire"]
+title = "M5Stack Fire"
+summary = "IP5306, MPU6886, 8 MB PSRAM, ILI9342C, microSD, three keys, speaker on the DAC, 10 SK6812 LEDs"
+parts = ["power", "battery", "sd", "speaker", "wifi", "imu", "leds"]
+components = ["ip5306", "mpu6886", "ili9342c", "sdcard", "sk6812"]
+chip.psram_mb = 8
+# GPIO 16 and 17 go to the PSRAM
+expansion = [[21, "Port A SDA"], [22, "Port A SCL"], [26, "M-Bus DAC"], [35, "M-Bus ADC"], [36, "M-Bus ADC"], [2, "M-Bus GPIO"], [5, "M-Bus GPIO"],
+             [12, "M-Bus GPIO"], [13, "M-Bus GPIO"]]
+look.color = "#26282c"
+look.lamps = [
+  { source = "strip:side:0", at = [54.6, 8.0, 1.4, 5.0] },
+  { source = "strip:side:1", at = [54.6, 16.4, 1.4, 5.0] },
+  { source = "strip:side:2", at = [54.6, 24.8, 1.4, 5.0] },
+  { source = "strip:side:3", at = [54.6, 33.2, 1.4, 5.0] },
+  { source = "strip:side:4", at = [54.6, 41.6, 1.4, 5.0] },
+  { source = "strip:side:5", at = [-2.0, 41.6, 1.4, 5.0] },
+  { source = "strip:side:6", at = [-2.0, 33.2, 1.4, 5.0] },
+  { source = "strip:side:7", at = [-2.0, 24.8, 1.4, 5.0] },
+  { source = "strip:side:8", at = [-2.0, 16.4, 1.4, 5.0] },
+  { source = "strip:side:9", at = [-2.0, 8.0, 1.4, 5.0] },
+]

@@ -1,0 +1,50 @@
+# M5Stack ATOM Echo / Atom Voice. The schema is described at the top of
+# crates/board-kit/src/info.rs; the page draws the device from `look`.
+
+[family]
+vendor = "M5Stack"
+name = "ATOM Echo"
+docs = ["https://docs.m5stack.com/en/atom/atomecho"]
+
+[common]
+parts = ["speaker", "mic", "leds", "wifi"]
+expansion = [[26, "Grove SDA"], [32, "Grove SCL"]]
+
+[common.chip]
+soc = "esp32"
+package = "ESP32-PICO-D4"
+flash_mb = 4
+psram_mb = 0
+
+# Seen from the top (24 x 24 mm, docs): the speaker grille, the key under the whole top face,
+# the RGB LED at a corner, the microphone hole; USB-C on the side, the Grove port at the bottom.
+# Positions approximate.
+[common.look]
+width = 24.0
+height = 24.0
+corner = 2.5
+color = "#2e3034"
+screen = [0.0, 0.0, 0.0, 0.0]
+pixels = [0, 0]
+keys = [{ id = "key", label = "Key", kind = "push", at = [7.0, 7.0, 10.0, 10.0] }]
+lamps = [
+  { source = "strip:led:0", at = [19.5, 2.0, 2.0, 2.0] },
+  { source = "ir", at = [11.4, 1.0, 1.2, 1.2], color = "#7c3aed" },
+]
+ports = [
+  { id = "usb", label = "USB-C", kind = "usb-c", at = [24.0, 8.0, 1.0, 8.0] },
+  { id = "grove", label = "GROVE", kind = "grove", at = [7.0, 24.0, 10.0, 1.0], color = "#ddd", pins = [[26, "SDA"], [32, "SCL"]] },
+]
+holes = [
+  { kind = "speaker", at = [3.5, 3.5, 17.0, 17.0], label = "speaker grille" },
+  { kind = "mic", at = [11.5, 21.0, 1.0, 1.0], label = "microphone" },
+  { kind = "key", at = [-1.0, 10.0, 1.0, 4.0], shape = "rect", label = "Reset key (EN): the page's reset button" },
+]
+
+[[device]]
+id = "atom-echo"
+aliases = ["atom-voice", "atomecho"]
+title = "M5Stack ATOM Echo"
+summary = "ESP32-PICO-D4, NS4168 speaker, SPM1423 PDM microphone, SK6812, key, IR LED"
+components = ["ns4168", "spm1423", "sk6812"]
+passive = ["IR LED"]

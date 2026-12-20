@@ -1,0 +1,13 @@
+[package]
+name = "alientek"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Alientek (正点原子) devices: the ATK-DNESP32S3 boxes"
+
+[dependencies]
+emu-snap.workspace = true
+board-kit.workspace = true
+chips.workspace = true
+esp-periph.workspace = true
+esp-soc.workspace = true

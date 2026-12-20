@@ -1,0 +1,53 @@
+# M5Stack AtomS3R on the Atomic Echo Base. The schema is described at the top of
+# crates/board-kit/src/info.rs; the page draws the device from `look`.
+
+[family]
+vendor = "M5Stack"
+name = "AtomS3R + Echo Base"
+docs = ["https://docs.m5stack.com/en/core/AtomS3R", "https://docs.m5stack.com/en/atom/Atomic%20Echo%20Base"]
+
+[common]
+parts = ["imu", "speaker", "mic", "wifi"]
+panels = ["ST7735S-128x128", "GC9107-128x128"]
+expansion = [[2, "Port A SDA"], [1, "Port A SCL"]]
+
+[common.chip]
+soc = "esp32s3"
+package = "ESP32-S3"
+module = "ESP32-S3-PICO-1-N8R8"
+flash_mb = 8
+psram_mb = 8
+
+# The AtomS3R seen from the top (24 x 24 mm, docs), drawn as the AtomS3: the glass, which is
+# pressed as a whole (GPIO41), the RGB LED behind the front at a corner (LP5562 R, G, B), USB-C
+# on the side, the Grove port at the bottom; the Echo Base's microphone hole. Approximate.
+[common.look]
+width = 24.0
+height = 24.0
+corner = 2.5
+color = "#2e3034"
+screen = [4.35, 3.6, 15.3, 15.3]
+pixels = [128, 128]
+keys = [{ id = "screen", label = "Screen key", kind = "push", at = [4.35, 3.6, 15.3, 15.3] }]
+lamps = [
+  { source = "red", at = [20.6, 1.2, 1.2, 1.2], color = "#ef4444" },
+  { source = "green", at = [20.6, 1.2, 1.2, 1.2], color = "#22c55e" },
+  { source = "blue", at = [20.6, 1.2, 1.2, 1.2], color = "#3b82f6" },
+  { source = "ir", at = [2.2, 1.2, 1.2, 1.2], color = "#7c3aed" },
+]
+ports = [
+  { id = "usb", label = "USB-C", kind = "usb-c", at = [24.0, 8.0, 1.0, 8.0] },
+  { id = "port-a", label = "PORT.A", kind = "grove", at = [7.0, 24.0, 10.0, 1.0], color = "#d33", pins = [[2, "SDA"], [1, "SCL"]] },
+]
+holes = [
+  { kind = "mic", at = [11.5, 20.8, 1.0, 1.0], label = "microphone (Echo Base)" },
+  { kind = "key", at = [-1.0, 10.0, 1.0, 4.0], shape = "rect", label = "Reset key (EN): the page's reset button" },
+]
+
+[[device]]
+id = "atoms3r-echo-base"
+aliases = ["atomic-echo-base-s3r"]
+title = "M5Stack AtomS3R + Atomic Echo Base"
+summary = "ESP32-S3-PICO-1-N8R8, ST7735S (or GC9107) 128 x 128, BMI270, LP5562; Echo Base: ES8311, NS4150B, PI4IOE5V6408"
+components = ["st7735s", "gc9107", "bmi270", "lp5562", "es8311", "ns4150b", "pi4ioe5v6408", "PMS150G-U6"]
+passive = ["MSM381A3729H9BPC microphone", "MHS153IRCT IR LED"]

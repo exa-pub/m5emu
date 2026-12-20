@@ -1,0 +1,93 @@
+# Firmware for the AtomS3 family. `sh scripts/fetch-firmware.sh atoms3` downloads it into
+# firmware/m5stack/atoms3/; the fields are described in devices/README.md. The M5Burner catalogue
+# (https://m5burner-api.m5stack.com/api/firmware) names the files.
+
+[[firmware]]
+name = "ATOMS3 UserDemo v0.1"
+devices = ["atoms3"]
+kind = "factory"
+format = "merged-bin"
+offset = 0x0
+url = "https://m5burner-cdn.m5stack.com/firmware/ffd26b8ba73aefa2a964e2f56d39f1e6.bin"
+file = "m5burner_atoms3_userdemo_v0.1.bin"
+sha256 = "2d78c3d8874eee0f6d91eb9c8fe6ad482488dad05e5a42adc1dde09977800b06"
+size = 2653696
+notes = "M5Burner, category atoms3"
+
+[[firmware.proof]]
+name = "userdemo"
+seconds = 8
+
+[[firmware]]
+name = "UIFlow2.0 v2.5.5 (ATOMS3)"
+devices = ["atoms3"]
+kind = "uiflow2"
+format = "merged-bin"
+offset = 0x0
+url = "https://m5burner-cdn.m5stack.com/firmware/3d3eb325abed7ce1b1ad8ad4d27281b5.bin"
+file = "m5burner_uiflow2_atoms3_v2.5.5.bin"
+sha256 = "eb1f4b7dbfabc0c82e3f56d8848d4cffcf49cc98b9156bbd4ed24a79ab233942"
+size = 8384512
+notes = "M5Burner UIFlow2.0, version v2.5.5-ATOMS3"
+
+[[firmware.proof]]
+device = "atoms3"
+name = "uiflow2"
+seconds = 10
+notes = "UIFlow2's start page."
+
+[[firmware]]
+name = "UIFlow2.0 v2.5.5 (ATOMS3-LITE)"
+devices = ["atoms3-lite"]
+kind = "uiflow2"
+format = "merged-bin"
+offset = 0x0
+url = "https://m5burner-cdn.m5stack.com/firmware/e3fba825487b7a6d377bf9b97fdb3bff.bin"
+file = "m5burner_uiflow2_atoms3_lite_v2.5.5.bin"
+sha256 = "d23483e9a0722070074b2753fab21fe68105a73b8e6e3032eeb4c7d718e447f6"
+size = 8384512
+notes = "M5Burner UIFlow2.0, version v2.5.5-ATOMS3-LITE"
+
+[[firmware.proof]]
+name = "uiflow2"
+seconds = 10
+script = """
+8.0 serial print(6*7)
+"""
+console = ["MicroPython v1.27.0", "print(6*7)\r\n42\r\n"]
+screen = false
+notes = "The REPL on the USB CDC port answers."
+
+[[firmware]]
+name = "AtomS3R User Demo v0.3"
+devices = ["atoms3r"]
+kind = "factory"
+format = "merged-bin"
+offset = 0x0
+url = "https://m5burner-cdn.m5stack.com/firmware/dc58e57a732c92030d3502db407ddb81.bin"
+file = "m5burner_atoms3r_userdemo_v0.3.bin"
+sha256 = "d3242a0ba536024c735fe9ca4b1670e629f0f97435a06da8f2979c06ebbfe805"
+size = 5535503
+notes = "M5Burner, category atoms3"
+
+[[firmware.proof]]
+name = "userdemo"
+seconds = 8
+
+[[firmware]]
+name = "UIFlow2.0 AtomS3R v2.5.5"
+devices = ["atoms3r"]
+kind = "uiflow2"
+format = "merged-bin"
+offset = 0x0
+url = "https://m5burner-cdn.m5stack.com/firmware/4df283ddef83c11ac29c66becb90a749.bin"
+file = "m5burner_uiflow2_atoms3r_v2.5.5.bin"
+sha256 = "7f21a506a5bc37989d2e2d74b9f6e64947bc229e9271aac714307dfde0fb6aa7"
+size = 8384512
+notes = "M5Burner UIFlow2.0 AtomS3R"
+
+[[firmware.proof]]
+device = "atoms3r"
+name = "uiflow2"
+seconds = 10
+notes = "UIFlow2's start page."

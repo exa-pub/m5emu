@@ -1,0 +1,13 @@
+[package]
+name = "zhengchen"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Zhengchen (征辰科技) devices: the 1.54-inch TFT and AI camera xiaozhi boards"
+
+[dependencies]
+emu-snap.workspace = true
+board-kit.workspace = true
+chips.workspace = true
+esp-periph.workspace = true
+esp-soc.workspace = true

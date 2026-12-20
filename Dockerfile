@@ -16,10 +16,12 @@ WORKDIR /src
 COPY . .
 ARG M5EMU_VERSION
 RUN sh scripts/fetch-rom.sh rom
-# glibc linked in statically, so that the binary runs in the empty image below
-RUN RUSTFLAGS="-C target-feature=+crt-static" CARGO_PROFILE_RELEASE_STRIP=symbols \
-    cargo build --release --locked -p m5emu --features embed-rom \
- && mkdir /out && cp target/release/m5emu /out/m5emu
+# glibc linked in statically, so that the binary runs in the empty image below. The target is
+# named so that RUSTFLAGS reach only the binary: a proc-macro (emu-snap-derive) cannot be static.
+RUN target=$(rustc -vV | sed -n 's/^host: //p') \
+ && RUSTFLAGS="-C target-feature=+crt-static" CARGO_PROFILE_RELEASE_STRIP=symbols \
+    cargo build --release --locked -p m5emu --features embed-rom --target "$target" \
+ && mkdir /out && cp "target/$target/release/m5emu" /out/m5emu
 
 FROM scratch AS prebuilt
 ARG TARGETARCH
@@ -30,6 +32,8 @@ FROM ${SOURCE} AS binary
 FROM scratch
 COPY --from=binary /out/m5emu /m5emu
 COPY LICENSE THIRD_PARTY.md /
+COPY licenses /licenses
 EXPOSE 8080
-# inside a container the page has to be reachable from outside it
+# inside a container the page has to be reachable from outside it; requests must still address
+# it as localhost or by IP address (published ports do), or by a name given with --allow-host
 ENTRYPOINT ["/m5emu", "--listen", "0.0.0.0"]

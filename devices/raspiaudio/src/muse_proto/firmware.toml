@@ -1,0 +1,30 @@
+# Firmware for this board. `sh scripts/fetch-firmware.sh muse_proto` downloads it into
+# firmware/raspiaudio/muse_proto/; the fields are described in devices/README.md.
+
+[[firmware]]
+name = "esphomeProto microWakeWord (merged)"
+kind = "esphome"
+format = "merged-bin"
+offset = 0x0
+url = "https://raw.githubusercontent.com/RASPIAUDIO/esphomeProto/main/proto_microWW.bin"
+sha256 = "3dfbaeab63bd2aad1fc471c3edf8b61f4587a34d731a06eb622b8e63c6df67ad"
+size = 4194304
+notes = "full 4 MB image"
+
+[[firmware.proof]]
+name = "esphome"
+seconds = 10
+console = ["setup() finished successfully!", "State changed from STARTING to DETECTING_WAKE_WORD", "hardware unmute"]
+screen = false
+
+[[firmware.proof]]
+name = "button"
+seconds = 10
+script = """
+6.0 board {"t":"key","name":"button","down":true}
+6.3 board {"t":"key","name":"button","down":false}
+"""
+console = ["Manual listen button pressed", "Effect: 'pulse'", "State changed from STARTING to DETECTING_WAKE_WORD"]
+absent = ["Guru Meditation"]
+screen = false
+notes = "The button restarts wake-word detection and pulses the LED through the RMT, which used to end in a LoadProhibited panic in rmt_tx_mark_eof (TX_START kept set in the model)."

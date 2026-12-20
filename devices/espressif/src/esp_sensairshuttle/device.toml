@@ -1,0 +1,45 @@
+# Espressif ESP-SensairShuttle. The schema is described at the top of
+# crates/board-kit/src/info.rs; the page draws the device from `look`.
+
+[family]
+vendor = "Espressif"
+name = "ESP-SensairShuttle"
+docs = ["https://docs.espressif.com/projects/esp-dev-kits/en/latest/esp32c5/esp-sensairshuttle/user_guide_v1.0.html"]
+
+# Seen from the front, landscape as xiaozhi draws on it: the 1.83" glass (about 37 x 31 mm
+# active) on a 48 x 40 mm body; BOOT and USB-C on the edges. Sizes and places are estimates.
+[[device]]
+id = "esp-sensairshuttle"
+aliases = ["espressif-esp-sensairshuttle", "sensairshuttle"]
+title = "Espressif ESP-SensairShuttle"
+summary = "ESP32-C5-WROOM-1-N16R8, ST7789P3 240 x 284 with CST816D touch, ADC microphone, PDM speaker with NS4150B, BMI270, BMM350"
+parts = ["touch", "wifi"]
+panels = ["ST7789P3-240x284"]
+components = ["st7789", "cst816", "ns4150b", "tp4057", "bmi270", "bmm350", "LMV321IDBVR", "SAM8108"]
+passive = ["electret microphone", "WS2812B"]
+
+[device.chip]
+soc = "esp32c5"
+package = "ESP32-C5"
+module = "ESP32-C5-WROOM-1-N16R8"
+flash_mb = 16
+psram_mb = 8
+psram = "quad"
+
+[device.look]
+width = 48.0
+height = 40.0
+corner = 5.0
+color = "#202226"
+screen = [5.5, 4.5, 37.0, 31.3]
+screen_rotation = 90
+cover = [4.0, 3.0, 40.0, 34.0]
+cover_corner = 3.0
+pixels = [240, 284]
+touch = [240, 284]
+keys = [
+  { id = "boot", label = "BOOT", kind = "push", at = [48.0, 8.0, 1.0, 4.0] },
+]
+ports = [
+  { id = "usb", label = "USB-C", kind = "usb-c", at = [19.5, 40.0, 9.0, 1.0] },
+]

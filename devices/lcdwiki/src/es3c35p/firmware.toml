@@ -1,0 +1,39 @@
+# Firmware for this board. `sh scripts/fetch-firmware.sh es3c35p` downloads it into
+# firmware/lcdwiki/es3c35p/; the fields are described in devices/README.md.
+
+[[firmware]]
+name = "xiaozhi v2.6.0 lcdwiki-es3c35p"
+kind = "xiaozhi"
+format = "zip"
+offset = 0x0
+url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_lcdwiki-es3c35p.zip"
+sha256 = "9d505c226e4373e7fb7604aaeea63503675a74bfd253a185d5134509374d846d"
+size = 2807902
+notes = "zip holds merged-binary.bin (10164289 B, sha256 55b922f1e699bf39944b8a556de4b0586f24de46d99392068185ba1d96912edb), flash from 0x0, bootloader at 0x0, 16 MB flash"
+
+[[firmware.proof]]
+name = "xiaozhi"
+seconds = 8
+script = """
+6.0 board {"t":"key","name":"boot","down":true}
+6.2 board {"t":"key","name":"boot","down":false}
+"""
+console = ["Touch max points: 5", "Wi-Fi Configuration Mode", "wifi_configuring -> audio_testing"]
+notes = "Wi-Fi setup screen; BOOT starts the audio test."
+
+[[firmware]]
+name = "xiaozhi v2.6.0 quandong-esp32-s3-qspi-3.5"
+kind = "xiaozhi"
+format = "zip"
+offset = 0x0
+url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_quandong-esp32-s3-qspi-3.5.zip"
+sha256 = "a7d00276922e5aeabfe8e1b4a27c0e350ed5a7765cb60513e2caabec2a2bd81e"
+size = 2797267
+notes = "zip holds merged-binary.bin (10164289 B, sha256 0d71c2dadbdbcf6e93402ee9f07ee4eefa7d1513292a906bdc10433f4ed9f651), flash from 0x0, bootloader at 0x0, 16 MB flash"
+
+[[firmware.proof]]
+device = "es3c35p"
+name = "xiaozhi-quandong"
+seconds = 10
+console = ["StateMachine: State: starting -> wifi_configuring"]
+notes = "Wi-Fi setup screen."

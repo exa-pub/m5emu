@@ -1,0 +1,17 @@
+# Firmware for this board. `sh scripts/fetch-firmware.sh muse_radio` downloads it into
+# firmware/raspiaudio/muse_radio/; the fields are described in devices/README.md.
+
+[[firmware]]
+name = "esphomeRadio (merged)"
+kind = "esphome"
+format = "merged-bin"
+offset = 0x0
+url = "https://raw.githubusercontent.com/RASPIAUDIO/esphomeRadio/main/radio.bin"
+sha256 = "2d62cb5b506b82cf832145df22c2336049269da445b8ac005a482e74b789e61b"
+size = 8388608
+notes = "full 8 MB image; update_firmware.bin in the repo is the OTA app"
+
+[[firmware.proof]]
+name = "factory"
+seconds = 8
+notes = "The setup screen (Improv over serial and BLE, Wi-Fi AP), the landscape picture on the turned glass."

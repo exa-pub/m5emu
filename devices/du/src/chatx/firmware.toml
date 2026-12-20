@@ -1,0 +1,22 @@
+# Firmware for this board. `sh scripts/fetch-firmware.sh chatx` downloads it into
+# firmware/du/chatx/; the fields are described in devices/README.md.
+
+[[firmware]]
+name = "xiaozhi v2.6.0 du-chatx"
+kind = "xiaozhi"
+format = "zip"
+offset = 0x0
+url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_du-chatx.zip"
+sha256 = "dd2f36e51caabfdf15c65b136a2e9413ca31dd62cebca7234945b94d52550946"
+size = 2417103
+notes = "zip holds merged-binary.bin (9603233 B, sha256 92e7ce9bf2aea8e8224693c94f44c30f2f078c72070d79ffe0d9123e941dfd30), flash from 0x0, bootloader at 0x0, 16 MB flash"
+
+[[firmware.proof]]
+name = "xiaozhi"
+seconds = 7
+script = """
+5.0 board {"t":"key","name":"boot","down":true}
+5.2 board {"t":"key","name":"boot","down":false}
+"""
+console = ["Wi-Fi Configuration Mode", "wifi_configuring -> audio_testing"]
+notes = "BOOT starts the audio test."

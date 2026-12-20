@@ -1,0 +1,44 @@
+# Espressif ESP32-S31-Function-CoreBoard-1. The schema is described at the top of
+# crates/board-kit/src/info.rs; the page draws the device from `look`.
+
+[family]
+vendor = "Espressif"
+name = "ESP32-S31-Function-CoreBoard-1"
+docs = ["https://docs.espressif.com/projects/esp-dev-kits/en/latest/esp32s31/esp32-s31-function-coreboard-1/user_guide.html"]
+
+[common]
+parts = ["speaker", "mic", "leds"]
+expansion = []
+
+# ESP32-S31-WROOM-3-N16R16V (the board's user guide): 16 MB flash, 16 MB octal PSRAM.
+[common.chip]
+soc = "esp32s31"
+package = "ESP32-S31"
+module = "ESP32-S31-WROOM-3-N16R16V"
+flash_mb = 16
+psram_mb = 16
+
+# A bare core board, no display. Sizes approximate.
+[common.look]
+width = 60.0
+height = 30.0
+corner = 1.0
+color = "#1a2a4a"
+screen = [0.0, 0.0, 0.0, 0.0]
+pixels = [0, 0]
+label = "ESP32-S31-FUNCTION-COREBOARD-1"
+label_at = [30.0, 27.0]
+lamps = [{ source = "strip:led:0", at = [52.0, 3.0, 2.0, 2.0] }]
+keys = [
+  { id = "boot", label = "BOOT", kind = "push", at = [5.0, 2.0, 3.0, 2.0] },
+]
+ports = [
+  { id = "usb", label = "USB-UART", kind = "usb-c", at = [-1.0, 12.0, 1.0, 8.0] },
+]
+
+[[device]]
+id = "esp32-s31-function-coreboard-1"
+aliases = ["s31-coreboard"]
+title = "Espressif ESP32-S31-Function-CoreBoard-1"
+summary = "ESP32-S31 (v0.0 chip, 16 MB flash, 16 MB PSRAM) and its ES8311 on I2C; the amplifier, the BOOT key and the Ethernet PHY are not modelled"
+components = ["es8311"]

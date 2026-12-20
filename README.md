@@ -1,115 +1,68 @@
 # m5emu
 
-An emulator of ESP32 boards — M5Stack Core2, Basic, Gray, M5GO, Fire, M5StickC. It runs
-**unmodified firmware** on the real ESP32 mask ROM and shows the device in a web page: screen,
-touch, keys, power, sensors, WiFi with internet access, sound, microphone, storage.
+An emulator of ESP32-family boards: M5Stack Core2, CoreS3, StickC, Tab5, the ESP32-S3-BOX,
+Waveshare's and LILYGO's displays and some 250 others. It runs **unmodified firmware** on the
+real mask ROM of the ESP32, ESP32-S3, C3, C5, C6, P4 or S31 and shows the device in a web page:
+screen, touch, keys, power, sensors, WiFi with internet access, Bluetooth, sound, microphone,
+camera, storage.
 
 ![The emulator's page: an M5Stack Core2 running its factory firmware, with the sensors panel open](docs/screenshot.png)
 
 ## Run
 
-A Core2 with UIFlow2, from nothing:
+A Core2 with UIFlow2:
 
 ```sh
-mkdir m5emu && cd m5emu
-curl -fL -o uiflow2-core2.bin https://github.com/m5stack/uiflow-micropython/releases/download/2.5.5/uiflow-a61a294-esp32-spiram-16mb-core2-v2.5.5-20261118.bin
-docker run --rm -p 127.0.0.1:8080:8080 -v "$PWD":/fw ghcr.io/exa-pub/m5emu /fw/uiflow2-core2.bin
+curl -fLO https://github.com/m5stack/uiflow-micropython/releases/download/2.5.5/uiflow-a61a294-esp32-spiram-16mb-core2-v2.5.5-20261118.bin
+docker run --rm -p 127.0.0.1:8080:8080 -v "$PWD":/fw ghcr.io/exa-pub/m5emu /fw/uiflow-a61a294-esp32-spiram-16mb-core2-v2.5.5-20261118.bin
 ```
 
-Open <http://127.0.0.1:8080>. `-v "$PWD":/fw` makes the current directory visible to the emulator
-as `/fw`; Ctrl-C stops it.
+Open <http://127.0.0.1:8080>; Ctrl-C stops it. Without a firmware argument, drop a firmware file
+on the page. The page has no authentication: keep the port on 127.0.0.1 and reach it from
+elsewhere through a tunnel (`ssh -L 8080:127.0.0.1:8080 host`), since browsers give the
+microphone only to pages on localhost or HTTPS.
 
-An M5StickC Plus — another device needs `--device`, and `--flash` keeps what the firmware writes
-(settings, files) in `flash.img` between runs:
+## Options
 
-```sh
-mkdir m5emu-stick && cd m5emu-stick
-curl -fL -o uiflow2-stickcplus.bin https://github.com/m5stack/uiflow-micropython/releases/download/2.5.5/uiflow-a61a294-esp32-4mb-stickcplus-v2.5.5-20261118.bin
-docker run --rm -p 127.0.0.1:8080:8080 -v "$PWD":/fw ghcr.io/exa-pub/m5emu --device stickc-plus --flash /fw/flash.img /fw/uiflow2-stickcplus.bin
-```
+The most useful ones; `m5emu --help` lists every option, script command and variable.
 
-Without a firmware argument the emulator starts with an empty flash: drop a firmware file on the
-page. `docker run --rm ghcr.io/exa-pub/m5emu --help` prints every option, `--list-devices` the devices.
-
-The page has no authentication: publish the port on 127.0.0.1 as above, and reach it from another
-machine through a tunnel (`ssh -L 8080:127.0.0.1:8080 host`). Browsers give the microphone only
-to pages on localhost or HTTPS.
-
-## Firmware
-
-Pass a merged flash image (what M5Burner downloads and `esptool merge_bin` produces), an
-application image (`firmware.bin` of PlatformIO or Arduino), or `OFFSET:FILE` pairs such as
-`0x1000:bootloader.bin 0x8000:partitions.bin 0x10000:app.bin`.
-
-| What | Where |
+| Option | |
 | --- | --- |
-| UIFlow2 | <https://github.com/m5stack/uiflow-micropython/releases> — one merged `.bin` per board |
-| Factory tests, UIFlow1, demos | [M5Burner](https://docs.m5stack.com/en/uiflow/m5burner/intro) downloads plain `.bin` images |
-| MicroPython | <https://micropython.org/download/ESP32_GENERIC/> — pass it as `0x1000:ESP32_GENERIC-….bin` |
-| Your own project | PlatformIO `.pio/build/<env>/`, ESP-IDF `build/`, Arduino IDE *Export Compiled Binary* |
+| `--device ID` | another device (default `core2-v1.3`); `--list-devices` lists them |
+| `--flash FILE` | keep what the firmware writes (settings, files) between runs |
+| `--coprocessor FILE` | the Wi-Fi co-processor's firmware of a P4 board |
+| `--no-web --seconds N --screenshot F.png` | a headless run that ends with a picture |
+| `--script FILE` | timed input: touch, keys, serial lines, sound, Bluetooth |
+| `--seed N --epoch S --no-internet` | a run that repeats exactly |
+| `--record FILE`, `--replay FILE` | keep what the host's network handed in, and run it again |
+| `--files DIR` | where card images and camera pictures named by the page may come from |
+| `--no-jit` | interpret instead of compiling to native code (x86-64; ESP32 and S3 also AArch64): slower, same results |
 
-## Devices
+Firmware is a merged flash image (what M5Burner and `esptool merge_bin` write), an application
+image (PlatformIO's `.pio/build/<env>/firmware.bin`, Arduino's *Export Compiled Binary*), or
+`OFFSET:FILE` pairs such as `0x1000:bootloader.bin 0x8000:partitions.bin 0x10000:app.bin`.
 
-| `--device` | Device | On the board | Runs |
-| --- | --- | --- | --- |
-| `core2-v1.3` (default) | Core2 v1.3 | AXP192, BMI270, FT6336U, BM8563, ILI9342C, microSD, I2S speaker, PDM microphone | factory test, UIFlow2, MicroPython with WiFi and HTTPS |
-| `core2-v1.1` | Core2 v1.1 | AXP2101 + INA3221, MPU6886 | UIFlow2 |
-| `core2-v1.0` | Core2 v1.0 | AXP192, MPU6886 | not tried |
-| `core-basic` | Basic | IP5306, ILI9342C, microSD, three keys, speaker on the DAC | UIFlow2, factory test |
-| `core-gray` | Gray | Basic + MPU6886 | not tried |
-| `m5go` | M5GO | Gray + 10 SK6812 LEDs | UIFlow1 (upside down, see below) |
-| `fire` | Fire | M5GO + 8 MB PSRAM | UIFlow2 |
-| `stickc-plus` | M5StickC Plus | ESP32-PICO-D4, AXP192, MPU6886, BM8563, ST7789V2, PDM microphone, buzzer | UIFlow2, MicroPython |
-| `stickc` | M5StickC | the same with an ST7735S, no buzzer | UIFlow2 |
+## Devices and firmware
 
-"Runs" lists the unmodified firmware that boots to its user interface.
+[docs/catalog.md](docs/catalog.md) lists every device with its chips;
+[docs/firmware.md](docs/firmware.md) every firmware image, where to get it and what it was proven
+to do here. `sh scripts/fetch-firmware.sh core2` downloads a device's official firmware.
 
-## What is emulated
+Everything the page does is also an HTTP API, described in [api/openapi.yaml](api/openapi.yaml).
 
-| Part | Model |
-| --- | --- |
-| CPU and memory | 2 × Xtensa LX6, mask ROM, SRAM, cache MMU, flash and PSRAM of the device's size |
-| System | DPORT, interrupt matrix, TIMG and FRC timers, RTC, eFuse, reset causes |
-| Timing | 240 MHz; control flow (branches, calls, returns) costs extra cycles; loads and stores to flash and PSRAM go through a model of the 32 KiB cache and stall on a miss, internal SRAM does not |
-| Buses | UART0-2, SPI0-3 with DMA, I2C0/1 (also bit-banged), I2S0/1 with PDM, GPIO matrix |
-| PWM and analogue | LEDC, MCPWM, DAC, RMT transmit |
-| Crypto | SHA, AES, RSA accelerators |
-| WiFi | the MAC; a virtual WPA2 access point `M5EMU` / `m5emu-wifi` with DHCP, DNS and NAT to the host's network |
-| Displays | ILI9342C / E, ST7789V2, ST7735S, including the ID read-back drivers detect them by |
-| Chips | AXP192, AXP2101, IP5306, INA3221, FT6336U, BMI270, MPU6886, BM8563, SD card, SK6812 |
-| Sound | I2S, PWM and DAC output to the browser; the browser's microphone as the device's |
+## Limitations
 
-Not emulated: Bluetooth, RMT receive, PCNT, ULP, flash encryption and secure boot, the analogue
-microphone of M5GO and Fire, MPU9250 and SH200Q, inbound connections to the device.
+Each module lists its own under *Known discrepancies*. The ones most likely to matter:
 
-Known discrepancies:
+- Caches are not storage: firmware that forgets cache maintenance around DMA works here and fails
+  on silicon ([emu-core](crates/core/emu-core/README.md#known-discrepancies)).
+- Timing is an estimate from cache and clock models, not a measurement
+  ([ESP32-S3](crates/soc/esp32s3/README.md#known-discrepancies)).
+- Registers no model handles answer from Espressif's register descriptions, and nothing behind
+  them acts; PCNT, ULP, RMT receive and flash encryption are not modelled
+  ([esp-periph](crates/core/esp-periph/README.md#known-discrepancies)).
+- The radio link, the access points and the NAT to the host are models with guessed parameters
+  ([world](crates/world/README.md#known-discrepancies)).
 
-- Firmware that needs Bluetooth does not run (the M5StickC Plus factory test).
-- UIFlow1 draws upside down on Basic, M5GO and Fire with the default IPS glass; `--lcd ILI9342C-TN`
-  shows it the right way up. The cause is not known.
-- Every device boots the revision 3 ROM, although the ESP32-PICO-D4 of the M5StickC is revision 1.
-- A CPU core leaves reset with its FPU enabled (CPENABLE = 1). This is inferred from firmware built
-  on esp-hal, which uses the FPU registers in every interrupt without enabling it and runs on the
-  chip; the register's reset value was not read off hardware.
-- Timing is an estimate, not a measurement: the cost of a cache miss is derived from the SPI clock
-  and read mode the firmware programs, instruction fetch from flash is treated as always cached,
-  and both CPUs share one cache model. `--timing ideal` switches all of it off (one cycle per
-  instruction, all memory equally fast).
-- Emulated time is counted at 240 MHz: firmware running the CPU slower executes more
-  instructions per second than the real chip.
-
-## Scripting
-
-Everything the page does is also available over HTTP. The API is described in
-[api/openapi.yaml](api/openapi.yaml), which a running emulator also serves at `/api/openapi.yaml`.
-
-```sh
-curl http://127.0.0.1:8080/api/state
-curl http://127.0.0.1:8080/api/device
-curl -o screen.bmp http://127.0.0.1:8080/api/screenshot.bmp
-curl -d '{"t":"touch","x":160,"y":120,"down":1}' http://127.0.0.1:8080/api/command
-curl -d '{"t":"board","cmd":{"t":"key","name":"power","down":true}}' http://127.0.0.1:8080/api/command
-curl --data-binary @firmware.bin http://127.0.0.1:8080/api/firmware
-```
-
-Development and releases: [CONTRIBUTING.md](CONTRIBUTING.md). Licences: [THIRD_PARTY.md](THIRD_PARTY.md).
+[How it works](docs/architecture.md) · [Contributing](CONTRIBUTING.md) ·
+[Licences](THIRD_PARTY.md)

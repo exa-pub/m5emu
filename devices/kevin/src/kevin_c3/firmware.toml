@@ -1,0 +1,48 @@
+# Firmware for this board. `sh scripts/fetch-firmware.sh kevin_c3` downloads it into
+# firmware/kevin/kevin_c3/; the fields are described in devices/README.md.
+
+[[firmware]]
+name = "xiaozhi v2.6.0 kevin-c3"
+kind = "xiaozhi"
+format = "zip"
+offset = 0x0
+url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_kevin-c3.zip"
+sha256 = "744a1b305546c91155390c8fde4390b7ad9fd9cf887b938f76d88d9c065f8fc5"
+size = 1373876
+notes = "zip holds merged-binary.bin (8784510 B, sha256 666e02db5e49a7798c2582295ce50bb16e5b031c35c9ce6b1f10707aa6227481), flash from 0x0, bootloader at 0x0, 16 MB flash"
+
+[[firmware.proof]]
+name = "xiaozhi"
+seconds = 8
+script = """
+5.0 board {"t":"key","name":"boot","down":true}
+6.5 board {"t":"key","name":"boot","down":false}
+"""
+screen = false
+console = ["BURN BLOCK0 - OK", "Wi-Fi Configuration Mode", "wifi_configuring -> audio_testing", "audio_testing -> wifi_configuring"]
+notes = "No display: it burns VDD_SPI_AS_GPIO, enters Wi-Fi configuration; holding BOOT runs the audio test."
+
+# A project of this repository (scripts/idf-example/tcp_upload): a station that uploads to the
+# world's sink without end and prints its throughput every half second; no published firmware
+# for the board uploads and reports it.
+[[firmware]]
+name = "ESP-IDF v5.5 TCP upload (built)"
+kind = "demo"
+format = "merged-bin"
+file = "idf-tcp-upload-esp32c3.bin"
+build = "scripts/idf-example/build.sh v5.5 scripts/idf-example/tcp_upload esp32c3"
+source = "scripts/idf-example/tcp_upload of this repository, built with the Docker image espressif/idf:v5.5"
+notes = "needs docker"
+
+[[firmware.proof]]
+device = "kevin-c3"
+name = "uplink"
+seconds = 8
+screen = false
+script = """
+0.0 world device at 60,0
+"""
+console = ["upload: connected to the sink"]
+log = ["the station's data frames by rate (Mbit/s): 26.0: "]
+notes = "60 m from the access point the station sends at the rate its library writes into the queue's PLCP1 word (26.0 Mbit/s and the steps its rate control takes), not at the link's rate."
+

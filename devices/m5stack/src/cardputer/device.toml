@@ -1,0 +1,123 @@
+# M5Stack Cardputer. The schema is described at the top of crates/board-kit/src/info.rs; the
+# page draws the device from `look`.
+
+[family]
+vendor = "M5Stack"
+name = "Cardputer"
+docs = ["https://docs.m5stack.com/en/core/Cardputer"]
+
+[common]
+parts = ["sd", "speaker", "mic", "leds", "wifi"]
+panels = ["ST7789V2"]
+expansion = [[2, "Port A SDA"], [1, "Port A SCL"]]
+
+[common.chip]
+soc = "esp32s3"
+package = "ESP32-S3FN8"
+module = "M5Stamp-S3"
+flash_mb = 8
+psram_mb = 0
+
+# 84 x 54 mm (docs): the 1.14" glass in the upper half with the G0 key beside it, the 56 keys of
+# the keyboard in four rows of fourteen below; USB-C, the microSD slot and the Grove port on the
+# edges. Key pitch and positions approximate (taken as 5.6 x 5.4 mm).
+[common.look]
+width = 84.0
+height = 54.0
+corner = 3.0
+color = "#e8e6e0"
+screen = [29.5, 6.5, 24.9, 14.0]
+pixels = [240, 135]
+keys = [
+  { id = "g0", label = "G0", kind = "push", at = [70.0, 9.0, 4.5, 3.5] },
+  { id = "grave", label = "`", kind = "push", at = [2.8, 30.0, 5.0, 4.8] },
+  { id = "1", label = "1", kind = "push", at = [8.4, 30.0, 5.0, 4.8] },
+  { id = "2", label = "2", kind = "push", at = [14.0, 30.0, 5.0, 4.8] },
+  { id = "3", label = "3", kind = "push", at = [19.6, 30.0, 5.0, 4.8] },
+  { id = "4", label = "4", kind = "push", at = [25.2, 30.0, 5.0, 4.8] },
+  { id = "5", label = "5", kind = "push", at = [30.8, 30.0, 5.0, 4.8] },
+  { id = "6", label = "6", kind = "push", at = [36.4, 30.0, 5.0, 4.8] },
+  { id = "7", label = "7", kind = "push", at = [42.0, 30.0, 5.0, 4.8] },
+  { id = "8", label = "8", kind = "push", at = [47.6, 30.0, 5.0, 4.8] },
+  { id = "9", label = "9", kind = "push", at = [53.2, 30.0, 5.0, 4.8] },
+  { id = "0", label = "0", kind = "push", at = [58.8, 30.0, 5.0, 4.8] },
+  { id = "minus", label = "-", kind = "push", at = [64.4, 30.0, 5.0, 4.8] },
+  { id = "equal", label = "=", kind = "push", at = [70.0, 30.0, 5.0, 4.8] },
+  { id = "del", label = "del", kind = "push", at = [75.6, 30.0, 5.0, 4.8] },
+  { id = "tab", label = "tab", kind = "push", at = [2.8, 35.4, 5.0, 4.8] },
+  { id = "q", label = "q", kind = "push", at = [8.4, 35.4, 5.0, 4.8] },
+  { id = "w", label = "w", kind = "push", at = [14.0, 35.4, 5.0, 4.8] },
+  { id = "e", label = "e", kind = "push", at = [19.6, 35.4, 5.0, 4.8] },
+  { id = "r", label = "r", kind = "push", at = [25.2, 35.4, 5.0, 4.8] },
+  { id = "t", label = "t", kind = "push", at = [30.8, 35.4, 5.0, 4.8] },
+  { id = "y", label = "y", kind = "push", at = [36.4, 35.4, 5.0, 4.8] },
+  { id = "u", label = "u", kind = "push", at = [42.0, 35.4, 5.0, 4.8] },
+  { id = "i", label = "i", kind = "push", at = [47.6, 35.4, 5.0, 4.8] },
+  { id = "o", label = "o", kind = "push", at = [53.2, 35.4, 5.0, 4.8] },
+  { id = "p", label = "p", kind = "push", at = [58.8, 35.4, 5.0, 4.8] },
+  { id = "lbracket", label = "[", kind = "push", at = [64.4, 35.4, 5.0, 4.8] },
+  { id = "rbracket", label = "]", kind = "push", at = [70.0, 35.4, 5.0, 4.8] },
+  { id = "backslash", label = "\\", kind = "push", at = [75.6, 35.4, 5.0, 4.8] },
+  { id = "shift", label = "shift", kind = "push", at = [2.8, 40.8, 5.0, 4.8] },
+  { id = "caps", label = "aA", kind = "push", at = [8.4, 40.8, 5.0, 4.8] },
+  { id = "a", label = "a", kind = "push", at = [14.0, 40.8, 5.0, 4.8] },
+  { id = "s", label = "s", kind = "push", at = [19.6, 40.8, 5.0, 4.8] },
+  { id = "d", label = "d", kind = "push", at = [25.2, 40.8, 5.0, 4.8] },
+  { id = "f", label = "f", kind = "push", at = [30.8, 40.8, 5.0, 4.8] },
+  { id = "g", label = "g", kind = "push", at = [36.4, 40.8, 5.0, 4.8] },
+  { id = "h", label = "h", kind = "push", at = [42.0, 40.8, 5.0, 4.8] },
+  { id = "j", label = "j", kind = "push", at = [47.6, 40.8, 5.0, 4.8] },
+  { id = "k", label = "k", kind = "push", at = [53.2, 40.8, 5.0, 4.8] },
+  { id = "l", label = "l", kind = "push", at = [58.8, 40.8, 5.0, 4.8] },
+  { id = "semicolon", label = ";", kind = "push", at = [64.4, 40.8, 5.0, 4.8] },
+  { id = "quote", label = "'", kind = "push", at = [70.0, 40.8, 5.0, 4.8] },
+  { id = "enter", label = "ok", kind = "push", at = [75.6, 40.8, 5.0, 4.8] },
+  { id = "ctrl", label = "ctrl", kind = "push", at = [2.8, 46.2, 5.0, 4.8] },
+  { id = "opt", label = "opt", kind = "push", at = [8.4, 46.2, 5.0, 4.8] },
+  { id = "alt", label = "alt", kind = "push", at = [14.0, 46.2, 5.0, 4.8] },
+  { id = "z", label = "z", kind = "push", at = [19.6, 46.2, 5.0, 4.8] },
+  { id = "x", label = "x", kind = "push", at = [25.2, 46.2, 5.0, 4.8] },
+  { id = "c", label = "c", kind = "push", at = [30.8, 46.2, 5.0, 4.8] },
+  { id = "v", label = "v", kind = "push", at = [36.4, 46.2, 5.0, 4.8] },
+  { id = "b", label = "b", kind = "push", at = [42.0, 46.2, 5.0, 4.8] },
+  { id = "n", label = "n", kind = "push", at = [47.6, 46.2, 5.0, 4.8] },
+  { id = "m", label = "m", kind = "push", at = [53.2, 46.2, 5.0, 4.8] },
+  { id = "comma", label = ",", kind = "push", at = [58.8, 46.2, 5.0, 4.8] },
+  { id = "dot", label = ".", kind = "push", at = [64.4, 46.2, 5.0, 4.8] },
+  { id = "slash", label = "/", kind = "push", at = [70.0, 46.2, 5.0, 4.8] },
+  { id = "space", label = "space", kind = "push", at = [75.6, 46.2, 5.0, 4.8] },
+]
+lamps = [
+  { source = "strip:led:0", at = [12.0, 9.5, 1.4, 1.4] },
+  { source = "ir", at = [41.4, 0.3, 1.2, 1.0], color = "#7c3aed" },
+]
+ports = [
+  { id = "usb", label = "USB-C", kind = "usb-c", at = [84.0, 10.0, 1.0, 8.5] },
+  { id = "sd", label = "microSD", kind = "microsd", at = [-0.8, 10.0, 0.8, 11.0] },
+  { id = "port-a", label = "PORT.A", kind = "grove", at = [-1.2, 22.0, 1.2, 7.0], color = "#d33", pins = [[2, "SDA"], [1, "SCL"]] },
+]
+holes = [
+  { kind = "mic", at = [57.5, 12.0, 0.8, 0.8], label = "microphone" },
+  { kind = "speaker", at = [62.0, 18.5, 10.0, 2.0], shape = "rect", label = "speaker" },
+]
+
+[[device]]
+id = "cardputer"
+aliases = ["m5cardputer"]
+title = "M5Stack Cardputer"
+summary = "M5Stamp-S3 (ESP32-S3FN8), ST7789V2 240 x 135, 56-key keyboard on a 74HC138, NS4168, SPM1423, microSD"
+components = ["st7789", "ns4168", "spm1423", "sdcard", "sk6812", "74HC138", "TP4057"]
+passive = ["IR LED"]
+
+# The Cardputer-Adv: the same body and keyboard on a Stamp-S3A, the keys on a TCA8418, an ES8311
+# with an NS4150B, a BMI270.
+[[device]]
+id = "cardputer-adv"
+aliases = ["m5cardputer-adv", "cardputeradv"]
+title = "M5Stack Cardputer-Adv"
+summary = "M5Stamp-S3A (ESP32-S3FN8), ST7789V2 240 x 135, 56-key keyboard on a TCA8418, ES8311, NS4150B, BMI270, microSD"
+parts = ["imu", "sd", "speaker", "mic", "leds", "wifi"]
+components = ["st7789", "tca8418", "es8311", "ns4150b", "bmi270", "sdcard", "sk6812"]
+passive = ["IR LED", "analog MEMS microphone"]
+[device.chip]
+module = "M5Stamp-S3A"

@@ -1,0 +1,24 @@
+# Firmware for this board. `sh scripts/fetch-firmware.sh esp32_s3_usb_otg` downloads it into
+# firmware/espressif/esp32_s3_usb_otg/; the fields are described in devices/README.md.
+
+[[firmware]]
+name = "Factory 1.0.3"
+kind = "factory"
+format = "merged-bin"
+offset = 0x0
+url = "https://dl.espressif.com/AE/esp-dev-kits/factory-esp32s3-1.0.3-v4.4.bin"
+sha256 = "20dc388f3ce9122be85332ad1ac01671e5c6da2b1c726355ae154f4e77254352"
+size = 3493888
+notes = "ESP Launchpad's [factory] entry (https://dl.espressif.com/AE/esp-dev-kits/config.toml): \"ESP32-S3-USB-OTG All-in-One factory demo\", project usb_otg_dev"
+
+[[firmware.proof]]
+name = "factory"
+seconds = 10
+script = """
+6.0 board {"t":"key","name":"down","down":true}
+6.3 board {"t":"key","name":"down","down":false}
+8.0 board {"t":"key","name":"down","down":true}
+8.3 board {"t":"key","name":"down","down":false}
+"""
+console = ["Board: Using SDIO Interface", "Board Info: ESP32_S3_USB_OTG_EV", "Menu APP Inited", "icon_keyboard.jpg"]
+notes = "The splash, then the application menu: the microSD answers in SD mode and DW- steps through the applications (USB keyboard after two presses). The USB host applications are not opened: the host socket has nothing in it."

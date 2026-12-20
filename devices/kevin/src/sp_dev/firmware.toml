@@ -1,0 +1,22 @@
+# Firmware for this board. `sh scripts/fetch-firmware.sh sp_dev` downloads it into
+# firmware/kevin/sp_dev/; the fields are described in devices/README.md.
+
+[[firmware]]
+name = "xiaozhi v2.6.0 kevin-sp-v4-dev"
+kind = "xiaozhi"
+format = "zip"
+offset = 0x0
+url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_kevin-sp-v4-dev.zip"
+sha256 = "d2cb34e019fe357970e538564ffc3d5f38e30d45c80608ed6b8e03346e38336c"
+size = 2843394
+notes = "zip holds merged-binary.bin (10164289 B, sha256 57bc5fc1fa7bcfc8a826c69ad51bf2609cdaf4a78e05e3149e9567913c319973), flash from 0x0, bootloader at 0x0, 16 MB flash"
+
+[[firmware.proof]]
+name = "xiaozhi"
+seconds = 8
+script = """
+5.0 board {"t":"key","name":"boot","down":true}
+6.5 board {"t":"key","name":"boot","down":false}
+"""
+console = ["Wi-Fi Configuration Mode", "self.camera.take_photo", "wifi_configuring -> audio_testing", "audio_testing -> wifi_configuring"]
+notes = "The OV2640 answers on the codec's bus; holding BOOT runs the audio test, releasing it ends it."

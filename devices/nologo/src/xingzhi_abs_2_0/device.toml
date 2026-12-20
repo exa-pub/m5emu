@@ -1,0 +1,49 @@
+# Nologo Xingzhi ABS 2.0. The schema is described at the top of crates/board-kit/src/info.rs;
+# the page draws the device from `look`.
+
+[family]
+vendor = "Nologo"
+name = "Xingzhi ABS 2.0 (星智)"
+docs = ["https://github.com/78/xiaozhi-esp32/tree/main/main/boards/nologo/xingzhi-abs-2.0"]
+
+[[device]]
+id = "xingzhi-abs-2.0"
+aliases = ["nologo-xingzhi-abs-2.0"]
+title = "Nologo Xingzhi ABS 2.0"
+summary = "ESP32-S3, ST7789 240x240, ES8311 speaker and microphone, microSD, vibration motor, ML307R 4G (not modelled), BOOT, volume and power keys"
+parts = ["sd", "speaker", "mic", "wifi"]
+panels = ["ST7789-240x240"]
+components = ["st7789", "es8311", "sdcard", "ml307"]
+
+[device.chip]
+soc = "esp32s3"
+package = "ESP32-S3"
+flash_mb = 16
+psram_mb = 8
+
+# A moulded ABS box seen from the front: the 1.54" glass in its upper part; the volume and BOOT
+# keys on the top edge, the power key on the right side, USB-C and the microSD slot at the bottom.
+# No dimensions, drawing or photo with a scale are published: sizes and positions are estimated
+# from the screen size. Memory sizes are xiaozhi's defaults (empty sdkconfig additions).
+[device.look]
+width = 46.0
+height = 56.0
+corner = 7.0
+color = "#f2f2ee"
+screen = [9.0, 9.0, 28.0, 28.0]
+cover = [5.0, 5.0, 36.0, 36.0]
+cover_corner = 3.0
+pixels = [240, 240]
+keys = [
+  { id = "vol-", label = "-", kind = "push", at = [8.0, -1.0, 5.0, 1.0] },
+  { id = "boot", label = "BOOT", kind = "push", at = [20.5, -1.0, 5.0, 1.0] },
+  { id = "vol+", label = "+", kind = "push", at = [33.0, -1.0, 5.0, 1.0] },
+  { id = "power", label = "PWR", kind = "push", at = [46.0, 12.0, 1.0, 5.0] },
+]
+ports = [
+  { id = "usb", label = "USB-C", kind = "usb-c", at = [18.5, 56.0, 9.0, 0.6] },
+  { id = "sd", label = "microSD", kind = "microsd", at = [6.0, 56.0, 11.0, 0.6] },
+]
+holes = [
+  { kind = "speaker", at = [13.0, 44.0, 20.0, 7.0], shape = "rect", label = "speaker" },
+]

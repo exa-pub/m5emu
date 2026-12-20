@@ -1,0 +1,42 @@
+# Espressif ESP-Mosaico. The schema is described at the top of crates/board-kit/src/info.rs; the
+# page draws the device from `look`.
+
+[family]
+vendor = "Espressif"
+name = "ESP-Mosaico"
+docs = ["https://docs.espressif.com/projects/esp-dev-kits/en/latest/esp32s31/esp-mosaico/user_guide.html",
+        "https://github.com/78/xiaozhi-esp32/tree/main/main/boards/espressif/esp-mosaico"]
+
+# The CoreBoard V1.2 on its BaseBoard, from the front: the 2.16" round-cornered square AMOLED.
+# Sizes and places are estimates.
+[[device]]
+id = "esp-mosaico"
+aliases = ["mosaico", "esp-mosaico-v1.2"]
+title = "Espressif ESP-Mosaico (V1.2)"
+summary = "ESP32-S31 with 16 MB flash and 16 MB PSRAM, 2.16\" 480 x 480 CO5300 QSPI AMOLED, CST9220 touch, ES8311 + NS4150B, BMI270, BQ27220"
+parts = ["battery", "imu", "touch", "speaker", "mic", "wifi"]
+panels = ["CO5300-480x480"]
+components = ["co5300", "cst9220", "es8311", "ns4150b", "bmi270", "bq27220", "tp4057", "lma2718b331_oe1"]
+
+# V1.2 programs 0x0102 (major 1, minor 2) into the eFuse user data, which xiaozhi reads to pick
+# the board's pins (`DetectBoardVariant`)
+[device.chip]
+soc = "esp32s31"
+package = "ESP32-S31NRV16"
+flash_mb = 16
+psram_mb = 16
+efuse_user_data = "0201"
+
+[device.look]
+width = 62.0
+height = 62.0
+corner = 8.0
+color = "#e9e7e2"
+screen = [6.0, 6.0, 50.0, 50.0]
+pixels = [480, 480]
+touch = [480, 480]
+keys = [
+  { id = "ai", label = "AI", kind = "push", at = [62.0, 20.0, 1.0, 6.0] },
+  { id = "boot", label = "BOOT", kind = "push", at = [62.0, 36.0, 1.0, 6.0] },
+]
+ports = [{ id = "usb", label = "USB-C", kind = "usb-c", at = [26.5, 62.0, 9.0, 1.0] }]

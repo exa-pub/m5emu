@@ -1,0 +1,22 @@
+# Firmware for this board. `sh scripts/fetch-firmware.sh es3c28p` downloads it into
+# firmware/lcdwiki/es3c28p/; the fields are described in devices/README.md.
+
+[[firmware]]
+name = "xiaozhi v2.6.0 freenove-esp32s3-display-2.8-lcd"
+kind = "xiaozhi"
+format = "zip"
+offset = 0x0
+url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_freenove-esp32s3-display-2.8-lcd.zip"
+sha256 = "d4db2e065278760c24cfe970c95b151c247cdb971b42a298b066cac522eec7cb"
+size = 2691151
+notes = "zip holds merged-binary.bin (10052877 B, sha256 e201b48f9df743ae7f91d6ae9c1c9340cd254180fb7dba3ec6128bf89569f0f9), flash from 0x0, bootloader at 0x0, 16 MB flash"
+
+[[firmware.proof]]
+name = "xiaozhi"
+seconds = 8
+script = """
+5.0 board {"t":"key","name":"boot","down":true}
+5.2 board {"t":"key","name":"boot","down":false}
+"""
+console = ["Wi-Fi Configuration Mode", "wifi_configuring -> audio_testing"]
+notes = "BOOT starts the audio test."

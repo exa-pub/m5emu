@@ -1,7 +1,7 @@
 'use strict';
-// The page of the M5Stack Core2 emulator. One WebSocket carries everything: JSON text frames
+// The emulator's page. One WebSocket carries everything: JSON text frames
 // for control and state, binary frames for the display (1), audio out (2), microphone in (3),
-// flash images (6), card images (7) and downloads (8). See esp-soc/src/machine/web.rs.
+// flash images (6), card images (7), downloads (8) and camera pictures (9). See esp-soc/src/machine/web.rs.
 
 const $ = (id) => document.getElementById(id);
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
@@ -39,7 +39,7 @@ const isHeld = (id) => (held.get(id) || 0) > performance.now();
 function onText(m) {
   switch (m.t) {
     case 'hello': $('log').textContent = ''; version = m.version || ''; setDevice(m.device || fallbackDevice(m)); break;
-    case 'serial': termWrite(m.data); break;
+    case 'serial': if (m.src === 'uart0' || m.src === 'usb') lastSrc = m.src; termWrite(m.data); break;
     case 'state': state = m; onState(m); break;
     case 'log': logLine(m.msg, m.at); break;
   }
@@ -57,15 +57,29 @@ function onBinary(buffer) {
 const lcd = $('lcd');
 const lcdCtx = lcd.getContext('2d');
 let lcdImage = null;
+// a monochrome glass's colours of an unlit and a lit pixel, from the description (null: show the colours as sent)
+let palette = null;
+function cssRgb(c) { const ctx = document.createElement('canvas').getContext('2d'); ctx.fillStyle = c; return hexRgb(ctx.fillStyle); }
 function onDisplay(buffer, view) {
   const w = view.getUint16(1, true), h = view.getUint16(3, true);
   if (buffer.byteLength < 5 + w * h * 2) return;
-  if (lcd.width !== w || lcd.height !== h) { lcd.width = w; lcd.height = h; lcdImage = null; }
-  if (!lcdImage) lcdImage = lcdCtx.createImageData(w, h);
+  // a panel mounted turned: the picture is turned the same way (`screen_rotation`, clockwise)
+  const rot = (dev && dev.look.screen_rotation) || 0, quarter = rot === 90 || rot === 270;
+  const cw = quarter ? h : w, ch = quarter ? w : h;
+  if (lcd.width !== cw || lcd.height !== ch) { lcd.width = cw; lcd.height = ch; lcdImage = null; }
+  if (!lcdImage) lcdImage = lcdCtx.createImageData(cw, ch);
   const src = new Uint8Array(buffer, 5), dst = lcdImage.data;
-  for (let i = 0, o = 0, n = w * h; i < n; i++, o += 4) {
+  for (let i = 0, n = w * h; i < n; i++) {
+    const x = i % w, y = (i - x) / w;
+    const [X, Y] = rot === 90 ? [h - 1 - y, x] : rot === 180 ? [w - 1 - x, h - 1 - y] : rot === 270 ? [y, w - 1 - x] : [x, y];
+    const o = 4 * (Y * cw + X);
     const p = src[2 * i] | (src[2 * i + 1] << 8);
     const r = p >> 11, g = (p >> 5) & 63, b = p & 31;
+    if (palette) {
+      const l = (r / 31 + g / 63 + b / 31) / 3, [d, w] = palette;
+      dst[o] = d[0] + (w[0] - d[0]) * l; dst[o + 1] = d[1] + (w[1] - d[1]) * l; dst[o + 2] = d[2] + (w[2] - d[2]) * l; dst[o + 3] = 255;
+      continue;
+    }
     dst[o] = (r << 3) | (r >> 2); dst[o + 1] = (g << 2) | (g >> 4); dst[o + 2] = (b << 3) | (b >> 2); dst[o + 3] = 255;
   }
   lcdCtx.putImageData(lcdImage, 0, 0);
@@ -76,8 +90,11 @@ const glass = $('glass');
 const fingers = new Map();       // pointer id -> finger slot (0 or 1)
 function touchAt(slot, e, down) {
   const [tw, th] = dev.look.touch;
-  const x = clamp(Math.floor(e.offsetX / glass.clientWidth * tw), 0, tw - 1);
-  const y = clamp(Math.floor(e.offsetY / glass.clientHeight * th), 0, th - 1);
+  // the pointer in the glass, turned back into the panel's own axes
+  const fx = e.offsetX / glass.clientWidth, fy = e.offsetY / glass.clientHeight, rot = dev.look.screen_rotation || 0;
+  const [u, v] = rot === 90 ? [fy, 1 - fx] : rot === 180 ? [1 - fx, 1 - fy] : rot === 270 ? [1 - fy, fx] : [fx, fy];
+  const x = clamp(Math.floor(u * tw), 0, tw - 1);
+  const y = clamp(Math.floor(v * th), 0, th - 1);
   if (slot === 0) send({ t: 'touch', x, y, down: down ? 1 : 0 });
   else board({ t: 'touch', id: slot, x, y, down });
 }
@@ -111,11 +128,19 @@ const pct = (v, total) => `${(v / total * 100).toFixed(3)}%`;
 function place(el, [x, y, w, h], look) {
   el.style.left = pct(x, look.width); el.style.top = pct(y, look.height); el.style.width = pct(w, look.width); el.style.height = pct(h, look.height);
 }
+/** The centre of rectangle `at` lies outside the body's rounded outline (a key on the rim of a
+ *  round device sticks out there although its rectangle is inside the bounding box). */
+function offBody([x, y, w, h], look) {
+  const r = Math.min(look.corner, look.width / 2, look.height / 2);
+  const cx = x + w / 2, cy = y + h / 2;
+  const dx = Math.max(r - cx, cx - (look.width - r), 0), dy = Math.max(r - cy, cy - (look.height - r), 0);
+  return dx * dx + dy * dy > r * r;
+}
 /** For an emulator that sends no description: a bare screen. */
 function fallbackDevice(m) {
   const [w, h] = m.lcd && m.lcd[0] ? m.lcd : [320, 240];
   return { id: m.board, title: m.board, summary: '', parts: [], panels: [], expansion: [],
-    look: { width: 54, height: 54 * h / w + 14, corner: 4, color: '#2b2d31', screen: [5, 5, 44, 44 * h / w], pixels: [w, h], touch: null, keys: [], lamps: [], label: '', label_at: [0, 0] } };
+    look: { width: 54, height: 54 * h / w + 14, corner: 4, color: '#2b2d31', screen: [5, 5, 44, 44 * h / w], pixels: [w, h], touch: null, keys: [], lamps: [], ports: [], holes: [], label: '', label_at: [0, 0] } };
 }
 function setDevice(d) {
   dev = d;
@@ -123,7 +148,7 @@ function setDevice(d) {
   document.title = `${d.title} — emulator`;
   $('title').textContent = d.title;
   $('title').title = [d.summary, d.chip ? `${d.chip.package}, ${d.chip.flash_mb} MB flash${d.chip.psram_mb ? `, ${d.chip.psram_mb} MB PSRAM` : ''}` : '', version ? `m5emu ${version}` : ''].filter(Boolean).join('\n');
-  for (const old of el.querySelectorAll('.key, .mark, .lamp, .brand')) old.remove();
+  for (const old of el.querySelectorAll('.key, .mark, .lamp, .brand, .port, .hole')) old.remove();
   const scale = Math.min(400 / look.width, 430 / look.height);            // pixels per millimetre
   el.style.width = `${Math.round(look.width * scale)}px`;
   el.style.aspectRatio = `${look.width} / ${look.height}`;
@@ -131,22 +156,60 @@ function setDevice(d) {
   el.style.setProperty('--body', look.color);
   // the glass covers the touch panel, which may reach beyond the pixels
   const [sx, sy, sw, sh] = look.screen;
-  const th = look.touch ? sh * look.touch[1] / look.pixels[1] : sh;
+  const th = look.touch && !look.screen_rotation ? sh * look.touch[1] / look.pixels[1] : sh;
   place(glass, [sx, sy, sw, th], look);
   glass.classList.toggle('touch', !!look.touch);
-  place($('bezel'), [sx - 1.1, sy - 1.1, sw + 2.2, th + 2.2], look);
-  lcd.style.aspectRatio = `${look.pixels[0]} / ${look.pixels[1]}`;
+  place($('bezel'), look.cover || [sx - 1.1, sy - 1.1, sw + 2.2, th + 2.2], look);
+  // a device without a display says pixels [0, 0]: no glass, no bezel
+  const screenless = !look.pixels[0] || !look.pixels[1];
+  glass.style.display = $('bezel').style.display = screenless ? 'none' : '';
+  const quarter = look.screen_rotation === 90 || look.screen_rotation === 270;
+  lcd.style.aspectRatio = quarter ? `${look.pixels[1]} / ${look.pixels[0]}` : `${look.pixels[0]} / ${look.pixels[1]}`;
+  // the glass as the description says: its outline, how it makes light, its colours
+  const round = look.screen_shape === 'round';
+  glass.classList.toggle('round', round); $('bezel').classList.toggle('round', round);
+  // a rectangle with rounded corners: the glass masked to them, the bezel around them
+  const corner = !round && look.screen_corner ? look.screen_corner * scale : 0;
+  glass.style.borderRadius = corner ? `${corner}px` : '';
+  $('bezel').style.borderRadius = look.cover ? `${(look.cover_corner || 0) * scale}px` : corner ? `${corner + 1.1 * scale}px` : '';
+  glass.dataset.kind = look.screen_kind || 'backlit';
+  // an LED matrix draws each pixel as a round LED: the mask's cells are the glass's pixels
+  glass.style.setProperty('--px-w', quarter ? look.pixels[1] : look.pixels[0]);
+  glass.style.setProperty('--px-h', quarter ? look.pixels[0] : look.pixels[1]);
+  palette = look.palette ? look.palette.map(cssRgb) : null;
   for (const k of look.keys) {
     if (k.kind === 'touch') {
       const mark = document.createElement('i');
       mark.className = 'mark'; mark.title = `${k.label}: a marked area of the touch panel`;
       place(mark, k.at, look); el.append(mark);
+      // without a point on the panel it is a key the touch controller reports as one
+      if (!k.touch) {
+        mark.classList.add('key-mark');
+        mark.addEventListener('pointerdown', (e) => { mark.setPointerCapture(e.pointerId); mark.classList.add('down'); board({ t: 'key', name: k.id, down: true }); });
+        for (const type of ['pointerup', 'pointercancel']) mark.addEventListener(type, () => { if (mark.classList.contains('down')) { mark.classList.remove('down'); board({ t: 'key', name: k.id, down: false }); } });
+      }
+      continue;
+    }
+    if (k.kind === 'encoder') {
+      // a knob or wheel: under the bezel and the glass, so that only its rim outside them takes the
+      // mouse; the wheel turns it a detent per notch (down = clockwise), a click on its right half
+      // turns it clockwise, on its left half counter-clockwise
+      const knob = document.createElement('button');
+      knob.className = 'key encoder';
+      knob.title = `${k.label}: turn with the mouse wheel, or click its left / right half`;
+      if (Math.abs(k.at[2] - k.at[3]) < 0.5) knob.classList.add('round');
+      place(knob, k.at, look);
+      knob.addEventListener('wheel', (e) => { e.preventDefault(); if (e.deltaY) board({ t: 'encoder', name: k.id, steps: e.deltaY > 0 ? 1 : -1 }); }, { passive: false });
+      knob.addEventListener('pointerdown', (e) => { const r = knob.getBoundingClientRect(); board({ t: 'encoder', name: k.id, steps: e.clientX >= r.left + r.width / 2 ? 1 : -1 }); });
+      el.prepend(knob);
       continue;
     }
     const key = document.createElement('button');
-    const side = k.at[0] < 0 || k.at[1] < 0 || k.at[0] + k.at[2] > look.width || k.at[1] + k.at[3] > look.height;
-    key.className = `key${side ? ' side' : ''}`;
-    key.textContent = side ? '' : k.label;
+    const side = k.at[0] < 0 || k.at[1] < 0 || k.at[0] + k.at[2] > look.width || k.at[1] + k.at[3] > look.height || offBody(k.at, look);
+    // a key under the glass (a screen that is pressed as a whole): see-through, over the picture
+    const onGlass = !look.touch && k.at[0] >= sx && k.at[1] >= sy && k.at[0] + k.at[2] <= sx + sw && k.at[1] + k.at[3] <= sy + sh;
+    key.className = `key${side ? ' side' : ''}${onGlass ? ' glass' : ''}`;
+    key.textContent = side || onGlass ? '' : k.label;
     key.title = k.id === 'power' ? 'Power key' : `Key ${k.label}`;
     place(key, k.at, look);
     key.addEventListener('pointerdown', (e) => { key.setPointerCapture(e.pointerId); key.classList.add('down'); board({ t: 'key', name: k.id, down: true }); });
@@ -158,6 +221,19 @@ function setDevice(d) {
     lamp.className = 'lamp'; lamp.dataset.source = m.source; lamp.dataset.color = m.color || '';
     place(lamp, m.at, look); el.append(lamp);
   }
+  // connectors and openings of the enclosure: drawn and named, nothing else
+  for (const p of look.ports || []) {
+    const port = document.createElement('span');
+    port.className = `port ${p.kind}`; port.dataset.kind = p.kind;
+    port.title = `${p.label}${p.pins && p.pins.length ? ': ' + p.pins.map(([pin, name]) => `${name} G${pin}`).join(', ') : ''}`;
+    if (p.color) port.style.setProperty('--port', p.color);
+    place(port, p.at, look); el.append(port);
+  }
+  for (const h of look.holes || []) {
+    const hole = document.createElement('span');
+    hole.className = `hole ${h.kind} ${h.shape || 'round'}`; hole.title = h.label || h.kind;
+    place(hole, h.at, look); el.append(hole);
+  }
   if (look.label) {
     const brand = document.createElement('span');
     brand.className = 'brand'; brand.textContent = look.label;
@@ -167,9 +243,12 @@ function setDevice(d) {
   // controls only for the parts there are
   const has = (part) => d.parts.includes(part);
   document.querySelector('[data-tab="power"]').hidden = !has('power');
-  $('part-imu').hidden = !has('imu'); $('part-rtc').hidden = !has('rtc'); $('sensors-none').hidden = has('imu') || has('rtc');
+  const sensors = ['imu', 'rtc', 'env', 'light', 'mag'];
+  for (const part of sensors) $(`part-${part}`).hidden = !has(part);
+  $('sensors-none').hidden = sensors.some(has) || has('camera');
   $('part-speaker').hidden = !has('speaker'); $('part-mic').hidden = !has('mic');
   $('part-sd').hidden = !has('sd');
+  $('part-camera').hidden = !has('camera');
   $('lcd-variant').innerHTML = d.panels.map((name) => `<option>${name}</option>`).join('');
   $('lcd-variant-field').hidden = d.panels.length < 2;
   const hints = [];
@@ -177,6 +256,7 @@ function setDevice(d) {
   const marks = look.keys.filter((k) => k.kind === 'touch').map((k) => k.label);
   if (marks.length) hints.push(`The marks under it are the ${marks.join(' / ')} buttons.`);
   if (look.keys.some((k) => k.kind === 'push')) hints.push('Keys are pressed for as long as the mouse button is held.');
+  if (look.keys.some((k) => k.kind === 'encoder')) hints.push('Turn a knob with the mouse wheel over its rim, or click its left or right half.');
   hints.push('Drop a firmware image anywhere on the page to flash it.');
   $('stage-hint').textContent = hints.join(' ');
   buildGpio(d.expansion || []);
@@ -187,6 +267,9 @@ $('btn-pause').addEventListener('click', () => send({ t: 'run', action: state &&
 
 // ------------------------------------------------------------------ console
 const term = $('term');
+// typed keys go to the console chosen beside the line, or to the one that printed last
+let lastSrc = 'uart0';
+const termSrc = () => ($('term-src').value === 'auto' ? lastSrc : $('term-src').value);
 let termText = '';
 let termDirty = false;
 function termWrite(data) {
@@ -218,13 +301,13 @@ term.addEventListener('keydown', (e) => {
   else if (e.key.length === 1 && !e.metaKey) data = e.key;
   if (data === null) return;
   e.preventDefault();
-  send({ t: 'key', src: 'uart0', data });
+  send({ t: 'key', src: termSrc(), data });
 });
-term.addEventListener('paste', (e) => { e.preventDefault(); const text = e.clipboardData.getData('text'); if (text) send({ t: 'key', src: 'uart0', data: text.replace(/\r?\n/g, '\r') }); });
+term.addEventListener('paste', (e) => { e.preventDefault(); const text = e.clipboardData.getData('text'); if (text) send({ t: 'key', src: termSrc(), data: text.replace(/\r?\n/g, '\r') }); });
 $('line-form').addEventListener('submit', (e) => {
   e.preventDefault();
   const eol = $('eol').value.replace('\\r', '\r').replace('\\n', '\n');
-  send({ t: 'key', src: 'uart0', data: $('line').value + eol });
+  send({ t: 'key', src: termSrc(), data: $('line').value + eol });
   $('line').value = '';
 });
 $('term-clear').addEventListener('click', () => { termText = ''; termRender(); });
@@ -280,7 +363,11 @@ function onState(s) {
 
   device.classList.toggle('off', !s.powered);
   const backlight = s.powered ? (b.backlight ?? 1) : 0;
-  lcd.style.filter = `brightness(${backlight.toFixed(3)})`;
+  // only a backlit glass is dimmed by its backlight; an OLED's picture carries its own brightness,
+  // a reflective one is lit by the room, and e-paper keeps its picture without power
+  const kind = dev ? dev.look.screen_kind || 'backlit' : 'backlit';
+  const shade = kind === 'backlit' ? backlight : kind === 'epaper' ? 1 : s.powered ? 1 : 0;
+  lcd.style.filter = `brightness(${shade.toFixed(3)})`;
   device.classList.toggle('shake', s.powered && out.vibration > 0);
   for (const lamp of device.querySelectorAll('.lamp')) {
     const source = lamp.dataset.source;
@@ -297,11 +384,23 @@ function onState(s) {
     lamp.style.setProperty('--glow', rgb ? `rgb(${rgb.join(',')})` : 'transparent');
     lamp.style.background = rgb ? `rgb(${rgb.join(',')})` : '';
   }
-  $('stage-info').innerHTML = [`backlight ${Math.round(backlight * 100)} %`, ...Object.entries(out).map(([name, v]) => `${name} ${level(v)}`), `${s.frames} frames`].map((t) => `<span>${t}</span>`).join('');
+  // a device without a display has no backlight or frames to speak of
+  const glassless = !(dev && dev.look.pixels[0]);
+  $('stage-info').innerHTML = [...(glassless || kind !== 'backlit' ? [] : [`backlight ${Math.round(backlight * 100)} %`]), ...Object.entries(out).map(([name, v]) => `${name} ${level(v)}`), ...(glassless ? [] : [`${s.frames} frames`])].map((t) => `<span>${t}</span>`).join('');
 
   if (b.imu) table('imu-table', [['Acceleration', b.imu.accel.map((v) => `${v.toFixed(2)} g`).join('&emsp;')], ['Rotation', b.imu.gyro.map((v) => `${v.toFixed(0)} °/s`).join('&emsp;')]]);
+  if (b.camera) {
+    const c = b.camera;
+    table('cam-table', [['Sensor', c.chip], ['Output', c.streaming ? `${c.width} × ${c.height} ${c.format}${c.pattern ? ', test pattern' : ''}` : 'off'],
+                        ['Looking at', { test: 'the test card', image: 'a picture', live: 'the webcam' }[c.source] || c.source], ['Frames on the bus', c.frames]]);
+  }
   if (b.rtc != null) $('rtc-now').textContent = new Date(b.rtc * 1000).toISOString().replace('T', ' ').replace('.000Z', ' UTC');
   $('wifi-report').textContent = s.wifi && s.wifi.ssid ? (s.wifi.report || 'no traffic yet').replace(/\[emu\] /g, '') : 'no access point';
+  if (s.wifi && s.wifi.ssid) {
+    const w = s.wifi, at = p => p ? `${p[0].toFixed(1)}, ${p[1].toFixed(1)} m, floor ${p[2]}` : '—';
+    table('world-table', [['Profile', w.profile || '—'], ['Signal', w.rssi != null ? `${Math.round(w.rssi)} dBm` : '—'], ['SNR', w.snr != null ? `${w.snr.toFixed(1)} dB` : 'fixed link'],
+                          ['Data rate', w.rate_mbps != null ? `${w.rate_mbps} Mbit/s` : '—'], ['Access point', at(w.ap_at)], ['Device', at(w.device_at)]]);
+  }
   if (b.sd) table('sd-table', b.sd.present ? [['Card', fmtBytes(b.sd.bytes)], ['Blocks read', b.sd.reads], ['Blocks written', b.sd.writes]] : [['Card', 'slot empty']]);
   if (b.lcd && !isHeld('lcd-variant')) $('lcd-variant').value = b.lcd.variant;
 
@@ -358,10 +457,27 @@ $('imu-device').addEventListener('change', async (e) => {
 });
 $('rtc-sync').addEventListener('click', () => board({ t: 'rtc', unix: Math.floor(Date.now() / 1000) }));
 
+// environment, light, magnetic field: each slider sends its quantity
+const envUnits = { temperature: ' °C', humidity: ' %', pressure: ' hPa', gas: ' kΩ' };
+for (const q of Object.keys(envUnits)) {
+  $(`env-${q}`).addEventListener('input', (e) => { const v = Number(e.target.value); $(`env-${q}-out`).textContent = `${q === 'pressure' ? v.toFixed(0) : v}${envUnits[q]}`; board({ t: 'env', [q]: v }); });
+}
+// illuminance on a log scale: 10^slider - 1 lux, 0 .. 100 000
+$('light-lux').addEventListener('input', (e) => { const lux = Math.round(10 ** Number(e.target.value) - 1); $('light-lux-out').textContent = `${lux} lx`; board({ t: 'light', lux }); });
+for (const q of ['infrared', 'proximity']) {
+  $(`light-${q}`).addEventListener('input', (e) => { const v = Number(e.target.value); $(`light-${q}-out`).textContent = `${Math.round(v * 100)} %`; board({ t: 'light', [q]: v }); });
+}
+const magField = () => ['x', 'y', 'z'].map((a) => Number($(`mag-${a}`).value));
+for (const a of ['x', 'y', 'z']) {
+  $(`mag-${a}`).addEventListener('input', (e) => { $(`mag-${a}-out`).textContent = e.target.value; board({ t: 'mag', field: magField() }); });
+}
+
 // ------------------------------------------------------------------ WiFi
 $('wifi-apply').addEventListener('click', () => {
-  send({ t: 'wifi', ssid: $('wifi-ssid').value, psk: $('wifi-psk').value, channel: Number($('wifi-chan').value) || 6, internet: $('wifi-inet').checked });
+  send({ t: 'wifi', ssid: $('wifi-ssid').value, psk: $('wifi-psk').value, channel: Number($('wifi-chan').value) || 6, internet: $('wifi-inet').checked, profile: $('wifi-profile').value });
 });
+$('world-send').addEventListener('click', () => { const cmd = $('world-cmd').value.trim(); if (cmd) send({ t: 'world', cmd }); });
+$('world-cmd').addEventListener('keydown', e => { if (e.key === 'Enter') $('world-send').click(); });
 
 // ------------------------------------------------------------------ audio out
 let audio = null, gain = null, playAt = 0;
@@ -402,6 +518,44 @@ function onAudio(view) {
   source.start(playAt);
   playAt += frames / rate;
 }
+
+// ------------------------------------------------------------------ camera
+// What the camera looks at: the test card, a picture, or this computer's webcam. Pictures go
+// to the board as RGBA (binary type 9): width, height, a live flag, the pixels.
+let webcam = null;
+function camSend(source, w, h, live) {
+  const canvas = $('cam-canvas');
+  canvas.width = w; canvas.height = h;
+  const g = canvas.getContext('2d', { willReadFrequently: true });
+  g.drawImage(source, 0, 0, w, h);
+  return sendBinary(9, [...u32le(w), ...u32le(h), live ? 1 : 0], g.getImageData(0, 0, w, h).data.buffer);
+}
+function camFit(w, h, max = 640) { const k = Math.min(1, max / Math.max(w, h)); return [Math.max(1, Math.round(w * k)), Math.max(1, Math.round(h * k))]; }
+function camStop() {
+  if (!webcam) return;
+  clearInterval(webcam.timer); webcam.stream.getTracks().forEach((t) => t.stop()); webcam = null;
+  $('cam-webcam').textContent = 'Use webcam';
+}
+$('cam-test').addEventListener('click', () => { camStop(); board({ t: 'camera', source: 'test' }); });
+$('cam-load').addEventListener('click', async () => {
+  const f = $('cam-file').files[0];
+  if (!f) return;
+  camStop();
+  try { const img = await createImageBitmap(f); camSend(img, ...camFit(img.width, img.height), false); logLine(`camera: showing ${f.name}`); }
+  catch (e) { logLine(`camera: ${f.name} is not a picture the browser reads`); }
+});
+$('cam-webcam').addEventListener('click', async () => {
+  if (webcam) { camStop(); board({ t: 'camera', source: 'test' }); return; }
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 480 }, audio: false });
+    const video = document.createElement('video');
+    video.srcObject = stream; video.muted = true; await video.play();
+    // five frames a second: enough to aim, and what an emulated sensor gets through
+    const timer = setInterval(() => { if (video.videoWidth) camSend(video, ...camFit(video.videoWidth, video.videoHeight), true); }, 200);
+    webcam = { stream, timer };
+    $('cam-webcam').textContent = 'Stop webcam';
+  } catch (e) { logLine(`camera: no webcam (${e.message})`); }
+});
 
 // ------------------------------------------------------------------ microphone
 const MIC_RATE = 16000;

@@ -1,0 +1,55 @@
+# Waveshare ESP32-S3-Touch-LCD-3.5 (ST7796) and 3.5B (AXS15231B). The schema is described at the
+# top of crates/board-kit/src/info.rs; the page draws the device from `look`.
+
+[family]
+vendor = "Waveshare"
+name = "ESP32-S3-Touch-LCD-3.5"
+docs = ["https://docs.waveshare.com/ESP32-S3-Touch-LCD-3.5", "https://docs.waveshare.com/ESP32-S3-Touch-LCD-3.5B"]
+
+[common]
+parts = ["power", "battery", "imu", "rtc", "touch", "speaker", "mic", "wifi"]
+expansion = [[8, "I2C SDA"], [7, "I2C SCL"], [43, "TXD"], [44, "RXD"]]
+
+[common.chip]
+soc = "esp32s3"
+package = "ESP32-S3R8"
+flash_mb = 16
+psram_mb = 8
+
+# The bare board (the wiki's dimensions): 92.44 x 61.00 mm, the visible 73.44 x 48.96 mm, the 320
+# x 480 panel on its side; PWR, RESET and BOOT on the top edge, USB-C on the left. Places along the
+# edges and the visible area's place are estimates.
+[common.look]
+width = 92.44
+height = 61.0
+corner = 3.0
+color = "#1d1f23"
+screen = [9.5, 6.0, 73.44, 48.96]
+screen_rotation = 90
+pixels = [320, 480]
+touch = [320, 480]
+label = "WAVESHARE"
+label_at = [46.2, 58.6]
+keys = [
+  { id = "power", label = "PWR", kind = "push", at = [60.0, -1.0, 4.0, 1.0] },
+  { id = "boot", label = "BOOT", kind = "push", at = [78.0, -1.0, 4.0, 1.0] },
+]
+ports = [
+  { id = "usb", label = "USB-C", kind = "usb-c", at = [-1.0, 26.0, 1.0, 9.0] },
+]
+
+[[device]]
+id = "esp32-s3-touch-lcd-3.5"
+aliases = ["waveshare-esp32-s3-touch-lcd-3.5", "s3-touch-lcd-3.5"]
+title = "Waveshare ESP32-S3-Touch-LCD-3.5"
+summary = "ESP32-S3R8 (16 MB flash, 8 MB PSRAM), ST7796 320 × 480 on SPI, FT6336 touch, AXP2101, TCA9554, ES8311 + NS4150B, PCF85063A, QMI8658"
+panels = ["ST7796-S3-3.5"]
+components = ["st7796", "ft6336u", "axp2101", "tca9554", "es8311", "ns4150b", "pcf85063a", "qmi8658"]
+
+[[device]]
+id = "esp32-s3-touch-lcd-3.5b"
+aliases = ["waveshare-esp32-s3-touch-lcd-3.5b", "s3-touch-lcd-3.5b"]
+title = "Waveshare ESP32-S3-Touch-LCD-3.5B"
+summary = "ESP32-S3R8 (16 MB flash, 8 MB PSRAM), AXS15231B 320 × 480 on QSPI with its touch side, AXP2101, TCA9554, ES8311 + NS4150B, PCF85063A, QMI8658"
+panels = ["AXS15231B-320x480"]
+components = ["axs15231b", "axp2101", "tca9554", "es8311", "ns4150b", "pcf85063a", "qmi8658"]

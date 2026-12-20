@@ -1,0 +1,18 @@
+# T3902
+
+TDK InvenSense microphone, PDM.
+
+## For the model
+
+- PDM microphone: clock in, 1-bit data out; the ESP32 I2S peripheral decimates it in PDM RX mode
+  (m5emu does this for the SPM1423).
+
+## Correctness
+
+[Evidence](../../../../../CONTRIBUTING.md#evidence-levels) counted by `scripts/catalog.py` (other bullets are kept):
+
+- E0: not modelled; this directory documents the part for a future model.
+
+## Datasheets
+
+- No datasheet from the maker is linked.

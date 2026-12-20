@@ -1,0 +1,48 @@
+# WK ESP32-S3 Dev Board (维控智能开发板). The schema is described at the top of
+# crates/board-kit/src/info.rs; the page draws the device from `look`.
+
+[family]
+vendor = "WK"
+name = "ESP32-S3 Dev Board"
+docs = ["https://github.com/78/xiaozhi-esp32/tree/main/main/boards/wk-esp32s3-dev"]
+
+# No drawing or dimensions are published: a development board with the 0.91" OLED module, the
+# keys, the LED and USB-C; all sizes and places are estimates.
+[[device]]
+id = "wk-esp32-s3-dev"
+aliases = ["wk-esp32s3-dev"]
+title = "WK ESP32-S3 Dev Board (0.91\" OLED)"
+summary = "ESP32-S3 N16R8, SSD1306 128 × 32 OLED on I2C, I2S microphone and amplifier, WS2812, BOOT and volume keys"
+parts = ["speaker", "mic", "leds", "wifi"]
+panels = ["SSD1306-128x32"]
+components = ["ssd1306", "i2s_mic", "i2s_amp"]
+expansion = [[8, "I2C SDA"], [9, "I2C SCL"]]
+
+[device.chip]
+soc = "esp32s3"
+package = "ESP32-S3"
+module = "ESP32-S3 N16R8"
+flash_mb = 16
+psram_mb = 8
+
+[device.look]
+width = 70.0
+height = 40.0
+corner = 2.0
+color = "#1d3f78"
+screen = [24.0, 8.0, 22.4, 5.6]
+cover = [21.0, 5.0, 28.4, 11.6]
+pixels = [128, 32]
+screen_kind = "emissive"
+palette = ["#000000", "#e8f4ff"]
+keys = [
+  { id = "boot", label = "BOOT", kind = "push", at = [8.0, 28.0, 5.0, 4.0] },
+  { id = "vol+", label = "+", kind = "push", at = [46.0, 26.0, 6.0, 6.0] },
+  { id = "vol-", label = "-", kind = "push", at = [56.0, 26.0, 6.0, 6.0] },
+]
+lamps = [
+  { source = "strip:led:0", at = [30.0, 28.0, 2.0, 2.0] },
+]
+ports = [
+  { id = "usb", label = "USB-C", kind = "usb-c", at = [30.5, 40.0, 9.0, 0.6] },
+]

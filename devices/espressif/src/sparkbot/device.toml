@@ -1,0 +1,48 @@
+# Espressif ESP-SparkBot. The schema is described at the top of crates/board-kit/src/info.rs; the
+# page draws the device from `look`.
+
+[family]
+vendor = "Espressif"
+name = "ESP-SparkBot"
+docs = ["https://oshwhub.com/esp-college/esp-sparkbot", "https://developer.espressif.com/blog/2025/04/esp32-s3-sparkbot/"]
+
+# The head seen from the front: a rounded cube (about 50 mm, an estimate from the blog's photos)
+# with the 1.54" glass (27.7 mm square) in its face and the camera's arm folded on top; BOOT on
+# the back, USB-C at the bottom. Positions approximate.
+[[device]]
+id = "esp-sparkbot"
+aliases = ["sparkbot", "espressif-esp-sparkbot"]
+title = "Espressif ESP-SparkBot"
+summary = "ESP32-S3-WROOM-1-N16R8, ST7789 240 x 240, ES8311, OV2640 camera, BMI270, BOOT key"
+parts = ["imu", "speaker", "mic", "camera", "wifi"]
+panels = ["ST7789-240x240"]
+expansion = [[38, "chassis UART TX"], [48, "chassis UART RX"]]
+components = ["st7789", "es8311", "ov2640", "bmi270", "ESP32-C2 (chassis)"]
+passive = ["B4013AM422-42 microphone"]
+
+[device.chip]
+soc = "esp32s3"
+package = "ESP32-S3"
+module = "ESP32-S3-WROOM-1-N16R8"
+flash_mb = 16
+psram_mb = 8
+
+[device.look]
+width = 50.0
+height = 54.0
+corner = 9.0
+color = "#f2f2ef"
+screen = [11.15, 16.0, 27.7, 27.7]
+cover = [7.0, 12.0, 36.0, 36.0]
+cover_corner = 4.0
+pixels = [240, 240]
+keys = [
+  { id = "boot", label = "BOOT", kind = "push", at = [50.0, 24.0, 1.0, 4.0] },
+]
+ports = [
+  { id = "usb", label = "USB-C", kind = "usb-c", at = [20.5, 54.0, 9.0, 1.0] },
+]
+holes = [
+  { kind = "camera", at = [22.0, 2.0, 6.0, 6.0], label = "OV2640 camera on its arm" },
+  { kind = "mic", at = [24.5, 50.0, 1.0, 1.0], label = "microphone" },
+]

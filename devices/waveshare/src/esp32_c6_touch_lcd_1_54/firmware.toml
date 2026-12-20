@@ -1,0 +1,83 @@
+# Firmware for this board. `sh scripts/fetch-firmware.sh esp32_c6_touch_lcd_1_54` downloads it into
+# firmware/waveshare/esp32_c6_touch_lcd_1_54/; the fields are described in devices/README.md.
+
+[[firmware]]
+name = "ESP32-C6-Touch-LCD-1.54_FactoryOnly_20260529"
+kind = "factory"
+format = "merged-bin"
+offset = 0x0
+url = "https://github.com/waveshareteam/ESP32-C6-Touch-LCD-1.54/raw/main/firmware/ESP32-C6-Touch-LCD-1.54_FactoryOnly_20260529.bin"
+sha256 = "f48d2fc3f05d387af5ac26bfc7fff9dc35b36be4d2acd75392d731a6bcddd0c6"
+size = 1396848
+notes = "flash 16 MB (image header); same image as ESP32-C6-LCD-1.54_FactoryOnly_20260529.bin (non-touch version)"
+
+[[firmware.proof]]
+device = "esp32-c6-touch-lcd-1.54"
+name = "factory"
+seconds = 6
+script = """
+3.0 board {"t":"key","name":"boot","down":true}
+3.3 board {"t":"key","name":"boot","down":false}
+"""
+console = ["bsp_sdcard: Filesystem mounted", "factory: BOOT KEY BUTTON_SINGLE_CLICK"]
+notes = "The SD card mounts over SPI with DMA; the colour test's red screen, then BOOT leads to the Wi-Fi page."
+
+[[firmware]]
+name = "02_qmi8658_example"
+kind = "demo"
+format = "merged-bin"
+offset = 0x0
+url = "https://github.com/waveshareteam/ESP32-C6-Touch-LCD-1.54/raw/main/firmware/ESP32-C6-Touch-LCD-1.54/02_qmi8658_example.bin"
+sha256 = "cdd05f2ee1714bfee56c3105e742d3fddc5fc498ec77fdbf8c7f9880b14fa815"
+size = 254512
+notes = "flash 2 MB (image header)"
+
+[[firmware.proof]]
+device = "esp32-c6-touch-lcd-1.54"
+name = "qmi8658"
+seconds = 4
+screen = false
+console = ["qmi8658_example: Gyro:"]
+notes = "The QMI8658 example prints its readings."
+
+[[firmware]]
+name = "05_esp-brookesia"
+kind = "demo"
+format = "merged-bin"
+offset = 0x0
+url = "https://github.com/waveshareteam/ESP32-C6-Touch-LCD-1.54/raw/main/firmware/ESP32-C6-Touch-LCD-1.54/05_esp-brookesia.bin"
+sha256 = "9194b62c2237085dc254ff3944ac392be9493027f50dfcd9b83be5345f0d482a"
+size = 16515072
+notes = "Variant Touch-LCD-1.54. flash 16 MB (image header); ESP-Brookesia phone-style UI demo"
+status = "firmware-bug"
+status_notes = "on the ESP32-C6-LCD-1.54 (no touch panel) the touch set-up fails and it restarts: it is built for the touch board"
+
+[[firmware.proof]]
+device = "esp32-c6-touch-lcd-1.54"
+name = "brookesia"
+seconds = 10
+notes = "ESP-Brookesia's launcher."
+
+[[firmware]]
+name = "xiaozhi v2.6.0 c6-touch-lcd-1.54"
+kind = "xiaozhi"
+format = "zip"
+offset = 0x0
+url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_waveshare-esp32-c6-touch-lcd-1.54.zip"
+sha256 = "d3d55f2c656ef8bfa1ac2d0c12a052655861ace36d3ce900552bcc0fb0acbc2e"
+size = 2447190
+notes = "image inside: merged-binary.bin (merged, flash 16 MB)"
+
+[[firmware.proof]]
+device = "esp32-c6-touch-lcd-1.54"
+name = "xiaozhi"
+seconds = 8
+console = ["State: starting -> wifi_configuring", "Wi-Fi Configuration Mode"]
+notes = "xiaozhi starts its configuration access point and shows it."
+
+[[firmware.proof]]
+device = "esp32-c6-lcd-1.54"
+name = "xiaozhi"
+seconds = 8
+console = ["State: starting -> wifi_configuring", "Wi-Fi Configuration Mode"]
+notes = "The board without the touch panel: the same build runs (its touch set-up fails quietly)."

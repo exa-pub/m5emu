@@ -1,0 +1,22 @@
+# Firmware for this board. `sh scripts/fetch-firmware.sh moji` downloads it into
+# firmware/movecall/moji/; the fields are described in devices/README.md.
+
+[[firmware]]
+name = "xiaozhi v2.6.0 movecall-moji-esp32s3"
+kind = "xiaozhi"
+format = "zip"
+offset = 0x0
+url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_movecall-moji-esp32s3.zip"
+sha256 = "2a4a736840563ea3febe10d54f4a2f4d1b3fa713567f73c3a6dceacc19b09f52"
+size = 2684660
+notes = "zip holds merged-binary.bin (10052877 B, sha256 b0ef21e102942f90233e9e945b36f328d9d6665fb05cc6298e06bd9ff956d3d2), flash from 0x0, bootloader at 0x0, 16 MB flash"
+
+[[firmware.proof]]
+name = "xiaozhi"
+seconds = 7
+script = """
+5.0 board {"t":"key","name":"boot","down":true}
+5.2 board {"t":"key","name":"boot","down":false}
+"""
+console = ["Wi-Fi Configuration Mode", "wifi_configuring -> audio_testing"]
+notes = "BOOT starts the audio test."

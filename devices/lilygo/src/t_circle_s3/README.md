@@ -1,0 +1,61 @@
+# LILYGO T-Circle-S3
+
+ESP32-S3 board with a round 0.75" 160x160 TFT LCD (GC9D01N, SPI) and CST816D touch; audio:
+MAX98357A. Two variants below, which differ in the microphone.
+
+Emulated as `--device t-circle-s3` (V1.0) and `--device t-circle-s3-v1.1` ([mod.rs](mod.rs),
+[device.toml](device.toml)), firmware in [firmware.toml](firmware.toml). Not modelled: the APA102
+LED (two-wire, no model).
+
+## Common to all variants
+
+- SoC: ESP32-S3, in ESP32-S3R8, 2 cores at 240 MHz; 16 MB flash, 8 MB octal PSRAM
+- Display: 0.75" 160x160 TFT LCD (GC9D01N, SPI); touch CST816D
+
+## Variants
+
+### V1.0 (I2S MSM261 mic)
+
+- Audio: MAX98357A; mics: 1 x MSM261S4030H0R; duplex full, echo reference software-only
+
+### V1.1 (PDM mic)
+
+- Audio: MAX98357A; mics: 1 x MP34DT05-A; duplex full, echo reference software-only
+
+## Parts
+
+| Function | Part | Bus | Only on |
+| --- | --- | --- | --- |
+| soc | [ESP32-S3](../../../../crates/soc/esp32s3) |  |  |
+| amp | [MAX98357A](../../../../crates/chips/src/audio/max98357a) | I2S |  |
+| mic | [MSM261S4030H0R](../../../../crates/chips/src/audio/msm261s4030h0r) | I2S | V1.0 |
+| display | [GC9D01N](../../../../crates/chips/src/display/gc9d01n) | SPI |  |
+| touch | [CST816](../../../../crates/chips/src/touch/cst816) | I2C |  |
+| mic | [MP34DT05-A](../../../../crates/chips/src/audio/mp34dt05_a) | PDM | V1.1 |
+
+Other parts: APA102 (2020) (RGB LED)
+
+## Links
+
+- product: https://lilygo.cc/products/t-circle-s3
+- wiki, examples and the factory Original_Test binaries: https://github.com/Xinyuan-LilyGO/T-Circle-S3
+- datasheet: https://github.com/Xinyuan-LilyGO/T-Circle-S3/tree/main/information
+- xiaozhi boards [lilygo/t-circle-s3](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/lilygo/t-circle-s3)
+  and [lilygo/t-circle-s3-v11](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/lilygo/t-circle-s3-v11)
+
+## Looks
+
+- inputs: BOOT (GPIO 0), the touch screen
+
+## Known discrepancies
+
+- The speaker's rating is unknown.
+- xiaozhi's 'reference' on V1.0 is not a real loopback (inferred from the code: stereo I2S RX of
+  a single mic).
+
+## Correctness
+
+[Evidence](../../../../CONTRIBUTING.md#evidence-levels) counted by `scripts/catalog.py` (chips: their READMEs):
+
+- E4: 5 proofs on 2 of 2 devices ([firmware.toml](firmware.toml)), 4 with console checks, 4 with a golden (recorded here); they reached 5 of 5 modelled parts ([coverage](../../../../docs/coverage.json)).
+- E3: 2 unit tests.

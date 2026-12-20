@@ -1,0 +1,49 @@
+# Waveshare ESP32-S3-Touch-LCD-1.83. The schema is described at the top of
+# crates/board-kit/src/info.rs; the page draws the device from `look`.
+
+[family]
+vendor = "Waveshare"
+name = "ESP32-S3-Touch-LCD-1.83"
+docs = ["https://docs.waveshare.com/ESP32-S3-Touch-LCD-1.83"]
+
+[common]
+parts = ["power", "battery", "imu", "rtc", "sd", "touch", "speaker", "mic", "wifi"]
+panels = ["ST7789-240x284"]
+expansion = [[14, "I2C SCL"], [15, "I2C SDA"], [17, "GPIO17"], [18, "GPIO18"], [43, "U0TXD"], [44, "U0RXD"]]
+
+[common.chip]
+soc = "esp32s3"
+package = "ESP32-S3R8"
+flash_mb = 16
+psram_mb = 8
+
+# The black case is 37.2 x 44.2 mm, the visible area 29.9 x 35.3 mm in its middle (the
+# dimension drawing of the wiki); the glass has rounded corners (product photo, about 2.4 mm).
+# The right side carries, from the top, BOOT, the USB-C port and PWR; the back four screws on
+# 26.4 x 33.0 mm. Key and port positions are read off the photos (approximate).
+[common.look]
+width = 37.2
+height = 44.2
+corner = 7.5
+color = "#1c1d20"
+screen = [3.65, 4.45, 29.9, 35.3]
+screen_corner = 2.4
+pixels = [240, 284]
+touch = [240, 284]
+keys = [
+  { id = "boot", label = "BOOT", kind = "push", at = [37.2, 10.2, 0.8, 5.0] },
+  { id = "power", label = "PWR", kind = "push", at = [37.2, 29.2, 0.8, 5.0] },
+]
+ports = [
+  { id = "usb", label = "USB-C", kind = "usb-c", at = [37.2, 18.6, 0.6, 7.0] },
+]
+holes = [
+  { kind = "mic", at = [18.3, 42.6, 0.6, 0.6], label = "microphones" },
+]
+
+[[device]]
+id = "esp32-s3-touch-lcd-1.83"
+aliases = ["waveshare-esp32-s3-touch-lcd-1.83", "s3-lcd-1.83"]
+title = "Waveshare ESP32-S3-Touch-LCD-1.83"
+summary = "ESP32-S3R8 (16 MB flash, 8 MB PSRAM), ST7789P 240 × 284 on SPI, CST816D touch, AXP2101, ES8311 + NS4150B speaker, ES7210 microphones, PCF85063A, QMI8658, microSD"
+components = ["axp2101", "cst816", "st7789", "es8311", "es7210", "ns4150b", "pcf85063a", "qmi8658", "sdcard"]

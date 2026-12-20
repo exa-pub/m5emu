@@ -3,10 +3,77 @@
 version = 4
 
 [[package]]
+name = "alientek"
+version = "0.1.0"
+dependencies = [
+ "board-kit",
+ "chips",
+ "emu-snap",
+ "esp-periph",
+ "esp-soc",
+]
+
+[[package]]
+name = "assistant_core"
+version = "0.1.0"
+dependencies = [
+ "board-kit",
+ "chips",
+ "emu-snap",
+ "esp-periph",
+ "esp-soc",
+]
+
+[[package]]
+name = "autocfg"
+version = "1.5.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "107d767ae7f210ff0fc54d5c3a5b82d419af40bac5d038cc0a8a85c1c9720d0c"
+
+[[package]]
+name = "bitflags"
+version = "2.13.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "3ded4057c258ba199e2d26386d3af3780957ecaee6c4ef4041c6b4b8b97c0b06"
+
+[[package]]
 name = "board-kit"
 version = "0.1.0"
 dependencies = [
  "chips",
+ "emu-snap",
+ "esp-periph",
+ "esp-soc",
+ "serde",
+ "serde_json",
+ "toml",
+ "world",
+]
+
+[[package]]
+name = "cfg-if"
+version = "1.0.5"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "4e7648175b45a9a48536d676f68d918270699102aa8dab5496df06904c914600"
+
+[[package]]
+name = "chacha20"
+version = "0.10.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "65c35e4b699c7e15ccbe7ee35c005e4fc0a278d22238a2857e6ce2dadeda1b06"
+dependencies = [
+ "cfg-if",
+ "cpufeatures",
+ "rand_core",
+]
+
+[[package]]
+name = "chd"
+version = "0.1.0"
+dependencies = [
+ "board-kit",
+ "chips",
+ "emu-snap",
  "esp-periph",
  "esp-soc",
 ]
@@ -15,20 +82,118 @@ dependencies = [
 name = "chips"
 version = "0.1.0"
 dependencies = [
+ "emu-snap",
  "esp-periph",
+ "jpeg-encoder",
+ "proptest",
+ "world",
+]
+
+[[package]]
+name = "core_detect"
+version = "1.0.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "7f8f80099a98041a3d1622845c271458a2d73e688351bf3cb999266764b81d48"
+
+[[package]]
+name = "cpufeatures"
+version = "0.3.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "792875f53bfca91efff5671af88fdc4e2522c9f2252002f23045316c3aaaba4f"
+dependencies = [
+ "libc",
+]
+
+[[package]]
+name = "cyberai"
+version = "0.1.0"
+dependencies = [
+ "board-kit",
+ "chips",
+ "emu-snap",
+ "esp-periph",
+ "esp-soc",
+]
+
+[[package]]
+name = "dfrobot"
+version = "0.1.0"
+dependencies = [
+ "board-kit",
+ "chips",
+ "emu-snap",
+ "esp-periph",
+ "esp-soc",
+]
+
+[[package]]
+name = "diy"
+version = "0.1.0"
+dependencies = [
+ "board-kit",
+ "chips",
+ "emu-snap",
+ "esp-periph",
+ "esp-soc",
+]
+
+[[package]]
+name = "doit"
+version = "0.1.0"
+dependencies = [
+ "board-kit",
+ "chips",
+ "emu-snap",
+ "esp-periph",
+ "esp-soc",
+]
+
+[[package]]
+name = "du"
+version = "0.1.0"
+dependencies = [
+ "board-kit",
+ "chips",
+ "emu-snap",
+ "esp-periph",
+ "esp-soc",
 ]
 
 [[package]]
 name = "emu-core"
-version = "0.2.0"
-source = "git+https://github.com/joakimeriksson/esp32sim-dev?rev=2f9443a90a8cfbd81764af7fdabcbd8d33eaf283#2f9443a90a8cfbd81764af7fdabcbd8d33eaf283"
+version = "0.1.0"
+dependencies = [
+ "emu-snap",
+]
+
+[[package]]
+name = "emu-snap"
+version = "0.1.0"
+dependencies = [
+ "emu-snap-derive",
+]
+
+[[package]]
+name = "emu-snap-derive"
+version = "0.1.0"
+dependencies = [
+ "proc-macro2",
+ "quote",
+ "syn",
+]
+
+[[package]]
+name = "equivalent"
+version = "1.0.3"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "00d174d5400e5e8fd687ad1049e2f578285fa914201b1af7e8b112a4546bd826"
 
 [[package]]
 name = "esp-periph"
-version = "0.2.0"
-source = "git+https://github.com/joakimeriksson/esp32sim-dev?rev=2f9443a90a8cfbd81764af7fdabcbd8d33eaf283#2f9443a90a8cfbd81764af7fdabcbd8d33eaf283"
+version = "0.1.0"
 dependencies = [
  "emu-core",
+ "emu-snap",
 ]
 
 [[package]]
@@ -36,7 +201,9 @@ name = "esp-soc"
 version = "0.1.0"
 dependencies = [
  "emu-core",
+ "emu-snap",
  "esp-periph",
+ "world",
 ]
 
 [[package]]
@@ -44,59 +211,871 @@ name = "esp32"
 version = "0.1.0"
 dependencies = [
  "emu-core",
+ "emu-snap",
  "esp-periph",
  "esp-soc",
+ "world",
  "xtensa-lx7",
+]
+
+[[package]]
+name = "esp32c3"
+version = "0.1.0"
+dependencies = [
+ "emu-core",
+ "emu-snap",
+ "esp-periph",
+ "esp-soc",
+ "riscv-rv32",
+ "world",
+]
+
+[[package]]
+name = "esp32c5"
+version = "0.1.0"
+dependencies = [
+ "emu-core",
+ "emu-snap",
+ "esp-periph",
+ "esp-soc",
+ "esp32c6",
+ "riscv-rv32",
+ "world",
+]
+
+[[package]]
+name = "esp32c6"
+version = "0.1.0"
+dependencies = [
+ "emu-core",
+ "emu-snap",
+ "esp-periph",
+ "esp-soc",
+ "riscv-rv32",
+ "world",
+]
+
+[[package]]
+name = "esp32p4"
+version = "0.1.0"
+dependencies = [
+ "emu-core",
+ "emu-snap",
+ "esp-periph",
+ "esp-soc",
+ "esp32c5",
+ "esp32c6",
+ "riscv-rv32",
+]
+
+[[package]]
+name = "esp32s3"
+version = "0.1.0"
+dependencies = [
+ "emu-core",
+ "emu-snap",
+ "esp-periph",
+ "esp-soc",
+ "world",
+ "xtensa-lx7",
+]
+
+[[package]]
+name = "esp32s31"
+version = "0.1.0"
+dependencies = [
+ "emu-core",
+ "emu-snap",
+ "esp-periph",
+ "esp-soc",
+ "esp32c5",
+ "esp32c6",
+ "riscv-rv32",
+ "world",
+]
+
+[[package]]
+name = "espressif"
+version = "0.1.0"
+dependencies = [
+ "board-kit",
+ "chips",
+ "emu-snap",
+ "esp-periph",
+ "esp-soc",
+]
+
+[[package]]
+name = "folotoy"
+version = "0.1.0"
+dependencies = [
+ "board-kit",
+ "chips",
+ "emu-snap",
+ "esp-periph",
+ "esp-soc",
+]
+
+[[package]]
+name = "freenove"
+version = "0.1.0"
+dependencies = [
+ "board-kit",
+ "chips",
+ "emu-snap",
+ "esp-periph",
+ "esp-soc",
+]
+
+[[package]]
+name = "futureproofhomes"
+version = "0.1.0"
+dependencies = [
+ "board-kit",
+ "chips",
+ "emu-snap",
+ "esp-periph",
+ "esp-soc",
+]
+
+[[package]]
+name = "generic"
+version = "0.1.0"
+dependencies = [
+ "board-kit",
+ "chips",
+ "emu-snap",
+ "esp-periph",
+ "esp-soc",
+]
+
+[[package]]
+name = "genjutech"
+version = "0.1.0"
+dependencies = [
+ "board-kit",
+ "chips",
+ "emu-snap",
+ "esp-periph",
+ "esp-soc",
+]
+
+[[package]]
+name = "getrandom"
+version = "0.4.4"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "5f75376cdd048a779756122d303fbc591883b726d51683b0d6f681990d188f3f"
+dependencies = [
+ "cfg-if",
+ "libc",
+ "r-efi",
+ "rand_core",
+]
+
+[[package]]
+name = "guition"
+version = "0.1.0"
+dependencies = [
+ "board-kit",
+ "chips",
+ "emu-snap",
+ "esp-periph",
+ "esp-soc",
+]
+
+[[package]]
+name = "hashbrown"
+version = "0.17.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "735eaa21a6a5ffb2e84362faaeb90c05ba8e19797ca30428478cb6ea3a4921bc"
+
+[[package]]
+name = "indexmap"
+version = "2.15.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "79f7d9f3c5adb32b20c91a75e49ba642d67cf8a0c3df7432e685f2bfefa14b78"
+dependencies = [
+ "equivalent",
+ "hashbrown",
+]
+
+[[package]]
+name = "itoa"
+version = "1.0.19"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "3bd1574e617a9a6c1f8f8181bd7e841e1f20e4277607ef28945765188d6284d4"
+
+[[package]]
+name = "jiuchuan"
+version = "0.1.0"
+dependencies = [
+ "board-kit",
+ "chips",
+ "emu-snap",
+ "esp-periph",
+ "esp-soc",
+]
+
+[[package]]
+name = "jpeg-encoder"
+version = "0.7.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "a0370574b86f7eca156b9f298392b5e69a23f8c86f3f865add60bbc2e79467a6"
+
+[[package]]
+name = "kevin"
+version = "0.1.0"
+dependencies = [
+ "board-kit",
+ "chips",
+ "emu-snap",
+ "esp-periph",
+ "esp-soc",
+]
+
+[[package]]
+name = "labplus"
+version = "0.1.0"
+dependencies = [
+ "board-kit",
+ "chips",
+ "emu-snap",
+ "esp-periph",
+ "esp-soc",
+]
+
+[[package]]
+name = "lcdwiki"
+version = "0.1.0"
+dependencies = [
+ "board-kit",
+ "chips",
+ "emu-snap",
+ "esp-periph",
+ "esp-soc",
+]
+
+[[package]]
+name = "lceda"
+version = "0.1.0"
+dependencies = [
+ "board-kit",
+ "chips",
+ "emu-snap",
+ "esp-periph",
+ "esp-soc",
+]
+
+[[package]]
+name = "lckfb"
+version = "0.1.0"
+dependencies = [
+ "board-kit",
+ "chips",
+ "emu-snap",
+ "esp-periph",
+ "esp-soc",
+]
+
+[[package]]
+name = "libc"
+version = "0.2.191"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "65cd87c9a6d60536580b316ad985726104730a5151c99845f2490428ef91240a"
+
+[[package]]
+name = "lilygo"
+version = "0.1.0"
+dependencies = [
+ "board-kit",
+ "chips",
+ "emu-snap",
+ "esp-periph",
+ "esp-soc",
 ]
 
 [[package]]
 name = "m5emu"
 version = "0.1.0"
 dependencies = [
+ "alientek",
+ "assistant_core",
  "board-kit",
+ "chd",
+ "cyberai",
+ "dfrobot",
+ "diy",
+ "doit",
+ "du",
  "emu-core",
+ "emu-snap",
  "esp-periph",
  "esp-soc",
  "esp32",
- "m5stack-core",
- "m5stack-core2",
- "m5stack-stickc",
+ "esp32c3",
+ "esp32c5",
+ "esp32c6",
+ "esp32p4",
+ "esp32s3",
+ "esp32s31",
+ "espressif",
+ "folotoy",
+ "freenove",
+ "futureproofhomes",
+ "generic",
+ "genjutech",
+ "guition",
+ "jiuchuan",
+ "kevin",
+ "labplus",
+ "lcdwiki",
+ "lceda",
+ "lckfb",
+ "libc",
+ "lilygo",
+ "m5stack",
+ "magiclick",
+ "maza_ai",
+ "minsi",
+ "mixgo",
+ "movecall",
+ "nabucasa",
+ "nologo",
+ "nulllab",
+ "onju",
+ "qebabe",
+ "raspiaudio",
+ "riscv-rv32",
+ "rymcu",
+ "seeed",
+ "spotpear",
+ "waveshare",
+ "wdmomo",
+ "wireless_tag",
+ "wk",
+ "world",
+ "xiaozhi_vietnam",
+ "xmini",
+ "xorigin",
+ "xtensa-lx7",
+ "yunliao",
+ "zectrix",
+ "zhengchen",
 ]
 
 [[package]]
-name = "m5stack-core"
+name = "m5stack"
 version = "0.1.0"
 dependencies = [
  "board-kit",
  "chips",
+ "emu-snap",
  "esp-periph",
  "esp-soc",
 ]
 
 [[package]]
-name = "m5stack-core2"
+name = "magiclick"
 version = "0.1.0"
 dependencies = [
  "board-kit",
  "chips",
+ "emu-snap",
  "esp-periph",
  "esp-soc",
 ]
 
 [[package]]
-name = "m5stack-stickc"
+name = "maza_ai"
 version = "0.1.0"
 dependencies = [
  "board-kit",
  "chips",
+ "emu-snap",
+ "esp-periph",
+ "esp-soc",
+]
+
+[[package]]
+name = "memchr"
+version = "2.8.4"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "4566d79b1fa17cb1520b5ec00f8d8865b2121b8e2e27a6ebbac504f45d86eb36"
+
+[[package]]
+name = "minsi"
+version = "0.1.0"
+dependencies = [
+ "board-kit",
+ "chips",
+ "emu-snap",
+ "esp-periph",
+ "esp-soc",
+]
+
+[[package]]
+name = "mixgo"
+version = "0.1.0"
+dependencies = [
+ "board-kit",
+ "chips",
+ "emu-snap",
+ "esp-periph",
+ "esp-soc",
+]
+
+[[package]]
+name = "movecall"
+version = "0.1.0"
+dependencies = [
+ "board-kit",
+ "chips",
+ "emu-snap",
+ "esp-periph",
+ "esp-soc",
+]
+
+[[package]]
+name = "nabucasa"
+version = "0.1.0"
+dependencies = [
+ "board-kit",
+ "chips",
+ "emu-snap",
+ "esp-periph",
+ "esp-soc",
+]
+
+[[package]]
+name = "nologo"
+version = "0.1.0"
+dependencies = [
+ "board-kit",
+ "chips",
+ "emu-snap",
+ "esp-periph",
+ "esp-soc",
+]
+
+[[package]]
+name = "nulllab"
+version = "0.1.0"
+dependencies = [
+ "board-kit",
+ "chips",
+ "emu-snap",
+ "esp-periph",
+ "esp-soc",
+]
+
+[[package]]
+name = "num-traits"
+version = "0.2.19"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "071dfc062690e90b734c0b2273ce72ad0ffa95f0c74596bc250dcfd960262841"
+dependencies = [
+ "autocfg",
+]
+
+[[package]]
+name = "onju"
+version = "0.1.0"
+dependencies = [
+ "board-kit",
+ "chips",
+ "emu-snap",
+ "esp-periph",
+ "esp-soc",
+]
+
+[[package]]
+name = "proc-macro2"
+version = "1.0.107"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "985e7ec9bb745e6ce6535b544d84d6cd6f7ad8bd711c398938ae983b91a766d9"
+dependencies = [
+ "unicode-ident",
+]
+
+[[package]]
+name = "proptest"
+version = "1.12.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "b8530004ccb15eae51c7e40009fbe317f341f804db54dc033eec1c50be28cfa0"
+dependencies = [
+ "bitflags",
+ "chacha20",
+ "core_detect",
+ "num-traits",
+ "rand",
+ "rand_xorshift",
+ "regex-syntax",
+ "unarray",
+]
+
+[[package]]
+name = "qebabe"
+version = "0.1.0"
+dependencies = [
+ "board-kit",
+ "chips",
+ "emu-snap",
+ "esp-periph",
+ "esp-soc",
+]
+
+[[package]]
+name = "quote"
+version = "1.0.47"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "1fbf4db142a473a8d80c26bbf18454ed458bf8d26c8219c331daecfdbd079001"
+dependencies = [
+ "proc-macro2",
+]
+
+[[package]]
+name = "r-efi"
+version = "7.2.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "985ede7b27e96936c369ba18787c9178af0ef38d130792fc88e936242a7071c4"
+
+[[package]]
+name = "rand"
+version = "0.10.5"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "c3c39e495a89562f371647a166266ac5e2e5e1734a9961edbf41222eab2697d7"
+dependencies = [
+ "getrandom",
+ "rand_core",
+]
+
+[[package]]
+name = "rand_core"
+version = "0.10.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "63b8176103e19a2643978565ca18b50549f6101881c443590420e4dc998a3c69"
+
+[[package]]
+name = "rand_xorshift"
+version = "0.5.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "60aa6af80be32871323012e02e6e65f8a7cc7890931ae421d217ad8fe0df2ccf"
+dependencies = [
+ "rand_core",
+]
+
+[[package]]
+name = "raspiaudio"
+version = "0.1.0"
+dependencies = [
+ "board-kit",
+ "chips",
+ "emu-snap",
+ "esp-periph",
+ "esp-soc",
+]
+
+[[package]]
+name = "regex-syntax"
+version = "0.8.12"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "d902046e6a28a1e4c3cab97258a0ce11e994903f01c2d97a9447a0b3df85f4f6"
+
+[[package]]
+name = "riscv-rv32"
+version = "0.1.0"
+dependencies = [
+ "emu-core",
+ "emu-snap",
+]
+
+[[package]]
+name = "rymcu"
+version = "0.1.0"
+dependencies = [
+ "board-kit",
+ "chips",
+ "emu-snap",
+ "esp-periph",
+ "esp-soc",
+]
+
+[[package]]
+name = "seeed"
+version = "0.1.0"
+dependencies = [
+ "board-kit",
+ "chips",
+ "emu-snap",
+ "esp-periph",
+ "esp-soc",
+]
+
+[[package]]
+name = "serde"
+version = "1.0.230"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "8437a8b4601ee770ce0c773480d21c760ee62f8fd64acfa662c4ab70a984f7a9"
+dependencies = [
+ "serde_core",
+ "serde_derive",
+]
+
+[[package]]
+name = "serde_core"
+version = "1.0.230"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "10d1b8f4d9b0d838d1d99669695e4f1624eee663c864b8082bf19e9ee97d9d28"
+dependencies = [
+ "serde_derive",
+]
+
+[[package]]
+name = "serde_derive"
+version = "1.0.230"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "b0ae7ca74a3d1f19b1f0505dd53c9be96d8f4b54175516764124da7422cfb85e"
+dependencies = [
+ "proc-macro2",
+ "quote",
+ "syn",
+]
+
+[[package]]
+name = "serde_json"
+version = "1.0.157"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "debc07d7854b58dfc9e9b75c1ed833dbc8fa7e5a1458fc0c7e33d217567eb9cc"
+dependencies = [
+ "itoa",
+ "memchr",
+ "serde",
+ "serde_core",
+ "zmij",
+]
+
+[[package]]
+name = "serde_spanned"
+version = "0.6.9"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "bf41e0cfaf7226dca15e8197172c295a782857fcb97fad1808a166870dee75a3"
+dependencies = [
+ "serde",
+]
+
+[[package]]
+name = "spotpear"
+version = "0.1.0"
+dependencies = [
+ "board-kit",
+ "chips",
+ "emu-snap",
+ "esp-periph",
+ "esp-soc",
+]
+
+[[package]]
+name = "syn"
+version = "3.0.10"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "4ae9ccbea3a7b0b09443036490c8f34a8b1b760fd345e5c0dae0aac718faea79"
+dependencies = [
+ "proc-macro2",
+ "quote",
+ "unicode-ident",
+]
+
+[[package]]
+name = "toml"
+version = "0.8.23"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "dc1beb996b9d83529a9e75c17a1686767d148d70663143c7854d8b4a09ced362"
+dependencies = [
+ "serde",
+ "serde_spanned",
+ "toml_datetime",
+ "toml_edit",
+]
+
+[[package]]
+name = "toml_datetime"
+version = "0.6.11"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "22cddaf88f4fbc13c51aebbf5f8eceb5c7c5a9da2ac40a13519eb5b0a0e8f11c"
+dependencies = [
+ "serde",
+]
+
+[[package]]
+name = "toml_edit"
+version = "0.22.27"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "41fe8c660ae4257887cf66394862d21dbca4a6ddd26f04a3560410406a2f819a"
+dependencies = [
+ "indexmap",
+ "serde",
+ "serde_spanned",
+ "toml_datetime",
+ "toml_write",
+ "winnow",
+]
+
+[[package]]
+name = "toml_write"
+version = "0.1.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "5d99f8c9a7727884afe522e9bd5edbfc91a3312b36a77b5fb8926e4c31a41801"
+
+[[package]]
+name = "unarray"
+version = "0.1.4"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "eaea85b334db583fe3274d12b4cd1880032beab409c0d774be044d4480ab9a94"
+
+[[package]]
+name = "unicode-ident"
+version = "1.0.27"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "a2c754d6c33795a1c324727428e5a7dedb5b06195f9890bdbcba760d3e246563"
+
+[[package]]
+name = "waveshare"
+version = "0.1.0"
+dependencies = [
+ "board-kit",
+ "chips",
+ "emu-snap",
+ "esp-periph",
+ "esp-soc",
+]
+
+[[package]]
+name = "wdmomo"
+version = "0.1.0"
+dependencies = [
+ "board-kit",
+ "chips",
+ "emu-snap",
+ "esp-periph",
+ "esp-soc",
+]
+
+[[package]]
+name = "winnow"
+version = "0.7.15"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "df79d97927682d2fd8adb29682d1140b343be4ac0f08fd68b7765d9c059d3945"
+dependencies = [
+ "memchr",
+]
+
+[[package]]
+name = "wireless_tag"
+version = "0.1.0"
+dependencies = [
+ "board-kit",
+ "chips",
+ "emu-snap",
+ "esp-periph",
+ "esp-soc",
+]
+
+[[package]]
+name = "wk"
+version = "0.1.0"
+dependencies = [
+ "board-kit",
+ "chips",
+ "emu-snap",
+ "esp-periph",
+ "esp-soc",
+]
+
+[[package]]
+name = "world"
+version = "0.1.0"
+dependencies = [
+ "emu-snap",
+ "esp-periph",
+ "proptest",
+]
+
+[[package]]
+name = "xiaozhi_vietnam"
+version = "0.1.0"
+dependencies = [
+ "board-kit",
+ "chips",
+ "emu-snap",
+ "esp-periph",
+ "esp-soc",
+]
+
+[[package]]
+name = "xmini"
+version = "0.1.0"
+dependencies = [
+ "board-kit",
+ "chips",
+ "emu-snap",
+ "esp-periph",
+ "esp-soc",
+]
+
+[[package]]
+name = "xorigin"
+version = "0.1.0"
+dependencies = [
+ "board-kit",
+ "chips",
+ "emu-snap",
  "esp-periph",
  "esp-soc",
 ]
 
 [[package]]
 name = "xtensa-lx7"
-version = "0.2.0"
-source = "git+https://github.com/joakimeriksson/esp32sim-dev?rev=2f9443a90a8cfbd81764af7fdabcbd8d33eaf283#2f9443a90a8cfbd81764af7fdabcbd8d33eaf283"
+version = "0.1.0"
 dependencies = [
  "emu-core",
+ "emu-snap",
 ]
+
+[[package]]
+name = "yunliao"
+version = "0.1.0"
+dependencies = [
+ "board-kit",
+ "chips",
+ "emu-snap",
+ "esp-periph",
+ "esp-soc",
+]
+
+[[package]]
+name = "zectrix"
+version = "0.1.0"
+dependencies = [
+ "board-kit",
+ "chips",
+ "emu-snap",
+ "esp-periph",
+ "esp-soc",
+]
+
+[[package]]
+name = "zhengchen"
+version = "0.1.0"
+dependencies = [
+ "board-kit",
+ "chips",
+ "emu-snap",
+ "esp-periph",
+ "esp-soc",
+]
+
+[[package]]
+name = "zmij"
+version = "1.0.23"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "29666d0abbfad1e3dc4dcf6144730dd3a3ab225bbbdac83319345b1b44ccfc1b"

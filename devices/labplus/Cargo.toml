@@ -1,0 +1,13 @@
+[package]
+name = "labplus"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Labplus (盛思) devices: the mPython V3 and the Ledong V2"
+
+[dependencies]
+emu-snap.workspace = true
+board-kit.workspace = true
+chips.workspace = true
+esp-periph.workspace = true
+esp-soc.workspace = true

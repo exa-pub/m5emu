@@ -1,0 +1,45 @@
+# Waveshare ESP32-P4-WIFI6-Touch-LCD-3.5. The schema is described at the top of
+# crates/board-kit/src/info.rs; the page draws the device from `look`.
+
+[family]
+vendor = "Waveshare"
+name = "ESP32-P4-WIFI6-Touch-LCD-3.5"
+docs = ["https://docs.waveshare.com/ESP32-P4-WIFI6-Touch-LCD-3.5"]
+
+[common]
+parts = ["wifi", "touch", "speaker", "mic", "sd"]
+expansion = []
+
+[common.chip]
+soc = "esp32p4"
+package = "ESP32-P4NRW32"
+flash_mb = 16
+psram_mb = 32
+
+# A black case, 95.11 x 63.67 mm, visible 73.44 x 48.96 mm (Waveshare's dimensions), the panel in
+# landscape; the firmware draws in portrait, so the picture is turned. Positions approximate.
+[common.look]
+width = 95.1
+height = 63.7
+corner = 4.0
+color = "#16181c"
+screen = [10.8, 7.4, 73.4, 49.0]
+screen_rotation = 90
+pixels = [320, 480]
+touch = [320, 480]
+label = "WAVESHARE"
+label_at = [47.5, 61.0]
+keys = [
+  { id = "boot", label = "BOOT", kind = "push", at = [60.0, 63.7, 4.0, 1.5] },
+]
+ports = [
+  { id = "usb", label = "USB-C", kind = "usb-c", at = [95.1, 20.0, 1.0, 9.0] },
+]
+
+[[device]]
+id = "esp32-p4-wifi6-touch-lcd-3.5"
+aliases = ["waveshare-esp32-p4-wifi6-touch-lcd-3.5", "p4-lcd-3.5"]
+title = "Waveshare ESP32-P4-WIFI6-Touch-LCD-3.5"
+summary = "ESP32-P4 (v1.x chip, 16 MB flash, 32 MB PSRAM), ST7796 320 × 480 on SPI, FT6336, ES8311, ESP32-C6 co-processor on SDIO (ESP-Hosted, --coprocessor)"
+components = ["st7796", "ft6336u", "es8311", "sdcard"]
+passive = ["NS4150B", "AXP2101"]

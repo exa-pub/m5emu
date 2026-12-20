@@ -1,0 +1,90 @@
+# Espressif ESP32-S3-LCD-EV-Board with sub board 2 (3.95" 480 x 480) or 3 (4.3" 800 x 480, the
+# LCD-EV-Board-2). The schema is described at
+# the top of crates/board-kit/src/info.rs; the page draws the device from `look`.
+
+[family]
+vendor = "Espressif"
+name = "ESP32-S3-LCD-EV-Board"
+docs = ["https://docs.espressif.com/projects/esp-dev-kits/en/latest/esp32s3/esp32-s3-lcd-ev-board/index.html"]
+
+[common]
+parts = ["touch", "speaker", "mic", "wifi"]
+panels = ["GC9503"]
+
+[common.chip]
+soc = "esp32s3"
+package = "ESP32-S3"
+flash_mb = 16
+
+# Approximate (no dimension drawing was read): the sub board's 3.95" glass, 70.9 mm square
+# (480 x 480 on a 3.95" diagonal), over the main board, which shows below it with Boot, Reset and
+# the two USB ports.
+[common.look]
+width = 86.0
+height = 100.0
+corner = 2.0
+color = "#1c1d20"
+screen = [7.55, 6.0, 70.9, 70.9]
+pixels = [480, 480]
+touch = [480, 480]
+keys = [{ id = "boot", label = "BOOT", kind = "push", at = [18.0, 90.0, 5.0, 4.0] }]
+ports = [
+  { id = "usb", label = "USB-C (USB Serial/JTAG)", kind = "usb-c", at = [40.0, 100.0, 9.0, 1.0] },
+  { id = "uart", label = "USB-C (UART)", kind = "usb-c", at = [58.0, 100.0, 9.0, 1.0] },
+]
+holes = [
+  { kind = "key", at = [26.0, 90.0, 5.0, 4.0], shape = "rect", label = "RST key (EN): the page's reset button" },
+  { kind = "mic", at = [12.0, 84.0, 1.0, 1.0], label = "microphone" },
+  { kind = "mic", at = [73.0, 84.0, 1.0, 1.0], label = "microphone" },
+]
+
+[[device]]
+id = "esp32-s3-lcd-ev-board"
+aliases = ["lcd-ev-board", "esp32-s3-lcd-ev-board-v1.5"]
+title = "Espressif ESP32-S3-LCD-EV-Board (MB v1.5, sub board 2)"
+summary = "ESP32-S3 (N16R16V), GC9503CV 480 x 480 RGB panel configured over a TCA9554, FT5x06, ES8311 + NS4150, ES7210"
+chip = { module = "ESP32-S3-WROOM-1-N16R16V", psram_mb = 16 }
+expansion = [[8, "header IO8"], [18, "header IO18"]]
+components = ["gc9503", "ft5x06", "tca9554", "es8311", "es7210", "ns4150b"]
+passive = ["MSM381A3729H9BPC microphones"]
+
+[[device]]
+id = "esp32-s3-lcd-ev-board-v1.4"
+aliases = ["lcd-ev-board-v1.4"]
+title = "Espressif ESP32-S3-LCD-EV-Board (MB v1.4, sub board 2)"
+summary = "The LCD-EV-Board with an N16R8 module: I2C on GPIO8 / GPIO18"
+chip = { module = "ESP32-S3-WROOM-1-N16R8", psram_mb = 8 }
+expansion = [[47, "header IO47"], [48, "header IO48"]]
+components = ["gc9503", "ft5x06", "tca9554", "es8311", "es7210", "ns4150b"]
+passive = ["MSM381A3729H9BPC microphones"]
+
+# The LCD-EV-Board-2: the v1.5 main board with sub board 3 (esp-bsp `bsp_sub_board.c`, the
+# ST7262E43 and GT1151 of the table in `esp32_s3_lcd_ev_board.h`). Approximate looks: a 4.3"
+# glass of 800 x 480 pixels, 93.7 x 56.2 mm (5:3 on a 4.3" diagonal), over the main board.
+[[device]]
+id = "esp32-s3-lcd-ev-board-2"
+aliases = ["lcd-ev-board-2"]
+title = "Espressif ESP32-S3-LCD-EV-Board-2 (MB v1.5, sub board 3)"
+summary = "The LCD-EV-Board with sub board 3: an ST7262E43 800 x 480 RGB panel and a GT1151"
+chip = { module = "ESP32-S3-WROOM-1-N16R16V", psram_mb = 16 }
+panels = ["ST7262"]
+expansion = [[8, "header IO8"], [18, "header IO18"]]
+components = ["st7262", "gt1151", "tca9554", "es8311", "es7210", "ns4150b"]
+passive = ["MSM381A3729H9BPC microphones"]
+
+[device.look]
+width = 106.0
+height = 90.0
+screen = [6.15, 6.0, 93.7, 56.2]
+pixels = [800, 480]
+touch = [800, 480]
+keys = [{ id = "boot", label = "BOOT", kind = "push", at = [28.0, 80.0, 5.0, 4.0] }]
+ports = [
+  { id = "usb", label = "USB-C (USB Serial/JTAG)", kind = "usb-c", at = [44.0, 90.0, 9.0, 1.0] },
+  { id = "uart", label = "USB-C (UART)", kind = "usb-c", at = [62.0, 90.0, 9.0, 1.0] },
+]
+holes = [
+  { kind = "key", at = [36.0, 80.0, 5.0, 4.0], shape = "rect", label = "RST key (EN): the page's reset button" },
+  { kind = "mic", at = [12.0, 74.0, 1.0, 1.0], label = "microphone" },
+  { kind = "mic", at = [93.0, 74.0, 1.0, 1.0], label = "microphone" },
+]

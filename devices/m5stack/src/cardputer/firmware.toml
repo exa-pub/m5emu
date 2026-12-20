@@ -1,0 +1,117 @@
+# Firmware for this board. `sh scripts/fetch-firmware.sh cardputer` downloads it into
+# firmware/m5stack/cardputer/; the fields are described in devices/README.md.
+
+[[firmware]]
+name = "Cardputer User Demo v1.1"
+devices = ["cardputer"]
+kind = "factory"
+format = "merged-bin"
+offset = 0x0
+url = "https://m5burner-cdn.m5stack.com/firmware/7c269fa466d3b5069e891ba6dce8fe8f.bin"
+file = "m5burner_cardputer_user_demo_v1.1.bin"
+sha256 = "66576b6f670a2a1a75c181948aaadad89c4f1be61747acff8a5031187d043b27"
+size = 3020384
+notes = "M5Burner catalogue (https://m5burner-api.m5stack.com/api/firmware)"
+
+[[firmware.proof]]
+name = "userdemo"
+seconds = 9
+script = """
+5.0 board {"t":"key","name":"space","down":true}
+5.1 board {"t":"key","name":"space","down":false}
+"""
+notes = "A key starts the launcher (SCAN, RECORD, CHAT). M5GFX sends each 204 x 109 canvas as one GDMA chain in two transactions, the first ending inside a descriptor; the second used to find the chain short and send nothing."
+
+[[firmware]]
+name = "Cardputer-Adv User Demo v0.3"
+devices = ["cardputer-adv"]
+kind = "factory"
+format = "merged-bin"
+offset = 0x0
+url = "https://m5burner-cdn.m5stack.com/firmware/4ed4ab3a388a74e805971f37d6adcc9f.bin"
+file = "m5burner_cardputer-adv_user_demo_v0.3.bin"
+sha256 = "7bb1532427c875445b16186b6139afa371f67ddbdc83ae5bfe4a9089c7883b74"
+size = 2690480
+notes = "M5Burner catalogue (https://m5burner-api.m5stack.com/api/firmware)"
+
+[[firmware.proof]]
+name = "userdemo-keys"
+seconds = 13
+script = """
+5.0 board {"t":"key","name":"space","down":true}
+5.1 board {"t":"key","name":"space","down":false}
+7.0 board {"t":"key","name":"slash","down":true}
+7.1 board {"t":"key","name":"slash","down":false}
+8.0 board {"t":"key","name":"slash","down":true}
+8.1 board {"t":"key","name":"slash","down":false}
+"""
+console = ["[Autodetect] board_M5CardputerADV"]
+absent = ["init tca8418 failed"]
+notes = "The demo detects the Cardputer-Adv by its I2C pull-ups, starts on a key through the TCA8418 and moves through its launcher."
+
+[[firmware]]
+name = "xiaozhi v2.6.0 (m5stack-cardputer)"
+devices = ["cardputer"]
+kind = "xiaozhi"
+format = "zip"
+offset = 0x0
+url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_m5stack-cardputer.zip"
+sha256 = "e147891d7d34f6ecce46877d7a998850db6377ec0981de470295936a3ec4c30a"
+size = 2422412
+notes = "image: merged-binary.bin (7616373 bytes, sha256 57aeb12133f1a415..., merged, bootloader at 0x0)"
+
+[[firmware.proof]]
+name = "xiaozhi"
+seconds = 15
+
+[[firmware]]
+name = "xiaozhi v2.6.0 (m5stack-cardputer-adv)"
+devices = ["cardputer-adv"]
+kind = "xiaozhi"
+format = "zip"
+offset = 0x0
+url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_m5stack-cardputer-adv.zip"
+sha256 = "99cc9116b1aa4ca7054dc8549a996b8219034f8b4c439b79f939af0b80db1d6b"
+size = 2445728
+notes = "image: merged-binary.bin (7616373 bytes, sha256 598b3411c369a125..., merged, bootloader at 0x0)"
+
+[[firmware.proof]]
+device = "cardputer-adv"
+name = "xiaozhi"
+seconds = 10
+console = ["StateMachine: State: starting -> wifi_configuring"]
+notes = "Wi-Fi setup screen."
+
+[[firmware]]
+name = "UIFlow2.0 v2.5.5"
+devices = ["cardputer"]
+kind = "uiflow2"
+format = "merged-bin"
+offset = 0x0
+url = "https://m5burner-cdn.m5stack.com/firmware/f49af80047e9c9c89171b4bc7d6e7c7b.bin"
+file = "m5burner_uiflow2.0_v2.5.5.bin"
+sha256 = "a35c937a2e5c8893192667e116ac1953d6624c5ded5ce788589ff402416159c8"
+size = 8384512
+notes = "Variant cardputer. M5Burner catalogue (https://m5burner-api.m5stack.com/api/firmware)"
+
+[[firmware.proof]]
+name = "uiflow2"
+seconds = 10
+
+[[firmware]]
+name = "UIFlow2.0 Cardputer-Adv v2.5.5"
+devices = ["cardputer-adv"]
+kind = "uiflow2"
+format = "merged-bin"
+offset = 0x0
+url = "https://m5burner-cdn.m5stack.com/firmware/26678df51e1f2eb2ee9600b514bd70aa.bin"
+file = "m5burner_uiflow2_cardputer_adv_v2.5.5.bin"
+sha256 = "4aec480e7253d11447dec99df56e60e1d79133cf7fc5ca3424357a67e738a0e7"
+size = 8384512
+notes = "M5Burner UIFlow2.0 Cardputer-Adv"
+
+[[firmware.proof]]
+device = "cardputer-adv"
+name = "uiflow2"
+seconds = 10
+notes = "UIFlow2's start page."

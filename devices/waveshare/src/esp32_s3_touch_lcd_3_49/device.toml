@@ -1,0 +1,64 @@
+# Waveshare ESP32-S3-Touch-LCD-3.49, V1 and V2 (pins moved between them). The schema is
+# described at the top of crates/board-kit/src/info.rs; the page draws the device from `look`.
+
+[family]
+vendor = "Waveshare"
+name = "ESP32-S3-Touch-LCD-3.49"
+docs = ["https://docs.waveshare.com/ESP32-S3-Touch-LCD-3.49"]
+
+[common]
+parts = ["imu", "rtc", "sd", "touch", "speaker", "mic", "wifi"]
+panels = ["AXS15231B-172x640"]
+expansion = [[1, "IO1"], [2, "IO2"], [3, "IO3"], [5, "IO5"], [43, "TXD"], [44, "RXD"], [47, "SDA"], [48, "SCL"]]
+components = ["axs15231b", "tca9554", "es8311", "es7210", "ns4150b", "pcf85063a", "qmi8658", "sdcard", "eta6098"]
+
+[common.chip]
+soc = "esp32s3"
+package = "ESP32-S3R8"
+flash_mb = 16
+psram_mb = 8
+
+# The wiki's dimension drawing: a blue case 98.5 x 34.8 mm, the 92.69 x 28.99 mm glass in its
+# middle, the 84.00 x 22.58 mm visible area 8 mm from the left and 6 mm from the top. The
+# 172 x 640 panel lies on its side, its top row on the right: Waveshare's LVGL examples turn the
+# picture by 270 degrees and read landscape X from the panel's Y, Y from 171 - X
+# (Examples/Arduino/10_LVGL_V9_Test/lvgl_port.c L131-134, L254-256). On the bottom edge, from the left: the backlight-marked BOOT
+# key, PWR and RESET, the speaker grille (Case A) with the LED above it, and two microphone holes
+# at the right end (the drawing shows that edge from below, mirrored). Positions along the edge
+# are measured off the drawing (approximate). RESET is the SoC's CHIP_PU: drawn, not a key here.
+[common.look]
+width = 98.5
+height = 34.8
+corner = 3.0
+color = "#2f80d8"
+screen = [8.0, 6.0, 84.0, 22.58]
+screen_rotation = 270
+cover = [2.9, 2.9, 92.69, 28.99]
+cover_corner = 1.0
+pixels = [172, 640]
+touch = [172, 640]
+keys = [
+  { id = "boot", label = "BOOT", kind = "push", at = [10.0, 34.8, 7.0, 1.0] },
+  { id = "pwr", label = "PWR", kind = "push", at = [19.6, 34.8, 7.0, 1.0] },
+]
+ports = [
+  { id = "usb", label = "USB-C", kind = "usb-c", at = [98.5, 13.0, 0.6, 9.0] },
+]
+holes = [
+  { kind = "button", shape = "rect", at = [29.7, 34.0, 7.0, 0.8], label = "RESET (the SoC's CHIP_PU, not modelled)" },
+  { kind = "speaker", shape = "rect", at = [41.7, 33.6, 10.3, 0.9], label = "speaker grille" },
+  { kind = "mic", at = [86.8, 34.0, 0.6, 0.6], label = "microphone" },
+  { kind = "mic", at = [91.6, 34.0, 0.6, 0.6], label = "microphone" },
+]
+
+[[device]]
+id = "esp32-s3-touch-lcd-3.49"
+aliases = ["waveshare-esp32-s3-touch-lcd-3.49", "esp32-s3-touch-lcd-3.49-v1", "s3-touch-lcd-3.49"]
+title = "Waveshare ESP32-S3-Touch-LCD-3.49 V1"
+summary = "ESP32-S3R8 (16 MB flash, 8 MB PSRAM), AXS15231B 172 × 640 bar LCD on QSPI with its touch, TCA9554, ES8311 + NS4150B speaker, ES7210 microphones, PCF85063A, QMI8658, microSD"
+
+[[device]]
+id = "esp32-s3-touch-lcd-3.49-v2"
+aliases = ["waveshare-esp32-s3-touch-lcd-3.49-v2"]
+title = "Waveshare ESP32-S3-Touch-LCD-3.49 V2"
+summary = "ESP32-S3R8 (16 MB flash, 8 MB PSRAM), AXS15231B 172 × 640 bar LCD on QSPI with its touch and TE, TCA9554, ES8311 + NS4150B speaker, ES7210 microphones, PCF85063A, QMI8658, microSD"

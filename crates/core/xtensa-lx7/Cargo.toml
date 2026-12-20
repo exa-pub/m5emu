@@ -1,0 +1,17 @@
+[package]
+name = "xtensa-lx7"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Xtensa LX7 (ESP32-S3 configuration) instruction-level emulator core"
+
+[dependencies]
+emu-snap.workspace = true
+emu-core.workspace = true
+
+[features]
+# phase marks and the layout of compiled blocks for the run-loop profiler (emu_core::prof)
+profile = ["emu-core/profile"]
+
+[dev-dependencies]
+emu-core = { workspace = true, features = ["oracle"] }

@@ -1,0 +1,65 @@
+# Firmware for this board. `sh scripts/fetch-firmware.sh esp32_s3_epaper_3_97` downloads it into
+# firmware/waveshare/esp32_s3_epaper_3_97/; the fields are described in devices/README.md.
+
+[[firmware]]
+name = "ESP32-S3-ePaper-3.97_FactoryOnly_20260314"
+kind = "factory"
+format = "merged-bin"
+offset = 0x0
+url = "https://github.com/waveshareteam/ESP32-S3-ePaper-3.97/raw/main/firmware/ESP32-S3-ePaper-3.97_FactoryOnly_20260314.bin"
+sha256 = "3e3083ce729f8f3b3d299ba7999096ffccc68409a1ac2c0834b494fdd9979fa5"
+size = 16777216
+notes = "flash 16 MB (image header)"
+
+[[firmware.proof]]
+name = "factory"
+seconds = 8
+notes = "The launcher (portrait, a quarter turn on the landscape glass), drawn in one full refresh."
+
+[[firmware]]
+name = "ESP32-S3_e-Paper-3.97_xiaozhi"
+kind = "xiaozhi"
+format = "merged-bin"
+offset = 0x0
+url = "https://github.com/waveshareteam/ESP32-S3-ePaper-3.97/raw/main/firmware/xiaozhi/ESP32-S3_e-Paper-3.97_xiaozhi.bin"
+sha256 = "040da96980a19453e27463a0acbe5bf4c0bad1ece835b243ba108e6f62776811"
+size = 9920235
+notes = "flash 16 MB (image header)"
+status = "firmware-bug"
+status_notes = "built without an e-paper driver: its board code makes a display that only logs (\"Display: SetStatus\" lines), and the image holds none of the CustomEpdDisplay/SSD1677 code xiaozhi v2.6.0's build for this board has; it runs to Wi-Fi setup and never touches the panel"
+
+[[firmware]]
+name = "ESP32-S3_e-Paper-3.97_xiaozhi-xs"
+kind = "xiaozhi"
+format = "merged-bin"
+offset = 0x0
+url = "https://github.com/waveshareteam/ESP32-S3-ePaper-3.97/raw/main/firmware/xiaozhi/ESP32-S3_e-Paper-3.97_xiaozhi-xs.bin"
+sha256 = "0448a6cf0540a87067afa27a021d328f75f66a2edfaef9aacdfd4b065b7a283f"
+size = 11179471
+notes = "flash 16 MB (image header)"
+
+[[firmware.proof]]
+device = "esp32-s3-epaper-3.97"
+name = "xiaozhi-xs"
+seconds = 10
+notes = "Wi-Fi setup screen of Waveshare's xs build."
+
+[[firmware]]
+name = "xiaozhi v2.6.0 s3-epaper-3.97"
+kind = "xiaozhi"
+format = "zip"
+offset = 0x0
+url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_waveshare-esp32-s3-epaper-3.97.zip"
+sha256 = "094359fbee615247f34a3b76a6ec6bf8ccab786757052eacdca464162cb519c0"
+size = 3010358
+notes = "image inside: merged-binary.bin (merged, flash 16 MB)"
+
+[[firmware.proof]]
+name = "xiaozhi"
+seconds = 8
+script = """
+6.0 board {"t":"key","name":"boot","down":true}
+6.2 board {"t":"key","name":"boot","down":false}
+"""
+console = ["Wi-Fi Configuration Mode", "wifi_configuring -> audio_testing"]
+notes = "Wi-Fi setup screen; BOOT starts the audio test."

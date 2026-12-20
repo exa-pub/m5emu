@@ -1,0 +1,13 @@
+[package]
+name = "lcdwiki"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "LCDWIKI devices: the ES3C28P ESP32-S3 display module"
+
+[dependencies]
+emu-snap.workspace = true
+board-kit.workspace = true
+chips.workspace = true
+esp-periph.workspace = true
+esp-soc.workspace = true

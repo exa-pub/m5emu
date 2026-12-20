@@ -6,4 +6,10 @@ license.workspace = true
 description = "Models of the chips found on ESP32 development boards: power management, clocks, motion sensors, touch and display controllers, storage cards. None of them knows which board it is on"
 
 [dependencies]
+emu-snap.workspace = true
 esp-periph.workspace = true
+jpeg-encoder.workspace = true
+world.workspace = true
+
+[dev-dependencies]
+proptest.workspace = true

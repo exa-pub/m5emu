@@ -1,0 +1,27 @@
+# Firmware for this board. `sh scripts/fetch-firmware.sh box_2` downloads it into
+# firmware/kevin/box_2/; the fields are described in devices/README.md.
+
+[[firmware]]
+name = "xiaozhi v2.6.0 kevin-box-2"
+kind = "xiaozhi"
+format = "zip"
+offset = 0x0
+url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_kevin-box-2.zip"
+sha256 = "6924d4c13e94fc1db57f0dda69ad0de3077089e3ba7e346ba08a458e76f2a71b"
+size = 1972246
+notes = "zip holds merged-binary.bin (8949709 B, sha256 3ea0cb939585c9f62a2ad82b141d312734fa7aed3d7c51dec8b77194d1d68362), flash from 0x0, bootloader at 0x0, 16 MB flash"
+
+[[firmware.proof]]
+name = "xiaozhi"
+seconds = 17
+resets = 1
+script = """
+6.0 board {"t":"key","name":"boot","down":true}
+6.1 board {"t":"key","name":"boot","down":false}
+6.25 board {"t":"key","name":"boot","down":true}
+6.35 board {"t":"key","name":"boot","down":false}
+16.0 board {"t":"key","name":"vol+","down":true}
+16.2 board {"t":"key","name":"vol+","down":false}
+"""
+console = ["DualNetworkBoard: Initialize WiFi board", "Wi-Fi Configuration Mode", "Set output volume to 80"]
+notes = "Starts on the (unmodelled) 4G module; a double click of BOOT switches to Wi-Fi and reboots into its configuration; volume + raises the volume."

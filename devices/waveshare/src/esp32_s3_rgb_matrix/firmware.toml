@@ -1,0 +1,102 @@
+# Firmware for this board. `sh scripts/fetch-firmware.sh esp32_s3_rgb_matrix` downloads it into
+# firmware/waveshare/esp32_s3_rgb_matrix/; the fields are described in devices/README.md.
+
+[[firmware]]
+name = "ESP32-S3-RGB-Matrix-Test"
+kind = "factory"
+format = "merged-bin"
+offset = 0x0
+url = "https://github.com/waveshareteam/ESP32-S3-RGB-Matrix/raw/main/firmware/ESP32-S3-RGB-Matrix-Test.bin"
+sha256 = "f9301dfe686a2f1b2e614294e94b8c3c8c025232f0990269423036cea8381e0f"
+size = 1291312
+notes = "flash 32 MB (image header)"
+
+[[firmware.proof]]
+name = "factory"
+seconds = 8
+console = ["spi_flash: detected chip: mxic (opi)", "HUB75: Panel: 64x64, Layout: 1x1", "HUB75: Driver started successfully", "QMI8658: QMI8658 initialized successfully", "PCF85063A: inited at 0x51"]
+absent = ["sdmmc_card_init failed"]
+notes = "Waveshare's factory test, an octal-flash build (ESP-IDF switches the flash to OPI by the eFuse): esp-hub75 streams the panel from LCD_CAM over a descriptor ring and the first page shows the SHTC3's temperature and humidity; the microSD card mounts."
+
+[[firmware.proof]]
+name = "imu"
+seconds = 8
+script = """
+5.0 board {"t":"key","name":"boot","down":true}
+5.3 board {"t":"key","name":"boot","down":false}
+"""
+notes = "BOOT turns to the second page, the QMI8658's acceleration and rotation (the board lying flat: 1 g on z)."
+
+[[firmware]]
+name = "ESP32-S3-RGB-Matrix-xiaozhi"
+kind = "xiaozhi"
+format = "merged-bin"
+offset = 0x0
+url = "https://github.com/waveshareteam/ESP32-S3-RGB-Matrix/raw/main/firmware/ESP32-S3-RGB-Matrix-xiaozhi.bin"
+sha256 = "917608d32f86759523206c4812cc02547ae9f07e2bb1f792d0113a06f747eba9"
+size = 6614004
+notes = "flash 32 MB (image header)"
+
+[[firmware.proof]]
+name = "xiaozhi-2.1.0"
+seconds = 10
+console = ["FM6126A: FM6126A initialized successfully", "GdmaDma: Descriptor-chain DMA transfer started - running continuously", "ES7210: Enable TDM mode"]
+notes = "Waveshare's xiaozhi 2.1.0: the FM6126A's two configuration registers bit-banged on the HUB75 pins, then the panel streamed from LCD_CAM; LVGL shows the Wi-Fi setup screen (its status line scrolls)."
+
+[[firmware]]
+name = "xiaozhi v2.6.0 s3-rgb-matrix"
+kind = "xiaozhi"
+format = "zip"
+offset = 0x0
+url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_waveshare-esp32-s3-rgb-matrix.zip"
+sha256 = "83809d3303e1562009326659d9b3f58b7183f06787b4609f1278d4fff9cff6ed"
+size = 1954443
+notes = "image inside: merged-binary.bin (merged, flash 16 MB)"
+
+[[firmware.proof]]
+name = "xiaozhi"
+seconds = 10
+console = ["GdmaDma: LCD_CAM + GDMA initialized successfully", "HUB75: Driver started successfully", "StateMachine: State: starting -> wifi_configuring"]
+notes = "xiaozhi v2.6.0 (ESP-IDF v6.1) on the panel: the Wi-Fi setup screen with its hotspot name."
+
+[[firmware]]
+name = "WLED_16.0.1_Waveshare_RGB_Matrix_Px_64x32"
+kind = "wled"
+format = "app-bin"
+offset = 0x10000
+url = "https://github.com/waveshareteam/ESP32-S3-RGB-Matrix/raw/main/firmware/WLED_16.0.1_Waveshare_RGB_Matrix_Px_64x32.bin"
+sha256 = "47910717ffa71ed6fd002ca415e4528185876fc3d3a87bf8555ad60e9d9efd6f"
+size = 1254672
+notes = "Variant 64x32 panel. WLED app image only; the 64x64, 80x40 and 96x48 files in the repo are byte-identical; the bootloader and partition table are those WLED's web installer flashes with its Waveshare HUB75 build (app.js `HUB75_LAYOUTS`, id waveshare); header flash 32 MB"
+parts = [
+    { offset = 0x0, url = "https://raw.githubusercontent.com/wled/WLED-WebInstaller/e18a58cfa333f90e01d85aab9935c0946a38c432/bin/boot/bootloaders/esp32-s3/bootloader_s3_opi.bin", file = "wled-bootloader_s3_opi.bin", sha256 = "518116b84935f596739487c979281f56e2efe09b989dea5ffa8a40ff9b414578" },
+    { offset = 0x8000, url = "https://raw.githubusercontent.com/wled/WLED-WebInstaller/e18a58cfa333f90e01d85aab9935c0946a38c432/bin/boot/partitions/partitions_s3_32m.bin", file = "wled-partitions_s3_32m.bin", sha256 = "089d41f177902b9d9cdbcbcc7cde598a412d84edf20f29acc92e84ad19005fd3" },
+]
+
+[[firmware.proof]]
+name = "wled-64x32"
+seconds = 5
+screen = false
+console = ["Removing all.", "Ada"]
+notes = "WLED boots to the end of its setup from octal flash. Its panel stays dark, as on a board fresh from flashing: WLED builds its HUB75 output only from LED settings saved in its web UI (with no cfg.json its default buses need DATA_PINS, which the Waveshare build does not define, wled00/cfg.cpp), and the emulated world cannot reach the web UI on the board's own access point."
+
+[[firmware]]
+name = "WLED_16.0.1_Waveshare_RGB_Matrix_Px_96x48-V2"
+kind = "wled"
+format = "app-bin"
+offset = 0x10000
+url = "https://github.com/waveshareteam/ESP32-S3-RGB-Matrix/raw/main/firmware/WLED_16.0.1_Waveshare_RGB_Matrix_Px_96x48-V2.bin"
+sha256 = "ae67d370db472c2492616311414a568cfc7f2b3d1e5bec851285980361f180d1"
+size = 1254720
+notes = "Variant 96x48 panel V2. WLED app image only, flashed with the same bootloader and partition table as the 64x32 one; header flash 32 MB"
+parts = [
+    { offset = 0x0, url = "https://raw.githubusercontent.com/wled/WLED-WebInstaller/e18a58cfa333f90e01d85aab9935c0946a38c432/bin/boot/bootloaders/esp32-s3/bootloader_s3_opi.bin", file = "wled-bootloader_s3_opi.bin", sha256 = "518116b84935f596739487c979281f56e2efe09b989dea5ffa8a40ff9b414578" },
+    { offset = 0x8000, url = "https://raw.githubusercontent.com/wled/WLED-WebInstaller/e18a58cfa333f90e01d85aab9935c0946a38c432/bin/boot/partitions/partitions_s3_32m.bin", file = "wled-partitions_s3_32m.bin", sha256 = "089d41f177902b9d9cdbcbcc7cde598a412d84edf20f29acc92e84ad19005fd3" },
+]
+
+[[firmware.proof]]
+name = "wled-96x48"
+seconds = 5
+screen = false
+console = ["Removing all.", "Ada"]
+notes = "As the 64x32 build: WLED boots; its panel stays dark until LED settings are saved in its web UI."

@@ -1,0 +1,22 @@
+# Firmware for this board. `sh scripts/fetch-firmware.sh eda_robot_pro` downloads it into
+# firmware/lceda/eda_robot_pro/; the fields are described in devices/README.md.
+
+[[firmware]]
+name = "xiaozhi v2.6.0 lceda-course-examples-eda-robot-pro"
+kind = "xiaozhi"
+format = "zip"
+offset = 0x0
+url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_lceda-course-examples-eda-robot-pro.zip"
+sha256 = "7ff89e328e6f3725659edf3120856ad19f263e17aca8395d2ab44c448c4a45fe"
+size = 1808937
+notes = "zip holds merged-binary.bin (3623392 B, sha256 fb75cf23429f44533e34bdf97fd1ed2b8fff93bbc309f2e4506d97de929c1d36), flash from 0x0, bootloader at 0x0, 16 MB flash"
+
+[[firmware.proof]]
+name = "xiaozhi"
+seconds = 8
+script = """
+5.0 board {"t":"key","name":"touch","down":true}
+7.0 board {"t":"key","name":"touch","down":false}
+"""
+console = ["Wi-Fi Configuration Mode", "wifi_configuring -> audio_testing", "audio_testing -> wifi_configuring"]
+notes = "Holding the touch key runs the audio test; releasing it ends it."

@@ -1,0 +1,37 @@
+# Firmware for this board. `sh scripts/fetch-firmware.sh esp32_touch_lcd_3_5` downloads it into
+# firmware/waveshare/esp32_touch_lcd_3_5/; the fields are described in devices/README.md.
+
+[[firmware]]
+name = "ESP32-Touch-LCD-3.5_FactoryOnly_20261021"
+kind = "factory"
+format = "merged-bin"
+offset = 0x0
+url = "https://github.com/waveshareteam/ESP32-Touch-LCD-3.5/raw/main/firmware/ESP32-Touch-LCD-3.5_FactoryOnly_20261021.bin"
+sha256 = "27b419a5388c9ff2d7045b87abc10514e45c5c519204c50f0b0b07a886f58cc8"
+size = 8745186
+notes = "flash 16 MB (image header)"
+
+[[firmware.proof]]
+name = "factory"
+seconds = 10
+notes = "The launcher's first page."
+
+[[firmware]]
+name = "xiaozhi v2.6.0 touch-lcd-3.5"
+kind = "xiaozhi"
+format = "zip"
+offset = 0x0
+url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_waveshare-esp32-touch-lcd-3.5.zip"
+sha256 = "9c95de1d33e57dd10bb3280834732f56a013dfa9d95631ea1779f8be7e1494f2"
+size = 2016961
+notes = "image inside: merged-binary.bin (merged, flash 4 MB)"
+
+[[firmware.proof]]
+name = "xiaozhi"
+seconds = 8
+script = """
+6.0 board {"t":"key","name":"boot","down":true}
+6.2 board {"t":"key","name":"boot","down":false}
+"""
+console = ["Wi-Fi Configuration Mode", "wifi_configuring -> audio_testing"]
+notes = "Wi-Fi setup screen, the rows and columns exchanged; BOOT starts the audio test."

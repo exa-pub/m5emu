@@ -1,0 +1,47 @@
+# Waveshare ESP32-C5-Touch-LCD-2.8. The schema is described at the top of
+# crates/board-kit/src/info.rs; the page draws the device from `look`.
+
+[family]
+vendor = "Waveshare"
+name = "ESP32-C5-Touch-LCD-2.8"
+docs = ["https://docs.waveshare.com/ESP32-C5-Touch-LCD-2.8"]
+
+# The bare board behind the 2.8" glass (the wiki's dimensions): cover glass 50.54 x 73.06 mm,
+# visible area 43.20 x 57.60 mm, the board 49.90 x 69.00 mm, held upright as the 240 x 320 panel
+# is; BOOT, RST and BAT_PWR on the left edge, USB-C at the bottom. Places of the keys, the slot
+# and the visible area within the glass are estimates.
+[[device]]
+id = "esp32-c5-touch-lcd-2.8"
+aliases = ["waveshare-esp32-c5-touch-lcd-2.8", "c5-touch-lcd-2.8"]
+title = "Waveshare ESP32-C5-Touch-LCD-2.8"
+summary = "ESP32-C5-WROOM-1-N32R8 (32 MB flash, 8 MB PSRAM), ST7789 240 × 320 on SPI, CST3530 touch, CH32V003 expander (resets, amplifier, backlight PWM), ES8311 + NS4150B, PCF85063A, QMI8658, SHTC3, microSD"
+parts = ["touch", "rtc", "imu", "env", "sd", "speaker", "mic", "wifi"]
+panels = ["ST7789"]
+components = ["st7789", "cst3530", "ch32v003", "es8311", "ns4150b", "pcf85063a", "qmi8658", "shtc3", "sdcard", "eta6098"]
+expansion = [[0, "I2C SDA"], [1, "I2C SCL"], [11, "TXD"], [12, "RXD"]]
+
+[device.chip]
+soc = "esp32c5"
+package = "ESP32-C5"
+module = "ESP32-C5-WROOM-1-N32R8"
+flash_mb = 32
+psram_mb = 8
+
+[device.look]
+width = 50.54
+height = 73.06
+corner = 3.0
+color = "#1d1f23"
+screen = [3.67, 5.0, 43.2, 57.6]
+pixels = [240, 320]
+touch = [240, 320]
+label = "WAVESHARE · ESP32-C5"
+label_at = [25.27, 68.5]
+keys = [
+  { id = "boot", label = "BOOT", kind = "push", at = [-1.0, 18.0, 1.0, 5.0] },
+  { id = "pwr", label = "PWR", kind = "push", at = [-1.0, 36.0, 1.0, 5.0] },
+]
+ports = [
+  { id = "usb", label = "USB-C", kind = "usb-c", at = [20.77, 73.06, 9.0, 1.0] },
+  { id = "sd", label = "microSD", kind = "microsd", at = [50.54, 40.0, 0.8, 11.0] },
+]

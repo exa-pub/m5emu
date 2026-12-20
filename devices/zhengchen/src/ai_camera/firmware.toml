@@ -1,0 +1,17 @@
+# Firmware for this board. `sh scripts/fetch-firmware.sh ai_camera` downloads it into
+# firmware/zhengchen/ai_camera/; the fields are described in devices/README.md.
+
+[[firmware]]
+name = "xiaozhi v2.6.0 zhengchen-cam"
+kind = "xiaozhi"
+format = "zip"
+offset = 0x0
+url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_zhengchen-cam.zip"
+sha256 = "4dafac78791a6d570a74fd39a1377be632cd35cf23dc0666f22e277d2896034a"
+size = 2745055
+notes = "zip holds merged-binary.bin (10052877 B, sha256 dddf11aa5f50c44c53cca6c98557dc6bf4ca1bc062aff57d1fbbec9e29bd2e35), flash from 0x0, bootloader at 0x0, 16 MB flash"
+
+[[firmware.proof]]
+name = "xiaozhi"
+seconds = 15
+console = ["Detected GC0308 camera", "Wi-Fi Configuration Mode"]

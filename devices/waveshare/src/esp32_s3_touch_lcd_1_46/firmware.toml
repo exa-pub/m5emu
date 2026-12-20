@@ -1,0 +1,37 @@
+# Firmware for this board. `sh scripts/fetch-firmware.sh esp32_s3_touch_lcd_1_46` downloads it into
+# firmware/waveshare/esp32_s3_touch_lcd_1_46/; the fields are described in devices/README.md.
+
+[[firmware]]
+name = "ESP32-S3-Touch-LCD-1.46_FactoryOnly_20261119"
+kind = "factory"
+format = "merged-bin"
+offset = 0x0
+url = "https://github.com/waveshareteam/ESP32-S3-Touch-LCD-1.46/raw/main/firmware/ESP32-S3-Touch-LCD-1.46_FactoryOnly_20261119.bin"
+sha256 = "588f1dd836c7e5efb2c9955ce5994e710aea401a4b53ac8656bca3986f0277ac"
+size = 6220298
+notes = "flash 16 MB (image header)"
+
+[[firmware.proof]]
+name = "factory"
+seconds = 10
+notes = "The Onboard parameter page."
+
+[[firmware]]
+name = "xiaozhi v2.6.0 s3-touch-lcd-1.46"
+kind = "xiaozhi"
+format = "zip"
+offset = 0x0
+url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_waveshare-esp32-s3-touch-lcd-1.46.zip"
+sha256 = "e3afaa55acf66d11b1c2c429b29a3a189e0be1eacf4fa7030410170aa476be9d"
+size = 2454946
+notes = "image inside: merged-binary.bin (merged, flash 16 MB)"
+
+[[firmware.proof]]
+name = "xiaozhi"
+seconds = 8
+script = """
+6.0 board {"t":"key","name":"boot","down":true}
+6.2 board {"t":"key","name":"boot","down":false}
+"""
+console = ["Wi-Fi Configuration Mode", "wifi_configuring -> audio_testing"]
+notes = "Wi-Fi setup screen; BOOT starts the audio test."

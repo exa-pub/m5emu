@@ -1,0 +1,20 @@
+# Firmware for this board. `sh scripts/fetch-firmware.sh esp32_s3_korvo_1` downloads it into
+# firmware/espressif/esp32_s3_korvo_1/; the fields are described in devices/README.md.
+
+[[firmware]]
+name = "ESP-Skainet default firmware (ESP32-S3-Korvo-1 V4.0)"
+kind = "factory"
+format = "merged-bin"
+offset = 0x0
+url = "https://raw.githubusercontent.com/espressif/esp-skainet/master/tools/default_firmware/default_firmware_ESP32-S3-Korvo-1"
+file = "default_firmware_ESP32-S3-Korvo-1.bin"
+sha256 = "6a6abe1b6a8fa1b72b07b039578c37bb5af1dbdbf51a174f29dbca57e239f259"
+size = 7180432
+notes = "flash at 0x0 per tools/default_firmware/README.md; ESP-IDF v4.4-dev; WakeNet and MultiNet with Chinese light commands, the 12 LEDs"
+
+[[firmware.proof]]
+name = "factory"
+seconds = 6
+screen = false
+console = ["MN: Command ID0, phrase 0: guan bi dian deng", "detect start", "ESP32-S3-Korvo V4.0 Firmware V0.1"]
+notes = "No screen and only spoken commands for input: the speech models load and detection starts, the LED string is refreshed."

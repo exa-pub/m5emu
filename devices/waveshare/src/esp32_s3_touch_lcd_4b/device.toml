@@ -1,0 +1,54 @@
+# Waveshare ESP32-S3-Touch-LCD-4B, an 86-box wall panel. The schema is described at the top of
+# crates/board-kit/src/info.rs; the page draws the device from `look`.
+
+[family]
+vendor = "Waveshare"
+name = "ESP32-S3-Touch-LCD-4B"
+docs = ["https://docs.waveshare.com/ESP32-S3-Touch-LCD-4B"]
+
+[common]
+parts = ["power", "battery", "imu", "rtc", "touch", "speaker", "mic", "wifi"]
+panels = ["ST7701S-IPS"]
+expansion = [[43, "TXD"], [44, "RXD"], [19, "IO19"], [20, "IO20"], [47, "SDA"], [48, "SCL"]]
+
+[common.chip]
+soc = "esp32s3"
+package = "ESP32-S3R8"
+module = "ESP32-S3-WROOM-1-N16R8"
+flash_mb = 16
+psram_mb = 8
+
+# The wiki's dimension drawing: a white 86.5 x 86.5 mm box behind a black glass front, the
+# 71.93 x 71.93 mm visible area 5.3 mm from the left and 6 mm from the top. On the right side,
+# from the top: a microphone hole, two keys (BOOT above PWR: the order is a guess), the two USB-C
+# ports (the SoC's USB and the CH343P's UART) and the other microphone hole. Positions along the
+# edge are measured off the drawing (approximate).
+[common.look]
+width = 86.5
+height = 86.5
+corner = 1.5
+color = "#efefed"
+screen = [5.25, 6.0, 71.93, 71.93]
+cover = [0.2, 0.2, 85.8, 86.1]
+cover_corner = 1.0
+pixels = [480, 480]
+touch = [480, 480]
+keys = [
+  { id = "boot", label = "BOOT", kind = "push", at = [86.5, 18.8, 0.8, 3.0] },
+  { id = "power", label = "PWR", kind = "push", at = [86.5, 28.8, 0.8, 3.0] },
+]
+ports = [
+  { id = "usb", label = "USB-C (ESP32-S3)", kind = "usb-c", at = [86.5, 39.4, 0.6, 10.0] },
+  { id = "uart", label = "USB-C (CH343P UART)", kind = "usb-c", at = [86.5, 53.7, 0.6, 10.7] },
+]
+holes = [
+  { kind = "mic", at = [85.9, 12.3, 0.6, 0.6], label = "microphone" },
+  { kind = "mic", at = [85.9, 74.9, 0.6, 0.6], label = "microphone" },
+]
+
+[[device]]
+id = "esp32-s3-touch-lcd-4b"
+aliases = ["waveshare-esp32-s3-touch-lcd-4b", "s3-touch-lcd-4b"]
+title = "Waveshare ESP32-S3-Touch-LCD-4B"
+summary = "ESP32-S3-WROOM-1-N16R8, ST7701S 480 × 480 on RGB (set up through a TCA9554), GT911 touch, AXP2101, ES8311 + NS4150B speaker, ES7210 microphones, PCF85063A, QMI8658"
+components = ["st7701s", "gt911", "axp2101", "tca9554", "es8311", "es7210", "ns4150b", "pcf85063a", "qmi8658"]

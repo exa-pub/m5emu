@@ -1,0 +1,53 @@
+# Seeed Studio SenseCAP Watcher. The schema is described at the top of
+# crates/board-kit/src/info.rs; the page draws the device from `look`.
+
+[family]
+vendor = "Seeed Studio"
+name = "SenseCAP Watcher"
+docs = ["https://wiki.seeedstudio.com/watcher_hardware_overview/", "https://github.com/Seeed-Studio/OSHW-SenseCAP-Watcher"]
+
+# The Watcher seen from the front: a rounded block (about 45 x 54 mm, a guess from the product
+# photos and the hardware overview) with the 1.45" round touch screen, the camera window above
+# it, the RGB LED beside the camera, the scroll wheel on the upper right edge (turned and
+# pressed), the speaker grille under the screen.
+[[device]]
+id = "sensecap-watcher"
+aliases = ["watcher", "sensecap-watcher-w1"]
+title = "Seeed Studio SenseCAP Watcher"
+summary = "ESP32-S3R8, SPD2010 412 x 412 round with touch, Himax HX6538 vision AI (SSCMA) with OV5647, ES8311 + ES7243E, TCA9555, PCF8563, scroll wheel, microSD"
+parts = ["power", "touch", "rtc", "sd", "speaker", "mic", "leds", "wifi"]
+panels = ["SPD2010"]
+components = ["spd2010", "hx6538", "OV5647", "es8311", "es7243e", "ns4150b", "tca9555", "pcf8563", "sdcard", "sk6812"]
+passive = ["analog MEMS microphone"]
+
+[device.chip]
+soc = "esp32s3"
+package = "ESP32-S3R8"
+flash_mb = 32
+psram_mb = 8
+# The schematic says only "Nor Flash" (16MB/32MB). A Winbond part with 32-bit addressing: an
+# esptool read of a Watcher gave JEDEC ef 40 19 (skyliner2008/PersonalAIBot-ESP32 513a384,
+# wiki/28-SenseCAP-Watcher.md, "flash 32 MB Winbond (JEDEC ef 40 19)"). The factory image
+# (ESP-IDF v5.2.1) needs one: only its Winbond and GD drivers reach above 16 MB
+# (components/spi_flash/spi_flash_chip_winbond.c, `spi_flash_chip_winbond_get_caps`).
+flash_id = "ef4019"
+
+[device.look]
+width = 45.0
+height = 54.0
+corner = 9.0
+color = "#f0f0ee"
+screen = [6.5, 14.0, 32.0, 32.0]
+screen_shape = "round"
+pixels = [412, 412]
+touch = [412, 412]
+keys = [
+  { id = "wheel", label = "Wheel", kind = "encoder", at = [45.0, 6.0, 2.5, 9.0] },
+  { id = "press", label = "press", kind = "push", at = [40.5, 2.0, 4.0, 3.0] },
+]
+lamps = [{ source = "strip:led:0", at = [28.0, 5.0, 1.6, 1.6] }]
+holes = [
+  { kind = "camera", at = [19.5, 3.0, 6.0, 6.0], label = "camera (OV5647 on the HX6538)" },
+  { kind = "speaker", at = [16.5, 48.5, 12.0, 2.0], shape = "rect", label = "speaker" },
+  { kind = "mic", at = [33.0, 49.0, 1.0, 1.0], label = "microphone" },
+]

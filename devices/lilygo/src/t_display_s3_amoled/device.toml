@@ -1,0 +1,62 @@
+# LILYGO T-Display-S3 AMOLED (1.91", RM67162), without and with touch. The schema is described
+# at the top of crates/board-kit/src/info.rs; the page draws the device from `look`.
+
+[family]
+vendor = "LILYGO"
+name = "T-Display-S3 AMOLED"
+docs = ["https://github.com/Xinyuan-LilyGO/T-Display-S3-AMOLED", "https://github.com/Xinyuan-LilyGO/LilyGo-AMOLED-Series", "https://www.lilygo.cc/products/t-display-s3-amoled"]
+
+[common]
+parts = ["wifi"]
+panels = ["RM67162"]
+expansion = [[1, "IO1"], [2, "IO2"], [3, "IO3"], [10, "IO10"], [11, "IO11"], [12, "IO12"], [13, "IO13"], [14, "IO14"], [15, "IO15"], [16, "IO16"], [39, "IO39"], [40, "IO40"], [41, "IO41"], [42, "IO42"], [43, "IO43"], [44, "IO44"], [45, "IO45"], [46, "IO46"]]
+components = ["rm67162"]
+
+[common.chip]
+soc = "esp32s3"
+package = "ESP32-S3R8"
+flash_mb = 16
+psram_mb = 8
+
+# The board seen from the front, held as its firmware draws (landscape, MADCTL MX|MV): LilyGO's
+# pinout picture (`image/T-Display-S3-AMOLED.jpg`) turned a quarter counter-clockwise. The 1.91"
+# AMOLED over nearly the whole face, USB-C at the right end, the BOOT key (IO0) on the top edge
+# and the IO21 key on the bottom edge beside it, the green LED (IO38) by the USB-C. "The same
+# layout as the T-Display": about 62 x 26 mm; sizes and positions approximate.
+[common.look]
+width = 62.0
+height = 26.0
+corner = 2.0
+color = "#1b1c1e"
+screen = [5.0, 2.95, 44.9, 20.1]
+screen_kind = "emissive"
+screen_corner = 1.5
+pixels = [240, 536]
+screen_rotation = 270
+keys = [
+  { id = "boot", label = "BOOT", kind = "push", at = [54.0, -1.2, 4.0, 1.2] },
+  { id = "key", label = "IO21", kind = "push", at = [54.0, 26.0, 4.0, 1.2] },
+]
+lamps = [{ source = "led", at = [56.5, 7.0, 0.8, 1.2], color = "#22c55e" }]
+ports = [
+  { id = "usb", label = "USB-C", kind = "usb-c", at = [62.0, 9.0, 1.0, 8.0] },
+  { id = "qwiic", label = "STEMMA QT", kind = "jst-sh", at = [60.5, 5.0, 1.5, 5.0], pins = [[43, "IO43"], [44, "IO44"]] },
+]
+
+[[device]]
+id = "t-display-s3-amoled"
+title = "LILYGO T-Display-S3 AMOLED 1.91\""
+summary = "ESP32-S3R8, RM67162 240 x 536 AMOLED on QSPI, two keys"
+
+# The touch version: a CST816T over the glass on I2C SDA 3, SCL 2, its interrupt on IO21 (no
+# IO21 key).
+[[device]]
+id = "t-display-s3-amoled-touch"
+title = "LILYGO T-Display-S3 AMOLED 1.91\" Touch"
+summary = "ESP32-S3R8, RM67162 240 x 536 AMOLED on QSPI, CST816T touch"
+parts = ["touch", "wifi"]
+components = ["rm67162", "cst816"]
+expansion = [[1, "IO1"], [10, "IO10"], [11, "IO11"], [12, "IO12"], [13, "IO13"], [14, "IO14"], [15, "IO15"], [16, "IO16"], [39, "IO39"], [40, "IO40"], [41, "IO41"], [42, "IO42"], [43, "IO43"], [44, "IO44"], [45, "IO45"], [46, "IO46"]]
+[device.look]
+touch = [240, 536]
+keys = [{ id = "boot", label = "BOOT", kind = "push", at = [54.0, -1.2, 4.0, 1.2] }]

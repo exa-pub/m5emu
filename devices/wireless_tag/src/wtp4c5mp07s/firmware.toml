@@ -1,0 +1,70 @@
+# Firmware for this board. `sh scripts/fetch-firmware.sh wtp4c5mp07s` downloads it into
+# firmware/wireless_tag/wtp4c5mp07s/; the fields are described in devices/README.md. The board runs as
+# --device wtp4c5mp07s, its ESP32-C5 with --coprocessor and the network adapter image below.
+
+[[firmware]]
+name = "WT0132P4-A1 N16R32 factory image"
+kind = "factory"
+format = "merged-bin"
+offset = 0x0
+url = "https://github.com/wireless-tag-com/WT99P4C5-S1/raw/master/firmware/p4/WT0132P4-A1_N16R32/WT0132P4_A1_N16R32_20260923_0x0.bin"
+sha256 = "046f5d62e12401818d7a0404990da0e00da12d54d355477b3c3ed0ae22eb97ca"
+size = 13762560
+notes = "partition table at 0x10000; N16R32X variant image in the sibling folder; bootloader at 0x2000, 16 MB flash"
+
+[[firmware.proof]]
+name = "factory"
+seconds = 5
+coprocessor = "c5-slave.network_adapter.esp32c5.bin"
+console = ["app_main: Codec init successfully", "GT911: TouchPad_ID", "WT99P4C5_S1_BOARD: Display initialized", "eh_init_evt: slave chip id: 0x17 (esp32c5)", "EUI_Setting: wifi_init done"]
+notes = "The home screen; the C5 finishes its BT init, and ESP-Hosted comes up between the two chips."
+
+[[firmware.proof]]
+name = "wifi"
+seconds = 30
+coprocessor = "c5-slave.network_adapter.esp32c5.bin"
+args = ["--wifi", "ssid=M5EMU,psk=qwertyui"]
+console = ["password:qwertyui", "wifi:connected with M5EMU", "sta ip: 10.0.2.15"]
+notes = "Settings -> Wi-Fi, the switch on, M5EMU from the C5's scan, the passphrase on the keyboard (its first key is typed twice: the firmware drops the first tap after the keyboard opens), the C5 associates and the P4 gets its address through ESP-Hosted."
+script = """
+3.5 touch 511 160 1
+3.8 touch 511 160 0
+4.8 touch 500 187 1
+5.1 touch 500 187 0
+6.0 touch 869 169 1
+6.3 touch 869 169 0
+14.0 touch 300 283 1
+14.3 touch 300 283 0
+15.90 touch 166 357 1
+16.00 touch 166 357 0
+16.20 touch 166 357 1
+16.30 touch 166 357 0
+16.50 touch 239 357 1
+16.60 touch 239 357 0
+16.80 touch 312 357 1
+16.90 touch 312 357 0
+17.10 touch 385 357 1
+17.20 touch 385 357 0
+17.40 touch 458 357 1
+17.50 touch 458 357 0
+17.70 touch 531 357 1
+17.80 touch 531 357 0
+18.00 touch 603 357 1
+18.10 touch 603 357 0
+18.30 touch 676 357 1
+18.40 touch 676 357 0
+18.90 touch 910 531 1
+19.00 touch 910 531 0
+"""
+
+[[firmware]]
+name = "ESP32-C5 network adapter (esp-hosted slave)"
+kind = "coprocessor"
+chip = "esp32c5"
+format = "merged-bin"
+offset = 0x0
+url = "https://github.com/wireless-tag-com/WT99P4C5-S1/raw/master/firmware/c5/c5-slave.network_adapter.esp32c5_V0c4aa5f_250704_85c94645c41e24be9d7bdcfd3548ad23.bin"
+file = "c5-slave.network_adapter.esp32c5.bin"
+sha256 = "de2339a5ee607635ae6da6ddc674c9bbb19f3decbe317354c1dffc2c199da17e"
+size = 1221824
+notes = "for the on-board ESP32-C5 Wi-Fi co-processor, not the P4; bootloader at 0x2000, 4 MB flash"

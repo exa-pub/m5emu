@@ -1,0 +1,47 @@
+# Firmware for this board. `sh scripts/fetch-firmware.sh vocat` downloads it into
+# firmware/cyberai/vocat/; the fields are described in devices/README.md.
+
+[[firmware]]
+name = "xiaozhi v2.6.0 cyberai-cyber-vocat-v2.0"
+kind = "xiaozhi"
+format = "zip"
+offset = 0x0
+url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_cyberai-cyber-vocat-v2.0.zip"
+devices = ["cyber-vocat-v2.0"]
+sha256 = "80faa117cff9b5b6d9735abbdcfc3a77ff382005728de3fa50281da1b58a9710"
+size = 2953053
+notes = "zip holds merged-binary.bin (11353086 B, sha256 519b8a6959451c8c81e14781c2db2efcf54f618c7fd7f13a26b83400be4b5b63), flash from 0x0, bootloader at 0x0, 16 MB flash"
+
+
+[[firmware.proof]]
+device = "cyber-vocat-v2.0"
+name = "xiaozhi"
+seconds = 8
+script = """
+6.0 board {"t":"key","name":"boot","down":true}
+6.2 board {"t":"key","name":"boot","down":false}
+"""
+console = ["Wi-Fi Configuration Mode", "wifi_configuring -> audio_testing"]
+notes = "BOOT starts the audio test."
+
+[[firmware]]
+name = "xiaozhi v2.6.0 cyberai-cyber-vocat-v2.1"
+kind = "xiaozhi"
+format = "zip"
+offset = 0x0
+url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_cyberai-cyber-vocat-v2.1.zip"
+devices = ["cyber-vocat-v2.1"]
+sha256 = "ae0d69041f68d88e2fc7055794d315b0bd5ae46740ee7f1de5384c1d69362812"
+size = 2952505
+notes = "zip holds merged-binary.bin (11353086 B, sha256 dfa8254ff709088c337f7a0051cc12a41f5775738d37a7bc39690bdbab3e654b), flash from 0x0, bootloader at 0x0, 16 MB flash"
+
+[[firmware.proof]]
+device = "cyber-vocat-v2.1"
+name = "xiaozhi"
+seconds = 8
+script = """
+6.0 touch 180 180 1
+6.2 touch 180 180 0
+"""
+console = ["Wi-Fi Configuration Mode", "wifi_configuring -> audio_testing"]
+notes = "No BOOT key on v2.1: a tap on the screen starts the audio test."

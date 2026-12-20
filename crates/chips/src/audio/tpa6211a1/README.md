@@ -1,0 +1,20 @@
+# TPA6211A1
+
+Texas Instruments amplifier, analog.
+
+## For the model
+
+- Analog amplifier with a GPIO enable at most: nothing for firmware to talk to. m5emu:
+  [mod.rs](mod.rs), the SHUTDOWN pin on the speaker path (gain 0 dB, a guess).
+
+## Correctness
+
+[Evidence](../../../../../CONTRIBUTING.md#evidence-levels) counted by `scripts/catalog.py` (other bullets are kept):
+
+- E4: none: 1 proof on devices that carry it, and none reached it ([coverage](../../../../../docs/coverage.json)).
+- E3: 1 unit test here; not reviewed whether their expected values come from the datasheet or from the model.
+- E1: 1 guess marked in the code; none listed under Known discrepancies yet.
+
+## Datasheets
+
+- [Datasheet (TI)](https://www.ti.com/lit/ds/symlink/tpa6211a1.pdf)

@@ -1,0 +1,40 @@
+# HU-087 (unbranded watch-style xiaozhi kit). The schema is described at the top of
+# crates/board-kit/src/info.rs; the page draws the device from `look`.
+
+[family]
+vendor = "Unbranded"
+name = "HU-087"
+docs = ["https://fr.aliexpress.com/item/1005010207331462.html",
+        "https://github.com/78/xiaozhi-esp32/tree/main/main/boards/hu-087"]
+
+[[device]]
+id = "hu-087"
+title = "HU-087 (watch-style xiaozhi kit)"
+summary = "ESP32-S3, SSD1306 128x64 OLED, I2S microphone and amplifier, touch key"
+parts = ["speaker", "mic", "wifi"]
+panels = ["SSD1306"]
+components = ["ssd1306", "i2s_mic", "i2s_amp"]
+
+[device.chip]
+soc = "esp32s3"
+package = "ESP32-S3"
+flash_mb = 16
+psram_mb = 8
+
+# A watch case seen from the front: the 0.96" OLED in the middle, the touch key below it. The
+# product page does not render and no other source shows the kit: the size is a guess from the
+# OLED, and the case colour is taken as black. Memory sizes are xiaozhi's defaults.
+[device.look]
+width = 36.0
+height = 40.0
+corner = 8.0
+color = "#202124"
+screen = [6.0, 9.0, 24.0, 12.0]
+cover = [4.0, 6.0, 28.0, 18.0]
+cover_corner = 2.0
+pixels = [128, 64]
+screen_kind = "emissive"
+palette = ["#000000", "#e8f4ff"]
+keys = [
+  { id = "touch", label = "touch", kind = "push", at = [14.5, 29.0, 7.0, 5.0] },
+]

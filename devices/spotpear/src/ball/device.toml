@@ -1,0 +1,64 @@
+# Spotpear "Ball" (1.28" round) v1. The schema is described at the top of
+# crates/board-kit/src/info.rs; the page draws the device from `look`.
+
+[family]
+vendor = "Spotpear"
+name = "Ball (1.28\" round)"
+docs = ["https://github.com/RealDeco/xiaozhi-esphome/blob/main/devices/Spotpear%20Balls/README.md"]
+
+[common]
+expansion = []
+
+[common.chip]
+soc = "esp32s3"
+package = "ESP32-S3"
+module = "ESP32-S3 N16R8"
+flash_mb = 16
+psram_mb = 8
+
+# The half sphere seen from the front: the round glass (32.4 mm across, the usual 1.28" module) in
+# a 44 mm body, BOOT below it, USB-C at the back. Spotpear gives no drawing; sizes are estimates.
+[common.look]
+width = 44.0
+height = 44.0
+corner = 22.0
+color = "#e9e7e2"
+screen = [5.8, 5.8, 32.4, 32.4]
+screen_shape = "round"
+pixels = [240, 240]
+keys = [
+  { id = "boot", label = "BOOT", kind = "push", at = [20.0, 43.4, 4.0, 1.0] },
+]
+
+[[device]]
+id = "spotpear-ball-v1"
+aliases = ["spotpear-ball-1.28-v1", "spotpear-ball"]
+title = "Spotpear Ball v1 (1.28\" round)"
+summary = "ESP32-S3 N16R8, GC9A01 240 × 240 round IPS on SPI, I2S microphone and amplifier, BOOT"
+parts = ["speaker", "mic", "wifi"]
+panels = ["GC9A01-ball"]
+components = ["gc9a01", "i2s_mic", "i2s_amp"]
+
+# v3, the "AI-legs-Bat CAM" board: the same half sphere with a camera above the glass; its
+# schematic (ESP32S3-1.28inch-AI-CAM.pdf) has an ESP32-S3R8 chip and a W25Q256 (32 MB flash).
+[[device]]
+id = "spotpear-ball-v3"
+aliases = ["spotpear-esp32-s3-1.28-cam", "sp-esp32-s3-1.28-cam"]
+title = "Spotpear Ball v3 (1.28\" round, OV5640 camera)"
+summary = "ESP32-S3R8 with 32 MB flash, GC9A01 240 × 240 round IPS, ES8311 + ES7210, NS4150B, OV5640, microSD, BOOT"
+parts = ["speaker", "mic", "camera", "sd", "power", "wifi"]
+components = ["gc9a01", "es8311", "es7210", "ns4150b", "ov5640", "sdcard"]
+passive = ["MP2636", "AOS3729A-T42 x2"]
+chip = { package = "ESP32-S3R8", flash_mb = 32, flash_id = "ef4019" }
+look = { holes = [{ kind = "camera", at = [20.5, 1.2, 3.0, 3.0], label = "camera" }] }
+
+[[device]]
+id = "spotpear-ball-v3-low"
+aliases = ["spotpear-esp32-s3-1.28-cam-low", "sp-esp32-s3-1.28-cam-low"]
+title = "Spotpear Ball v3 (1.28\" round, GC0308 camera)"
+summary = "The v3 board's 0.3 MP SKU: GC0308 camera, ES8311 alone (no ES7210 in its build), NS4150B, microSD, BOOT"
+parts = ["speaker", "mic", "camera", "sd", "power", "wifi"]
+components = ["gc9a01", "es8311", "ns4150b", "gc0308", "sdcard"]
+passive = ["MP2636", "AOS3729A-T42"]
+chip = { package = "ESP32-S3R8", flash_mb = 32, flash_id = "ef4019" }
+look = { holes = [{ kind = "camera", at = [20.5, 1.2, 3.0, 3.0], label = "camera" }] }

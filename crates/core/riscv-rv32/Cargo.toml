@@ -1,0 +1,17 @@
+[package]
+name = "riscv-rv32"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "RV32IMC interpreter for the ESP32-C3's single RISC-V core"
+
+[dependencies]
+emu-snap.workspace = true
+emu-core.workspace = true
+
+[features]
+# phase marks for the run-loop profiler (emu_core::prof)
+profile = ["emu-core/profile"]
+
+[dev-dependencies]
+emu-core = { workspace = true, features = ["oracle"] }

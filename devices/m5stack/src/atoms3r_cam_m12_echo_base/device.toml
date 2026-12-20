@@ -1,0 +1,66 @@
+# M5Stack AtomS3R-CAM and AtomS3R-M12 on the Atomic Echo Base. The schema is described at the top
+# of crates/board-kit/src/info.rs; the page draws the device from `look`.
+
+[family]
+vendor = "M5Stack"
+name = "AtomS3R-CAM / M12 + Echo Base"
+docs = ["https://docs.m5stack.com/en/core/AtomS3R%20Cam", "https://docs.m5stack.com/en/core/AtomS3R-M12", "https://docs.m5stack.com/en/atom/Atomic%20Echo%20Base"]
+
+[common]
+parts = ["imu", "speaker", "mic", "camera", "wifi"]
+expansion = [[2, "Port A SDA"], [1, "Port A SCL"]]
+components = ["bmi270", "es8311", "ns4150b", "pi4ioe5v6408", "PMS150G-U6"]
+passive = ["MSM381A3729H9BPC microphone", "IR LED"]
+
+[common.chip]
+soc = "esp32s3"
+package = "ESP32-S3"
+module = "ESP32-S3-PICO-1-N8R8"
+flash_mb = 8
+psram_mb = 8
+
+# The controller seen from the front (24 x 24 mm, docs): no screen, the camera's lens in the
+# middle, the power LED beside it; USB-C on the side, the Grove port at the bottom; the Echo
+# Base's microphone hole. Positions approximate.
+[common.look]
+width = 24.0
+height = 24.0
+corner = 2.5
+color = "#2e3034"
+screen = [0.0, 0.0, 0.0, 0.0]
+pixels = [0, 0]
+keys = [{ id = "key", label = "BOOT", kind = "push", at = [-1.0, 15.0, 1.0, 3.0] }]
+lamps = [
+  { source = "camera", at = [17.5, 3.5, 1.2, 1.2], color = "#22c55e" },
+  { source = "ir", at = [2.2, 1.2, 1.2, 1.2], color = "#7c3aed" },
+]
+ports = [
+  { id = "usb", label = "USB-C", kind = "usb-c", at = [24.0, 8.0, 1.0, 8.0] },
+  { id = "port-a", label = "PORT.A", kind = "grove", at = [7.0, 24.0, 10.0, 1.0], color = "#d33", pins = [[2, "SDA"], [1, "SCL"]] },
+]
+holes = [
+  { kind = "camera", at = [9.0, 6.0, 6.0, 6.0], label = "camera" },
+  { kind = "mic", at = [11.5, 20.8, 1.0, 1.0], label = "microphone (Echo Base)" },
+  { kind = "key", at = [-1.0, 8.0, 1.0, 4.0], shape = "rect", label = "Reset key (EN): the page's reset button" },
+]
+
+[[device]]
+id = "atoms3r-cam-echo-base"
+aliases = ["atoms3r-cam", "m5stack-atoms3r-cam-m12-echo-base"]
+title = "M5Stack AtomS3R-CAM + Atomic Echo Base"
+summary = "ESP32-S3-PICO-1-N8R8, GC0308 camera, BMI270; Echo Base: ES8311, NS4150B, PI4IOE5V6408"
+components = ["gc0308", "bmi270", "es8311", "ns4150b", "pi4ioe5v6408", "PMS150G-U6"]
+
+# The M12 has a larger lens barrel on its front (26.4 x 24.0 mm, docs).
+[[device]]
+id = "atoms3r-m12-echo-base"
+aliases = ["atoms3r-m12"]
+title = "M5Stack AtomS3R-M12 + Atomic Echo Base"
+summary = "ESP32-S3-PICO-1-N8R8, OV3660 camera (M12 lens), BMI270; Echo Base: ES8311, NS4150B, PI4IOE5V6408"
+components = ["ov3660", "bmi270", "es8311", "ns4150b", "pi4ioe5v6408", "PMS150G-U6"]
+[device.look]
+holes = [
+  { kind = "camera", at = [6.0, 3.0, 12.0, 12.0], label = "M12 lens" },
+  { kind = "mic", at = [11.5, 20.8, 1.0, 1.0], label = "microphone (Echo Base)" },
+  { kind = "key", at = [-1.0, 8.0, 1.0, 4.0], shape = "rect", label = "Reset key (EN): the page's reset button" },
+]

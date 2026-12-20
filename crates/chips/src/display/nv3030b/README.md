@@ -1,0 +1,27 @@
+# NV3030B
+
+Novatek display controller, SPI.
+
+## For the model
+
+- Only driver found is board code in xiaozhi ([esp_lcd_nv3030b.c](https://github.com/78/xiaozhi-esp32/blob/2aadcead61dca64a8b8d18e8831cb45d7593c2f6/main/boards/wk-esp32s3-dev/esp_lcd_nv3030b.c)); resolution not confirmed
+  (unverified).
+- m5emu: `dcs::Panel` with a 240 × 320 RAM (`mod.rs`); the vendor registers are accepted and
+  ignored.
+
+## Correctness
+
+[Evidence](../../../../../CONTRIBUTING.md#evidence-levels) counted by `scripts/catalog.py` (other bullets are kept):
+
+- E4: 2 proofs reached it (2 with console checks, 2 with a golden picture) on 2 devices, of 2 on devices that carry it ([coverage](../../../../../docs/coverage.json)).
+- E3: 1 unit test here; not reviewed whether their expected values come from the datasheet or from the model.
+- E3 (robustness): `tests/fuzz.rs` sends it any command and data stream without a panic.
+- E2: the facts under *For the model* cite pinned drivers or datasheets.
+
+## Datasheets
+
+- No datasheet from the maker is linked.
+
+## Reference drivers
+
+- [xiaozhi: wk-esp32s3-dev/esp_lcd_nv3030b.c](https://github.com/78/xiaozhi-esp32/blob/2aadcead61dca64a8b8d18e8831cb45d7593c2f6/main/boards/wk-esp32s3-dev/esp_lcd_nv3030b.c)

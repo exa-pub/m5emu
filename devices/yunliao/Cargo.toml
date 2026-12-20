@@ -1,0 +1,13 @@
+[package]
+name = "yunliao"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Yunliao (小智云聊) devices: the Yunliao S3"
+
+[dependencies]
+emu-snap.workspace = true
+board-kit.workspace = true
+chips.workspace = true
+esp-periph.workspace = true
+esp-soc.workspace = true

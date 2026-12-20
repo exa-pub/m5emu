@@ -1,0 +1,138 @@
+# Firmware for this board. `sh scripts/fetch-firmware.sh bread_compact_esp32_s3` downloads it into
+# firmware/diy/bread_compact_esp32_s3/; the fields are described in devices/README.md.
+
+[[firmware]]
+name = "xiaozhi v2.6.0 bread-compact-wifi"
+devices = ["bread-compact-s3"]
+kind = "xiaozhi"
+format = "zip"
+offset = 0x0
+url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_bread-compact-wifi.zip"
+sha256 = "ba384f56cb52b2587086ef0952be2786f73dcb51c96babd99cc05efbd57dac54"
+size = 1912479
+notes = "zip holds merged-binary.bin (8949709 B, sha256 c0d6af1234300a1ca96129ca7fe9a1667f398a3c7502a488ae6fbe34af542f23), flash from 0x0, bootloader at 0x0, 16 MB flash"
+
+[[firmware.proof]]
+name = "xiaozhi"
+seconds = 8
+script = """
+5.0 board {"t":"key","name":"boot","down":true}
+5.2 board {"t":"key","name":"boot","down":false}
+"""
+console = ["Wi-Fi Configuration Mode", "wifi_configuring -> audio_testing"]
+notes = "BOOT starts the audio test."
+
+[[firmware]]
+name = "xiaozhi v2.6.0 bread-compact-wifi-128x64"
+devices = ["bread-compact-s3-128x64"]
+kind = "xiaozhi"
+format = "zip"
+offset = 0x0
+url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_bread-compact-wifi-128x64.zip"
+sha256 = "127397d74e46f30eb7d8f518c120e81196f6ea95c95ae57b8c8cc2661cfd7463"
+size = 1912531
+notes = "zip holds merged-binary.bin (8949709 B, sha256 91097aeab4e9aca12319dd78bdf75c644692c476f7e6617bbbd29f4b2db3444b), flash from 0x0, bootloader at 0x0, 16 MB flash"
+
+[[firmware.proof]]
+name = "xiaozhi"
+seconds = 8
+script = """
+5.0 board {"t":"key","name":"boot","down":true}
+5.2 board {"t":"key","name":"boot","down":false}
+"""
+console = ["Wi-Fi Configuration Mode", "wifi_configuring -> audio_testing"]
+notes = "BOOT starts the audio test."
+
+[[firmware]]
+name = "xiaozhi v2.6.0 bread-compact-wifi-lcd"
+devices = ["bread-compact-s3-lcd"]
+kind = "xiaozhi"
+format = "zip"
+offset = 0x0
+url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_bread-compact-wifi-lcd.zip"
+sha256 = "4c879ce3ebd967f7aaadde170700f79c957d51ff65208e6bdbbb2208a5131067"
+size = 2408514
+notes = "zip holds merged-binary.bin (9603233 B, sha256 fb3f0b8bf251693d7111142613310f4e717ee63fe530f4a0591d07d9dad0abce), flash from 0x0, bootloader at 0x0, 16 MB flash"
+
+[[firmware.proof]]
+name = "xiaozhi"
+seconds = 8
+script = """
+5.0 board {"t":"key","name":"boot","down":true}
+5.2 board {"t":"key","name":"boot","down":false}
+"""
+console = ["Wi-Fi Configuration Mode", "wifi_configuring -> audio_testing"]
+notes = "BOOT starts the audio test."
+
+[[firmware]]
+name = "xiaozhi v2.6.0 bread-compact-wifi-s3cam"
+devices = ["bread-compact-s3cam"]
+kind = "xiaozhi"
+format = "zip"
+offset = 0x0
+url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_bread-compact-wifi-s3cam.zip"
+sha256 = "ffee2d127d24bf0066bf41ee4f1b923d859dd12d3f814e4f107c82e407d62dac"
+size = 2511772
+notes = "zip holds merged-binary.bin (9651365 B, sha256 49fb60dfc3fefb2ea1df730e7668bbece161e22f1f0259841bdab00407900207), flash from 0x0, bootloader at 0x0, 16 MB flash"
+
+[[firmware.proof]]
+name = "xiaozhi"
+seconds = 8
+script = """
+5.0 board {"t":"key","name":"boot","down":true}
+5.2 board {"t":"key","name":"boot","down":false}
+"""
+console = ["Detected camera at address=0x30", "Wi-Fi Configuration Mode", "wifi_configuring -> audio_testing"]
+notes = "BOOT starts the audio test."
+
+[[firmware]]
+name = "xiaozhi v2.6.0 bread-compact-ml307"
+devices = ["bread-compact-s3"]
+kind = "xiaozhi"
+format = "zip"
+offset = 0x0
+url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_bread-compact-ml307.zip"
+sha256 = "faf3166764db527568e5cdf57a9e3152c62dcce7606b858dca96b14faadf1c56"
+size = 1949534
+notes = "zip holds merged-binary.bin (8949709 B, sha256 c3c831b832c64bb42dfda2d371f9288c53f6a443b77a01c7af9fd7a81490d3d3), flash from 0x0, bootloader at 0x0, 16 MB flash"
+
+[[firmware.proof]]
+name = "4g"
+seconds = 4
+console = ["Detected modem: ML307R-DL-MBRH0S00", "PDP Context 1 IP: 10.0.2.15", "HTTP connection created, ID: 0, protocol: https, host: api.tenclass.net", "HTTP request error: Connection to server failed", "Check new version failed, retry in 10 seconds (1/10)"]
+notes = "The ML307R answers on the UART (through UHCI and GDMA): it is found at 115200 baud, moved to 921600, registers and brings up its PDP context; the OTA check goes out through the module's HTTP client into its operator's network, which is closed in the suite, so the connection is refused and the firmware retries."
+
+[[firmware]]
+name = "xiaozhi v2.6.0 bread-compact-ml307-128x64"
+devices = ["bread-compact-s3-128x64"]
+kind = "xiaozhi"
+format = "zip"
+offset = 0x0
+url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_bread-compact-ml307-128x64.zip"
+sha256 = "a3f4a7acfbcd05b9f28c4a9e88cca79587717409a4e0d3a95d9636e96a23191e"
+size = 1949567
+notes = "zip holds merged-binary.bin (8949709 B, sha256 75615adf10e8c683b54d8beca85d9d5f022cd66163772fdce08acc7f713a4614), flash from 0x0, bootloader at 0x0, 16 MB flash"
+
+[[firmware.proof]]
+name = "4g"
+seconds = 4
+console = ["Detected modem: ML307R-DL-MBRH0S00", "PDP Context 1 IP: 10.0.2.15", "HTTP connection created, ID: 0, protocol: https, host: api.tenclass.net", "HTTP request error: Connection to server failed", "Check new version failed, retry in 10 seconds (1/10)"]
+notes = "The ML307R answers on the UART (through UHCI and GDMA): it is found at 115200 baud, moved to 921600, registers and brings up its PDP context; the OTA check goes out through the module's HTTP client into its operator's network, which is closed in the suite, so the connection is refused and the firmware retries."
+
+[[firmware]]
+name = "xiaozhi v2.6.0 bread-compact-nt26"
+devices = ["bread-compact-s3-nt26"]
+kind = "xiaozhi"
+format = "zip"
+offset = 0x0
+url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_bread-compact-nt26.zip"
+sha256 = "03d1ae36d6894a471eeb7a3d76500306862bee47cd152cf46951c56e4c497e7f"
+size = 1609741
+notes = "zip holds merged-binary.bin (8949709 B, sha256 60c30fa429f9d6b90b350963447f975398cfbae8defaeadf033055b92f59a2ca), flash from 0x0, bootloader at 0x0, 16 MB flash"
+
+[[firmware.proof]]
+name = "4g"
+seconds = 4
+console = ["Detected baud rate: 3000000", "Cellular data link up", "netif \"eth\" Got IP Address", "Network event: Connecting -> Connected", "Check new version failed, retry in 10 seconds (1/10)"]
+notes = "The NT26K answers on the framed UART (AT and Ethernet frames, MRDY/SRDY handshake): it registers, its data device comes up after the handshake frame, the SoC's netif gets its address by DHCP from the operator's network, and the OTA check goes out over lwIP; the suite's network is closed, so the connection is refused and the firmware retries."
+

@@ -1,0 +1,48 @@
+# Waveshare ESP32-S3-Touch-AMOLED-2.16. The schema is described at the top of
+# crates/board-kit/src/info.rs; the page draws the device from `look`.
+
+[family]
+vendor = "Waveshare"
+name = "ESP32-S3-Touch-AMOLED-2.16"
+docs = ["https://docs.waveshare.com/ESP32-S3-Touch-AMOLED-2.16", "https://www.waveshare.com/esp32-s3-touch-amoled-2.16.htm"]
+
+# The white cube seen from the front (the wiki's dimensions): 46 x 46 mm with R5.8 corners, the
+# 38.99 mm AMOLED window under 43.3 mm of glass; on the top edge the three round keys at a 10 mm
+# pitch (KEY, PWR, BOOT, left to right, as the back's label reads them from the front), USB-C at
+# the bottom, the microSD slot on the left.
+[[device]]
+id = "esp32-s3-touch-amoled-2.16"
+aliases = ["waveshare-esp32-s3-touch-amoled-2.16", "s3-amoled-2.16"]
+title = "Waveshare ESP32-S3-Touch-AMOLED-2.16"
+summary = "ESP32-S3R8 (16 MB flash, 8 MB PSRAM), CO5300 480 x 480 AMOLED on QSPI, CST9220 touch, AXP2101, ES8311 + NS4150B, ES7210, PCF85063A, QMI8658, microSD, three keys"
+parts = ["power", "battery", "imu", "rtc", "touch", "speaker", "mic", "wifi"]
+panels = ["CO5300-480x480-2.16"]
+expansion = [[14, "I2C SCL"], [15, "I2C SDA"], [43, "TXD"], [44, "RXD"]]
+components = ["co5300", "cst9220", "axp2101", "es8311", "es7210", "ns4150b", "pcf85063a", "qmi8658", "XM25QH128DHIQT"]
+
+[device.chip]
+soc = "esp32s3"
+package = "ESP32-S3R8"
+flash_mb = 16
+psram_mb = 8
+
+[device.look]
+width = 46.0
+height = 46.0
+corner = 5.8
+color = "#f4f4f2"
+screen = [3.5, 3.5, 39.0, 39.0]
+screen_kind = "emissive"
+cover = [1.35, 1.35, 43.3, 43.3]
+cover_corner = 4.5
+pixels = [480, 480]
+touch = [480, 480]
+keys = [
+  { id = "key", label = "KEY", kind = "push", at = [11.0, -1.0, 4.0, 1.0] },
+  { id = "power", label = "PWR", kind = "push", at = [21.0, -1.0, 4.0, 1.0] },
+  { id = "boot", label = "BOOT", kind = "push", at = [31.0, -1.0, 4.0, 1.0] },
+]
+ports = [
+  { id = "usb", label = "USB-C", kind = "usb-c", at = [18.5, 46.0, 9.0, 1.0] },
+  { id = "sd", label = "microSD", kind = "microsd", at = [-1.0, 17.5, 1.0, 11.0] },
+]

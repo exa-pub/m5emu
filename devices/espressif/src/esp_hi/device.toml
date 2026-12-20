@@ -1,0 +1,55 @@
+# Espressif ESP-HI. The schema is described at the top of crates/board-kit/src/info.rs; the page
+# draws the device from `look`.
+
+[family]
+vendor = "Espressif"
+name = "ESP-HI"
+docs = ["https://oshwhub.com/esp-college/esp-hi", "https://github.com/78/xiaozhi-esp32/tree/main/main/boards/espressif/esp-hi"]
+
+# The dog's head seen from the front: the 0.96" glass (21.7 x 10.8 mm active) landscape in its
+# face, the four LEDs below it, the keys on the back, USB-C at the side. The head's size (40 x 30
+# mm) and the places are estimates from the oshwhub photos.
+[[device]]
+id = "esp-hi"
+aliases = ["espressif-esp-hi", "esphi"]
+title = "Espressif ESP-HI"
+summary = "ESP32-C3-MINI-1-N4, ST7735 160 x 80, ADC microphone, PDM speaker with NS4150B, four WS2812, three keys, four leg servos"
+parts = ["leds", "wifi"]
+panels = ["ST7735-ESP-HI"]
+components = ["st7735s", "ns4150b", "tp5000", "LMV321IDBVR"]
+passive = ["GMI4015P-2C-42DB microphone", "WS2812B-4020 x4", "SG92R servo x4"]
+
+[device.chip]
+soc = "esp32c3"
+package = "ESP32-C3"
+module = "ESP32-C3-MINI-1-N4"
+flash_mb = 4
+psram_mb = 0
+
+[device.look]
+width = 40.0
+height = 30.0
+corner = 6.0
+color = "#f3f3f0"
+screen = [9.15, 6.0, 21.7, 10.85]
+screen_rotation = 270
+cover = [7.0, 4.0, 26.0, 15.0]
+cover_corner = 2.0
+pixels = [80, 160]
+keys = [
+  { id = "boot", label = "BOOT", kind = "push", at = [40.0, 6.0, 1.0, 3.0] },
+  { id = "move", label = "MOVE", kind = "push", at = [40.0, 11.0, 1.0, 3.0] },
+  { id = "audio", label = "AUDIO", kind = "push", at = [40.0, 16.0, 1.0, 3.0] },
+]
+lamps = [
+  { source = "strip:led:0", at = [11.0, 22.0, 2.0, 2.0] },
+  { source = "strip:led:1", at = [16.0, 22.0, 2.0, 2.0] },
+  { source = "strip:led:2", at = [22.0, 22.0, 2.0, 2.0] },
+  { source = "strip:led:3", at = [27.0, 22.0, 2.0, 2.0] },
+]
+ports = [
+  { id = "usb", label = "USB-C", kind = "usb-c", at = [-1.0, 11.0, 1.0, 8.0] },
+]
+holes = [
+  { kind = "mic", at = [19.5, 27.0, 1.0, 1.0], label = "microphone" },
+]

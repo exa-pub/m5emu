@@ -1,0 +1,38 @@
+ESP-Hosted-MCU 1.4.7's slave does not build with ESP-IDF v5.5 as published: slave_control.c
+includes esp_hosted_bitmasks.h, which defines H_WIFI_VHT_FIELDS_AVAILABLE and
+H_WIFI_NEW_RESERVED_FIELD_NAMES as 0, before it sets them for ESP-IDF 5.5 and later, and one
+line still names wifi_sta_config_t's old member 'reserved'. This moves the include after the
+version test and names 'reserved1' on 5.5, as the lines around it already do. Nothing else.
+
+--- a/slave/main/slave_control.c
++++ b/slave/main/slave_control.c
+@@ -23,8 +23,6 @@
+ #include "esp_ota_ops.h"
+ #include "esp_hosted_rpc.h"
+ #include "esp_hosted_transport.h"
+-#include "esp_hosted_bitmasks.h"
+-
+ /* Slave-side ESP-IDF version detection for bitmasks compatibility */
+ #include "esp_idf_version.h"
+ 
+@@ -39,6 +37,8 @@
+ #define H_WIFI_VHT_FIELDS_AVAILABLE 0
+ #endif
+ 
++#include "esp_hosted_bitmasks.h"
++
+ /* Slave-side: Enable reserved field decoding by default for compatibility */
+ #define H_DECODE_WIFI_RESERVED_FIELD 1
+ 
+@@ -1022,7 +1022,11 @@
+ 		if (p_a_sta->transition_disable)
+ 			H_SET_BIT(STA_TRASITION_DISABLED_BIT, p_c_sta->bitmask);
+ 
++#if H_WIFI_NEW_RESERVED_FIELD_NAMES
++		WIFI_CONFIG_STA_SET_RESERVED_VAL(p_a_sta->reserved1, p_c_sta->bitmask);
++#else
+ 		WIFI_CONFIG_STA_SET_RESERVED_VAL(p_a_sta->reserved, p_c_sta->bitmask);
++#endif
+ 
+ 		p_c_sta->sae_pwe_h2e = p_a_sta->sae_pwe_h2e;
+ 		p_c_sta->failure_retry_cnt = p_a_sta->failure_retry_cnt;

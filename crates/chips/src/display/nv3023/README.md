@@ -1,0 +1,28 @@
+# NV3023
+
+Novatek display controller, SPI.
+
+## For the model
+
+- MIPI DCS commands: CASET 0x2A, RASET 0x2B, RAMWR 0x2C, MADCTL 0x36, COLMOD 0x3A, RDDID 0x04
+  ([esp-idf](https://github.com/espressif/esp-idf/blob/2ef4b3a9efb42740056f535aa2ff3312f8434c38/components/esp_lcd/include/esp_lcd_panel_commands.h#L11)).
+- Arduino_GFX defaults to 128x128 ([Arduino_GFX](https://github.com/moononournation/Arduino_GFX/blob/e787ef37cb1549b22b0c96a89e13be27f2fab4ec/src/display/Arduino_NV3023.h#L9)); xiaozhi uses the `78/esp_lcd_nv3023` component
+  ([idf_component.yml](https://github.com/78/xiaozhi-esp32/blob/2aadcead61dca64a8b8d18e8831cb45d7593c2f6/main/idf_component.yml#L26)).
+- m5emu: [mod.rs](mod.rs), a stub on the DCS panel model (RAM size from drivers, RDDID unknown).
+
+## Correctness
+
+[Evidence](../../../../../CONTRIBUTING.md#evidence-levels) counted by `scripts/catalog.py` (other bullets are kept):
+
+- E4: 4 proofs reached it (3 with console checks, 4 with a golden picture) on 3 devices, of 4 on devices that carry it ([coverage](../../../../../docs/coverage.json)).
+- E3: 1 unit test here; not reviewed whether their expected values come from the datasheet or from the model.
+- E3 (robustness): `tests/fuzz.rs` sends it any command and data stream without a panic.
+- E2: the facts under *For the model* cite pinned drivers or datasheets.
+
+## Datasheets
+
+- No datasheet from the maker is linked.
+
+## Reference drivers
+
+- [Arduino_GFX: Arduino_NV3023.cpp](https://github.com/moononournation/Arduino_GFX/blob/e787ef37cb1549b22b0c96a89e13be27f2fab4ec/src/display/Arduino_NV3023.cpp)

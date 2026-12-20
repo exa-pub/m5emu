@@ -1,0 +1,59 @@
+# Waveshare ESP32-C6-LCD-0.85
+
+Emulated as `esp32-c6-lcd-0.85`. Parts on pins and wiring: [mod.rs](mod.rs); description and
+looks: [device.toml](device.toml); official firmware: [firmware.toml](firmware.toml).
+
+## Summary
+
+- SoC: ESP32-C6FH8, 1 cores at 160 MHz; 8 MB flash, no PSRAM
+- Display: 0.85" 128x128 IPS LCD (ST7735 per the docs and product page; xiaozhi drives it with the
+  ST7789 panel driver; SPI)
+- Audio: ES8311 + ES7210 + NS4150B; mics: 2 x analog MEMS (unlabeled); duplex full, echo reference
+  board-loopback (ES7210 MIC3 from the codec's output, per the schematic; wired in the model)
+
+## Parts
+
+| Function | Part | Bus |
+| --- | --- | --- |
+| soc | [ESP32-C6](../../../../crates/soc/esp32c6) |  |
+| codec | [ES8311](../../../../crates/chips/src/audio/es8311) | I2C + I2S |
+| codec | [ES7210](../../../../crates/chips/src/audio/es7210) | I2C + I2S/TDM |
+| amp | [NS4150B](../../../../crates/chips/src/audio/ns4150b) | analog (GPIO enable) |
+| display | [ST7735](../../../../crates/chips/src/display/st7735s) | SPI |
+| power | [ETA6098](../../../../crates/chips/src/power/eta6098) | none |
+
+Other parts: XL-0807RGBC-WS2812B (ring of 8 addressable RGB LEDs, on the RMT); ECJ23001-4FCBD6
+(power-key latch: soft power switch, KEY/OUT pins); TF card slot (microSD over SPI, shared with
+the LCD bus). No IMU is fitted, although the pin table names one on the I2C bus.
+
+## Links
+
+- product: https://www.waveshare.com/esp32-c6-lcd-0.85.htm
+- wiki: https://docs.waveshare.com/ESP32-C6-LCD-0.85
+- schematic: https://raw.githubusercontent.com/waveshareteam/ESP32-C6-LCD-0.85/main/hardware/schematics/ESP32-C6-LCD-0.85-Schematics.pdf
+- firmware: [Waveshare demos and factory firmware (ESP-IDF/Arduino)](https://github.com/waveshareteam/ESP32-C6-LCD-0.85)
+- firmware: [xiaozhi config](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/waveshare/esp32-c6-lcd-0.85)
+
+## Looks
+
+- white cube case 46 x 46 x 22.5 mm, R5.8 corners; 0.85" LCD 16.21 mm wide behind a 32 x 32 mm
+  window; top edge: 3 buttons (back label: +/KEY, PWR, BOOT/-); side: microSD slot and mic hole;
+  USB-C at the bottom; same enclosure as the ESP32-S3-LCD-0.85; [dimensions](https://docs.waveshare.com/ESP32-C6-LCD-0.85#dimensions)
+- inputs: BOOT button; PLUS button (GPIO18); PWR button (power latch)
+- speaker: spec not given
+- battery: MX1.25 2-pin 3.7 V Li-po header
+- ports and extras: IEEE 802.15.4 (Zigbee 3.0 / Thread); onboard antenna
+
+## Known discrepancies
+
+- The ST7735 is taken as strapped for 132 x 132 with the glass at (2, 3), mounted half a turn
+  round (both firmware images draw upright and whole that way).
+- The board runs as on USB: the PWR key (the cell's latch) changes nothing; the cell reads 3.9 V.
+
+## Correctness
+
+[Evidence](../../../../CONTRIBUTING.md#evidence-levels) counted by `scripts/catalog.py` (chips: their READMEs):
+
+- E4: 2 proofs on 1 of 1 device ([firmware.toml](firmware.toml)), 2 with console checks, 2 with a golden (recorded here); they reached 4 of 6 modelled parts, not eta6098, ns4150b ([coverage](../../../../docs/coverage.json)).
+- E3: 1 unit test.
+- E1: 1 guess marked in the code.

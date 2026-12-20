@@ -1,0 +1,52 @@
+# M5Stack Core Ink. The schema is described at the top of crates/board-kit/src/info.rs; the page
+# draws the device from `look`.
+
+[family]
+vendor = "M5Stack"
+name = "M5Stack Core Ink"
+docs = ["https://docs.m5stack.com/en/core/coreink"]
+
+# 40 x 56 x 16 mm (docs), white: the 1.54" e-paper in the upper part of the face, the three-way
+# switch on the right side, the EXT key on the top edge, the power key on the left side, the
+# green LED at the top, the HAT header on the top edge and the Grove port at the bottom. Places
+# are estimates from the product photos.
+[[device]]
+id = "core-ink"
+aliases = ["coreink", "m5stack-coreink", "m5-core-ink"]
+title = "M5Stack Core Ink"
+summary = "ESP32-PICO-D4, 1.54\" 200 x 200 e-paper (GDEW0154M09), BM8563, three-way switch, two keys, buzzer"
+parts = ["rtc", "speaker", "wifi"]
+panels = ["GDEW0154M09"]
+components = ["jd79653a", "bm8563"]
+passive = ["buzzer"]
+expansion = [[32, "Grove SDA"], [33, "Grove SCL"], [25, "HAT G25"], [26, "HAT G26"], [36, "HAT G36"]]
+
+[device.chip]
+soc = "esp32"
+package = "ESP32-PICO-D4"
+flash_mb = 4
+psram_mb = 0
+
+[device.look]
+width = 40.0
+height = 56.0
+corner = 4.0
+color = "#f4f4f2"
+screen = [6.2, 7.0, 27.6, 27.6]
+screen_kind = "epaper"
+palette = ["#262626", "#e6e6df"]
+pixels = [200, 200]
+keys = [
+  { id = "ext", label = "EXT", kind = "push", at = [26.0, -1.2, 8.0, 1.2] },
+  { id = "pwr", label = "PWR", kind = "push", at = [-1.2, 40.0, 1.2, 6.0] },
+  { id = "up", label = "UP", kind = "push", at = [40.0, 15.0, 1.4, 4.0] },
+  { id = "mid", label = "PUSH", kind = "push", at = [40.0, 19.5, 1.6, 4.0] },
+  { id = "down", label = "DOWN", kind = "push", at = [40.0, 24.0, 1.4, 4.0] },
+]
+lamps = [{ source = "led", at = [18.0, 2.0, 1.4, 1.4], color = "#22c55e" }]
+ports = [
+  { id = "hat", label = "HAT", kind = "header", at = [4.0, -0.8, 14.0, 0.8], pins = [[25, "G25"], [26, "G26"], [36, "G36"]] },
+  { id = "grove", label = "GROVE", kind = "grove", at = [15.5, 56.0, 9.0, 1.2], color = "#ddd", pins = [[32, "SDA"], [33, "SCL"]] },
+  { id = "usb", label = "USB-C", kind = "usb-c", at = [4.0, 56.0, 9.0, 0.8] },
+]
+holes = [{ kind = "speaker", at = [26.0, 46.0, 8.0, 3.0], shape = "rect", label = "buzzer" }]

@@ -1,0 +1,169 @@
+# Firmware for this board. `sh scripts/fetch-firmware.sh esp32_s3_cam` downloads it into
+# firmware/waveshare/esp32_s3_cam/; the fields are described in devices/README.md.
+
+[[firmware]]
+name = "ESP32-S3-CAM-XXXX-Factory"
+kind = "factory"
+format = "merged-bin"
+offset = 0x0
+url = "https://github.com/waveshareteam/ESP32-S3-CAM-OVxxxx/raw/main/Firmware/ESP32-S3-CAM-XXXX-Factory.bin"
+devices = ["esp32-s3-cam"]
+sha256 = "da9feba1e5e1edaefc770ba37cab50c0284f65c3dbb12551b62e6b683e0bde39"
+size = 16777216
+notes = "Variant no LCD. flash 16 MB (image header); camera-only build (no LCD attached)"
+
+[[firmware.proof]]
+name = "factory"
+seconds = 8
+console = ["WiFi connecting"]
+absent = ["Camera init failed"]
+screen = false
+notes = "Arduino's camera web server: the OV5640 starts, then it waits for its Wi-Fi network."
+
+[[firmware]]
+name = "ESP32-S3-CAM-XXXX-Factory-LCD_1_83"
+kind = "factory"
+format = "merged-bin"
+offset = 0x0
+url = "https://github.com/waveshareteam/ESP32-S3-CAM-OVxxxx/raw/main/Firmware/ESP32-S3-CAM-XXXX-Factory-LCD_1_83.bin"
+devices = ["esp32-s3-cam-lcd-1.83"]
+sha256 = "369745b441ab6e001d174c84d96992e72e1bb386e0cc0ab69026d819ad4dac1c"
+size = 10194501
+notes = "Variant LCD 1.83. flash 16 MB (image header)"
+
+[[firmware.proof]]
+name = "factory"
+seconds = 8
+notes = "The launcher on the 1.83 inch module."
+
+[[firmware]]
+name = "ESP32-S3-CAM-XXXX-Factory-LCD_2"
+kind = "factory"
+format = "merged-bin"
+offset = 0x0
+url = "https://github.com/waveshareteam/ESP32-S3-CAM-OVxxxx/raw/main/Firmware/ESP32-S3-CAM-XXXX-Factory-LCD_2.bin"
+devices = ["esp32-s3-cam-lcd-2"]
+sha256 = "516666fe13ace92eaad331baf45615e3c2042c41ffab59cb1ae27bdbb66b711a"
+size = 10194501
+notes = "Variant LCD 2.0. flash 16 MB (image header)"
+
+[[firmware.proof]]
+name = "factory"
+seconds = 8
+notes = "The launcher on the 2 inch module."
+
+[[firmware]]
+name = "ESP32-S3-CAM-XXXX-Factory-LCD_2_8"
+kind = "factory"
+format = "merged-bin"
+offset = 0x0
+url = "https://github.com/waveshareteam/ESP32-S3-CAM-OVxxxx/raw/main/Firmware/ESP32-S3-CAM-XXXX-Factory-LCD_2_8.bin"
+devices = ["esp32-s3-cam-lcd-2.8"]
+sha256 = "a093991b89602599b53faad0ef4fde4cf5d1efb76449dac5dfd859ae7097720a"
+size = 10194501
+notes = "Variant LCD 2.8. flash 16 MB (image header)"
+
+[[firmware.proof]]
+name = "factory"
+seconds = 8
+notes = "The launcher on the 2.8 inch module."
+
+[[firmware]]
+name = "ESP32-S3-CAM-XXXX-Factory-LCD_3_5"
+kind = "factory"
+format = "merged-bin"
+offset = 0x0
+url = "https://github.com/waveshareteam/ESP32-S3-CAM-OVxxxx/raw/main/Firmware/ESP32-S3-CAM-XXXX-Factory-LCD_3_5.bin"
+devices = ["esp32-s3-cam-lcd-3.5"]
+sha256 = "3c16748d88eb429583f345f401138e3f489632c974269a918ce56e42c502b6bc"
+size = 10194501
+notes = "Variant LCD 3.5. flash 16 MB (image header)"
+
+[[firmware.proof]]
+name = "factory"
+seconds = 8
+notes = "The launcher on the 3.5 inch module."
+
+[[firmware]]
+name = "xiaozhi v2.6.0 s3-cam-1.83"
+kind = "xiaozhi"
+format = "zip"
+offset = 0x0
+url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_waveshare-esp32-s3-cam-1.83.zip"
+devices = ["esp32-s3-cam-lcd-1.83"]
+sha256 = "943447db7fdb4e0ffa553c09ce6605a975c317e058d7aae749db606648731ca1"
+size = 2516907
+notes = "Variant LCD 1.83. image inside: merged-binary.bin (merged, flash 16 MB)"
+
+[[firmware.proof]]
+name = "xiaozhi"
+seconds = 8
+script = """
+6.0 board {"t":"key","name":"boot","down":true}
+6.2 board {"t":"key","name":"boot","down":false}
+"""
+console = ["Wi-Fi Configuration Mode", "wifi_configuring -> audio_testing"]
+notes = "Wi-Fi setup screen on the 1.83 inch module; BOOT starts the audio test."
+
+[[firmware]]
+name = "xiaozhi v2.6.0 s3-cam-2"
+kind = "xiaozhi"
+format = "zip"
+offset = 0x0
+url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_waveshare-esp32-s3-cam-2.zip"
+devices = ["esp32-s3-cam-lcd-2"]
+sha256 = "aa3f55a76f2ec8381a8545945dd5bc560c58d17771e537ac958937ff137f55c4"
+size = 2516852
+notes = "Variant LCD 2.0. image inside: merged-binary.bin (merged, flash 16 MB)"
+
+[[firmware.proof]]
+name = "xiaozhi"
+seconds = 8
+script = """
+6.0 board {"t":"key","name":"boot","down":true}
+6.2 board {"t":"key","name":"boot","down":false}
+"""
+console = ["Wi-Fi Configuration Mode", "wifi_configuring -> audio_testing"]
+notes = "Wi-Fi setup screen on the 2 inch module; BOOT starts the audio test."
+
+[[firmware]]
+name = "xiaozhi v2.6.0 s3-cam-2.8"
+kind = "xiaozhi"
+format = "zip"
+offset = 0x0
+url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_waveshare-esp32-s3-cam-2.8.zip"
+devices = ["esp32-s3-cam-lcd-2.8"]
+sha256 = "5ac2c2c08a6a9a0483ba2ad9601e93e146a7be1e6a73654a7df38c54b2ee0cdb"
+size = 2516859
+notes = "Variant LCD 2.8. image inside: merged-binary.bin (merged, flash 16 MB)"
+
+[[firmware.proof]]
+name = "xiaozhi"
+seconds = 8
+script = """
+6.0 board {"t":"key","name":"boot","down":true}
+6.2 board {"t":"key","name":"boot","down":false}
+"""
+console = ["Wi-Fi Configuration Mode", "wifi_configuring -> audio_testing"]
+notes = "Wi-Fi setup screen on the 2.8 inch module; BOOT starts the audio test."
+
+[[firmware]]
+name = "xiaozhi v2.6.0 s3-cam-3.5"
+kind = "xiaozhi"
+format = "zip"
+offset = 0x0
+url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_waveshare-esp32-s3-cam-3.5.zip"
+devices = ["esp32-s3-cam-lcd-3.5"]
+sha256 = "f640faa8eb80336bf9e77699b028fe50c6ddbfd396061805d573f8f2c1101f2b"
+size = 2517347
+notes = "Variant LCD 3.5. image inside: merged-binary.bin (merged, flash 16 MB)"
+
+[[firmware.proof]]
+name = "xiaozhi"
+seconds = 8
+script = """
+6.0 board {"t":"key","name":"boot","down":true}
+6.2 board {"t":"key","name":"boot","down":false}
+"""
+console = ["Wi-Fi Configuration Mode", "wifi_configuring -> audio_testing"]
+notes = "Wi-Fi setup screen on the 3.5 inch module; BOOT starts the audio test."

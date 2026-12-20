@@ -1,0 +1,74 @@
+# Firmware for this board. `sh scripts/fetch-firmware.sh atom_echos3r` downloads it into
+# firmware/m5stack/atom_echos3r/; the fields are described in devices/README.md.
+
+[[firmware]]
+name = "Atom EchoS3R USB UAC Demo latest-windows"
+kind = "demo"
+format = "merged-bin"
+offset = 0x0
+url = "https://m5burner-cdn.m5stack.com/firmware/70b4a8867089e5a839e63dbd151fe243.bin"
+file = "m5burner_atom_echos3r_usb_uac_demo_latest-windows.bin"
+sha256 = "ca6ef39a8ceb0c32e754f31773864373cb3c5f9df61f3b59edfb6f7779ce9685"
+size = 379632
+notes = "M5Burner catalogue (https://m5burner-api.m5stack.com/api/firmware)"
+
+[[firmware.proof]]
+device = "atom-echos3r"
+name = "uac"
+seconds = 4
+screen = false
+console = ["usbd_uac: USB mounted"]
+notes = "The USB audio class device, enumerated by the host."
+
+[[firmware]]
+name = "xiaozhi v2.6.0 (m5stack-atom-echos3r)"
+kind = "xiaozhi"
+format = "zip"
+offset = 0x0
+url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_m5stack-atom-echos3r.zip"
+sha256 = "c90bd904a4cfa24c9385edf444ee8cae46dd87c9bda87d6b0ca4604af7ca916c"
+size = 1652573
+notes = "image: merged-binary.bin (6852557 bytes, sha256 9d21ffc53b79d873..., merged, bootloader at 0x0)"
+
+[[firmware.proof]]
+name = "xiaozhi"
+seconds = 15
+console = ["main_task: Calling app_main()"]
+screen = false
+
+[[firmware]]
+name = "ESPHome voice satellite"
+kind = "esphome"
+format = "merged-bin"
+offset = 0x0
+url = "https://github.com/m5stack/esphome-yaml/releases/download/2026.10.0/atom-voices3r-satellite.factory.bin"
+sha256 = "a165f4510f2993baf8311ee941f17e26332c2b7cf994817b522274a706d8cb98"
+size = 2533072
+notes = "M5Stack esphome-yaml 2026.10.0"
+
+[[firmware.proof]]
+device = "atom-echos3r"
+name = "esphome"
+seconds = 8
+screen = false
+console = ["[I][app:130]: setup() finished successfully!"]
+notes = "ESPHome's voice satellite sets up."
+
+[[firmware]]
+name = "UIFlow2.0 Atom EchoS3R v2.5.5"
+kind = "uiflow2"
+format = "merged-bin"
+offset = 0x0
+url = "https://m5burner-cdn.m5stack.com/firmware/0f583f69ff89c8692461ba7e44e13c9f.bin"
+file = "m5burner_uiflow2.0_atom_echos3r_v2.5.5.bin"
+sha256 = "fb861824be8d4da5de92ae6b8917037ae38e2df84cda8282573f69eaf9029b6b"
+size = 8384512
+notes = "M5Burner catalogue (https://m5burner-api.m5stack.com/api/firmware)"
+
+[[firmware.proof]]
+device = "atom-echos3r"
+name = "uiflow2"
+seconds = 10
+screen = false
+console = ["M5STACK Atom EchoS3R with ESP32-S3-PICO-1", ">>>"]
+notes = "MicroPython's prompt on the console."

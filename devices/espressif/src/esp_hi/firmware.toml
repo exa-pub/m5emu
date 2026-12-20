@@ -1,0 +1,48 @@
+# Firmware for this board. `sh scripts/fetch-firmware.sh esp_hi` downloads it into
+# firmware/espressif/esp_hi/; the fields are described in devices/README.md.
+
+[[firmware]]
+name = "xiaozhi v2.6.0 (espressif-esp-hi)"
+kind = "xiaozhi"
+format = "zip"
+offset = 0x0
+url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_espressif-esp-hi.zip"
+sha256 = "3a19fb2ca7e9f5ac51ec11ace0bfa5e10fd019d074a611560f879c2033682304"
+size = 1673957
+notes = "image: merged-binary.bin (4014951 bytes, sha256 a5b31667bdd05473..., merged, bootloader at 0x0)"
+
+[[firmware.proof]]
+name = "xiaozhi"
+seconds = 8
+script = """
+6.0 board {"t":"key","name":"boot","down":true}
+6.2 board {"t":"key","name":"boot","down":false}
+"""
+console = ["Wi-Fi Configuration Mode", "wifi_configuring -> audio_testing"]
+notes = "The dog's face; BOOT starts the audio test (whose microphone, the C3's continuous ADC, is not modelled: its reads time out)."
+
+# ESP-IDF's own NimBLE peripheral on the C3's own controller: no published firmware for the
+# board takes a BLE connection and reports it.
+[[firmware]]
+name = "ESP-IDF v5.5 bluetooth/nimble/bleprph (built)"
+kind = "demo"
+format = "merged-bin"
+file = "idf-bleprph-c3.bin"
+build = "scripts/idf-example/build.sh v5.5 bluetooth/nimble/bleprph esp32c3"
+source = "ESP-IDF v5.5's examples/bluetooth/nimble/bleprph, as the Docker image espressif/idf:v5.5 ships it"
+notes = "needs docker"
+
+[[firmware.proof]]
+name = "bleprph"
+seconds = 6
+screen = false
+script = """
+0.0 world ble central at 4,0
+3.0 ble connect
+3.5 ble discover
+5.0 ble read 0x0003
+"""
+console = ["connection established; status=0"]
+log = ["service start=0x000e end=0x001a uuid=1811", "discovery complete", "read handle=0x0003 value=6e696d626c652d626c6570727068 text=\"nimble-bleprph\""]
+absent = ["BLE assert"]
+notes = "The C3's own controller (ROM and library link layer on the link controller model, which it shares with the S3) and the world's link-layer central: the central connects, discovers the services and reads the device name."

@@ -1,0 +1,254 @@
+//! GPIO matrix: output/enable/input words, per-pin config and interrupt types, the function
+//! selection tables, and the edge queues the SoC hands to its board and pulse counters.
+use crate::device::{Device, WriteEffect};
+use crate::regram::RegRam;
+
+// ------------------------------------------------------------------ GPIO
+/// The most pins a chip's matrix has (the S31's 62); `Gpio::pins` says how many this one has.
+pub const MAX_PINS: usize = 64;
+
+#[derive(emu_snap::Snap)]
+pub struct Gpio {
+    pub out: u64, pub enable: u64, pub input: u64, pub status: u64, pub pin: [u32; MAX_PINS],
+    pub func_in_sel: [u32; 256], pub func_out_sel: [u32; MAX_PINS], ram: RegRam,
+    /// how many pads the chip has: 49 on the S3 (whose register layout `read` and `write`
+    /// decode), 55 on the P4, 62 on the S31 (their wrappers reach the pins above 48 through
+    /// `pin_config`/`set_pin_config`)
+    pins: u8,
+    pub input_changes: Vec<(u8, bool)>,
+    /// (pin, level) changes of enabled outputs since last drain
+    pub changes: Vec<(u8, bool)>,
+    pub strap: u32,
+    pull_up: u64, pull_down: u64,
+    /// pins a resistor on the board pulls up (an I2C bus's lines) or down: their level while
+    /// nothing drives them, whatever weak pull the pad has
+    board_pull_up: u64, board_pull_down: u64,
+    /// pins whose output is open drain (PAD_DRIVER): driven high, they are released
+    open_drain: u64,
+    external_mask: u64, external_levels: u64,
+    pub int_ena_pins: u64,
+    /// pins with their CPU interrupt enabled, and those of them that are low- and high-level
+    /// triggered, kept with the pin configuration for `irq`
+    irq_ena: u64, irq_low: u64, irq_high: u64,
+    matrix_input_pins: u64,
+    /// GPIO matrix input-select bit: 6 on C3, 7 on S3/C6.
+    pub input_select: u32,
+}
+impl Gpio {
+    pub fn new() -> Self { Self::with_pins(49) }
+    /// A matrix of `pins` pads (at most `MAX_PINS`).
+    pub fn with_pins(pins: u8) -> Self { let pins = pins.min(MAX_PINS as u8); Gpio { pins, out: 0, enable: 0, input: Self::mask_of(pins), status: 0, pin: [0; MAX_PINS], func_in_sel: [0x3c; 256], func_out_sel: [0x100; MAX_PINS], ram: RegRam::new(), changes: Vec::new(), strap: 0x0f, input_changes: Vec::new(), pull_up: 0, pull_down: 0, board_pull_up: 0, board_pull_down: 0, open_drain: 0, external_mask: 0, external_levels: 0, int_ena_pins: 0, irq_ena: 0, irq_low: 0, irq_high: 0, matrix_input_pins: 0, input_select: 0x80 } }
+    /// Report every pin whose driven level changed: `out & enable` before against after. Both
+    /// words matter — a driver that toggles the output *enable* to produce a level (IDF 5.5's
+    /// esp_lcd releases the D/C line after each colour transfer and re-enables it before the
+    /// next) changes what a board sees just as much as one that toggles `out`.
+    fn mask_of(pins: u8) -> u64 { if pins >= 64 { u64::MAX } else { (1u64 << pins) - 1 } }
+    /// The bits of the chip's pads.
+    pub fn pin_mask(&self) -> u64 { Self::mask_of(self.pins) }
+    pub fn pins(&self) -> u8 { self.pins }
+    fn note_out(&mut self, old_out: u64, old_enable: u64) {
+        let vis = self.out & self.enable; let oldvis = old_out & old_enable;
+        let mut diff = (vis ^ oldvis) & self.pin_mask();
+        while diff != 0 {
+            let p = diff.trailing_zeros() as u8;
+            self.changes.push((p, vis & (1u64 << p) != 0));
+            diff &= diff - 1;
+        }
+    }
+    /// Drive an input; returns whether its resolved level changed.
+    pub fn set_input(&mut self, pin: u8, level: bool) -> bool {
+        if pin >= self.pins { return false; }
+        let mask = 1u64 << pin;
+        self.external_mask |= mask;
+        if level { self.external_levels |= mask; } else { self.external_levels &= !mask; }
+        self.resolve(mask, u64::MAX)
+    }
+    /// Stop driving a pin externally; return whether output/pull resolution changed its level.
+    pub fn release_input(&mut self, pin: u8) -> bool {
+        if pin >= self.pins { return false; }
+        let mask = 1u64 << pin;
+        self.external_mask &= !mask;
+        self.resolve(mask, u64::MAX)
+    }
+    /// IDF v5.5.4 components/soc/esp32{c3,c6,s3}/register/soc/io_mux_reg.h:42-50.
+    pub fn set_pad(&mut self, pin: u8, v: u32) {
+        self.set_pulls(pin, v & (1 << 8) != 0, v & (1 << 7) != 0);
+    }
+    pub fn set_pulls(&mut self, pin: u8, up: bool, down: bool) {
+        if pin >= self.pins { return; }
+        let mask = 1u64 << pin;
+        self.pull_up = (self.pull_up & !mask) | if up { mask } else { 0 };
+        self.pull_down = (self.pull_down & !mask) | if down { mask } else { 0 };
+        self.resolve(mask, u64::MAX);
+    }
+    /// The pins the board's own resistors pull up and down; returns whether a level changed.
+    pub fn set_board_pulls(&mut self, up: u64, down: u64) -> bool {
+        let changed = (self.board_pull_up ^ up) | (self.board_pull_down ^ down);
+        self.board_pull_up = up;
+        self.board_pull_down = down;
+        self.resolve(changed, u64::MAX)
+    }
+    /// Preserve host drives across a chip reset, without retaining pad configuration or edges.
+    pub fn restore_external(&mut self, old: &Self) {
+        self.board_pull_up = old.board_pull_up;
+        self.board_pull_down = old.board_pull_down;
+        self.external_mask = old.external_mask;
+        self.external_levels = old.external_levels;
+        self.resolve(self.external_mask, u64::MAX);
+        self.input_changes.clear();
+    }
+    // INT_TYPE/INT_ENA: IDF v5.5.4 components/soc/esp32s3/register/soc/gpio_reg.h:278-301.
+    // C3/C6 use the same fields; see docs/evidence/gpio-input-feedback/README.md.
+    fn resolve(&mut self, mask: u64, record: u64) -> bool {
+        let mask = mask & self.pin_mask();
+        // Host-driven levels are ideal digital sources; opposing output drivers do not
+        // model electrical contention. Floating and simultaneous pulls retain HIGH; a board's
+        // resistor (a few kΩ) wins over the pad's weak pulls (about 45 kΩ).
+        let passive = self.board_pull_up | (!self.board_pull_down & (self.pull_up | !self.pull_down));
+        // an open-drain output only pulls low: driven high, it is released to the pulls
+        let driving = self.enable & !(self.open_drain & self.out);
+        let driven = (self.out & driving) | (passive & !driving);
+        let levels = (self.external_levels & self.external_mask) | (driven & !self.external_mask);
+        let mut changed = (self.input ^ levels) & mask;
+        self.input = (self.input & !mask) | (levels & mask);
+        let input_changed = changed != 0;
+        while changed != 0 {
+            let pin = changed.trailing_zeros() as u8;
+            let bit = 1u64 << pin;
+            let level = self.input & bit != 0;
+            if record & bit != 0 { self.input_changes.push((pin, level)); }
+            let typ = (self.pin[pin as usize] >> 7) & 7;
+            if (level && typ == 1) || (!level && typ == 2) || typ == 3 {
+                self.status |= bit;
+            }
+            changed &= changed - 1;
+        }
+        input_changed
+    }
+    /// The level of peripheral input signal `sig` as the GPIO matrix routes it (GPIO_FUNCn_IN_SEL:
+    /// SIG_IN_SEL bit 7, IN_INV_SEL bit 6, IN_SEL bits 5:0, where `one` and `zero` are the chip's
+    /// constant inputs, GPIO_MATRIX_CONST_ONE_INPUT and _ZERO_INPUT). `None` when the matrix does
+    /// not route it (it comes through the IO MUX).
+    pub fn signal_in(&self, sig: usize, one: u32, zero: u32) -> Option<bool> {
+        let sel = *self.func_in_sel.get(sig)?;
+        if sel & 0x80 == 0 { return None; }
+        let level = match sel & 0x3f { s if s == one => true, s if s == zero => false, pin => self.level(pin as u8) };
+        Some(level ^ (sel & 0x40 != 0))
+    }
+    /// The pin the matrix routes peripheral output signal `sig` to, if any.
+    pub fn pin_for_signal(&self, sig: u32) -> Option<u8> {
+        self.func_out_sel.iter().position(|&s| s & 0x1ff == sig).map(|p| p as u8)
+    }
+    pub fn level(&self, pin: u8) -> bool {
+        if pin as usize >= self.pin.len() { return false; }
+        self.input & (1u64 << pin) != 0
+    }
+    /// GPIO_STATUS as software reads it: the latched edges, and the pins whose level-type
+    /// interrupt condition holds now. IDF's `gpio_intr_service` reads PCPU_INT to find the
+    /// handlers to call, and drivers that wake on a level (esp-iot-solution's `button` in power
+    /// save, which then disables the pin's interrupt and polls) rely on finding their pin there;
+    /// without it the interrupt was taken and dispatched to no one, over and over. That the bit
+    /// follows the level and a write to W1TC does not clear it while the level lasts is a guess.
+    pub fn status_now(&self) -> u64 { self.status | (self.irq_low & !self.input) | (self.irq_high & self.input) }
+    pub fn irq(&self) -> bool {
+        // level-type interrupts on current input, plus latched edge status, gated by INT_ENA (bits 13..17, bit 13 = core0)
+        debug_assert_eq!(self.irq_ena, (0..self.pins as usize).fold(0, |m, p| m | (((self.pin[p] >> 13) & 1) as u64) << p), "pin configuration changed without write()");
+        let ena = self.irq_ena;
+        if crate::audit::mutated(crate::audit::Mutation::GpioIrq) { return false; }
+        self.status & ena != 0 || ena & self.irq_low & !self.input != 0 || ena & self.irq_high & self.input != 0
+    }
+    /// GPIO_PINn: the pin's interrupt type and enable and its pad driver.
+    pub fn pin_config(&self, pin: u8) -> u32 { self.pin.get(pin as usize).copied().unwrap_or(0) }
+    pub fn set_pin_config(&mut self, pin: u8, v: u32) {
+        if pin >= self.pins { return; }
+        let pin = pin as usize;
+        self.pin[pin] = v;
+        let enabled = v & (1 << 13) != 0 && matches!((v >> 7) & 7, 1..=5);
+        self.int_ena_pins = (self.int_ena_pins & !(1 << pin)) | (u64::from(enabled) << pin);
+        let (bit, typ) = (1u64 << pin, (v >> 7) & 7);
+        let set = |mask: &mut u64, on: bool| *mask = (*mask & !bit) | if on { bit } else { 0 };
+        set(&mut self.irq_ena, v & (1 << 13) != 0);
+        set(&mut self.irq_low, typ == 4);
+        set(&mut self.irq_high, typ == 5);
+        // GPIO_PINn_PAD_DRIVER (bit 2): open drain
+        let was = self.open_drain;
+        set(&mut self.open_drain, v & (1 << 2) != 0);
+        if was != self.open_drain { self.resolve(bit, u64::MAX); }
+    }
+    pub fn read(&mut self, off: u32) -> u32 {
+        match off {
+            0x4 => self.out as u32, 0x10 => (self.out >> 32) as u32,
+            0x20 => self.enable as u32, 0x2c => (self.enable >> 32) as u32,
+            0x38 => self.strap,
+            0x3c => self.input as u32, 0x40 => (self.input >> 32) as u32,
+            0x44 => self.status_now() as u32, 0x50 => (self.status_now() >> 32) as u32,
+            // PCPU_INT: the interrupt status seen by core 0, gated by its enable
+            0x5c => (self.status_now() & self.irq_ena) as u32, 0x68 => ((self.status_now() & self.irq_ena) >> 32) as u32,
+            0x74..=0x134 => self.pin[((off - 0x74) / 4) as usize],
+            0x154..=0x550 => self.func_in_sel[((off - 0x154) / 4) as usize],
+            0x554..=0x614 => self.func_out_sel[((off - 0x554) / 4) as usize],
+            0x6fc => 0x2006130,
+            _ => self.ram.fallback_read(off),
+        }
+    }
+    pub fn write(&mut self, off: u32, v: u32) {
+        let (old, old_enable) = (self.out, self.enable);
+        match off {
+            0x4 => self.out = (self.out & !0xffff_ffff) | v as u64,
+            0x8 => self.out |= v as u64,
+            0xc => self.out &= !(v as u64),
+            0x10 => self.out = (self.out & 0xffff_ffff) | ((v as u64 & (self.pin_mask() >> 32)) << 32),
+            0x14 => self.out |= (v as u64) << 32,
+            0x18 => self.out &= !((v as u64) << 32),
+            0x20 => { self.enable = (self.enable & !0xffff_ffff) | v as u64; }
+            0x24 => self.enable |= v as u64,
+            0x28 => self.enable &= !(v as u64),
+            0x2c => self.enable = (self.enable & 0xffff_ffff) | ((v as u64 & (self.pin_mask() >> 32)) << 32),
+            0x30 => self.enable |= (v as u64) << 32,
+            0x34 => self.enable &= !((v as u64) << 32),
+            0x44 => self.status = (self.status & !0xffff_ffff) | v as u64,
+            0x48 => self.status |= v as u64,
+            0x4c => self.status &= !(v as u64),
+            0x50 => self.status = (self.status & 0xffff_ffff) | ((v as u64) << 32),
+            0x54 => self.status |= (v as u64) << 32,
+            0x58 => self.status &= !((v as u64) << 32),
+            0x74..=0x134 => self.set_pin_config(((off - 0x74) / 4) as u8, v),
+            0x154..=0x550 => {
+                self.func_in_sel[((off - 0x154) / 4) as usize] = v;
+                self.matrix_input_pins = self.func_in_sel.iter().fold(0, |mask, &sel| {
+                    let pin = sel & (self.input_select / 2 - 1);
+                    if sel & self.input_select != 0 && pin < self.pins as u32 { mask | (1 << pin) } else { mask }
+                });
+            },
+            0x554..=0x614 => self.func_out_sel[((off - 0x554) / 4) as usize] = v,
+            _ => self.ram.fallback_write(off, v),
+        }
+        // enable changes also change what's visible on pins
+        if matches!(off, 0x4 | 0x8 | 0xc | 0x10 | 0x14 | 0x18 | 0x20 | 0x24 | 0x28 | 0x2c | 0x30 | 0x34) { self.note_out(old, old_enable); self.resolve((old ^ self.out) | (old_enable ^ self.enable), self.matrix_input_pins); }
+    }
+}
+
+impl Default for Gpio { fn default() -> Self { Self::new() } }
+
+impl Device for Gpio {
+    fn read(&mut self, off: u32) -> u32 { Gpio::read(self, off) }
+    fn write(&mut self, off: u32, v: u32) -> WriteEffect { Gpio::write(self, off, v); WriteEffect::NONE }
+    fn irq_sources(&self) -> u64 { self.irq() as u64 }
+}
+
+#[cfg(test)]
+mod wide_tests {
+    use super::*;
+    #[test]
+    fn a_matrix_of_62_pads_drives_and_reads_the_pins_above_48() {
+        let mut g = Gpio::with_pins(62);
+        g.write(0x2c, 1 << (61 - 32));                            // ENABLE1: pin 61 an output
+        g.write(0x14, 1 << (61 - 32));                            // OUT1_W1TS
+        assert_eq!(g.changes, vec![(61, true)]);
+        assert!(g.read(0x40) & 1 << (61 - 32) != 0, "IN1 reads the driven level");
+        g.set_pin_config(54, 1 << 13 | 2 << 7);                   // falling-edge interrupt on pin 54
+        g.write(0x2c, 0);
+        assert!(g.set_input(54, false) && g.irq(), "an edge on pin 54 interrupts");
+        assert!(!Gpio::new().set_input(54, false), "the S3's 49 pads end at 48");
+    }
+}

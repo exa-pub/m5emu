@@ -1,0 +1,22 @@
+# Firmware for this board. `sh scripts/fetch-firmware.sh surfer_c3_1_14_tft` downloads it into
+# firmware/generic/surfer_c3_1_14_tft/; the fields are described in devices/README.md.
+
+[[firmware]]
+name = "xiaozhi v2.6.0 surfer-c3-1.14tft"
+kind = "xiaozhi"
+format = "zip"
+offset = 0x0
+url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_surfer-c3-1.14tft.zip"
+sha256 = "6f57fb87229386f91ed5d6f5ad8ceabc4a6e37389f7f8f873190c1a99b663cf7"
+size = 2301544
+notes = "zip holds merged-binary.bin (9839546 B, sha256 36ca9ddd189e34c707128a8d1b82772f93a65a85085dc59b29282c4682f185f1), flash from 0x0, bootloader at 0x0, 16 MB flash"
+
+[[firmware.proof]]
+name = "xiaozhi"
+seconds = 8
+script = """
+5.0 board {"t":"key","name":"boot","down":true}
+5.2 board {"t":"key","name":"boot","down":false}
+"""
+console = ["Wi-Fi Configuration Mode", "wifi_configuring -> audio_testing"]
+notes = "BOOT starts the audio test."

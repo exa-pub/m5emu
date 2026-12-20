@@ -1,0 +1,44 @@
+# Firmware for this board. `sh scripts/fetch-firmware.sh esp32_p4_86_panel` downloads it into
+# firmware/waveshare/esp32_p4_86_panel/; the fields are described in devices/README.md. m5emu has no
+# device for the board yet, so nothing here runs in it until one is added.
+
+[[firmware]]
+name = "ESP32-P4-WIFI6-Touch-LCD-4B_FactoryOnly_20261209"
+kind = "factory"
+format = "merged-bin"
+offset = 0x0
+url = "https://github.com/waveshareteam/ESP32-P4-WIFI6-Touch-LCD-4B/raw/main/firmware/ESP32-P4-WIFI6-Touch-LCD-4B_FactoryOnly_20261209.bin"
+sha256 = "9474156ee0f4416ad3a4e81970e20ed988a84f869b4ecfd5d41dd2846ea795bf"
+size = 18874368
+notes = "Variant shared with the 4B. the 86 Panel is the 4B main board plus a relay/RS485 bottom board; Waveshare ships no separate image; file kept under esp32_p4_wifi6_touch_lcd/; flash 32 MB"
+
+[[firmware.proof]]
+name = "factory"
+seconds = 10
+coprocessor = "esp_hosted-3.0.10.bin"
+console = ["FACTORY READY", "st7703", "GT911: TouchPad_ID:0x39,0x31,0x31"]
+notes = "The 4B's factory image on the same main board: its home screen, with ESP-Hosted up between the P4 and the C6."
+
+[[firmware]]
+name = "ESP32-C6 co-processor: ESP-Hosted 3.0.10 (eh_cp_wifi_sta)"
+kind = "coprocessor"
+chip = "esp32c6"
+format = "app-bin"
+offset = 0x10000
+url = "https://github.com/waveshareteam/ESP32-P4-WIFI6-Touch-LCD-4B/raw/3baa421773102df589fb338c4ec1ab8d94eafe4b/examples/factory/spiffs/c6/esp_hosted-3.0.10.bin"
+sha256 = "79c319a4da846472fcb18093a22f9d79bdf00bf0e0845a8a3310451f0bb8f91f"
+size = 1353104
+notes = "the 4B's C6 image, for the same C6 on the 86 Panel's main board: pass it with --coprocessor"
+
+[[firmware]]
+name = "xiaozhi v2.6.0 p4-wifi6-touch-lcd-4b"
+kind = "xiaozhi"
+format = "zip"
+offset = 0x0
+url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_waveshare-esp32-p4-wifi6-touch-lcd-4b.zip"
+sha256 = "a3d1ae9cc15e0e65e3e6fe8c46359648141dc5cb34968f9634453f79cb2329ee"
+size = 3367844
+notes = "Variant shared with the 4B, P4 rev<3. no 86 Panel build in xiaozhi; the 4B build matches the main board; file kept under esp32_p4_wifi6_touch_lcd/; p4x-wifi6-touch-lcd-4b for rev3 silicon"
+status = "firmware-bug"
+status_notes = "stops in ESP-Hosted's start (sdio_mempool_create: \"mempool create failed: no mem\"): ESP-Hosted 2.13.1 creates its DMA pools before the L2MEM heaps are enabled, which on v1 silicon leaves too little internal DMA-capable RAM, as on the board"
+status_link = "crates/soc/esp32p4/README.md#known-discrepancies"

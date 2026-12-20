@@ -1,0 +1,63 @@
+# Firmware for this board. `sh scripts/fetch-firmware.sh jc1060p470` fetches it into
+# firmware/guition/jc1060p470/; the fields are described in devices/README.md. Guition publishes
+# its images inside the board's package (JC1060P470C_I_W.zip, 200 MB, behind its "GUITION-DISK"
+# page): scripts/guition/fetch.sh downloads the package's shards and takes the image out.
+
+[[firmware]]
+name = "Guition factory demo V1.5 (ESP-Brookesia phone UI)"
+kind = "factory"
+format = "merged-bin"
+offset = 0x0
+file = "JC1060P470_P4-V1.5.bin"
+build = "scripts/guition/fetch.sh HMI%20display/JC1060P470C_I_W.zip JC1060P470C_I_W/8-Burn%20operation/Burn%20files/JC1060P470_P4-V1.5.bin"
+version = "V1.5"
+source = "Guition's package JC1060P470C_I_W.zip (https://pan.jczn1688.com/directlink/1/HMI%20display/JC1060P470C_I_W.zip, 200194110 bytes in 4 shards checked against the manifest's SHA-256), member 8-Burn operation/Burn files/JC1060P470_P4-V1.5.bin (13697024 bytes, sha256 d370577a16415db87e7dada646168de253250f3d157b5b7910849733940320c5)"
+notes = "the P4's factory image (ESP-IDF v5.4-dev): ESP-Brookesia's phone launcher with Squareline, Calculator, Music Player, Settings and 2048; run with the C6 image below as --coprocessor"
+
+[[firmware.proof]]
+name = "home"
+seconds = 7
+coprocessor = "JC1060P470_C6.bin"
+console = ["GT911: TouchPad_ID:0x39,0x31,0x31", "EUI_Setting: wifi_init done"]
+notes = "The launcher's home screen on the JD9165; the P4 brings the C6 up over SDIO (ESP-Hosted) and starts Wi-Fi."
+
+[[firmware.proof]]
+name = "settings"
+seconds = 10
+coprocessor = "JC1060P470_C6.bin"
+script = """
+7.0 touch 715 160 1
+7.15 touch 715 160 0
+"""
+console = ["EUI_Setting: wifi_init done"]
+notes = "A tap on Settings opens it (Wi-Fi, Audio, Display, About Device): the GT911's points land where the launcher's icons are."
+
+[[firmware]]
+name = "Guition ESP32-C6 co-processor image (ESP-Hosted-MCU slave)"
+kind = "coprocessor"
+chip = "esp32c6"
+format = "merged-bin"
+offset = 0x0
+file = "JC1060P470_C6.bin"
+build = "scripts/guition/fetch.sh HMI%20display/JC1060P470C_I_W.zip JC1060P470C_I_W/8-Burn%20operation/Burn%20files/JC1060P470_C6.bin"
+source = "Guition's package JC1060P470C_I_W.zip, member 8-Burn operation/Burn files/JC1060P470_C6.bin (1146768 bytes, sha256 8b16a042713bca67d64a1d7af6a296432c1c5f8116fe015ae24acfca3a66fec0)"
+notes = "for the on-board ESP32-C6, not the P4: pass it with --coprocessor"
+
+[[firmware]]
+name = "Guition xiaozhi v1.1.2 for the JC1060P470"
+kind = "xiaozhi"
+format = "merged-bin"
+offset = 0x0
+file = "JC1060P470-xiaozhi-v1.1.2.bin"
+build = "scripts/guition/fetch.sh HMI%20display/JC1060P470C_I_W.zip JC1060P470C_I_W/1-Demo/Demo_IDF/examples/xiaozhi/JC1060P470-xiaozhi-v1.1.2.bin"
+version = "1.1.2"
+source = "Guition's package JC1060P470C_I_W.zip, member 1-Demo/Demo_IDF/examples/xiaozhi/JC1060P470-xiaozhi-v1.1.2.bin (5211248 bytes, sha256 b1b0af4b78041b06712187fc7656e2a3e6c1100e51a9b981cffb261f2004e786)"
+notes = "Guition's own xiaozhi build for the board"
+
+[[firmware.proof]]
+name = "xiaozhi"
+seconds = 5
+coprocessor = "JC1060P470_C6.bin"
+console = ["Application: STATE: configuring", "rpc_wrap: Received Slave ESP Init", "WifiConfigurationAp: Access Point started with SSID Xiaozhi-"]
+blank = true
+notes = "Wi-Fi configuration: the build's LED driver sends its first frame through the P4's RMT before the codec starts, the P4 brings the C6 up over SDIO (ESP-Hosted) and starts its access point, and plays its prompt. The golden is blank (white): the configuration page's text is too small for the 96-pixel picture, so the console lines carry the proof."

@@ -1,0 +1,73 @@
+# M5Stack ATOM Matrix on the Atomic Echo Base. The schema is described at the top of
+# crates/board-kit/src/info.rs; the page draws the device from `look`.
+
+[family]
+vendor = "M5Stack"
+name = "ATOM Matrix + Echo Base"
+docs = ["https://docs.m5stack.com/en/core/ATOM%20Matrix", "https://docs.m5stack.com/en/atom/Atomic%20Echo%20Base"]
+
+[common]
+parts = ["imu", "speaker", "mic", "leds", "wifi"]
+expansion = [[26, "Grove SDA"], [32, "Grove SCL"]]
+
+[common.chip]
+soc = "esp32"
+package = "ESP32-PICO-D4"
+flash_mb = 4
+psram_mb = 0
+
+# Seen from the top (24 x 24 mm, docs): the 5 x 5 LEDs at a 4 mm pitch under the face, which is
+# pressed as a whole (GPIO 39); USB-C on the side, the Grove port at the bottom; the Echo Base's
+# microphone hole. Positions approximate.
+[common.look]
+width = 24.0
+height = 24.0
+corner = 2.5
+color = "#2e3034"
+screen = [0.0, 0.0, 0.0, 0.0]
+pixels = [0, 0]
+keys = [{ id = "key", label = "Face key", kind = "push", at = [2.0, 2.0, 20.0, 20.0] }]
+lamps = [
+  { source = "strip:led:0", at = [3.0, 3.0, 2.0, 2.0] },
+  { source = "strip:led:1", at = [7.0, 3.0, 2.0, 2.0] },
+  { source = "strip:led:2", at = [11.0, 3.0, 2.0, 2.0] },
+  { source = "strip:led:3", at = [15.0, 3.0, 2.0, 2.0] },
+  { source = "strip:led:4", at = [19.0, 3.0, 2.0, 2.0] },
+  { source = "strip:led:5", at = [3.0, 7.0, 2.0, 2.0] },
+  { source = "strip:led:6", at = [7.0, 7.0, 2.0, 2.0] },
+  { source = "strip:led:7", at = [11.0, 7.0, 2.0, 2.0] },
+  { source = "strip:led:8", at = [15.0, 7.0, 2.0, 2.0] },
+  { source = "strip:led:9", at = [19.0, 7.0, 2.0, 2.0] },
+  { source = "strip:led:10", at = [3.0, 11.0, 2.0, 2.0] },
+  { source = "strip:led:11", at = [7.0, 11.0, 2.0, 2.0] },
+  { source = "strip:led:12", at = [11.0, 11.0, 2.0, 2.0] },
+  { source = "strip:led:13", at = [15.0, 11.0, 2.0, 2.0] },
+  { source = "strip:led:14", at = [19.0, 11.0, 2.0, 2.0] },
+  { source = "strip:led:15", at = [3.0, 15.0, 2.0, 2.0] },
+  { source = "strip:led:16", at = [7.0, 15.0, 2.0, 2.0] },
+  { source = "strip:led:17", at = [11.0, 15.0, 2.0, 2.0] },
+  { source = "strip:led:18", at = [15.0, 15.0, 2.0, 2.0] },
+  { source = "strip:led:19", at = [19.0, 15.0, 2.0, 2.0] },
+  { source = "strip:led:20", at = [3.0, 19.0, 2.0, 2.0] },
+  { source = "strip:led:21", at = [7.0, 19.0, 2.0, 2.0] },
+  { source = "strip:led:22", at = [11.0, 19.0, 2.0, 2.0] },
+  { source = "strip:led:23", at = [15.0, 19.0, 2.0, 2.0] },
+  { source = "strip:led:24", at = [19.0, 19.0, 2.0, 2.0] },
+  { source = "ir", at = [22.0, 1.0, 1.0, 1.0], color = "#7c3aed" },
+]
+ports = [
+  { id = "usb", label = "USB-C", kind = "usb-c", at = [24.0, 8.0, 1.0, 8.0] },
+  { id = "grove", label = "GROVE", kind = "grove", at = [7.0, 24.0, 10.0, 1.0], color = "#ddd", pins = [[26, "SDA"], [32, "SCL"]] },
+]
+holes = [
+  { kind = "mic", at = [11.5, 22.6, 1.0, 1.0], label = "microphone (Echo Base)" },
+  { kind = "key", at = [-1.0, 10.0, 1.0, 4.0], shape = "rect", label = "Reset key (EN): the page's reset button" },
+]
+
+[[device]]
+id = "atommatrix-echo-base"
+aliases = ["m5stack-atommatrix-echo-base", "atom-matrix-echo-base"]
+title = "M5Stack ATOM Matrix + Atomic Echo Base"
+summary = "ESP32-PICO-D4, 5 x 5 WS2812C, MPU6886, face key; Echo Base: ES8311, NS4150B, PI4IOE5V6408"
+components = ["mpu6886", "es8311", "ns4150b", "pi4ioe5v6408"]
+passive = ["WS2812C-2020 x25", "MSM381A3729H9BPC microphone", "IR LED"]

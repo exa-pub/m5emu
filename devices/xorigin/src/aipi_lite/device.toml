@@ -1,0 +1,48 @@
+# XOrigin AiPi-Lite. The schema is described at the top of crates/board-kit/src/info.rs; the page
+# draws the device from `look`.
+
+[family]
+vendor = "XOrigin"
+name = "AiPi-Lite"
+docs = ["https://aipi.com/products/aipi-lite",
+        "https://github.com/78/xiaozhi-esp32/tree/main/main/boards/xorigin/aipi-lite"]
+
+[[device]]
+id = "aipi-lite"
+aliases = ["xorigin-aipi-lite"]
+title = "XOrigin AiPi-Lite"
+summary = "ESP32-S3 WROOM, 128x128 TFT, ES8311 speaker and microphone, WS2812, talk and power keys"
+parts = ["speaker", "mic", "leds", "wifi"]
+panels = ["TFT-128x128-AiPi"]
+components = ["st7789", "es8311"]
+passive = ["WS2812"]
+
+[device.chip]
+soc = "esp32s3"
+package = "ESP32-S3"
+module = "ESP32-S3-WROOM"
+flash_mb = 16
+psram_mb = 8
+
+# The small coloured body seen from the front: the square glass in its upper half, the right key
+# (talk) and the left key (power) on the sides, USB-C at the bottom; sold in blue, red, green,
+# yellow and orange. No dimensions are published: sizes are estimates around the 1.44" glass.
+[device.look]
+width = 40.0
+height = 46.0
+corner = 8.0
+color = "#3a7bd5"
+screen = [7.0, 6.0, 26.0, 26.0]
+cover = [5.0, 4.0, 30.0, 30.0]
+cover_corner = 3.0
+pixels = [128, 128]
+keys = [
+  { id = "power", label = "power", kind = "push", at = [-1.2, 14.0, 1.2, 7.0] },
+  { id = "talk", label = "talk", kind = "push", at = [40.0, 14.0, 1.2, 7.0] },
+]
+ports = [
+  { id = "usb", label = "USB-C", kind = "usb-c", at = [15.5, 46.0, 9.0, 0.6] },
+]
+lamps = [
+  { source = "strip:led:0", at = [19.0, 38.0, 2.0, 2.0] },
+]

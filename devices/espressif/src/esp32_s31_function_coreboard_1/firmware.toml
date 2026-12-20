@@ -1,0 +1,85 @@
+# Firmware for this board. `sh scripts/fetch-firmware.sh esp32_s31_function_coreboard_1` downloads it into
+# firmware/espressif/esp32_s31_function_coreboard_1/; the fields are described in devices/README.md. The board runs
+# as --device esp32-s31-function-coreboard-1.
+
+[[firmware]]
+name = "xiaozhi v2.6.0 (espressif-esp32-s31-function-coreboard-1)"
+kind = "xiaozhi"
+format = "zip"
+offset = 0x0
+url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_espressif-esp32-s31-function-coreboard-1.zip"
+sha256 = "0b55cfae77215237ef52108f262a74044734628972a579a1abe0fc8bb98eba3a"
+size = 1639839
+notes = "image: merged-binary.bin (8949709 bytes, sha256 5871735502ce5f66..., merged, bootloader at 0x2000)"
+
+[[firmware.proof]]
+name = "xiaozhi"
+seconds = 4
+screen = false
+args = ["--debug", "wifi-frames"]
+console = ["ESP-ROM:esp32s31-20251218", "esp_psram: Found 16MB PSRAM device", "Es8311AudioCodec initialized", "WifiManager: Starting config AP", "Access Point started with SSID Xiaozhi-3501", "WifiBoard: WiFi config mode entered", "Alert [gear] Wi-Fi Configuration Mode"]
+log = ["beacon (0/8) a1=ff:ff:ff:ff:ff:ff a2=26:0a:c4:4d:35:01 a3=26:0a:c4:4d:35:01 ssid='Xiaozhi-3501'", "probe-req (0/4) a1=ff:ff:ff:ff:ff:ff a2=24:0a:c4:4d:35:01", "RX -> desc"]
+absent = ["chgp_cal no done"]
+notes = "ROM, bootloader and app on both cores (JIT); the ES8311 answers on I2C and the start sound goes out on I2S through the AHB DMA; the PHY calibrates, Wi-Fi starts in station + soft-AP mode: the soft AP's beacons go on the air, the scans send probe requests, and the MAC receives the world's answer."
+
+# ESP-IDF's own station example: nothing published for this board joins an access point by
+# itself (xiaozhi waits in its configuration mode for credentials from a phone).
+[[firmware]]
+name = "ESP-IDF v6.1 wifi/getting_started/station (built)"
+kind = "demo"
+format = "merged-bin"
+file = "idf-wifi-station-s31.bin"
+build = "scripts/idf-example/build.sh v6.1 wifi/getting_started/station esp32s31 CONFIG_ESP_WIFI_SSID=\"M5EMU\" CONFIG_ESP_WIFI_PASSWORD=\"qwertyui\" CONFIG_ESPTOOLPY_FLASHSIZE_16MB=y"
+source = "ESP-IDF v6.1's examples/wifi/getting_started/station, as the Docker image espressif/idf:v6.1 ships it"
+notes = "the example as ESP-IDF v6.1 ships it, for the board's 16 MB flash (with the default 2 MB ESP-IDF picks 32 KB MMU pages, which the model does not have); needs docker"
+
+[[firmware.proof]]
+name = "station"
+seconds = 3
+screen = false
+args = ["--wifi", "ssid=M5EMU,psk=qwertyui"]
+console = ["wifi:connected with M5EMU, aid = 1, channel 6", "wifi station: got ip:10.0.2.15"]
+notes = "The station scans, authenticates, associates and completes the WPA2 handshake with the world's access point, and gets its address by DHCP: transmit completion through the S31's own transmit-state and result registers."
+
+# The same example with ESP-IDF's default 2 MB flash, for which its bootloader picks 32 KB MMU pages.
+[[firmware]]
+name = "ESP-IDF v6.1 wifi/getting_started/station, 2 MB flash (built)"
+kind = "demo"
+format = "merged-bin"
+file = "idf-wifi-station-s31-2mb.bin"
+build = "scripts/idf-example/build.sh v6.1 wifi/getting_started/station esp32s31 CONFIG_ESP_WIFI_SSID=\"M5EMU\" CONFIG_ESP_WIFI_PASSWORD=\"qwertyui\""
+source = "ESP-IDF v6.1's examples/wifi/getting_started/station, as the Docker image espressif/idf:v6.1 ships it"
+notes = "the example with its default 2 MB flash size: the bootloader sets the flash MMU to 32 KB pages (SPI_MMU_PAGE_SIZE 3 in SPI_MEM_C_MMU_POWER_CTRL); needs docker"
+
+[[firmware.proof]]
+name = "station-32k-pages"
+seconds = 3
+screen = false
+args = ["--wifi", "ssid=M5EMU,psk=qwertyui"]
+console = ["wifi:connected with M5EMU, aid = 1, channel 6", "wifi station: got ip:10.0.2.15"]
+notes = "The flash MMU's 32 KB pages: with 64 KB pages only, the app faults loading its data before Wi-Fi starts."
+
+# A project of this repository (scripts/idf-example/tcp_upload): a station that uploads to the
+# world's sink without end and prints its throughput every half second; no published firmware
+# for the board uploads and reports it.
+[[firmware]]
+name = "ESP-IDF v6.1 TCP upload (built)"
+kind = "demo"
+format = "merged-bin"
+file = "idf-tcp-upload-esp32s31.bin"
+build = "scripts/idf-example/build.sh v6.1 scripts/idf-example/tcp_upload esp32s31 CONFIG_ESPTOOLPY_FLASHSIZE_16MB=y"
+source = "scripts/idf-example/tcp_upload of this repository, built with the Docker image espressif/idf:v6.1"
+notes = "needs docker"
+
+[[firmware.proof]]
+device = "esp32-s31-function-coreboard-1"
+name = "uplink"
+seconds = 8
+screen = false
+script = """
+0.0 world device at 60,0
+"""
+console = ["upload: connected to the sink"]
+log = ["the station's data frames by rate (Mbit/s): 52.0: "]
+notes = "60 m from the access point the station sends at the rate its library writes into the queue's PLCP1 word (52.0 Mbit/s and the steps its rate control takes), not at the link's rate."
+

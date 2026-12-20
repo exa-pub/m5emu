@@ -1,0 +1,72 @@
+# Firmware for this board. `sh scripts/fetch-firmware.sh bigsmart` downloads it into
+# firmware/rymcu/bigsmart/; the fields are described in devices/README.md.
+
+[[firmware]]
+name = "xiaozhi v2.6.0 rymcu-bigsmart"
+kind = "xiaozhi"
+format = "zip"
+offset = 0x0
+url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_rymcu-bigsmart.zip"
+sha256 = "0301e7ebf15e9a7844987ebb8d83a5ac398921a133b945eaa1d41c4e32c37d02"
+size = 2841860
+notes = "zip holds merged-binary.bin (10164289 B, sha256 99a54172625a52a6d3587a52a3ca41e026e8e2bd459c573bb9c92351dd9e6786), flash from 0x0, bootloader at 0x0, 16 MB flash"
+
+[[firmware.proof]]
+name = "xiaozhi"
+seconds = 8
+script = """
+5.0 board {"t":"key","name":"boot","down":true}
+5.2 board {"t":"key","name":"boot","down":false}
+"""
+console = ["Wi-Fi Configuration Mode", "wifi_configuring -> audio_testing", "self.camera.take_photo"]
+notes = "The GC0308 answers (the camera tool registers); BOOT starts the audio test."
+
+[[firmware]]
+name = "RYMCU BigSmart V2.3.28"
+kind = "factory"
+format = "merged-bin"
+offset = 0x0
+url = "https://github.com/rymcu/BigSmart-Open/raw/main/firmware/rymcu-V2.3.28-merged.bin"
+sha256 = "b05dbb6dd15d390f4b882bd3636690dc3bd671c726b4b307c5d005ff6aa78b42"
+size = 15655202
+notes = "vendor-recommended image (xiaozhi plus weather, calendar, NES launcher); V2.3.19 kept as fallback in the same folder; bootloader at 0x0, 16 MB flash"
+
+[[firmware.proof]]
+name = "v2-3-28"
+seconds = 12
+console = ["SD card mounted at /sdcard", "Created SD card directory: /sdcard/music", "Launch SettingsNetwork total="]
+absent = ["Failed to mount SD card"]
+notes = "RYMCU's own build mounts the microSD card in SD mode with one data line, makes its folders there and opens its network settings."
+
+[[firmware]]
+name = "RYMCU BigSmart ESP-Brookesia demo"
+kind = "demo"
+format = "merged-bin"
+offset = 0x0
+url = "https://github.com/rymcu/BigSmart-Open/raw/main/firmware/espressif-brookesia-merged.bin"
+sha256 = "0197d9562f6d540004f7aa93493bdf117adb34385ac1e6c33c33cb540b95be0d"
+size = 11824862
+notes = "phone-style UI demo; bootloader at 0x0, 16 MB flash"
+
+[[firmware.proof]]
+device = "rymcu-bigsmart"
+name = "brookesia"
+seconds = 10
+notes = "The set-up page with the QR code for its soft AP."
+
+[[firmware]]
+name = "RYMCU BigSmart xiaozhi merged"
+kind = "xiaozhi"
+format = "merged-bin"
+offset = 0x0
+url = "https://github.com/rymcu/BigSmart-Open/raw/main/firmware/xiaozhi-esp32-merged.bin"
+sha256 = "61a509abf138965c5298fd2fb985bb3ffa0944b496fcfe8df6c4d0957b29dd4a"
+size = 16384840
+notes = "vendor build of xiaozhi, full 16 MB image; bootloader at 0x0, 16 MB flash"
+
+[[firmware.proof]]
+device = "rymcu-bigsmart"
+name = "xiaozhi-merged"
+seconds = 10
+console = ["StateMachine: State: starting -> wifi_configuring"]
+notes = "Wi-Fi setup screen."

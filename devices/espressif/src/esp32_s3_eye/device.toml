@@ -1,0 +1,58 @@
+# ESP32-S3-EYE. The schema is described at the top of crates/board-kit/src/info.rs; the page
+# draws the device from `look`.
+
+[family]
+vendor = "Espressif"
+name = "ESP32-S3-EYE"
+docs = ["https://github.com/espressif/esp-who/blob/master/docs/en/get-started/ESP32-S3-EYE_Getting_Started_Guide.md"]
+
+[common]
+parts = ["mic", "wifi", "camera"]
+panels = ["ST7789-240x240"]
+# the female headers of the sub board carry these (the main board's dimension drawing)
+expansion = [[45, "header IO45"], [46, "header IO46"]]
+
+[common.chip]
+soc = "esp32s3"
+package = "ESP32-S3R8"
+module = "ESP32-S3-WROOM-1 (ESP32-S3R8, 8 MB flash)"
+flash_mb = 8
+psram_mb = 8
+
+# From the main board's front dimension drawing (DXF_ESP32-S3-EYE_MB_top_V2.2, 30 x 60 mm) and
+# the isometric photo for the sub board: the bare boards in black, the camera at the top between
+# MENU / PLAY and UP+ / DN-, the LCD sub board over the middle, Boot, Reset and the microphone at
+# the bottom, the Micro-USB on the bottom edge.
+[common.look]
+width = 30.0
+height = 60.0
+corner = 1.0
+color = "#1c1d20"
+screen = [3.3, 24.5, 23.4, 23.4]
+pixels = [240, 240]
+keys = [
+  { id = "menu", label = "MENU", kind = "push", at = [1.5, 7.3, 4.0, 3.6] },
+  { id = "play", label = "PLAY", kind = "push", at = [1.5, 12.0, 4.0, 3.6] },
+  { id = "up", label = "UP+", kind = "push", at = [24.6, 7.3, 4.0, 3.6] },
+  { id = "down", label = "DN-", kind = "push", at = [24.6, 12.0, 4.0, 3.6] },
+  { id = "boot", label = "BOOT", kind = "push", at = [0.8, 54.9, 4.0, 3.6] },
+]
+lamps = [{ source = "led", at = [20.8, 10.0, 0.8, 1.4], color = "#4ade80" }]
+ports = [
+  { id = "usb", label = "Micro-USB (USB Serial/JTAG, 5 V in)", kind = "micro-usb", at = [12.0, 60.0, 7.5, 1.0] },
+  { id = "sd", label = "microSD (on the back)", kind = "microsd", at = [30.0, 22.0, 0.8, 11.0] },
+]
+holes = [
+  { kind = "camera", at = [11.3, 5.1, 6.4, 6.4], label = "OV2640 camera" },
+  { kind = "key", at = [5.5, 54.9, 4.0, 3.6], shape = "rect", label = "RST key (EN): the page's reset button" },
+  { kind = "mic", at = [14.4, 56.2, 1.0, 1.0], label = "microphone" },
+  { kind = "screw", at = [1.4, 0.6, 3.0, 3.0], label = "mounting hole" },
+  { kind = "screw", at = [25.6, 0.6, 3.0, 3.0], label = "mounting hole" },
+]
+
+[[device]]
+id = "esp32-s3-eye"
+aliases = ["s3-eye", "eye"]
+title = "ESP32-S3-EYE"
+summary = "ESP32-S3, ST7789 240 x 240, OV2640 camera, I2S microphone, keys on an ADC ladder"
+components = ["st7789", "ov2640", "msm261s4030h0r", "QMA7981", "ME4054B"]

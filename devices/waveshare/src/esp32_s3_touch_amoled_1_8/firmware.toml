@@ -1,0 +1,66 @@
+# Firmware for this board. `sh scripts/fetch-firmware.sh esp32_s3_touch_amoled_1_8` downloads it into
+# firmware/waveshare/esp32_s3_touch_amoled_1_8/; the fields are described in devices/README.md.
+
+[[firmware]]
+name = "ESP32-S3-Touch-AMOLED-1.8-V2-FactoryOnly-260915"
+kind = "factory"
+format = "merged-bin"
+offset = 0x0
+url = "https://github.com/waveshareteam/ESP32-S3-Touch-AMOLED-1.8/raw/main/firmware/ESP32-S3-Touch-AMOLED-1.8-V2-FactoryOnly-260915.bin"
+devices = ["esp32-s3-touch-amoled-1.8-v2"]
+sha256 = "4621d61def9ec75903e447668d53e0f3d6d50317193dbfe4c25308502ba66033"
+size = 16777216
+notes = "Variant V2 (CO5300). flash 16 MB (image header); byte-identical to firmware/ESP32-S3-Touch-AMOLED-1.8_FactoryOnly_20261118.bin"
+
+
+[[firmware.proof]]
+name = "factory"
+seconds = 8
+script = """
+6.0 touch 98 100 1
+6.2 touch 98 100 0
+"""
+notes = "The Brookesia launcher; tapping Calculator opens it."
+
+[[firmware]]
+name = "xiaozhi v2.6.0 s3-touch-amoled-1.8"
+kind = "xiaozhi"
+format = "zip"
+offset = 0x0
+url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_waveshare-esp32-s3-touch-amoled-1.8.zip"
+devices = ["esp32-s3-touch-amoled-1.8"]
+sha256 = "1b4723f21c4042e119d6f2c3cfb2f4320af190918b479ac892e18eea20bd230d"
+size = 3107467
+notes = "Variant V1 (SH8601). image inside: merged-binary.bin (merged, flash 16 MB)"
+
+
+[[firmware.proof]]
+name = "xiaozhi"
+seconds = 8
+script = """
+6.0 board {"t":"key","name":"boot","down":true}
+6.2 board {"t":"key","name":"boot","down":false}
+"""
+console = ["Wi-Fi Configuration Mode", "wifi_configuring -> audio_testing"]
+notes = "The SH8601 build; BOOT starts the audio test."
+
+[[firmware]]
+name = "xiaozhi v2.6.0 s3-touch-amoled-1.8-v2"
+kind = "xiaozhi"
+format = "zip"
+offset = 0x0
+url = "https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_waveshare-esp32-s3-touch-amoled-1.8-v2.zip"
+devices = ["esp32-s3-touch-amoled-1.8-v2"]
+sha256 = "0b3e5987a0ceca29c0f93f5a03c578f4158c95e667eeefad5dda337fce9e4a1a"
+size = 3108502
+notes = "Variant V2 (CO5300). image inside: merged-binary.bin (merged, flash 16 MB)"
+
+[[firmware.proof]]
+name = "xiaozhi"
+seconds = 8
+script = """
+6.0 board {"t":"key","name":"boot","down":true}
+6.2 board {"t":"key","name":"boot","down":false}
+"""
+console = ["Wi-Fi Configuration Mode", "wifi_configuring -> audio_testing"]
+notes = "The CO5300 build; BOOT starts the audio test."

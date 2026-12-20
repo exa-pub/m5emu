@@ -1,0 +1,47 @@
+# RaspiAudio Muse Radio. The schema is described at the top of crates/board-kit/src/info.rs; the
+# page draws the device from `look`.
+
+[family]
+vendor = "RaspiAudio"
+name = "Muse Radio"
+docs = ["https://raspiaudio.com/product/muse-radio/", "https://forum.raspiaudio.com/t/muse-radio-installation-documentation/1091"]
+
+# The radio from the front: the 2.4" landscape screen on the left, the two encoders on the right,
+# the three keys below the screen. RaspiAudio gives no drawing; sizes and places are estimates.
+[[device]]
+id = "muse-radio"
+aliases = ["raspiaudio-muse-radio"]
+title = "RaspiAudio Muse Radio"
+summary = "ESP32-S3 (8 MB flash, 8 MB PSRAM), ST7789V 320 × 240 on SPI, ES8388 (speaker and headphones), two encoders, three keys on an ADC ladder, IR receiver"
+parts = ["speaker", "mic", "wifi"]
+panels = ["ST7789"]
+components = ["st7789", "es8388"]
+expansion = []
+
+[device.chip]
+soc = "esp32s3"
+package = "ESP32-S3"
+flash_mb = 8
+psram_mb = 8
+
+[device.look]
+width = 160.0
+height = 90.0
+corner = 6.0
+color = "#3a2a1e"
+screen = [12.0, 12.0, 48.96, 36.72]
+screen_rotation = 90
+pixels = [240, 320]
+keys = [
+  { id = "volume", label = "Volume", kind = "encoder", at = [96.0, 18.0, 22.0, 22.0] },
+  { id = "tune", label = "Tune", kind = "encoder", at = [126.0, 18.0, 22.0, 22.0] },
+  { id = "mute", label = "MUTE", kind = "push", at = [103.0, 46.0, 8.0, 4.0] },
+  { id = "assist", label = "ASSIST", kind = "push", at = [133.0, 46.0, 8.0, 4.0] },
+  { id = "key1", label = "1", kind = "push", at = [14.0, 60.0, 8.0, 5.0] },
+  { id = "key2", label = "2", kind = "push", at = [26.0, 60.0, 8.0, 5.0] },
+  { id = "key3", label = "3", kind = "push", at = [38.0, 60.0, 8.0, 5.0] },
+  { id = "confirm", label = "OK", kind = "push", at = [50.0, 60.0, 8.0, 5.0] },
+]
+ports = [
+  { id = "usb", label = "USB-C", kind = "usb-c", at = [160.0, 60.0, 1.0, 9.0] },
+]
