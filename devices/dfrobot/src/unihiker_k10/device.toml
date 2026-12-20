@@ -20,6 +20,45 @@ module = "ESP32-S3-WROOM-1-N16R8"
 flash_mb = 16
 psram_mb = 8
 
+# Sources: xiaozhi-esp32 `main/boards/dfrobot/df-k10/config.h` and `df_k10_board.cc` (LCD, I2C,
+# I2S data pins, the ES7243E's address 0x23 >> 1, the expander as a TCA9555-compatible part at
+# 0x20 driving pins 0 and 1, keys polled on expander pins 2 and 12); DFRobot's Arduino core
+# `variants/unihiker_k10/pins_arduino.h` (P5 = expander 12 is key A, P11 = expander 2 is key B,
+# SPI MISO 41 and SS 40) and `libraries/unihiker_k10` (backlight on the expander); MicroPythonOS
+# `board/unihiker_k10.py` (P0.0 backlight active high, P0.1 camera reset active low, sensor
+# addresses). Camera XCLK 7, VSYNC 4, HREF 5, PCLK 17.
+#
+# The I2S clock pins differ between xiaozhi (BCLK 0, WS 38) and MicroPythonOS (40, 41) and do
+# not matter to the model: they are left out. The library's amplifier gain switch (`eAmp_Gain`,
+# on the expander) is not modelled; the expander's interrupt is taken as not reaching the SoC
+# (the firmware polls).
+[common.wiring]
+load = { base_ma = 120, terms = [{ of = "backlight", ma = 80 }] }
+bus = [
+  { id = "i2c", kind = "i2c", sda = 47, scl = 48 },
+  { id = "spi", kind = "spi", sclk = 12, mosi = 21, miso = 41 },
+  { id = "i2s", kind = "i2s", mclk = 3, dout = 45, din = 39 },
+]
+part = [
+  { id = "io", chip = "xl9535", bus = "i2c", address = 0x20 },
+  { id = "adc", chip = "es7243e", bus = "i2c", address = 0x11, i2s = "i2s", din = 39 },
+  { id = "imu", chip = "sc7a20", bus = "i2c", address = 0x19 },
+  { id = "light", chip = "ltr_303als", bus = "i2c", address = 0x29 },
+  { id = "env", chip = "aht20", bus = "i2c", address = 0x38 },
+  { id = "camera", chip = "gc2145", bus = "i2c", address = 0x3c, reset = { from = "io.p1", active = "low" } },
+  # both xiaozhi (`DISPLAY_MIRROR_Y`) and DFRobot's Arduino library (TFT_eSPI rotation 2) set
+  # MADCTL.MY alone (0x88 with BGR) for an upright portrait picture: the gate lines are reversed
+  { id = "lcd", chip = "ili9341", bus = "spi", cs = 14, dc = 13, backlight = "io.p0", glass = { base = "ILI9341", name = "ILI9341", width = 240, height = 320, rows_reversed = true } },
+  { id = "sd", chip = "sdcard", bus = "spi", cs = 40 },
+  { id = "amp", chip = "ns4168", i2s = "i2s", dout = 45, guess = "the NS4168 plays the left slot" },
+]
+key = [
+  { id = "boot", pin = 0 },
+  { id = "a", expander = "io", input = 12 },
+  { id = "b", expander = "io", input = 2 },
+]
+strip = [{ id = "rgb", pin = 46, leds = 3 }]
+
 # The front as in DFRobot's product photos: a dark board almost covered by the 2.8" glass, a
 # strip above it with the microphones and the light sensor, the three LEDs shining through below
 # the picture, the micro:bit-style edge connector at the bottom. 51.6 x 83 mm (wiki); the camera

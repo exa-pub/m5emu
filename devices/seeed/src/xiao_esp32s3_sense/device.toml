@@ -1,5 +1,5 @@
 # Seeed Studio XIAO ESP32-S3 and XIAO ESP32-S3 Sense. The schema is described at the top of
-# crates/board-kit/src/info.rs; the page draws the device from `look`.
+# crates/board-kit/src/info.rs and, for `wiring`, in docs/wiring.md; the page draws the device from `look`.
 
 [family]
 vendor = "Seeed Studio"
@@ -16,6 +16,28 @@ soc = "esp32s3"
 package = "ESP32-S3R8"
 flash_mb = 8
 psram_mb = 8
+
+# Pins from the Seeed wiki's pin map and esp32-camera's `CAMERA_MODEL_XIAO_ESP32S3` (the wiki's
+# camera examples): XCLK 10, SIOD 40, SIOC 39, D7..D0 on 48, 11, 12, 14, 16, 18, 17, 15, VSYNC
+# 38, HREF 47, PCLK 13, no PWDN or reset line; the microphone's clock on 42 and data on 41; the
+# microSD's SCK 7, MISO 8, MOSI 9, CS 21 — the same pin as the LED, which therefore lights
+# while the card is selected. The boot key on G0, the user LED on G21 (lit while low).
+[common.wiring]
+outputs = ["led"]
+bus = [
+  { id = "spi", kind = "spi", sclk = 7, mosi = 9, miso = 8 },
+  { id = "sccb", kind = "i2c", sda = 40, scl = 39 },
+  { id = "pdm", kind = "i2s", ws = 42, din = 41 },
+]
+part = [
+  { id = "sd", chip = "sdcard", bus = "spi", cs = 21 },
+  { id = "mic", chip = "msm261d4030h1cpm", i2s = "pdm", din = 41 },
+  { id = "camera", chip = "ov5640", bus = "sccb", address = 0x3c },
+]
+key = [{ id = "boot", pin = 0 }]
+
+[common.wiring.lines]
+led = { from = "gpio21", active = "low", pull = "up" }
 
 # 21 x 17.8 mm (15 mm high with the Sense board), seen from the top with the Sense board on:
 # the camera module on its FPC folded over the board, the microSD slot under it, USB-C at one
@@ -56,12 +78,14 @@ id = "xiao-esp32s3-sense-ov3660"
 title = "Seeed Studio XIAO ESP32-S3 Sense (OV3660)"
 summary = "ESP32-S3R8; Sense board: OV3660 camera, PDM microphone, microSD"
 components = ["ov3660", "sdcard"]
+wiring.part = [{ id = "camera", chip = "ov3660" }]
 
 [[device]]
 id = "xiao-esp32s3-sense-ov2640"
 title = "Seeed Studio XIAO ESP32-S3 Sense (OV2640, first units)"
 summary = "ESP32-S3R8; Sense board: OV2640 camera, PDM microphone, microSD"
 components = ["ov2640", "sdcard"]
+wiring.part = [{ id = "camera", chip = "ov2640", address = 0x30 }]
 
 # Without the Sense board: the module alone.
 [[device]]
@@ -71,6 +95,8 @@ title = "Seeed Studio XIAO ESP32-S3"
 summary = "ESP32-S3R8, the user LED on G21"
 parts = ["wifi"]
 passive = []
+wiring.bus = [{ id = "spi", omit = true }, { id = "sccb", omit = true }, { id = "pdm", omit = true }]
+wiring.part = [{ id = "sd", omit = true }, { id = "mic", omit = true }, { id = "camera", omit = true }]
 [device.look]
 height = 21.0
 ports = [

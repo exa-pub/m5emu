@@ -1,5 +1,5 @@
 # Seeed reSpeaker XVF3800 4-Mic Array with a XIAO ESP32-S3. The schema is described at the top of
-# crates/board-kit/src/info.rs; the page draws the device from `look`.
+# crates/board-kit/src/info.rs and, for `wiring`, in docs/wiring.md; the page draws the device from `look`.
 
 [family]
 vendor = "Seeed Studio"
@@ -25,6 +25,24 @@ package = "ESP32-S3R8"
 module = "Seeed XIAO ESP32-S3"
 flash_mb = 8
 psram_mb = 8
+
+# Pins from xiaozhi-esp32 v2.6.0 `main/boards/seeed/xiao-esp32s3-respeaker-xvf3800/
+# xiao_esp32s3_respeaker_xvf3800.cc` L25-L40 (its default build: the ESP32 the I2S master at
+# 16 kHz, 32-bit stereo slots, the left slot captured) and Seeed's wiki (I2S and I2C between the
+# XIAO and the XVF3800): I2C SDA 5, SCL 6 with the XVF3800 at 0x2C; I2S BCLK 8, LRCK 7, data to
+# the XVF3800 on 44, from it on 43; the XIAO's BOOT on 0 and its user LED on 21 (low = lit).
+[device.wiring]
+outputs = ["led"]
+load = { base_ma = 250 }
+bus = [
+  { id = "i2c", kind = "i2c", sda = 5, scl = 6 },
+  { id = "i2s", kind = "i2s", bclk = 8, ws = 7, dout = 44, din = 43 },
+]
+part = [{ id = "xmos", chip = "xvf3800", bus = "i2c", address = 0x2c, i2s = "i2s", din = 43, dout = 44 }]
+key = [{ id = "boot", pin = 0 }]
+
+[device.wiring.lines]
+led = { from = "gpio21", active = "low", pull = "up" }
 
 [device.look]
 width = 68.0
