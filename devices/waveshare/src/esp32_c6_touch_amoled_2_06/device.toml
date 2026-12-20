@@ -43,7 +43,7 @@ key = [{ id = "boot", pin = 9 }]
 [device.wiring.lines]
 powered = "pmic.on"
 # the NS4150B's CTRL (high = on; held off while the pin floats: a guess)
-speaker = "gpio6"
+speaker = { all = ["gpio6"] }
 
 # ALDO1..ALDO3 start at 3.3 V, as on the ESP32-S3-Touch-AMOLED-2.06
 [[device.wiring.part]]

@@ -77,7 +77,7 @@ input = [
 [device.wiring.lines]
 powered = "pmic.on"
 # the NS4150B's CTRL (a pull-down holds it off while the pin floats: a guess)
-speaker = "gpio46"
+speaker = { all = ["gpio46"] }
 
 # the AXP2101 starts ALDO1 (A3V3) at 3.3 V: Waveshare's factory firmware (XPowersLib's `pmu_init`
 # in esp-brookesia's settings) never writes the LDO enables, and its spectrum analyser hears the

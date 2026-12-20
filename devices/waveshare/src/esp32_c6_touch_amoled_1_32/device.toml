@@ -42,9 +42,9 @@ key = [{ id = "boot", pin = 9 }, { id = "power", pin = 1 }]
 
 [device.wiring.lines]
 # the NS4150B's CTRL (high = on)
-speaker = "gpio23"
+speaker = { all = ["gpio23"] }
 # high keeps the board running on the cell
-"power latch" = { from = "gpio2", guess = "the latch is shown but does not cut the supply" }
+"power latch" = { all = ["gpio2"], guess = "the latch is shown but does not cut the supply" }
 
 [[device.wiring.part]]
 id = "codec"

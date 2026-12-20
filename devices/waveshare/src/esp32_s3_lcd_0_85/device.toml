@@ -47,9 +47,9 @@ battery = { pin = 1, ratio = 0.333333333 }
 
 [device.wiring.lines]
 # the NS4150B's CTRL (high = on)
-speaker = "gpio7"
+speaker = { all = ["gpio7"] }
 # the battery latch (high = hold): shown, it does not cut the supply
-"power latch" = { from = "gpio2", guess = "the latch is shown but does not cut the supply" }
+"power latch" = { all = ["gpio2"], guess = "the latch is shown but does not cut the supply" }
 
 [[device.wiring.part]]
 id = "codec"

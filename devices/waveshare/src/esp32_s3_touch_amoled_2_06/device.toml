@@ -78,7 +78,7 @@ input = [
 [device.wiring.lines]
 powered = "pmic.on"
 # the NS4150B's CTRL (high = on; held off while the pin floats: a guess)
-speaker = "gpio46"
+speaker = { all = ["gpio46"] }
 # the motor runs on ALDO3 while GPIO18 drives its transistor
 vibration = { all = ["pmic.aldo3", "gpio18"] }
 

@@ -51,7 +51,7 @@ input = [{ to = "gpio1", from = { from = "pmic.pwron", active = "low" } }]
 
 [device.wiring.lines]
 powered = "pmic.on"
-speaker = { from = "gpio39", guess = "the amplifier is taken as an NS4150B-like enable" }
+speaker = { all = ["gpio39"], guess = "the amplifier is taken as an NS4150B-like enable" }
 
 [[device.wiring.part]]
 id = "pmic"

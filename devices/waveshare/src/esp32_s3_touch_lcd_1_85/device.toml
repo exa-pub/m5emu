@@ -87,7 +87,7 @@ input = [{ to = "gpio6", from = { from = "rtc.int", pull = "up" } }]
 
 [device.wiring.lines]
 # the NS4150B's CTRL (held off while the pin floats: a guess)
-speaker = "gpio9"
+speaker = { all = ["gpio9"] }
 
 [[device.wiring.part]]
 id = "lcd"
@@ -189,7 +189,7 @@ input = [{ to = "io.p3", from = { from = "rtc.int", pull = "up" } }]
 
 [device.wiring.lines]
 # the NS4150B's CTRL (held off while the pin floats: a guess)
-speaker = "gpio15"
+speaker = { all = ["gpio15"] }
 
 [[device.wiring.part]]
 id = "lcd"
@@ -284,7 +284,7 @@ key = [{ id = "power", pin = 6 }]
 battery = { pin = 8, ratio = 0.333333333 }
 
 [device.wiring.lines]
-"power latch" = { from = "gpio7", guess = "the latch does not cut the supply" }
+"power latch" = { all = ["gpio7"], guess = "the latch does not cut the supply" }
 
 [[device.wiring.part]]
 id = "lcd"

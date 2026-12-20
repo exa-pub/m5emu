@@ -45,8 +45,8 @@ key = [{ id = "boot", pin = 0 }, { id = "power", pin = 17 }]
 
 [device.wiring.lines]
 # the NS4150B's CTRL (high = on)
-speaker = "gpio46"
-"power latch" = { from = "gpio18", guess = "the latch is shown but does not cut the supply" }
+speaker = { all = ["gpio46"] }
+"power latch" = { all = ["gpio18"], guess = "the latch is shown but does not cut the supply" }
 # CODEC_EN has a pull-up: the codec runs unless the pin is driven low
 codec_en = { from = "gpio16", pull = "up" }
 
