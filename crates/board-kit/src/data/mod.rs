@@ -122,6 +122,8 @@ pub struct PartSpec {
     #[serde(default, skip_serializing_if = "Option::is_none")] pub dc: Option<u8>,
     /// a display's BUSY output, on a SoC pin
     #[serde(default, skip_serializing_if = "Option::is_none")] pub busy: Option<u8>,
+    /// a display's tearing-effect output, on a SoC pin
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub te: Option<u8>,
     /// the interrupt output (active low), on a SoC pin
     #[serde(default, skip_serializing_if = "Option::is_none")] pub int: Option<u8>,
     /// reset: asserted holds the part in reset
@@ -163,12 +165,23 @@ pub struct PartSpec {
     /// a current monitor's channels: what each measures (`pmic.battery`, `pmic.input`)
     #[serde(default, skip_serializing_if = "Vec::is_empty")] pub measures: Vec<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")] pub shunt_mohm: Option<f64>,
+    /// registers a power chip's OTP sets at power-on, where they differ from its datasheet's
+    /// defaults: `[register, value]` (the AXP2101)
+    #[serde(default, skip_serializing_if = "Vec::is_empty")] pub otp: Vec<(u8, u8)>,
+    /// the cell a fuel gauge or charger starts with
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub cell: Option<CellSpec>,
     /// why a value of this part is a guess (it goes under the README's Known discrepancies)
     #[serde(default, skip_serializing_if = "Option::is_none")] pub guess: Option<String>,
 }
 
+/// A cell: its capacity, mAh, and its charge at start, 0..1.
+#[derive(Clone, Copy, Debug, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct CellSpec { pub mah: f64, pub level: f64 }
+
 /// A glass: `base` (a panel spec's name) showing `width` × `height` of its RAM from (`x`, `y`),
-/// named `name`, mounted as the flags say.
+/// named `name`, mounted as the flags say; `mem_width` and `mem_height` set the RAM the
+/// controller is taken to scan, where the board's setting differs from the base's.
 #[derive(Clone, Debug, Default, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct GlassSpec {
@@ -178,6 +191,8 @@ pub struct GlassSpec {
     pub height: usize,
     #[serde(default)] pub x: usize,
     #[serde(default)] pub y: usize,
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub mem_width: Option<usize>,
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub mem_height: Option<usize>,
     #[serde(default, skip_serializing_if = "Option::is_none")] pub swap_xy: Option<bool>,
     #[serde(default, skip_serializing_if = "Option::is_none")] pub rows_reversed: Option<bool>,
     #[serde(default, skip_serializing_if = "Option::is_none")] pub cols_reversed: Option<bool>,
@@ -239,7 +254,8 @@ pub struct CurveSpec {
     #[serde(default, skip_serializing_if = "Option::is_none")] pub min: Option<f64>,
 }
 
-/// A level the board drives: `to` a SoC pin (`gpioN`) or an expander's input (`part.pN`).
+/// A level the board drives: `to` a SoC pin (`gpioN`) or an expander's input (`part.pN`), high
+/// while `from` is asserted, low while it is not, floating while it floats.
 #[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct InputSpec {
@@ -250,7 +266,7 @@ pub struct InputSpec {
 
 /// A key of the look: between `pin` and ground (or `active = "high"`: the pin is driven high
 /// while it is held), on an `expander`'s `input`, on a `ladder` at `volts`, a `touch_key` of
-/// the touch controller, an `encoder` (`[clk, dt]`), or one a `hook` takes.
+/// the touch controller, an `encoder` (`[clk, dt]`), one a `hook` takes, or a `latch` key.
 #[derive(Clone, Debug, Default, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct KeySpec {
@@ -264,6 +280,8 @@ pub struct KeySpec {
     #[serde(default, skip_serializing_if = "Option::is_none")] pub touch_key: Option<usize>,
     #[serde(default, skip_serializing_if = "Option::is_none")] pub encoder: Option<[u8; 2]>,
     #[serde(default, skip_serializing_if = "Option::is_none")] pub hook: Option<String>,
+    /// the key works the cell's power latch only: on USB power the SoC sees nothing of it
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")] pub latch: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")] pub guess: Option<String>,
 }
 

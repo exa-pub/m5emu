@@ -41,6 +41,9 @@ impl Eta6098 {
 }
 
 impl PowerChip for Eta6098 {
+    /// `stat`: the open-drain status output, low while it charges, else released.
+    fn out(&self, name: &str) -> Option<super::Out> { (name == "stat").then(|| super::Out::Level(self.stat_low().then_some(false))) }
+    fn out_names(&self) -> &'static [&'static str] { &["stat"] }
     fn powered(&self) -> bool { self.external() || self.cell.usable() }
     fn advance(&mut self, now: u64, load_ma: f64) {
         self.load_ma = load_ma;

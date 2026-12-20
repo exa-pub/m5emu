@@ -77,6 +77,8 @@ pub enum Out {
     Level(Option<bool>),
     /// a PWM output that sinks current: the share of the period it pulls the pin low
     LowShare(f64),
+    /// a PWM output: the share of the period it drives the pin high
+    Duty(f64),
 }
 
 /// The host-facing side of a power-management chip.
