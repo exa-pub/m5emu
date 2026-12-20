@@ -1057,7 +1057,11 @@ impl BoardModel for Board {
         for bus in &mut self.spi { bus.advance(now, &mut edges); bus.update_te(now, alive, &mut edges); }
         for (pin, level) in edges { self.edge(pin, level); }
         if let Some(d) = &self.display_chip { d.lock().unwrap().advance(now); }
-        if now.saturating_sub(self.advanced_ns) < SLOW_PARTS_STEP_NS && self.advanced_ns != 0 { if talked { self.refresh(); } return; }
+        // first what the chips drive since the firmware talked to them (a touch panel's INT
+        // released by reading its report), then what they do as time passes (its next report
+        // pulls INT down again): both edges reach the SoC, in that order
+        if talked { self.refresh(); }
+        if now.saturating_sub(self.advanced_ns) < SLOW_PARTS_STEP_NS && self.advanced_ns != 0 { return; }
         self.advanced_ns = now.max(1);
         if let Some(p) = &self.pmic { let load = self.wiring.load_ma(&self.rails); p.lock().unwrap().advance(now, load); }
         if let Some(t) = &self.touch { t.chip.lock().unwrap().advance(now); }
@@ -1489,6 +1493,28 @@ look = { width = 10.0, height = 10.0, corner = 1.0, color = "#000", screen = [0.
         let mut silent = Board::new(&family.devices[0], AlwaysOn).with_audio_chip_in(10, &codec).ready();
         assert!(silent.audio_references().is_empty());
         assert_eq!(silent.i2s_input(10, 16_000, 2, 1).unwrap(), [0, 0]);
+    }
+
+    /// A touch panel's INT released by the read of its report and pulled down by its next report
+    /// within the same catch-up of the board: the SoC sees both edges, rise first.
+    #[test]
+    fn an_interrupt_released_and_raised_again_in_one_step_reaches_the_soc_as_two_edges() {
+        use chips::touch::st7123::{St7123, Variant};
+        let family: &'static Family = Box::leak(Box::new(Family::parse(TOML).unwrap()));
+        let chip = shared(St7123::new(Variant::St7123, 720, 1280));
+        let mut b = Board::new(&family.devices[0], AlwaysOn).with_i2c(I2cBus::new(1, 2).chip(0x55, &chip)).with_touch(&chip, Some(23), 720, 1280).ready();
+        let mut devices = b.i2c_devices();
+        let (_, _, dev) = devices.iter_mut().find(|d| d.1 == 0x55).unwrap();
+        let ms = CYCLES_PER_SECOND / 1000;
+        b.touch(100, 100, true);
+        b.advance_to(2 * ms);
+        assert_eq!(b.take_edges().into_iter().filter(|e| e.pin == 23).map(|e| e.level).collect::<Vec<_>>(), [false], "the first report");
+        // the firmware reads the report to its end, and the chip's next scan is due before the board looks again
+        dev.start(false); dev.write(0x00); dev.write(0x10); dev.start(true);
+        for _ in 0..74 { dev.read(); }
+        dev.stop();
+        b.advance_to(14 * ms);
+        assert_eq!(b.take_edges().into_iter().filter(|e| e.pin == 23).map(|e| e.level).collect::<Vec<_>>(), [true, false]);
     }
 
     #[test]

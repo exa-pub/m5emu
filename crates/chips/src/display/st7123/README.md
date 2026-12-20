@@ -11,7 +11,8 @@ Sitronix TDDI controller (display and touch), MIPI-DSI.
 - m5emu: [mod.rs](mod.rs), the panel as a DCS spec; the touch half in [touch.rs](touch.rs).
 
 - Touch protocol: §6 of the TDDI interface protocol below (status 0001h, resolution 0005h..0009h,
-  reporting table from 0010h, INT cleared when the last point is read).
+  reporting table from 0010h, INT cleared when the last point is read, and only then the next
+  data put in the table).
 - Guesses: the firmware revision bytes (0.0.0.1), a fresh table every 10 ms while touched and one at
   the lift, a touch's area and intensity (8, 64), ready as soon as reset ends; the panel's RDDID
   (04h) reads zero.
@@ -21,7 +22,7 @@ Sitronix TDDI controller (display and touch), MIPI-DSI.
 [Evidence](../../../../../CONTRIBUTING.md#evidence-levels) counted by `scripts/catalog.py` (other bullets are kept):
 
 - E4: 2 proofs reached it (2 with console checks, 2 with a golden picture) on 1 device, of 2 on devices that carry it ([coverage](../../../../../docs/coverage.json)).
-- E3: 1 unit test here; not reviewed whether their expected values come from the datasheet or from the model.
+- E3: 2 unit tests here; not reviewed whether their expected values come from the datasheet or from the model.
 - E3 (robustness): `tests/fuzz.rs` sends it any I2C transaction without a panic.
 - E2: the facts under *For the model* cite pinned drivers or datasheets.
 - E1: 1 guess marked in the code; none listed under Known discrepancies yet.
