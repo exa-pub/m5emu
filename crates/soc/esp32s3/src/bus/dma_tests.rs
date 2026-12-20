@@ -624,3 +624,20 @@ fn an_always_out_phase_on_a_descriptor_ring_streams_until_lcd_start_is_cleared()
     assert!(!bus.periph.lcd_cam.i80_busy());
     assert_eq!(bus.periph.lcd_cam.read(0x6c), 1 << 1);
 }
+
+/// Frames through GDMA reach the part on the pin the matrix routes I2S1's data output
+/// (I2S1O_SD_OUT, signal 30) to, and the host hears what that part made of them.
+#[test]
+fn transmitted_frames_reach_the_amplifier_and_the_host() {
+    use esp_soc::audio::testing::{frame_bytes, start_16k_stereo, HalfVolume, Played, LEFT};
+    let played = Played::default();
+    let mut bus = bus_with_out(4, 16, 0);
+    bus.board = Box::new(HalfVolume { pin: 13, played: played.clone() });
+    for (k, b) in frame_bytes().chunks(4).enumerate() { bus.write32(INPUT + 4 * k as u32, u32::from_le_bytes(b.try_into().unwrap())).unwrap(); }
+    bus.periph.gpio.func_out_sel[13] = 30;
+    start_16k_stereo(&mut bus.periph.i2s1);
+    bus.dma_i2s_step(crate::periph::CPU_HZ * 4 / 16_000);
+    assert_eq!(played.lock().unwrap().as_slice(), [(13, 16_000, 1, LEFT.to_vec())], "the first slot of each frame");
+    assert_eq!(esp_soc::SocBus::take_audio(&mut bus), Some((LEFT.map(|v| v / 2).to_vec(), 16_000, 1)), "the host hears the amplifier");
+    assert_eq!(esp_soc::SocBus::take_audio(&mut bus), None, "once");
+}

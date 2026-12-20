@@ -41,7 +41,13 @@ pub struct Shared {
     pub info: String,
     /// the latest display message (type 1), for `GET /api/screenshot.bmp`
     pub frame: Vec<u8>,
+    /// the host speaker's stream (`audio::Timeline`): rate, channels and its last
+    /// `SPEAKER_SECONDS`, for `GET /api/speaker.wav`
+    pub speaker: Option<(u32, u8, VecDeque<i16>)>,
 }
+
+/// The seconds of the host speaker's stream `GET /api/speaker.wav` serves.
+pub const SPEAKER_SECONDS: u32 = 10;
 
 /// Where the outcome of a message sent through `POST /api/command` goes: `Ok` once the machine
 /// applied it, or why it did not.
@@ -54,7 +60,7 @@ const REPLY_WAIT: std::time::Duration = std::time::Duration::from_secs(5);
 /// The HTTP API: method and path of every endpoint (`api/openapi.yaml` describes each; a test
 /// holds the two together). `/api/openapi.yaml` is served from the embedded assets.
 pub const ROUTES: &[(&str, &str)] = &[
-    ("GET", "/api/state"), ("GET", "/api/device"), ("GET", "/api/screenshot.bmp"), ("GET", "/api/openapi.yaml"),
+    ("GET", "/api/state"), ("GET", "/api/device"), ("GET", "/api/screenshot.bmp"), ("GET", "/api/speaker.wav"), ("GET", "/api/openapi.yaml"),
     ("POST", "/api/command"), ("POST", "/api/firmware"), ("POST", "/api/camera"), ("POST", "/api/sd"),
 ];
 
@@ -116,7 +122,7 @@ impl WebServer {
         let port = listener.local_addr()?.port();
         let allow_remote = !listener.local_addr()?.ip().is_loopback();
         let shared = Arc::new(Mutex::new(Shared { queue: false, outbox: VecDeque::new(), clients: Vec::new(), incoming: VecDeque::new(), incoming_bin: VecDeque::new(), web_dir, hello: Vec::new(),
-                                                  assets, allow_remote, allowed_hosts: Vec::new(), state: String::new(), info: String::new(), frame: Vec::new() }));
+                                                  assets, allow_remote, allowed_hosts: Vec::new(), state: String::new(), info: String::new(), frame: Vec::new(), speaker: None }));
         let s2 = shared.clone();
         std::thread::spawn(move || {
             for stream in listener.incoming().flatten() {
@@ -130,7 +136,7 @@ impl WebServer {
     /// (the wasm glue), and input arrives through `push_incoming*`. Same protocol, no transport.
     pub fn queued() -> WebServer {
         WebServer { shared: Arc::new(Mutex::new(Shared { queue: true, outbox: VecDeque::new(), clients: Vec::new(), incoming: VecDeque::new(), incoming_bin: VecDeque::new(), web_dir: String::new(), hello: Vec::new(),
-                                                         assets: NO_ASSETS, allow_remote: false, allowed_hosts: Vec::new(), state: String::new(), info: String::new(), frame: Vec::new() })), port: 0 }
+                                                         assets: NO_ASSETS, allow_remote: false, allowed_hosts: Vec::new(), state: String::new(), info: String::new(), frame: Vec::new(), speaker: None })), port: 0 }
     }
     pub fn send_text(&self, s: &str) { self.emit(1, s.as_bytes()); }
     pub fn send_binary(&self, d: &[u8]) { self.emit(2, d); }
@@ -151,6 +157,18 @@ impl WebServer {
     pub fn set_state(&self, state: String) { self.shared.lock().unwrap().state = state; }
     pub fn set_info(&self, info: String) { let mut sh = self.shared.lock().unwrap(); if sh.info != info { sh.info = info; } }
     pub fn set_frame(&self, frame: Vec<u8>) { self.shared.lock().unwrap().frame = frame; }
+    /// More of the host speaker's stream: `silence` frames, then `samples` (interleaved), all at
+    /// `rate` with `channels` a frame. Only the last `SPEAKER_SECONDS` are kept.
+    pub fn push_speaker(&self, rate: u32, channels: u8, silence: u64, samples: &[i16]) {
+        let mut sh = self.shared.lock().unwrap();
+        let keep = (rate * SPEAKER_SECONDS) as usize * channels.max(1) as usize;
+        if sh.speaker.as_ref().is_none_or(|(r, c, _)| (*r, *c) != (rate, channels)) { sh.speaker = Some((rate, channels, VecDeque::new())); }
+        let ring = &mut sh.speaker.as_mut().unwrap().2;
+        let zeros = (silence as usize).saturating_mul(channels.max(1) as usize).min(keep);
+        ring.extend(std::iter::repeat_n(0, zeros));
+        ring.extend(samples.iter().copied());
+        if ring.len() > keep { let n = ring.len() - keep; ring.drain(..n); }
+    }
     /// Only socket clients replay a late-join snapshot; queued consumers use the live outbox.
     pub fn needs_hello(&self) -> bool { !self.shared.lock().unwrap().queue }
     pub fn poll_incoming(&self) -> Vec<String> { self.poll_incoming_replies().into_iter().map(|(m, _)| m).collect() }
@@ -338,6 +356,17 @@ fn handle_client(mut stream: TcpStream, shared: Arc<Mutex<Shared>>) {
                     Some(bmp) => { let _ = http_response(&mut stream, "200 OK", "image/bmp", &bmp); }
                     None => { let _ = http_response(&mut stream, "503 Service Unavailable", "text/plain", b"no frame yet"); }
                 },
+                ("GET", "speaker.wav") => {
+                    let wav = shared.lock().unwrap().speaker.as_ref().map(|(rate, ch, ring)| {
+                        let mut w = crate::audio::wav_header(*rate, *ch, (ring.len() / *ch.max(&1) as usize) as u64).to_vec();
+                        w.extend(ring.iter().flat_map(|s| s.to_le_bytes()));
+                        w
+                    });
+                    match wav {
+                        Some(wav) => { let _ = http_response(&mut stream, "200 OK", "audio/wav", &wav); }
+                        None => { let _ = http_response(&mut stream, "503 Service Unavailable", "text/plain", b"nothing has played yet"); }
+                    }
+                }
                 // the message is checked against the protocol here and applied by the machine,
                 // which answers whether it could (a part the device lacks, a key it does not have)
                 ("POST", "command") => {

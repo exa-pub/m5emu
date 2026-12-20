@@ -18,7 +18,7 @@ impl SocBus {
 
     fn i2s_tx(&mut self, cycles: u64) {
         let i2s = &mut self.periph.i2s;
-        let (frames, bpf, sample_bytes) = (i2s.frames_due(cycles), i2s.bytes_per_frame as usize, i2s.sample_bytes());
+        let (frames, bpf) = (i2s.frames_due(cycles), i2s.bytes_per_frame as usize);
         if frames == 0 || bpf == 0 { return; }
         let Some(ch) = self.periph.gdma.gdma.out_channel_for(GDMA_I2S0) else { return };
         let mut c = self.periph.gdma.gdma.out[ch];
@@ -26,17 +26,8 @@ impl SocBus {
         let bytes = c.pull(self, frames as usize * bpf, false);
         self.periph.gdma.gdma.out[ch] = c;
         if c.int_raw != int_before { self.irq_dirty = true; }
-        let mut samples = esp_periph::i2s::frame_samples(&bytes, bpf, sample_bytes);
-        if !samples.is_empty() {
-            if let Some(pin) = self.periph.gpio.pin_for_signal(SIG_I2S_SD) {
-                let rate = self.periph.i2s.sample_rate;
-                self.board.i2s_output(pin, rate, 1, &mut samples);
-            }
-            let i2s = &mut self.periph.i2s;
-            i2s.frames_out += samples.len() as u64;
-            i2s.pcm.extend_from_slice(&samples);
-            if i2s.pcm.len() > 1 << 16 { let n = i2s.pcm.len() - (1 << 15); i2s.pcm.drain(..n); }
-        }
+        let pin = self.periph.gpio.pin_for_signal(SIG_I2S_SD);
+        esp_soc::audio::i2s_transmit(&mut self.periph.i2s, &bytes, pin, &mut *self.board);
     }
 
     fn i2s_rx(&mut self, cycles: u64) {
@@ -58,5 +49,30 @@ impl SocBus {
         let mut r = self.periph.gdma.gdma.inp[ch];
         r.push(self, data, eof, false);
         self.periph.gdma.gdma.inp[ch] = r;
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use esp_soc::audio::testing::{frame_bytes, start_16k_stereo, HalfVolume, Played, LEFT};
+
+    /// Frames through the DMA reach the part on the pin the matrix routes the data output to,
+    /// and the host hears what that part made of them.
+    #[test]
+    fn transmitted_frames_reach_the_amplifier_and_the_host() {
+        let played = Played::default();
+        let mut bus = crate::bus::SocBus::new(4 << 20, [0; 6]);
+        bus.board = Box::new(HalfVolume { pin: 7, played: played.clone() });
+        let (desc, buf) = (crate::bus::SRAM_LOW + 0x1000, crate::bus::SRAM_LOW + 0x1000 + 0x100);
+        for (k, b) in frame_bytes().chunks(4).enumerate() { emu_core::Bus::write32(&mut bus, buf + 4 * k as u32, u32::from_le_bytes(b.try_into().unwrap())).unwrap(); }
+        for (o, v) in [(0, (1 << 31) | (1 << 30) | (16 << 12) | 16), (4, buf), (8, 0)] { emu_core::Bus::write32(&mut bus, desc + o, v).unwrap(); }
+        bus.periph.gpio.func_out_sel[7] = super::SIG_I2S_SD;
+        let ch = &mut bus.periph.gdma.gdma.out[0];
+        ch.running = true; ch.peri_sel = super::GDMA_I2S0; ch.desc = desc;
+        start_16k_stereo(&mut bus.periph.i2s);
+        bus.i2s_step(crate::periph::CPU_HZ * 4 / 16_000);
+        assert_eq!(played.lock().unwrap().as_slice(), [(7, 16_000, 1, LEFT.to_vec())], "the first slot of each frame");
+        assert_eq!(esp_soc::SocBus::take_audio(&mut bus), Some((LEFT.map(|v| v / 2).to_vec(), 16_000, 1)), "the host hears the amplifier");
+        assert_eq!(esp_soc::SocBus::take_audio(&mut bus), None, "once");
     }
 }

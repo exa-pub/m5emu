@@ -430,10 +430,8 @@ impl SocBus {
                 let rate = if which == 0 { self.periph.i2s0.sample_rate } else { self.periph.i2s1.sample_rate };
                 self.board.i2s_output(pin, rate, 1, &mut samples);
             }
-            let i2s = if which == 0 { &mut self.periph.i2s0 } else { &mut self.periph.i2s1 };
-            i2s.frames_out += samples.len() as u64; i2s.pcm.extend_from_slice(&samples);
-            // the page takes it as it plays (`take_audio`); a run without the page keeps the end
-            if i2s.pcm.len() > 1 << 20 { let n = i2s.pcm.len() - (1 << 19); i2s.pcm.drain(..n); }
+            // the host takes it as it plays (`take_audio`)
+            if which == 0 { self.periph.i2s0.sent(&samples) } else { self.periph.i2s1.sent(&samples) }
         }
     }
 

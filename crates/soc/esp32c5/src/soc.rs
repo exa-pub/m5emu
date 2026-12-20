@@ -204,7 +204,7 @@ impl esp_soc::SocBus for SocBus {
     fn pwm_output(&self, pin: u8) -> Option<(f64, u32)> { self.periph.pwm_output(pin) }
     fn board(&mut self) -> &mut dyn BoardModel { self.host_edit(); &mut *self.board }
     fn board_ref(&self) -> &dyn BoardModel { &*self.board }
-    fn audio(&self) -> (&[i16], u32) { (&[], 44100) }
+    fn take_audio(&mut self) -> Option<(Vec<i16>, u32, u8)> { esp_periph::i2s::take_host_audio([&mut self.periph.i2s]) }
     fn flash_image(&self) -> &[u8] { &self.flash }
     fn irq_sources_of(&self, _core: usize, line: u32) -> Vec<usize> { (0..src::COUNT).filter(|&s| self.periph.intmtx.map[s] == line).collect() }
     fn report(&self) -> String { [self.board.report(), self.periph.wifi_mac.air.report(), self.pc_report()].into_iter().filter(|s| !s.is_empty()).collect::<Vec<_>>().join("\n") }

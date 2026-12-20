@@ -340,3 +340,18 @@ fn every_route_answers_and_nothing_else_does() {
         assert!(head.starts_with("HTTP/1.1 404"), "{method} {path}: {head}");
     }
 }
+
+#[test]
+fn the_speaker_s_last_seconds_are_a_wav_file() {
+    let web = socket_web();
+    let (head, _) = exchange(&web, "GET /api/speaker.wav HTTP/1.1\r\nHost: localhost\r\n\r\n");
+    assert!(head.starts_with("HTTP/1.1 503"), "nothing played yet: {head}");
+    // two seconds of silence, then sound: only the last SPEAKER_SECONDS stay
+    web.push_speaker(100, 2, 1200, &[7, -7, 8, -8]);
+    let (head, body) = exchange(&web, "GET /api/speaker.wav HTTP/1.1\r\nHost: localhost\r\n\r\n");
+    assert!(head.starts_with("HTTP/1.1 200") && head.contains("audio/wav"), "{head}");
+    let frames = (100 * SPEAKER_SECONDS) as usize;
+    assert_eq!(body.len(), 44 + frames * 4);
+    assert_eq!(&body[..44], &crate::audio::wav_header(100, 2, frames as u64));
+    assert_eq!(&body[body.len() - 8..], [7, 0, 0xf9, 0xff, 8, 0, 0xf8, 0xff]);
+}

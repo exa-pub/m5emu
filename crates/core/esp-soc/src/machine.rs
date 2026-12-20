@@ -79,7 +79,7 @@ pub struct Realtime {
 struct WebState { last_push_cycles: u64, /// EX170: `CPU_HZ / display_push_hz()` as of the last evaluation (0 = not evaluated yet); boards are fixed once booted.
     /// when each press began (bus cycles), and releases waiting for their press to be long enough
     pressed: HashMap<String, u64>, held: Vec<(u64, String)>,
-    push_interval: u64, audio_sent: usize, uart0_sent: usize, ring_updates: u64, grid_updates: Vec<u64>, px_pending: u64, px_sent: u64, px_deferred: bool, cam_pushed: u64, cam_sent: bool }
+    push_interval: u64, uart0_sent: usize, ring_updates: u64, grid_updates: Vec<u64>, px_pending: u64, px_sent: u64, px_deferred: bool, cam_pushed: u64, cam_sent: bool }
 
 /// What the host asked for that the machine cannot do inside a scheduling round: the front-end
 /// that owns the run loop takes these when `run` returns `Stop::Halted`.
@@ -226,7 +226,15 @@ pub struct Machine<S: Soc> {
     pub pause_at: u64,
     /// The scheduling count of the run that paused, which the next run continues.
     resume_count: u64,
+    /// what the host's speaker has played (`pump_audio`), and where it goes besides the page
+    pub speaker: crate::audio::Speaker,
+    #[snap(skip)]
+    speaker_out: SpeakerOut,
 }
+
+/// The host's sinks of the speaker's stream: one timeline, from the first sink's start.
+#[derive(Default)]
+struct SpeakerOut { timeline: Option<crate::audio::Timeline>, wav: Option<crate::audio::WavFile> }
 
 /// Default scheduling quantum; `Machine::quantum` can change it (not bit-exact with the default). q256: 256 on wasm32,
 /// 64 native (M3 CLI at 256: Pocket Tank 5.4% slower, cheap native quantum switches lose to +15% spin-waiting).
@@ -257,9 +265,10 @@ impl<S: Soc> Machine<S> {
             script: Script { events: Vec::new(), pos: 0, log: true, knob_next: 0, uart0_seen: Vec::new(), wait_mark: None }, max_cycles: u64::MAX,
             ambient: Default::default(), ambient_phase: 0, ambient_missing: Vec::new(),
             console: Console { all: Vec::new(), usb: Vec::new(), uart0: Vec::new(), mask: 3, prefix: false, capture: false, pending: Default::default() },
-            camera_input: None, web: None, ws: WebState { pressed: HashMap::new(), held: Vec::new(), last_push_cycles: 0, push_interval: 0, audio_sent: 0, uart0_sent: 0, ring_updates: 0, grid_updates: Vec::new(), px_pending: 0, px_sent: 0, px_deferred: false, cam_pushed: u64::MAX, cam_sent: false },
+            camera_input: None, web: None, ws: WebState { pressed: HashMap::new(), held: Vec::new(), last_push_cycles: 0, push_interval: 0, uart0_sent: 0, ring_updates: 0, grid_updates: Vec::new(), px_pending: 0, px_sent: 0, px_deferred: false, cam_pushed: u64::MAX, cam_sent: false },
             rt: Realtime { enabled: false, wall_start: None, last_check: 0, behind: 0.0, resyncs: 0, speed: None, speed_mark: None, log: false, log_last: None, log_insns: (0, 0) },
             debug_rom: false, rom_ram_init: Vec::new(), cost: None, model_accesses: Vec::new(), approximate_jit_timing: None, approximate_jit_frontiers: false, model_ready_at: vec![0; S::CORES], model_stop: None, model_attach_error: None,
+            speaker: Default::default(), speaker_out: SpeakerOut::default(),
         }
     }
 
@@ -1248,6 +1257,7 @@ impl<S: Soc> Machine<S> {
         // EX168 s4: the per-round test is two loads and a compare; the re-derivation, the push and the
         // pacing clock live out of line.
         if self.web.is_some() && self.bus.cycles().wrapping_sub(self.ws.last_push_cycles) >= self.ws.push_interval { self.web_push_due(); }
+        if self.bus.cycles().wrapping_sub(self.speaker.pumped_at) >= S::CPU_HZ / crate::audio::PUMPS_PER_SECOND { self.pump_audio(); }
         if self.rt.enabled && self.bus.cycles().wrapping_sub(self.rt.last_check) >= 1 << 16 { self.rt_pace(); }
         stopped
     }
@@ -1389,20 +1399,66 @@ impl<S: Soc> Machine<S> {
         Ok(())
     }
 
-    // ------------------------------------------------------------------ reports and captures
-    /// Write captured I2S audio (left channel) as a 16-bit mono WAV.
-    pub fn write_wav(&self, path: &str) -> std::io::Result<usize> {
-        let (pcm, rate) = self.bus.audio();
-        let mut out = Vec::with_capacity(44 + pcm.len() * 2);
-        let data_len = (pcm.len() * 2) as u32;
-        out.extend_from_slice(b"RIFF"); out.extend_from_slice(&(36 + data_len).to_le_bytes()); out.extend_from_slice(b"WAVEfmt ");
-        out.extend_from_slice(&16u32.to_le_bytes()); out.extend_from_slice(&1u16.to_le_bytes()); out.extend_from_slice(&1u16.to_le_bytes());
-        out.extend_from_slice(&rate.to_le_bytes()); out.extend_from_slice(&(rate * 2).to_le_bytes()); out.extend_from_slice(&2u16.to_le_bytes()); out.extend_from_slice(&16u16.to_le_bytes());
-        out.extend_from_slice(b"data"); out.extend_from_slice(&data_len.to_le_bytes());
-        for s in pcm { out.extend_from_slice(&s.to_le_bytes()); }
-        std::fs::write(path, out)?;
-        Ok(pcm.len())
+    // ------------------------------------------------------------------ the host's speaker
+    /// Write what the host's speaker plays from now on to the WAV file `path` (`--speaker-wav`):
+    /// the stream of `audio::Timeline`, which starts now.
+    pub fn set_speaker_wav(&mut self, path: &str) -> std::io::Result<()> {
+        self.speaker_out.wav = Some(crate::audio::WavFile::create(path)?);
+        let now = self.seconds();
+        self.speaker_out.timeline.get_or_insert_with(|| crate::audio::Timeline::new(now));
+        Ok(())
     }
+
+    /// Take the SoC's sound for the host's speaker (`SocBus::take_audio`): counted for the
+    /// report, sent to the page as it came, and on the stream's timeline to the WAV file and to
+    /// the last seconds the API serves. Called on a fixed cadence of emulated time, so that a
+    /// run that no page drains keeps no backlog, and with every push to the page.
+    #[cold]
+    #[inline(never)]
+    pub(crate) fn pump_audio(&mut self) {
+        self.speaker.pumped_at = self.bus.cycles();
+        let Some((pcm, rate, channels)) = self.bus.take_audio() else { return };
+        if pcm.is_empty() { return; }
+        self.speaker.count(&pcm, rate, channels);
+        if let Some(w) = &self.web {
+            if w.clients() > 0 {
+                let mut b = Vec::with_capacity(6 + pcm.len() * 2);
+                b.push(2u8); b.extend_from_slice(&rate.to_le_bytes()); b.push(channels);
+                for s in &pcm { b.extend_from_slice(&s.to_le_bytes()); }
+                w.send_binary(&b);
+            }
+        }
+        if self.web.is_none() && self.speaker_out.wav.is_none() { return; }
+        let now = self.seconds();
+        let timeline = self.speaker_out.timeline.get_or_insert_with(|| crate::audio::Timeline::new(now - pcm.len() as f64 / (rate.max(1) as f64 * channels.max(1) as f64)));
+        let (silence, frames) = timeline.feed(&pcm, rate, channels, now);
+        let (rate, channels) = timeline.format().unwrap_or((rate, channels));
+        if let Some(w) = &self.web { w.push_speaker(rate, channels, silence, &frames); }
+        self.speaker_append(rate, channels, silence, &frames);
+    }
+
+    fn speaker_append(&mut self, rate: u32, channels: u8, silence: u64, frames: &[i16]) {
+        let Some(wav) = &mut self.speaker_out.wav else { return };
+        if let Err(e) = wav.append(rate, channels, silence, frames) {
+            let path = wav.path.clone();
+            self.speaker_out.wav = None;
+            self.host_log(format!("--speaker-wav {path}: {e}; no more sound is written"));
+        }
+    }
+
+    /// The end of the run for the host's speaker: what is left taken, the WAV file filled with
+    /// silence to the run's end, and the report line when anything played.
+    pub fn finish_speaker(&mut self) -> Option<String> {
+        self.pump_audio();
+        let now = self.seconds();
+        if let Some(t) = &mut self.speaker_out.timeline {
+            let silence = t.until(now);
+            if let Some((rate, channels)) = t.format() { self.speaker_append(rate, channels, silence, &[]); }
+        }
+        self.speaker.report()
+    }
+
+    // ------------------------------------------------------------------ reports and captures
 
     pub fn irq_report(&self) -> String {
         let mut s = String::from("[irq] per core, cpu-int: count (peripheral sources mapped to it)\n");
