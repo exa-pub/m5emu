@@ -68,6 +68,8 @@ pub struct Made {
     pub aux: Option<Box<dyn Fn(u8, Box<dyn I2cDevice>)>>,
     /// its own inputs by name, which a part's `chip_inputs` drive from lines
     pub inputs: Vec<(&'static str, Box<dyn Fn(bool) + Send>)>,
+    /// a keyboard controller's key matrix: the key at (row, column) goes down or up
+    pub keypad: Option<std::sync::Arc<dyn Fn(u8, u8, bool) + Send + Sync>>,
 }
 
 impl Made {
@@ -321,8 +323,23 @@ pub fn make(p: &PartSpec, panel: Option<PanelSpec>, touch: Option<[u16; 2]>) -> 
             }), &["r", "g", "b", "w"]));
             m
         }
-        "tca8418" => { let c = shared(chips::io_expander::tca8418::Tca8418::new()); let h = c.clone(); Made::of(&c).i2c(&c).int(move || h.lock().unwrap().int_low()) }
-        "t_keyboard" => { let c = shared(chips::io_expander::t_keyboard::TKeyboard::new()); Made::of(&c).i2c(&c) }
+        "tca8418" => {
+            let c = shared(chips::io_expander::tca8418::Tca8418::new());
+            let (h, k) = (c.clone(), c.clone());
+            let mut m = Made::of(&c).i2c(&c).int(move || h.lock().unwrap().int_low());
+            m.keypad = Some(std::sync::Arc::new(move |row, col, down| k.lock().unwrap().key(row, col, down)));
+            m
+        }
+        // LILYGO's keyboard firmware on an ESP32-C3: its matrix of 7 rows by 5 columns, and its
+        // backlight's duty as `light`
+        "t_keyboard" => {
+            let c = shared(chips::io_expander::t_keyboard::TKeyboard::new());
+            let (h, k) = (c.clone(), c.clone());
+            let mut m = Made::of(&c).i2c(&c);
+            m.keypad = Some(std::sync::Arc::new(move |row, col, down| k.lock().unwrap().key(col as usize, row as usize, down)));
+            m.outs = Some((Box::new(move |n| (n == "light").then(|| Out::Duty(h.lock().unwrap().light()))), &["light"]));
+            m
+        }
         "stm8" => { let c = shared(chips::io_expander::stm8::Stm8::new()); Made::of(&c).i2c(&c) }
         // ------------------------------------------------ IO expanders
         "ch32v003" => { let c = shared(chips::io_expander::ch32v003::Ch32v003::new()); Made::of(&c).i2c(&c).expander(c.clone()) }
@@ -378,7 +395,16 @@ pub fn make(p: &PartSpec, panel: Option<PanelSpec>, touch: Option<[u16; 2]>) -> 
         "nt26" => { let c = shared(chips::radio::nt26::Nt26::new()); let mut m = Made::of(&c); m.uart = Some(c.clone()); m }
         "rndis_4g" => { let c = shared(chips::radio::rndis_4g::Rndis4g::new()); let mut m = Made::of(&c); m.usb = Some(c.clone()); m }
         "sx1262" => { let c = shared(chips::radio::sx1262::Sx1262::new()); Made::of(&c).spi(&c) }
-        "hx6538" => { let c = shared(chips::dsp::hx6538::Hx6538::new()); Made::of(&c).spi(&c) }
+        "hx6538" => {
+            // its supply and reset (asserted: held in reset), and SYNC: high while it has data
+            // for the host
+            let c = shared(chips::dsp::hx6538::Hx6538::new());
+            let (h, r, q) = (c.clone(), c.clone(), c.clone());
+            let mut m = Made::of(&c).spi(&c);
+            m.inputs = vec![("supply", Box::new(move |on| r.lock().unwrap().set_powered(on))), ("reset", Box::new(move |on| q.lock().unwrap().set_reset(on)))];
+            m.outs = Some((Box::new(move |n| (n == "sync").then(|| Out::Level(Some(h.lock().unwrap().data_ready())))), &["sync"]));
+            m
+        }
         "xu316" => {
             use chips::dsp::xu316::Xu316;
             let c = shared(match p.version[..] {

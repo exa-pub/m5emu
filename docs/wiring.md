@@ -26,7 +26,8 @@ A line is a SoC pin (a number), a source or named line (a string), or a table. S
 `IoExpander::out` (`io.pwm`), `int` of a chip with an interrupt output (a touch panel, an
 expander, a clock, a keyboard controller: low while asserted, released otherwise), another
 chip's outputs (an LP5562's channels `r`, `g`, `b`, `w`), an output of a hook, `key.<id>` of a
-key the wiring holds.
+key the wiring holds, `<display>.ips` (the panel fitted, which the page may switch, has an IPS
+glass).
 
 A table has `from` or else `all` / `any` (lists of lines), and `active` (the asserting level,
 `high` by default; a rail is high while on), `pull` (`up`, `down`: the level while nothing drives
@@ -50,5 +51,6 @@ terms and these may read SoC pins too: they follow the pins as the board last sa
 it in the README's `## Wiring` and counts it as E1; say it under Known discrepancies too.
 
 A hook is a part written in Rust for logic data cannot say: it implements `board_kit::data::Hook`
-(its outputs by name, the keys it takes, time) and the family registers it,
+(its outputs by name, its inputs, which the part's `chip_inputs` drive from lines, the keys it
+takes, time) and the family registers it,
 `data_family!("<dir>", &[("name", make)])`, from a `mod.rs` that holds only hooks.

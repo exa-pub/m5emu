@@ -285,6 +285,9 @@ pub struct PartSpec {
     /// a current monitor's channels: what each measures (`pmic.battery`, `pmic.input`)
     #[serde(default, skip_serializing_if = "Vec::is_empty")] pub measures: Vec<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")] pub shunt_mohm: Option<f64>,
+    /// `false` for a chip with a power model that does not switch the board (a fuel gauge
+    /// beside a charger without a model of its own): lines read it, the board's power is not its
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub power_chip: Option<bool>,
     /// why a value of this part is a guess (it goes under the README's Known discrepancies)
     #[serde(default, skip_serializing_if = "Option::is_none")] pub guess: Option<String>,
 }
@@ -379,7 +382,8 @@ pub struct InputSpec {
 
 /// A key of the look: between `pin` and ground (or `active = "high"`: the pin is driven high
 /// while it is held), on an `expander`'s `input`, on a `ladder` at `volts`, a `touch_key` of
-/// the touch controller, an `encoder` (`[clk, dt]`), one a `hook` takes, or a `latch` key.
+/// the touch controller, an `encoder` (`[clk, dt]`), one a `hook` takes, one of a `keypad`
+/// chip's matrix, or a `latch` key.
 #[derive(Clone, Debug, Default, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct KeySpec {
@@ -393,6 +397,10 @@ pub struct KeySpec {
     #[serde(default, skip_serializing_if = "Option::is_none")] pub touch_key: Option<usize>,
     #[serde(default, skip_serializing_if = "Option::is_none")] pub encoder: Option<[u8; 2]>,
     #[serde(default, skip_serializing_if = "Option::is_none")] pub hook: Option<String>,
+    /// a key of the key matrix of the chip `keypad` (a part's id: a keyboard controller), at
+    /// `cell`, its row and column as the chip counts them
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub keypad: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub cell: Option<[u8; 2]>,
     /// the key works the cell's power latch only: on USB power the SoC sees nothing of it
     #[serde(default, skip_serializing_if = "std::ops::Not::not")] pub latch: bool,
     /// a switch each press moves (a slide switch the page works as a key): the wiring holds its
@@ -461,6 +469,11 @@ pub trait Hook: emu_snap::Snap + Send {
     fn key(&mut self, _id: &str, _down: bool) -> bool { false }
     /// Time passes (ns).
     fn advance(&mut self, _now: u64) {}
+    /// The names of its inputs, which a part's `chip_inputs` drive from lines.
+    fn ins(&self) -> &'static [&'static str] { &[] }
+    /// Its input `name` is asserted or not; called whenever the board's lines are read (from
+    /// `Wiring::rails`, which only reads: a hook keeps what it latches in cells).
+    fn input(&self, _name: &str, _asserted: bool) {}
 }
 emu_snap::snap_dyn!(dyn Hook);
 

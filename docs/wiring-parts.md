@@ -38,7 +38,9 @@ merged and how lines are read; [wiring-board.md](wiring-board.md) lists the boar
   microphone or amplifier; `leds` of a chip that drives LEDs and `strip`, the look's strip that
   shows them; `turns` of a display whose glass is mounted turned (quarter turns clockwise);
   `behind` of a chip on another chip's auxiliary I2C interface (a BMM150 behind a BMI270) at
-  `address`; `bus_power` of an I2C chip behind a supply switch (it answers only while the line is
+  `address`; `power_chip = false` of a chip with a power model that switches nothing (a fuel
+  gauge beside a charger without I2C): lines read it, it is not the board's power chip;
+  `bus_power` of an I2C chip behind a supply switch (it answers only while the line is
   asserted); `chip_inputs` (a chip's own inputs by the registry's names, each from a line: an
   XU316's `reset`, `mic_mute`); `loopback = false` of a chip that plays and records whose
   playback the board does not feed back into its capture; `int_from` of a touch panel whose INT

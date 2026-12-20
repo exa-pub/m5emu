@@ -86,6 +86,7 @@ pub fn build(info: &'static DeviceInfo, hooks: &[HookDef]) -> Result<Board, Stri
         hook_outs: hook_parts.iter().map(|h| h.outs()).collect(),
         int: made.iter().map(|m| m.as_ref().is_some_and(|m| m.int.is_some())).collect(),
         outs: made.iter().map(|m| m.as_ref().and_then(|m| m.outs.as_ref().map(|o| o.1))).collect(),
+        display: spec.part.iter().enumerate().position(|(i, p)| (!p.chip.is_empty() || p.hook.is_some()) && (spi_panel(spec, p) || own_display(spec, p) || made[i].as_ref().is_some_and(|m| m.display.is_some()))),
     };
     let held_keys: Vec<&'static super::KeySpec> = spec.key.iter().filter(|k| k.active == Some(Level::High) || k.toggle).collect();
     let c = Compiler::new(spec, &parts, held_keys.iter().map(|k| k.id.as_str()).collect());
@@ -100,6 +101,7 @@ pub fn build(info: &'static DeviceInfo, hooks: &[HookDef]) -> Result<Board, Stri
     let mut ext: Vec<(u8, CLine)> = Vec::new();
     let mut cs_pin: Vec<Option<u8>> = Vec::new();
     let mut display = None;
+    let mut hook_inputs = Vec::new();
     for (i, p) in spec.part.iter().enumerate() {
         if p.chip.is_empty() && p.hook.is_none() {
             // a part without a model: its lines are checked; an amplifier's supply, reset and
@@ -135,6 +137,13 @@ pub fn build(info: &'static DeviceInfo, hooks: &[HookDef]) -> Result<Board, Stri
         if is_touch { rails.touch_reset.extend(reset.clone()); }
         if p.din.is_some() { rails.audio_in.extend(supply.clone()); rails.audio_in_reset.extend(reset.clone()); }
         if p.dout.is_some() || p.after.is_some() { rails.audio_out.extend(supply.clone()); rails.audio_out_reset.extend(reset.clone()); }
+        if let Some(h) = hook_of[i] {
+            for (name, l) in &p.chip_inputs {
+                let n = hook_parts[h].ins().iter().find(|n| *n == name).ok_or_else(|| format!("{}: the hook has no input {name:?}", p.id))?;
+                hook_inputs.push((h, *n, line(l, name, p)?));
+            }
+            continue;
+        }
         for (name, l) in &p.chip_inputs {
             let k = made[i].as_ref().and_then(|m| m.inputs.iter().position(|x| x.0 == name)).ok_or_else(|| format!("{}: {} has no input {name:?}", p.id, p.chip))?;
             let set = made[i].as_mut().unwrap().inputs.remove(k).1;
@@ -218,7 +227,13 @@ pub fn build(info: &'static DeviceInfo, hooks: &[HookDef]) -> Result<Board, Stri
     let ints = made.iter_mut().map(|m| m.as_mut().and_then(|m| m.int.take())).collect();
     let outs = made.iter_mut().map(|m| m.as_mut().and_then(|m| m.outs.take().map(|o| o.0))).collect();
     let latch = spec.key.iter().filter(|k| k.latch).map(|k| k.id.as_str()).collect();
-    let wiring = DataWiring::new(&c, hook_parts, held, hook_keys, latch, rails, enables, monitors, inputs, camera_lines, ext)?.with_parts(ints, outs, uart_supply, coprocessor, touch_int, gates.iter().map(|g| (g.1.clone(), g.2.clone())).collect());
+    let keypad = spec.key.iter().filter_map(|k| k.keypad.as_ref().map(|c| (k, c))).map(|(k, c)| {
+        let f = spec.part.iter().position(|p| &p.id == c).and_then(|j| made[j].as_ref()?.keypad.clone()).ok_or_else(|| format!("key {}: {c:?} is no keyboard controller", k.id))?;
+        let [row, col] = k.cell.ok_or_else(|| format!("key {}: a keypad key needs its `cell`", k.id))?;
+        Ok((k.id.as_str(), f, row, col))
+    }).collect::<Result<Vec<_>, String>>()?;
+    let wiring = DataWiring::new(&c, hook_parts, held, hook_keys, latch, rails, enables, monitors, inputs, camera_lines, ext)?.with_parts(ints, outs, uart_supply, coprocessor, touch_int, gates.iter().map(|g| (g.1.clone(), g.2.clone())).collect())
+        .with_hooks(hook_inputs, keypad);
     let mut wiring = wiring;
     wiring.toggles = toggles;
     drop(c);
@@ -306,7 +321,7 @@ pub fn build(info: &'static DeviceInfo, hooks: &[HookDef]) -> Result<Board, Stri
     // the roles the chips play for the page and the host commands
     for (i, p) in spec.part.iter().enumerate() {
         let Some(m) = &made[i] else { continue };
-        if let Some(c) = &m.power { if board.pmic.is_none() { board.pmic = Some(c.clone()); } }
+        if let Some(c) = &m.power { if board.pmic.is_none() && p.power_chip != Some(false) { board.pmic = Some(c.clone()); } }
         if let Some(c) = &m.rtc { board.rtc = Some(c.clone()); }
         if let Some(c) = &m.imu { board.imu = Some(c.clone()); }
         if let Some(c) = &m.env { board.env = Some(c.clone()); }
@@ -373,7 +388,7 @@ pub fn build(info: &'static DeviceInfo, hooks: &[HookDef]) -> Result<Board, Stri
     if let Some(pin) = spec.speaker { board = board.with_speaker(pin); }
     for l in &spec.ladder { board = board.with_ladder(l.pin, l.idle_v); }
     for k in &spec.key {
-        if k.active == Some(Level::High) || k.toggle || k.hook.is_some() || k.latch { continue; }
+        if k.active == Some(Level::High) || k.toggle || k.hook.is_some() || k.latch || k.keypad.is_some() { continue; }
         board = if let Some(e) = &k.expander {
             let j = spec.part.iter().position(|p| &p.id == e).and_then(|j| made[j].as_ref()?.expander.clone()).ok_or_else(|| format!("key {}: no expander {e:?}", k.id))?;
             let n = k.input.ok_or_else(|| format!("key {}: no input", k.id))?;

@@ -107,7 +107,7 @@ fn watched_pins_are_the_pins_its_lines_read() {
     let text = TOML.replace("amp = { from = \"io.p1\", pull = \"up\" }", "amp = { from = \"gpio21\", active = \"low\" }");
     let family: &'static Family = Box::leak(Box::new(Family::parse(&text).unwrap()));
     let spec = family.devices[0].wiring.as_ref().unwrap();
-    let parts = wiring::Parts { ids: vec!["io", "rtc", "ff"], power: vec![None; 3], expander: vec![None; 3], touch: vec![None; 3], rtc: vec![None; 3], hook: vec![None, None, Some(0)], hook_outs: vec![&["q"]], int: vec![false; 3], outs: vec![None; 3] };
+    let parts = wiring::Parts { ids: vec!["io", "rtc", "ff"], power: vec![None; 3], expander: vec![None; 3], touch: vec![None; 3], rtc: vec![None; 3], hook: vec![None, None, Some(0)], hook_outs: vec![&["q"]], int: vec![false; 3], outs: vec![None; 3], display: None };
     let c = wiring::Compiler::new(spec, &parts, vec!["talk"]);
     let w = wiring::DataWiring::new(&c, vec![Box::new(FlipFlop::default())], vec![(7, false)], Vec::new(), Vec::new(), Default::default(), Vec::new(), Vec::new(), Vec::new(), None, Vec::new()).unwrap();
     assert_eq!(w.watched_pins(), 1 << 21);

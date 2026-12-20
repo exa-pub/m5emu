@@ -7,7 +7,8 @@ The tables of a family's `wiring` besides its buses and parts ([wiring-parts.md]
 - `key`: `id` of the look's key with `pin` (to ground; `active = "high"` drives it high while held,
   or without a pin is only `key.<id>`),
   `expander` and `input`, `ladder` (its pad) and `volts`, `touch_key`, `encoder` (`[clk, dt]`),
-  `hook`, `latch` (a key that works the cell's latch only: on USB the SoC sees nothing) or
+  `hook`, `keypad` (a keyboard controller's id) with `cell` (its row and column in the chip's
+  matrix), `latch` (a key that works the cell's latch only: on USB the SoC sees nothing) or
   `toggle` (a switch each press moves: `key.<id>` reads it, a `pin` takes it).
   `ladder`: `pin`, `idle_v`. `strip`: `id`, `pin`, `leds`. `pull`: `pin`, `level`. `battery`: `pin`,
   `ratio` of the divider.

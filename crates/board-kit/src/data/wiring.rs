@@ -53,6 +53,8 @@ enum Src {
     /// a key the wiring holds
     Key(usize),
     Hook(usize, &'static str),
+    /// the display fitted has an IPS glass (`<display>.ips`; true with none)
+    Ips,
     /// a named line, as it is
     Line(usize),
 }
@@ -88,6 +90,8 @@ pub struct Parts<'a> {
     pub int: Vec<bool>,
     /// the outputs of a part that is no power chip, by name
     pub outs: Vec<Option<&'static [&'static str]>>,
+    /// the board's display, by part index
+    pub display: Option<usize>,
 }
 
 /// Compiles lines against the parts and the named lines.
@@ -117,6 +121,7 @@ impl<'a> Compiler<'a> {
         if let Some(h) = self.parts.hook[i] {
             return if self.parts.hook_outs[h].contains(&out) { Ok(Src::Hook(h, out)) } else { Err(format!("{s:?}: the hook has no output {out:?}")) };
         }
+        if out == "ips" && self.parts.display == Some(i) { return Ok(Src::Ips); }
         if out == "int" && (self.parts.touch[i].is_some() || self.parts.expander[i].is_some() || self.parts.rtc[i].is_some() || self.parts.int.get(i).copied().unwrap_or(false)) { return Ok(Src::Int(i)); }
         if let Some(n) = self.parts.outs.get(i).copied().flatten().and_then(|names| names.iter().find(|n| **n == out)) { return Ok(Src::Out(i, n)); }
         if let Some(p) = &self.parts.power[i] {
@@ -216,6 +221,12 @@ pub struct DataWiring {
     #[snap(skip)] load: Option<(f64, Vec<(Of, f64, Option<f64>, bool)>)>,
     #[snap(skip)] pub(crate) watched: u64,
     #[snap(skip)] forced: Vec<Option<bool>>,
+    /// the hooks' inputs: (hook, input, line)
+    #[snap(skip)] pub(crate) hook_inputs: Vec<(usize, &'static str, CLine)>,
+    /// keys of a keyboard controller's matrix: (key, the chip's key input, row, column)
+    #[snap(skip)] pub(crate) keypad: Vec<(&'static str, std::sync::Arc<dyn Fn(u8, u8, bool) + Send + Sync>, u8, u8)>,
+    /// the display fitted has an IPS glass, as `inputs` was last told
+    #[snap(skip)] ips: std::sync::atomic::AtomicBool,
 }
 
 /// Where an input goes.
@@ -261,7 +272,8 @@ impl DataWiring {
         }).transpose()?;
         let mut w = DataWiring { forced: vec![None; named.len()], names: c.names().to_vec(), named, power: c.parts.power.clone(), expander: c.parts.expander.clone(), touch: c.parts.touch.clone(),
                                  rtc: c.parts.rtc.clone(), ints: Vec::new(), outs: Vec::new(), hooks, held, key_ids: c.keys.clone(), toggles: Vec::new(), hook_keys, latch, rails, outputs, enables, monitors,
-                                 inputs, camera, ext, uart_supply: Vec::new(), coprocessor: None, seen: Default::default(), touch_int: Vec::new(), gates: Vec::new(), load, watched: 0 };
+                                 inputs, camera, ext, uart_supply: Vec::new(), coprocessor: None, seen: Default::default(), touch_int: Vec::new(), gates: Vec::new(), load, watched: 0,
+                                 hook_inputs: Vec::new(), keypad: Vec::new(), ips: std::sync::atomic::AtomicBool::new(true) };
         let mut lines: Vec<&CLine> = Vec::new();
         let r = &w.rails;
         lines.extend(r.powered.iter().chain(&r.panel_power).chain(&r.panel_reset).chain(&r.card_power).chain(&r.touch_reset).chain(&r.audio_in).chain(&r.audio_in_reset)
@@ -284,6 +296,12 @@ impl DataWiring {
         self
     }
     fn seen(&self) -> Lines { self.seen.lock().unwrap().clone() }
+    /// The hooks' inputs and the keys of keyboard controllers.
+    pub(crate) fn with_hooks(mut self, hook_inputs: Vec<(usize, &'static str, CLine)>, keypad: Vec<(&'static str, std::sync::Arc<dyn Fn(u8, u8, bool) + Send + Sync>, u8, u8)>) -> Self {
+        self.watched |= hook_inputs.iter().fold(0, |m, h| m | pins(&h.2, &self.named, 0));
+        (self.hook_inputs, self.keypad) = (hook_inputs, keypad);
+        self
+    }
 
     fn out(&self, src: &Src) -> Option<Out> {
         match *src {
@@ -303,6 +321,7 @@ impl DataWiring {
             Src::Out(i, n) => self.outs.get(i)?.as_ref()?(n),
             Src::Hook(h, n) => self.hooks[h].out(n),
             Src::Key(k) => Some(Out::Level(Some(self.held[k].1))),
+            Src::Ips => Some(Out::Level(Some(self.ips.load(std::sync::atomic::Ordering::Relaxed)))),
             Src::Const(b) => Some(Out::Level(Some(b))),
             Src::Gpio(_) | Src::Line(_) => None,
         }
@@ -361,6 +380,7 @@ pub fn measure(st: &PowerStatus, point: &str) -> (f64, f64) {
 impl Wiring for DataWiring {
     fn rails(&self, lines: &Lines) -> Rails {
         *self.seen.lock().unwrap() = lines.clone();
+        for (h, name, l) in &self.hook_inputs { self.hooks[*h].input(name, self.asserted(l, lines)); }
         for (enable, l) in &self.enables { enable(self.asserted(l, lines)); }
         for (t, l) in &self.touch_int { t.lock().unwrap().int_driven(self.level(l, lines)); }
         for (g, l) in &self.gates { g.store(self.asserted(l, lines), std::sync::atomic::Ordering::Relaxed); }
@@ -401,7 +421,8 @@ impl Wiring for DataWiring {
         for h in &mut self.hooks { h.advance(now); }
     }
     fn watched_pins(&self) -> u64 { self.watched }
-    fn inputs(&self, _: &Rails, _: Option<&chips::display::PanelSpec>) -> Vec<(u8, bool)> {
+    fn inputs(&self, _: &Rails, panel: Option<&chips::display::PanelSpec>) -> Vec<(u8, bool)> {
+        self.ips.store(panel.is_none_or(|p| p.ips), std::sync::atomic::Ordering::Relaxed);
         let seen = self.seen();
         let mut v = Vec::new();
         for (to, l) in &self.inputs {
@@ -426,6 +447,7 @@ impl Wiring for DataWiring {
             return true;
         }
         if self.latch.contains(&id) { return true; }
+        if let Some((_, f, row, col)) = self.keypad.iter().find(|k| k.0 == id) { f(*row, *col, down); return true; }
         match self.hook_keys.iter().find(|k| k.0 == id) { Some(&(_, h)) => self.hooks[h].key(id, down), None => false }
     }
     fn ext_lines(&self) -> Vec<(u8, bool)> {
