@@ -16,6 +16,14 @@ PWDN), `m5stack/atoms3r_cam_m12_echo_base` (a camera on a SoC pin, two camera mo
    - each member of the `Rails` the wiring returns becomes a line on its part (`supply`,
      `reset`, `backlight`, `enable`, `pwdn`) or an entry of `outputs`; each `inputs` level an
      `input`; `load_ma` a `load` (keep its order of terms: the sum must stay the same);
+   - `with_uart` is a part on a `uart` bus (`with_uart_line` its `uart_lines`, `uart_power` its
+     `supply`), `with_usb` a part without a bus, `.device(..)` an SPI slave, `with_display` of a
+     `Panel` a part on a `dsi` or `rgb` bus, `SpiBus::i80` an `i80` bus, `with_hub75` a part on
+     a `hub75` bus, `with_led_chip` a part's `leds` and `strip`, `with_coprocessor` the
+     `coprocessor` table (`coprocessor_enable` its `enable` line), `Gt911At` at each address a
+     GT911's `addresses`, `attach_aux` a part `behind` another, `with_speaker` the `speaker`
+     pin, `with_display_turns` the display's `turns`, an SPI bus on `EXT_PIN` lines (`ext_lines`,
+     `with_expander_lines`) the bus's `lines`;
    - comments of the Rust with sources go next to the data; a guess gets `guess = "why"`.
 3. Translate a condition exactly: `x == Some(false)` is `active = "low"` with no pull;
    `x != Some(false)` is `pull = "up"`; `ldo_on` is the rail with no `min_mv`; `p.powered &&`

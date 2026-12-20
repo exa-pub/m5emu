@@ -467,11 +467,15 @@ impl Board {
     pub fn with_strip(mut self, id: &'static str, pin: u8, leds: usize) -> Self { self.strips.push(StripPort { id, pin, strip: Strip::new(leds) }); self }
     /// An LED string a chip drives (`LedArray`), shown as the strip `id`: the page reads its
     /// colours as it reads a strip's on a pin.
-    pub fn with_led_chip<T: chips::led::LedArray + Send + 'static>(mut self, id: &'static str, chip: &Shared<T>) -> Self {
+    pub fn with_led_chip<T: chips::led::LedArray + Send + 'static>(self, id: &'static str, chip: &Shared<T>) -> Self {
+        let c: Shared<dyn chips::led::LedArray + Send> = chip.clone();
+        self.with_led_chip_shared(id, c)
+    }
+    /// `with_led_chip` for a chip held as a trait object.
+    pub fn with_led_chip_shared(mut self, id: &'static str, chip: Shared<dyn chips::led::LedArray + Send>) -> Self {
         let leds = chip.lock().unwrap().colors().len();
         self.strips.push(StripPort { id, pin: NO_PIN, strip: Strip::new(leds) });
-        let c: Shared<dyn chips::led::LedArray + Send> = chip.clone();
-        self.led_chips.push((self.strips.len() - 1, c));
+        self.led_chips.push((self.strips.len() - 1, chip));
         self
     }
     /// Copy the colours of chip-driven LED strings into their strips.
@@ -518,20 +522,28 @@ impl Board {
     pub fn with_speaker(mut self, pin: u8) -> Self { self.speaker_pin = Some(pin); self }
     /// A part on a UART: it hears the SoC's TX pin `soc_tx` and drives its RX pin `soc_rx`
     /// (`Wiring::uart_power` supplies it). `--debug modem` makes it say what it does.
-    pub fn with_uart<T: chips::radio::UartPart + 'static>(mut self, soc_tx: u8, soc_rx: u8, part: &Shared<T>) -> Self {
+    pub fn with_uart<T: chips::radio::UartPart + 'static>(self, soc_tx: u8, soc_rx: u8, part: &Shared<T>) -> Self {
         let p: Shared<dyn chips::radio::UartPart> = part.clone();
-        p.lock().unwrap().set_debug(esp_soc::DebugFlags::from_env().has("modem"));
-        self.uarts.push(UartLink { soc_tx, soc_rx, part: p, lines: Vec::new(), sent: 0, heard: 0 });
-        self.typed(part, std::any::type_name::<T>())
+        self.with_uart_shared(soc_tx, soc_rx, p, std::any::type_name::<T>())
+    }
+    /// `with_uart` for a part held as a trait object, with its model's type name.
+    pub fn with_uart_shared(mut self, soc_tx: u8, soc_rx: u8, part: Shared<dyn chips::radio::UartPart>, type_name: &'static str) -> Self {
+        part.lock().unwrap().set_debug(esp_soc::DebugFlags::from_env().has("modem"));
+        self.uarts.push(UartLink { soc_tx, soc_rx, part: part.clone(), lines: Vec::new(), sent: 0, heard: 0 });
+        self.typed(&part, type_name)
     }
     /// A part on the SoC's USB pins in place of a connector for a computer (a cellular dongle),
     /// which the SoC's USB controller in host mode drives; supplied while the board is.
     /// `--debug modem` makes it say what it does.
-    pub fn with_usb<T: chips::radio::UsbPart + 'static>(mut self, part: &Shared<T>) -> Self {
+    pub fn with_usb<T: chips::radio::UsbPart + 'static>(self, part: &Shared<T>) -> Self {
         let p: Shared<dyn chips::radio::UsbPart> = part.clone();
-        p.lock().unwrap().set_debug(esp_soc::DebugFlags::from_env().has("modem"));
-        self.usb = Some(p);
-        self.typed(part, std::any::type_name::<T>())
+        self.with_usb_shared(p, std::any::type_name::<T>())
+    }
+    /// `with_usb` for a part held as a trait object, with its model's type name.
+    pub fn with_usb_shared(mut self, part: Shared<dyn chips::radio::UsbPart>, type_name: &'static str) -> Self {
+        part.lock().unwrap().set_debug(esp_soc::DebugFlags::from_env().has("modem"));
+        self.usb = Some(part.clone());
+        self.typed(&part, type_name)
     }
     /// A control line of the part added last with `with_uart`, on SoC pin `pin`: one the part
     /// drives (an input of the SoC) or one the SoC drives, by the part's name for it.

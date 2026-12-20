@@ -58,9 +58,59 @@ pub struct WiringSpec {
     /// what the board draws from the system rail, for the power chip's fuel model
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub load: Option<LoadSpec>,
+    /// a buzzer or speaker driven straight from this SoC pin
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub speaker: Option<u8>,
+    /// a second chip with firmware of its own (a Wi-Fi co-processor on SDIO)
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub coprocessor: Option<CoprocessorSpec>,
 }
 
-/// A bus: `kind` is `i2c`, `spi`, `i2s`, `uart` or `sdmmc`; the pins its kind has.
+/// A co-processor: its SoC (`esp32c6`), its enable (a SoC pin, or a line something else drives),
+/// the main chip's SD host slot its SDIO slave is on, its flash.
+#[derive(Clone, Debug, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct CoprocessorSpec {
+    pub soc: String,
+    pub enable: Line,
+    pub sdio_slot: u8,
+    pub flash_mb: u32,
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub guess: Option<String>,
+}
+
+/// A control line between a UART part and a SoC pin, by the part's name for it; `by = "part"`
+/// when the part drives it (an input of the SoC), else the SoC does.
+#[derive(Clone, Debug, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct UartLineSpec {
+    pub name: String,
+    pub pin: u8,
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub by: Option<String>,
+}
+
+/// A resistive touch panel's calibration: the raw readings at the glass's edges.
+#[derive(Clone, Copy, Debug, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct CalibrationSpec {
+    pub x_min: u16, pub x_max: u16, pub y_min: u16, pub y_max: u16,
+    #[serde(default)] pub swap_xy: bool,
+}
+
+/// A HUB75 matrix: panels of `panel` (width, height) at `places` on a glass of `glass`.
+#[derive(Clone, Debug, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct MatrixSpec {
+    pub name: String,
+    pub panel: [usize; 2],
+    #[serde(default = "origin")] pub places: Vec<[usize; 2]>,
+    pub glass: [usize; 2],
+}
+fn origin() -> Vec<[usize; 2]> { vec![[0, 0]] }
+
+/// A bus: `kind` is `i2c`, `spi`, `i2s`, `uart`, `sdmmc`, `i80` (an Intel 8080 parallel bus:
+/// `wr`, `data` D0..D7), `rgb` or `dsi` (a display the SoC's LCD or DSI controller drives, no
+/// pins the board follows), `hub75` (`data`: R1 G1 B1 R2 G2 B2, A..E, LAT, OE, CLK; 255 for a
+/// line left open); the pins its kind has.
 #[derive(Clone, Debug, Default, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct BusSpec {
@@ -83,7 +133,12 @@ pub struct BusSpec {
     #[serde(default, skip_serializing_if = "Option::is_none")] pub rx: Option<u8>,
     #[serde(default, skip_serializing_if = "Option::is_none")] pub clk: Option<u8>,
     #[serde(default, skip_serializing_if = "Option::is_none")] pub cmd: Option<u8>,
-    /// DAT0..DAT3 of an SD bus
+    /// an i80 bus's write strobe
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub wr: Option<u8>,
+    /// pins of the bus something besides the SoC drives (an IO expander's outputs as a 3-wire
+    /// SPI), by name (`sclk`, `mosi`), in place of a SoC pin
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")] pub lines: BTreeMap<String, Line>,
+    /// DAT0..DAT3 of an SD bus, D0..D7 of an i80 bus, the lines of a HUB75 connector
     #[serde(default, skip_serializing_if = "Vec::is_empty")] pub data: Vec<u8>,
     #[serde(default, skip_serializing_if = "Option::is_none")] pub guess: Option<String>,
 }
@@ -92,9 +147,15 @@ impl BusSpec {
     /// The bus's pins by name, in a fixed order.
     pub fn pins(&self) -> Vec<(&'static str, u8)> {
         let named = [("sda", self.sda), ("scl", self.scl), ("sclk", self.sclk), ("mosi", self.mosi), ("miso", self.miso), ("mclk", self.mclk),
-                     ("bclk", self.bclk), ("ws", self.ws), ("dout", self.dout), ("din", self.din), ("tx", self.tx), ("rx", self.rx), ("clk", self.clk), ("cmd", self.cmd)];
+                     ("bclk", self.bclk), ("ws", self.ws), ("dout", self.dout), ("din", self.din), ("tx", self.tx), ("rx", self.rx), ("clk", self.clk), ("cmd", self.cmd),
+                     ("wr", self.wr)];
         let mut v: Vec<(&'static str, u8)> = named.into_iter().filter_map(|(n, p)| p.map(|p| (n, p))).collect();
-        for (i, &p) in self.data.iter().enumerate() { v.push((["dat0", "dat1", "dat2", "dat3"][i.min(3)], p)); }
+        let names: &[&'static str] = match self.kind.as_str() {
+            "i80" => &["d0", "d1", "d2", "d3", "d4", "d5", "d6", "d7"],
+            "hub75" => &["r1", "g1", "b1", "r2", "g2", "b2", "a", "b", "c", "d", "e", "lat", "oe", "clk"],
+            _ => &["dat0", "dat1", "dat2", "dat3"],
+        };
+        for (i, &p) in self.data.iter().enumerate() { if p != u8::MAX { v.push((names[i.min(names.len() - 1)], p)); } }
         v
     }
 }
@@ -122,6 +183,8 @@ pub struct PartSpec {
     #[serde(default, skip_serializing_if = "Option::is_none")] pub dc: Option<u8>,
     /// a display's BUSY output, on a SoC pin
     #[serde(default, skip_serializing_if = "Option::is_none")] pub busy: Option<u8>,
+    /// a display's tearing-effect output, on a SoC pin
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub te: Option<u8>,
     /// the interrupt output (active low), on a SoC pin
     #[serde(default, skip_serializing_if = "Option::is_none")] pub int: Option<u8>,
     /// reset: asserted holds the part in reset
@@ -174,6 +237,23 @@ pub struct PartSpec {
     /// a touch controller whose factory configuration reports this resolution until firmware
     /// writes its own (`Gt911::with_factory_output`)
     #[serde(default, skip_serializing_if = "Option::is_none")] pub factory_size: Option<[u16; 2]>,
+    /// a UART part's control lines
+    #[serde(default, skip_serializing_if = "Vec::is_empty")] pub uart_lines: Vec<UartLineSpec>,
+    /// a resistive touch panel's calibration
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub calibration: Option<CalibrationSpec>,
+    /// a chip's firmware version where its model takes one (an XU316's: 3 bytes, or 5 with SPI
+    /// control)
+    #[serde(default, skip_serializing_if = "Vec::is_empty")] pub version: Vec<u8>,
+    /// a chip that drives LEDs of its own: how many, and the look's strip (`id`) that shows them
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub leds: Option<usize>,
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub strip: Option<String>,
+    /// a HUB75 matrix's panels
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub matrix: Option<MatrixSpec>,
+    /// a chip on the auxiliary I2C interface of part `behind` (a magnetometer behind an IMU), at
+    /// `address`, instead of on a bus of the SoC
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub behind: Option<String>,
+    /// a display's glass is mounted this many quarter turns clockwise from its controller's scan
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub turns: Option<u8>,
     /// a current monitor's channels: what each measures (`pmic.battery`, `pmic.input`)
     #[serde(default, skip_serializing_if = "Vec::is_empty")] pub measures: Vec<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")] pub shunt_mohm: Option<f64>,
@@ -237,6 +317,9 @@ pub struct LineSpec {
     /// asserted while all of these are / any of these is
     #[serde(default, skip_serializing_if = "Vec::is_empty")] pub all: Vec<Line>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")] pub any: Vec<Line>,
+    /// the line counts only while this one is asserted (a PWM output behind an enable): else it
+    /// is released and its value 0
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub when: Option<Box<Line>>,
     #[serde(default, skip_serializing_if = "Option::is_none")] pub guess: Option<String>,
 }
 
