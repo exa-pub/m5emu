@@ -36,6 +36,13 @@ fn spi_panel(spec: &WiringSpec, p: &PartSpec) -> bool {
 /// Is `p` a display the SoC's RGB, DSI or HUB75 lines drive (no chip of the registry)?
 fn own_display(spec: &WiringSpec, p: &PartSpec) -> bool { matches!(bus_kind(spec, p), Some("rgb" | "dsi" | "hub75")) }
 
+/// The number of a bus line something besides the SoC drives: `EXT_PIN` plus the expander pin
+/// it is, where it is one and that number is free, else the next free from `EXT_PIN + 32`.
+fn ext_number(taken: &[(u8, CLine)], l: &CLine) -> u8 {
+    let free = |n: u8| !taken.iter().any(|t| t.0 == n);
+    Compiler::expander_pin(l).map(|p| EXT_PIN + p).filter(|&n| free(n)).unwrap_or_else(|| (EXT_PIN + 32..=u8::MAX - 1).find(|&n| free(n)).unwrap_or(u8::MAX - 1))
+}
+
 /// The board of `info` from its `wiring`, with `hooks` for the parts the data says are hooks.
 pub fn build(info: &'static DeviceInfo, hooks: &[HookDef]) -> Result<Board, String> {
     let spec: &'static WiringSpec = info.wiring.as_ref().ok_or("no [wiring]")?;
@@ -107,7 +114,7 @@ pub fn build(info: &'static DeviceInfo, hooks: &[HookDef]) -> Result<Board, Stri
                 let cl = line(l, "cs", p)?;
                 match Compiler::plain_pin(&cl, true) {
                     Some(pin) => Some(pin),
-                    None => { let n = EXT_PIN + ext.len() as u8; ext.push((n, cl)); Some(n) }
+                    None => { let n = ext_number(&ext, &cl); ext.push((n, cl)); Some(n) }
                 }
             }
         });
@@ -150,7 +157,7 @@ pub fn build(info: &'static DeviceInfo, hooks: &[HookDef]) -> Result<Board, Stri
         for (name, l) in &b.lines {
             if b.kind != "spi" || !["sclk", "mosi", "miso"].contains(&name.as_str()) { return Err(format!("bus {}: lines: {name:?} (an spi bus's sclk, mosi, miso)", b.id)); }
             let cl = c.line(l).map_err(|e| format!("bus {} {name}: {e}", b.id))?;
-            let n = EXT_PIN + ext.len() as u8;
+            let n = ext_number(&ext, &cl);
             ext.push((n, cl));
             bus_lines.push((j, name, n));
         }

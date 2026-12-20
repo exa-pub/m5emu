@@ -149,6 +149,10 @@ impl<'a> Compiler<'a> {
         Ok(CLine { src, all, any, high: s.active.is_none_or(Level::high), pull: s.pull.map(Level::high), min_mv: s.min_mv.unwrap_or(1),
                    curve: s.curve.as_ref().map(Curve::parse).transpose()?, when, alias })
     }
+    /// The pin of an IO expander a line reads, when it reads nothing else.
+    pub fn expander_pin(l: &CLine) -> Option<u8> {
+        match l.src { Some(Src::Exp(_, n)) if l.all.is_empty() && l.any.is_empty() && l.when.is_none() => Some(n), _ => None }
+    }
     /// The SoC pin of a line that is nothing but that pin at `high` active.
     pub fn plain_pin(l: &CLine, high: bool) -> Option<u8> {
         match l.src { Some(Src::Gpio(p)) if l.high == high && l.pull.is_none() && l.all.is_empty() && l.curve.is_none() && l.when.is_none() => Some(p), _ => None }

@@ -332,6 +332,8 @@ def line_text(line):
     if line.get("curve"):
         c = dict(line["curve"])
         text += f", {c.pop('name')} curve (" + ", ".join(f"{k} {v}" for k, v in c.items()) + ")"
+    if line.get("when") is not None:
+        text += f", while {line_text(line['when'])}"
     return text
 
 
@@ -407,6 +409,10 @@ def wiring_rows(w):
     parts = {}
     for p in w.get("part", []):
         where = [f"0x{p['address']:02x}"] if "address" in p else []
+        if p.get("addresses"):
+            where.append(" / ".join(f"0x{a:02x}" for a in p["addresses"]))
+        if p.get("behind"):
+            where.append(f"behind {p['behind']}")
         if "cs" in p:
             where.append(f"CS {line_text(p['cs'])}" if gpio_of(p["cs"]) is None else f"CS GPIO{gpio_of(p['cs'])}")
         if "after" in p:

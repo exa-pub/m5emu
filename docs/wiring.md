@@ -39,10 +39,10 @@ sink's low share, a chip's PWM duty, else 1 while asserted. The board reads: the
 `supply`, `reset` and `backlight` (no line: full with a display, none without), the card's
 `supply`, the touch panel's `reset`, the audio parts' `supply` and `reset`, an amplifier's
 `enable`, a camera's `pwdn` and `reset` (plain SoC pins go to the camera port), a `cs` that is
-not a SoC pin (a bus line from 64 up), the `supply` of a part on a UART, the co-processor's
-`enable` where it is no SoC pin, and a line named `powered`. Inputs, selects, camera lines and
-these may read SoC pins too: they follow the pins as the board last saw them change; a `load`
-term may not.
+not a SoC pin (a bus line from 64 up: 64 plus the pin of an expander's), the `supply` of a part
+on a UART, the co-processor's `enable` where it is no SoC pin, and a line named `powered`.
+Inputs, selects, camera lines and these may read SoC pins too: they follow the pins as the board
+last saw them change; a `load` term may not.
 
 ## Guesses and hooks
 
