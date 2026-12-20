@@ -56,10 +56,10 @@ key = [
 # ADC1_CH1, half the cell
 battery = { pin = 2, ratio = 0.5 }
 
-# the LEDs light with their pins high
+# the LEDs light with their pins high (shown lit or dark, whatever PWM the pins carry)
 [device.wiring.lines]
-green = 15
-yellow = 16
+green = { all = [15] }
+yellow = { all = [16] }
 
 [device.look]
 width = 57.0
