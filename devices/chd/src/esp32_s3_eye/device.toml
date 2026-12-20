@@ -36,7 +36,6 @@ bus = [
 ]
 key = [{ id = "boot", pin = 0 }]
 
-# GPIO 40 enables the amplifier; as the codec's supply it also holds the codec in reset while low
 [[device.wiring.part]]
 id = "codec"
 chip = "es8311"
@@ -45,7 +44,13 @@ address = 0x18
 i2s = "i2s"
 dout = 46
 din = 41
-supply = 40
+
+# the amplifier has no model: GPIO 40 switches it on, which gates the codec's playback (and, as
+# in the Rust wiring, holds the codec in reset while off)
+[[device.wiring.part]]
+id = "amp"
+after = "codec"
+enable = 40
 
 [[device.wiring.part]]
 id = "camera"

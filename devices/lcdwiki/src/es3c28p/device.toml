@@ -42,8 +42,6 @@ key = [{ id = "boot", pin = 0 }]
 strip = [{ id = "led", pin = 42, leds = 1 }]
 ladder = [{ pin = 9, idle_v = 2.05 }]
 
-# GPIO 1 low takes the SC8002B out of shutdown; as the codec's supply it also holds the codec in
-# reset while high
 [[device.wiring.part]]
 id = "codec"
 chip = "es8311"
@@ -52,7 +50,13 @@ address = 0x18
 i2s = "i2s"
 dout = 8
 din = 6
-supply = { from = "gpio1", active = "low", guess = "the SC8002B's shutdown line is taken as the speaker's supply" }
+
+# the amplifier has no model: GPIO 1 low switches it on, which gates the codec's playback (and, as
+# in the Rust wiring, holds the codec in reset while off)
+[[device.wiring.part]]
+id = "amp"
+after = "codec"
+enable = { from = "gpio1", active = "low", guess = "the SC8002B's shutdown line is taken as the speaker's supply" }
 
 [[device.wiring.part]]
 id = "touch"
