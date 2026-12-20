@@ -39,6 +39,82 @@ holes = [
   { kind = "mic", at = [29.0, 52.2, 0.6, 0.6], label = "microphone" },
 ]
 
+# From the schematic (`04_Hardware/Schematics/ESP32-S3-Touch-ePaper-1.54-Schematic.pdf`, the GPIO
+# table and the net labels by U9), Waveshare's factory program
+# (`02_Example/ESP-IDF/V2/11_FactoryProgram/components/port_bsp/epaper_config.h`,
+# `port_power.cpp`, `externlib/codec_board/board_cfg.txt`; the V1 files are the same) and
+# xiaozhi-esp32's board (`main/boards/waveshare/esp32-s3-epaper-1.54/config.h`). The e-paper's
+# and the audio parts' supplies are P-MOSFETs whose gates are pulled up: off while their pins
+# float. The ES8311's digital side hangs on the 3.3 V rail, so switching A3V3 does not reset its
+# registers; the model takes the amplifier to play only while PAVCC is on and lets the microphone
+# be heard whatever A3V3 does (a simplification). The microSD slot's DAT3/CS is not connected to
+# the SoC, so the card cannot be used in SPI mode and is left out. The cell is the ETA6098's, read
+# on GPIO4 through its 1:2 divider (xiaozhi `waveshare-s3-epaper-1.54.cc` `BatterygetVoltage`:
+# ADC1 channel 3, twice the reading). Not modelled: the battery latch on GPIO17 (USB keeps the
+# board on).
+[common.wiring]
+outputs = ["led", "speaker"]
+load = { base_ma = 60 }
+bus = [
+  { id = "i2c", kind = "i2c", sda = 47, scl = 48 },
+  { id = "spi", kind = "spi", sclk = 12, mosi = 13 },
+  { id = "i2s", kind = "i2s", mclk = 14, bclk = 15, ws = 38, dout = 45, din = 16 },
+]
+key = [{ id = "boot", pin = 0 }, { id = "pwr", pin = 18 }]
+battery = { pin = 4, ratio = 0.5 }
+# the clock's INT is open drain with a pull-up
+input = [{ to = "gpio5", from = { from = "rtc.int", pull = "up" } }]
+
+[common.wiring.lines]
+# the green LED, lit by a low level
+led = { from = "gpio3", active = "low", pull = "up" }
+# the NS4150B plays while PAVCC (Q6, its gate pulled up: low = on) is on and its CTRL is high
+# (R69 pulls it down)
+speaker = { all = [{ from = "gpio42", active = "low", pull = "up" }, "gpio46"] }
+
+[[common.wiring.part]]
+id = "codec"
+chip = "es8311"
+bus = "i2c"
+address = 0x18
+i2s = "i2s"
+dout = 45
+din = 16
+
+[[common.wiring.part]]
+id = "rtc"
+chip = "pcf85063a"
+bus = "i2c"
+address = 0x51
+
+[[common.wiring.part]]
+id = "env"
+chip = "shtc3"
+bus = "i2c"
+address = 0x70
+
+[[common.wiring.part]]
+id = "charger"
+chip = "eta6098"
+
+[[common.wiring.part]]
+id = "amp"
+chip = "ns4150b"
+after = "codec"
+enable = "speaker"
+
+# an e-paper has no backlight; its supply is Q2, on while GPIO6 is low
+[[common.wiring.part]]
+id = "epd"
+chip = "ssd1681"
+bus = "spi"
+cs = 11
+dc = 10
+busy = 8
+reset = { from = "gpio9", active = "low" }
+supply = { from = "gpio6", active = "low" }
+backlight = "low"
+
 [[device]]
 id = "esp32-s3-epaper-1.54-v2"
 aliases = ["waveshare-esp32-s3-epaper-1.54-v2", "esp32-s3-epaper-1.54", "s3-epaper-1.54"]

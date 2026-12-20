@@ -46,6 +46,79 @@ holes = [
   { kind = "mic", at = [40.8, 45.1, 0.7, 0.7], label = "microphone" },
 ]
 
+# From Waveshare's factory example (`examples/ESP32-C6-Touch-LCD-1.54-demo/ESP-IDF-5.5.1/
+# 01_factory/components/esp_bsp`: the pins, QMI8658 at 0x6B, the keys on GPIO9 and 18, the
+# battery read as three times the pad's voltage) and xiaozhi-esp32
+# (`main/boards/waveshare/esp32-c6-touch-lcd-1.54/config.h`: CST816S, the touch without a reset
+# line). ES8311 CE low (0x18), ES7210 0x40, as on the S3 version of the board. The PWR key
+# switches the cell on through a latch (ECJ23001), which the SoC does not see.
+[common.wiring]
+outputs = ["speaker"]
+load = { base_ma = 80, terms = [{ of = "backlight", ma = 60 }] }
+bus = [
+  { id = "i2c", kind = "i2c", sda = 8, scl = 7 },
+  { id = "spi", kind = "spi", sclk = 1, mosi = 2, miso = 16 },
+  { id = "i2s", kind = "i2s", mclk = 19, bclk = 20, ws = 22, dout = 23, din = 21 },
+]
+key = [
+  { id = "boot", pin = 9 },
+  { id = "plus", pin = 18 },
+  { id = "pwr", latch = true, guess = "the board runs as on USB, so the PWR key changes nothing" },
+]
+# the cell (taken as 3.9 V) through the divider to a third: 3.9 / 3 as an f32
+ladder = [{ pin = 0, idle_v = 1.30000007, guess = "the cell reads 3.9 V" }]
+
+[common.wiring.lines]
+# the NS4150B's CTRL (high = on; held off while the pin floats: a guess)
+speaker = { all = ["gpio15"] }
+
+[[common.wiring.part]]
+id = "codec"
+chip = "es8311"
+bus = "i2c"
+address = 0x18
+i2s = "i2s"
+dout = 23
+
+# echo reference: the ES8311's OUTP into ADC_MIC3_P through the AEC divider (2.2k, 470 nF,
+# 10k/20k, 220 nF), ESP32-C6-Touch-LCD-1.54 schematic, block "AEC"
+[[common.wiring.part]]
+id = "adc"
+chip = "es7210"
+bus = "i2c"
+address = 0x40
+i2s = "i2s"
+din = 21
+echo_of = "codec"
+echo_inputs = [3]
+
+[[common.wiring.part]]
+id = "imu"
+chip = "qmi8658"
+bus = "i2c"
+address = 0x6b
+
+[[common.wiring.part]]
+id = "amp"
+chip = "ns4150b"
+after = "codec"
+enable = "speaker"
+
+[[common.wiring.part]]
+id = "lcd"
+chip = "st7789"
+bus = "spi"
+cs = 11
+dc = 3
+reset = { from = "gpio4", active = "low" }
+backlight = "gpio6"
+
+[[common.wiring.part]]
+id = "sd"
+chip = "sdcard"
+bus = "spi"
+cs = 17
+
 [[device]]
 id = "esp32-c6-touch-lcd-1.54"
 aliases = ["waveshare-esp32-c6-touch-lcd-1.54", "c6-touch-lcd-1.54"]
@@ -54,6 +127,14 @@ summary = "ESP32-C6 (16 MB flash), ST7789 240 × 240 on SPI, CST816 touch, ES831
 parts = ["imu", "sd", "touch", "speaker", "mic", "wifi"]
 look = { touch = [240, 240] }
 components = ["cst816", "st7789", "es8311", "es7210", "ns4150b", "qmi8658", "sdcard", "eta6098"]
+
+[[device.wiring.part]]
+id = "touch"
+chip = "cst816"
+variant = "cst816s"
+bus = "i2c"
+address = 0x15
+int = 5
 
 [[device]]
 id = "esp32-c6-lcd-1.54"

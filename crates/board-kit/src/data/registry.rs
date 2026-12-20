@@ -103,6 +103,9 @@ impl Made {
     }
 }
 
+/// The chips that are slaves on an SPI bus with a select (not display controllers).
+pub const SPI_SLAVES: &[&str] = &["hx6538", "sx1262", "xpt2046", "xu316"];
+
 /// The chips `make` knows, for the documentation and the tests.
 pub const CHIPS: &[&str] = &[
     "aht20", "aw8737a", "aw87559", "aw88298", "aw9523b", "axp192", "axp2101", "axs15231b", "bm8563", "bmi270", "bmm150", "bq27220", "ch32v003",
@@ -156,7 +159,7 @@ pub fn make(p: &PartSpec, panel: Option<PanelSpec>, touch: Option<[u16; 2]>) -> 
             m
         }
         "bm8563" => { let c = shared(chips::rtc::bm8563::Bm8563::new()); Made::of(&c).i2c(&c).rtc(c.clone()) }
-        "pcf85063a" => { let c = shared(chips::rtc::pcf85063a::Pcf85063a::new()); let h = c.clone(); Made::of(&c).i2c(&c).rtc(c.clone()).int(move || h.lock().unwrap().int_low()) }
+        "pcf85063a" => { let c = shared(chips::rtc::pcf85063a::Pcf85063a::new()); Made::of(&c).i2c(&c).rtc(c.clone()) }
         "bmi270" => {
             let c = shared(chips::motion::bmi270::Bmi270::new());
             let h = c.clone();
@@ -200,7 +203,14 @@ pub fn make(p: &PartSpec, panel: Option<PanelSpec>, touch: Option<[u16; 2]>) -> 
         }
         "inmp441" => { let c = shared(au::inmp441::new(channel(p)?)); Made::of(&c).audio(&c) }
         "msm261s4030h0r" => { let c = shared(au::msm261s4030h0r::new(channel(p)?)); Made::of(&c).audio(&c) }
-        "max98357a" => { let c = shared(au::max98357a::new(slot()?)); Made::of(&c).audio(&c) }
+        "max98357a" => {
+            // SD_MODE: low shuts it down
+            let c = shared(au::max98357a::new(slot()?));
+            let h = c.clone();
+            let mut m = Made::of(&c).audio(&c);
+            m.enable = Some(Box::new(move |on| h.lock().unwrap().set_enable(on)));
+            m
+        }
         // ------------------------------------------------ audio
         "aw8737a" => {
             let c = shared(au::aw8737a::new());
@@ -292,14 +302,8 @@ pub fn make(p: &PartSpec, panel: Option<PanelSpec>, touch: Option<[u16; 2]>) -> 
         "t_keyboard" => { let c = shared(chips::io_expander::t_keyboard::TKeyboard::new()); Made::of(&c).i2c(&c) }
         "stm8" => { let c = shared(chips::io_expander::stm8::Stm8::new()); Made::of(&c).i2c(&c) }
         // ------------------------------------------------ IO expanders
-        // Waveshare's firmware: the pins, and `pwm`, its PWM output (05h, the boards' backlight)
-        "ch32v003" | "ch32v006" => {
-            let c = shared(chips::io_expander::ch32v003::Ch32v003::new());
-            let h = c.clone();
-            let mut m = Made::of(&c).i2c(&c).expander(c.clone());
-            m.outs = Some((Box::new(move |n| (n == "pwm").then(|| Out::Duty(h.lock().unwrap().duty()))), &["pwm"]));
-            m
-        }
+        "ch32v003" => { let c = shared(chips::io_expander::ch32v003::Ch32v003::new()); Made::of(&c).i2c(&c).expander(c.clone()) }
+        "ch32v006" => { let c = shared(chips::io_expander::ch32v006::new()); Made::of(&c).i2c(&c).expander(c.clone()) }
         "m5ioe1" => {
             let c = shared(match p.leds { Some(n) => chips::io_expander::m5ioe1::M5ioe1::with_leds(n), None => chips::io_expander::m5ioe1::M5ioe1::new() });
             Made::of(&c).i2c(&c).expander(c.clone()).leds(c.clone())

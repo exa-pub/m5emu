@@ -1,14 +1,12 @@
-//! DFRobot's devices, one module per family. Each family's directory holds its code (the parts
-//! on pins and the wiring) and its README; some directories here only document a board.
+//! DFRobot's devices, one directory per family: its `device.toml` (the parts on pins, the wiring,
+//! the description) and its README; the boards are built from that data.
 use board_kit::Device;
 
-pub mod esp32_s3_ai_camera;
-pub mod unihiker_k10;
 
 /// Every DFRobot device the emulator knows.
 pub fn devices() -> Vec<Device> {
     let mut v = Vec::new();
-    v.extend(esp32_s3_ai_camera::devices());
-    v.extend(unihiker_k10::devices());
+    v.extend(board_kit::data_family!("esp32_s3_ai_camera"));
+    v.extend(board_kit::data_family!("unihiker_k10"));
     v
 }

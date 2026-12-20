@@ -332,8 +332,8 @@ def line_text(line):
     if line.get("curve"):
         c = dict(line["curve"])
         text += f", {c.pop('name')} curve (" + ", ".join(f"{k} {v}" for k, v in c.items()) + ")"
-    if line.get("when") is not None:
-        text += f", while {line_text(line['when'])}"
+    if line.get("gate") is not None:
+        text += f", while {line_text(line['gate'])}"
     return text
 
 

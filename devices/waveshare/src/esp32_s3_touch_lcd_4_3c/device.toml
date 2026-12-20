@@ -67,7 +67,7 @@ part = [
   { id = "adc", chip = "es7210", bus = "i2c", address = 0x40, i2s = "i2s", din = 43, echo_of = "codec", echo_inputs = [3] },
   { id = "rtc", chip = "pcf85063a", bus = "i2c", address = 0x51 },
   { id = "touch", chip = "gt911", bus = "i2c", addresses = [0x5d, 0x14], int = 4, reset = { from = "io.p1", active = "low" } },
-  { id = "lcd", chip = "st7262", bus = "rgb", backlight = { from = "io.pwm", active = "low", when = "io.p2" }, guess = "the ST7262's strapping: no mirroring" },
+  { id = "lcd", chip = "st7262", bus = "rgb", backlight = { from = "io.pwm", active = "low", gate = "io.p2" }, guess = "the ST7262's strapping: no mirroring" },
   { id = "amp", chip = "ns4150b", after = "codec", enable = "io.p3" },
 ]
 key = [{ id = "boot", pin = 0 }]

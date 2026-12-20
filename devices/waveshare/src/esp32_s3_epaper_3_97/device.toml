@@ -26,6 +26,93 @@ module = "ESP32-S3-WROOM-1-N16R8"
 flash_mb = 16
 psram_mb = 8
 
+# Pins from xiaozhi-esp32 v2.6.0 `main/boards/waveshare/esp32-s3-epaper-3.97` (config.h L9-40; the
+# `.cc` L22-53: the power chip at 0x34 programmed through the AXP2101 class, DC1 and ALDO1..3 at
+# 3.3 V; L138 the PWR key read active high; `custom_lcd_display.cc` L117-313: the SSD1677's set-up,
+# BUSY high while busy) and Waveshare's wiki (the dial, the LEDs, the sensors). Not modelled: the
+# microSD card (SDMMC), the LEDs (on the UART pins), the TG28's IRQ (GPIO38), the charge status
+# (GPIO2), the RTC's INT (GPIO45).
+[device.wiring]
+outputs = ["speaker"]
+load = { base_ma = 70 }
+bus = [
+  { id = "i2c", kind = "i2c", sda = 41, scl = 42 },
+  { id = "spi", kind = "spi", sclk = 11, mosi = 12 },
+  { id = "i2s", kind = "i2s", mclk = 13, bclk = 14, ws = 47, dout = 48, din = 21 },
+]
+key = [
+  { id = "boot", pin = 0 },
+  { id = "up", pin = 4, guess = "the dial's keys read low while pressed" },
+  { id = "press", pin = 5 },
+  { id = "down", pin = 6 },
+]
+# the PWR key reads high on GPIO1 while it is pressed
+input = [{ to = "gpio1", from = { from = "pmic.pwron", active = "low" } }]
+
+[device.wiring.lines]
+powered = "pmic.on"
+speaker = { all = ["gpio39"], guess = "the amplifier is taken as an NS4150B-like enable" }
+
+[[device.wiring.part]]
+id = "pmic"
+chip = "axp2101"
+bus = "i2c"
+address = 0x34
+guess = "the TG28 is modelled as the AXP2101 its driver takes it for"
+
+[[device.wiring.part]]
+id = "codec"
+chip = "es8311"
+bus = "i2c"
+address = 0x18
+i2s = "i2s"
+dout = 48
+din = 21
+
+[[device.wiring.part]]
+id = "rtc"
+chip = "pcf85063a"
+bus = "i2c"
+address = 0x51
+
+[[device.wiring.part]]
+id = "env"
+chip = "shtc3"
+bus = "i2c"
+address = 0x70
+
+[[device.wiring.part]]
+id = "imu"
+chip = "qmi8658"
+bus = "i2c"
+address = 0x6b
+guess = "the QMI8658's address (0x6A and 0x6B both appear in the sources)"
+
+[[device.wiring.part]]
+id = "amp"
+chip = "ns4150b"
+after = "codec"
+enable = "speaker"
+
+# The glass's first gate line is at the bottom (`rows_reversed`): both firmwares set the SSD1677
+# up the same way (01h with TB = 0, data entry 01h: X up, Y down, the window from row 479 to 0, the
+# Y counter at 0), and LovyanGFX's driver for this glass says why ("Gates are reversed on this
+# panel -> reverse Y and use Y-decrement", Panel_SSD1677.inl L285-312). Waveshare's
+# `epaper_port.c` (ESP32-S3-ePaper-3.97 examples/esp-idf/08, the factory application, and the
+# Arduino `EPD_3in97.cpp` L146-176) and xiaozhi's `custom_lcd_display.cc` L278-313 send the same
+# sequence; with the rows taken in the controller's order the factory picture came out mirrored
+# and xiaozhi's upside down. An e-paper has no backlight.
+[[device.wiring.part]]
+id = "epd"
+chip = "ssd1677"
+bus = "spi"
+cs = 10
+dc = 9
+busy = 3
+reset = { from = "gpio46", active = "low" }
+backlight = "low"
+glass = { base = "SSD1677", name = "SSD1677", width = 800, height = 480, rows_reversed = true }
+
 [device.look]
 width = 99.5
 height = 60.0

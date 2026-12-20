@@ -77,7 +77,7 @@ pub enum Out {
     Level(Option<bool>),
     /// a PWM output that sinks current: the share of the period it pulls the pin low
     LowShare(f64),
-    /// a PWM output (an LED driver's channel): the share of the period it is on
+    /// a PWM output: the share of the period it drives the pin high
     Duty(f64),
 }
 

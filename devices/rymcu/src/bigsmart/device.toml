@@ -23,6 +23,104 @@ module = "ESP32-S3-WROOM-1-N16R8"
 flash_mb = 16
 psram_mb = 8
 
+# Pins and parts from xiaozhi-esp32 `main/boards/rymcu/bigsmart/config.h`, its README (the parts)
+# and `rymcu_bigsmart_board.cc` (as the SZPI board: the PCA9557's P0 the LCD's select, P1 the
+# NS4150B's CTRL, P2 the camera's PWDN; the ST7789 in SPI mode 2, RGB order, inverted, drawn
+# landscape with X and Y swapped and X mirrored; the GT911 read with X and Y swapped and X
+# mirrored), and the research README (RYMCU's open hardware documents). The microSD socket from
+# the schematic (`hardware/mainboard/rymcu-bigsmart-mainboard-v4.0.pdf`, page 2, "SD CARD"): CLK,
+# CMD and DAT0 reach the SoC, DAT1 is open and DAT2 and CD/DAT3 are only pulled up, so the card
+# is used in SD mode with one data line. Not modelled: the WS2812B on GPIO 43 (it shares U0TXD,
+# and the board code leaves it alone), the charger status (GPIO 3) and battery ADC (GPIO 11),
+# which the board code does not read, the power key's STC8G1K08A.
+[device.wiring]
+outputs = ["speaker"]
+load = { base_ma = 140, terms = [{ of = "backlight", ma = 90 }] }
+bus = [
+  { id = "i2c", kind = "i2c", sda = 1, scl = 2 },
+  { id = "spi", kind = "spi", sclk = 41, mosi = 40 },
+  { id = "i2s", kind = "i2s", mclk = 38, bclk = 14, ws = 13, dout = 45, din = 12 },
+  { id = "sd", kind = "sdmmc", clk = 47, cmd = 48, data = [21] },
+]
+key = [{ id = "boot", pin = 0 }, { id = "user", pin = 10 }]
+
+[device.wiring.lines]
+speaker = "io.p1"
+
+[[device.wiring.part]]
+id = "io"
+chip = "pca9557"
+bus = "i2c"
+address = 0x19
+
+[[device.wiring.part]]
+id = "codec"
+chip = "es8311"
+bus = "i2c"
+address = 0x18
+i2s = "i2s"
+dout = 45
+
+# the ES8311's OUTP through R34 (0 ohm) into ADC_MIC3P (rymcu-bigsmart-mainboard v4.0 schematic,
+# sheets 4 and 5)
+[[device.wiring.part]]
+id = "adc"
+chip = "es7210"
+bus = "i2c"
+address = 0x41
+i2s = "i2s"
+din = 12
+echo_of = "codec"
+echo_inputs = [3]
+
+[[device.wiring.part]]
+id = "touch"
+chip = "gt911"
+bus = "i2c"
+address = 0x5d
+addresses = [0x5d]
+size = [240, 320]
+mount = { swap_xy = true, mirror_x = true }
+guess = "the glass's mounting is what xiaozhi's swap and mirror imply"
+
+[[device.wiring.part]]
+id = "imu"
+chip = "qmi8658"
+bus = "i2c"
+address = 0x6a
+guess = "the address (0x6A, as on the SZPI board)"
+
+# PWDN is the expander's P2, high while it is an input (its pull-up)
+[[device.wiring.part]]
+id = "camera"
+chip = "gc0308"
+bus = "i2c"
+address = 0x21
+pwdn = { from = "io.p2", pull = "up" }
+
+[[device.wiring.part]]
+id = "amp"
+chip = "ns4150b"
+after = "codec"
+enable = "speaker"
+
+# the 2.8" glass: the ST7789's 240 x 320 mounted landscape (xiaozhi swaps X and Y, mirrors X); the
+# select is the expander's P0, the backlight lit by a low level
+[[device.wiring.part]]
+id = "lcd"
+chip = "st7789"
+bus = "spi"
+cs = { from = "io.p0", pull = "up" }
+dc = 39
+backlight = { from = "gpio42", active = "low", pull = "up" }
+glass = { base = "ST7789", name = "ST7789-320x240-BigSmart", width = 240, height = 320, swap_xy = true, rows_reversed = true }
+guess = "the glass's mounting is what xiaozhi's swap and mirror imply"
+
+[[device.wiring.part]]
+id = "sd"
+chip = "sdcard"
+bus = "sd"
+
 # The parametric enclosure's front (RYMCU's v6 renders: 106.0 x 86.0 mm body): the 2.8" glass
 # (57.6 x 43.2 mm active) with a 2.43 mm bezel on the left and 6.92 mm on the right of its
 # frame, the keys below it; USB-C and the microSD slot on the left side, the camera and the

@@ -38,6 +38,75 @@ ports = [
   { id = "sd", label = "microSD", kind = "microsd", at = [-1.0, 17.0, 1.0, 11.0] },
 ]
 
+# Pins from xiaozhi-esp32 v2.6.0 `main/boards/waveshare/esp32-s3-touch-amoled-1.8` and `-1.8-v2`
+# (config.h: the V2's X offset 16; the `.cc`: the TCA9554's set-up, the AXP2101 at 0x34, the
+# SH8601 / CO5300 drivers, FT5x06 / CST816S touch drivers) and Waveshare's ESP-IDF BSP
+# (`bsp/esp32_s3_touch_amoled_1_8`, commit f496865: the pins, no reset lines on SoC pins, the
+# touch controller probed at 0x15 then 0x38). TCA9554 (0x20): EXIO0..EXIO2 outputs that xiaozhi
+# pulses together (high, low for 300 ms, high) as the resets of the AMOLED and the touch panel;
+# EXIO4 an input (the PWR key). Not modelled: EXIO0, the microSD card in SDMMC mode. An AMOLED
+# makes its own light: its brightness is its WRDISBV register.
+[common.wiring]
+outputs = ["speaker"]
+load = { base_ma = 150 }
+bus = [
+  { id = "i2c", kind = "i2c", sda = 15, scl = 14 },
+  { id = "qspi", kind = "spi", sclk = 11, mosi = 4 },
+  { id = "i2s", kind = "i2s", mclk = 16, bclk = 9, ws = 45, dout = 8, din = 10 },
+]
+key = [{ id = "boot", pin = 0 }]
+input = [{ to = "io.p4", from = { from = "pmic.pwron", active = "low" }, guess = "EXIO4 is the PWR key (high = pressed), as on the AMOLED-1.75" }]
+
+[common.wiring.lines]
+powered = "pmic.on"
+# the NS4150B's CTRL (high = on; held off while the pin floats: a guess)
+speaker = { all = ["gpio46"] }
+lcd_reset = { from = "io.p1", active = "low", guess = "which of EXIO0..2 resets what (EXIO1 the AMOLED, EXIO2 the touch panel)" }
+touch_reset = { from = "io.p2", active = "low" }
+
+# ALDO1 on at 3.3 V from power-on, as on the AMOLED-1.75 of the same design
+[[common.wiring.part]]
+id = "pmic"
+chip = "axp2101"
+bus = "i2c"
+address = 0x34
+otp = [[0x90, 0x01], [0x92, 0x1c]]
+guess = "the AXP2101's start-up programming (ALDO1 on)"
+
+[[common.wiring.part]]
+id = "io"
+chip = "tca9554"
+bus = "i2c"
+address = 0x20
+
+[[common.wiring.part]]
+id = "codec"
+chip = "es8311"
+bus = "i2c"
+address = 0x18
+i2s = "i2s"
+dout = 8
+din = 10
+
+[[common.wiring.part]]
+id = "rtc"
+chip = "pcf85063a"
+bus = "i2c"
+address = 0x51
+
+[[common.wiring.part]]
+id = "imu"
+chip = "qmi8658"
+bus = "i2c"
+address = 0x6b
+guess = "the QMI8658's address (SA0 high)"
+
+[[common.wiring.part]]
+id = "amp"
+chip = "ns4150b"
+after = "codec"
+enable = "speaker"
+
 [[device]]
 id = "esp32-s3-touch-amoled-1.8-v2"
 aliases = ["waveshare-esp32-s3-touch-amoled-1.8-v2", "s3-amoled-1.8-v2"]
@@ -46,6 +115,22 @@ summary = "ESP32-S3R8 (16 MB flash, 8 MB PSRAM), CO5300 368 x 448 AMOLED on QSPI
 panels = ["CO5300-368x448"]
 components = ["co5300", "cst820", "axp2101", "tca9554", "es8311", "ns4150b", "pcf85063a", "qmi8658", "W25Q128JVSIQ"]
 
+[[device.wiring.part]]
+id = "touch"
+chip = "cst820"
+bus = "i2c"
+address = 0x15
+int = 21
+reset = "touch_reset"
+
+# the glass 16 columns into the RAM
+[[device.wiring.part]]
+id = "lcd"
+chip = "co5300"
+bus = "qspi"
+cs = 12
+reset = "lcd_reset"
+
 [[device]]
 id = "esp32-s3-touch-amoled-1.8"
 aliases = ["waveshare-esp32-s3-touch-amoled-1.8", "s3-amoled-1.8"]
@@ -53,3 +138,18 @@ title = "Waveshare ESP32-S3-Touch-AMOLED-1.8 (V1)"
 summary = "ESP32-S3R8 (16 MB flash, 8 MB PSRAM), SH8601 368 x 448 AMOLED on QSPI, FT3168 touch, AXP2101, TCA9554, ES8311 + NS4150B, PCF85063A, QMI8658, microSD"
 panels = ["SH8601-368x448"]
 components = ["sh8601", "ft3168", "axp2101", "tca9554", "es8311", "ns4150b", "pcf85063a", "qmi8658", "W25Q128JVSIQ"]
+
+[[device.wiring.part]]
+id = "touch"
+chip = "ft3168"
+bus = "i2c"
+address = 0x38
+int = 21
+reset = "touch_reset"
+
+[[device.wiring.part]]
+id = "lcd"
+chip = "sh8601"
+bus = "qspi"
+cs = 12
+reset = "lcd_reset"

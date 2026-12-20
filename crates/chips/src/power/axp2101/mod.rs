@@ -151,10 +151,12 @@ impl Axp2101 {
 
 impl PowerChip for Axp2101 {
     /// The rails by their datasheet names (`dcdc1`..`dcdc5`, `aldo1`..`aldo4`, `bldo1`, `bldo2`,
-    /// `cpusldo`, `dldo1`, `dldo2`), in mV.
+    /// `cpusldo`, `dldo1`, `dldo2`), in mV; `pwron`, the key's pin.
     fn out(&self, name: &str) -> Option<super::Out> {
         if let Some(n) = name.strip_prefix("dcdc").and_then(|n| n.parse::<usize>().ok()).filter(|n| (1..=5).contains(n)) { return Some(super::Out::Mv(self.dcdc_mv(n))); }
         if name == "dldo2" { return Some(super::Out::Mv(self.dldo2_mv())); }
+        // PWRON: the key's input, pulled up inside, low while the key to ground is held
+        if name == "pwron" { return Some(super::Out::Level(Some(!self.key_down))); }
         let ldo = match name {
             "aldo1" => Ldo::Aldo1, "aldo2" => Ldo::Aldo2, "aldo3" => Ldo::Aldo3, "aldo4" => Ldo::Aldo4,
             "bldo1" => Ldo::Bldo1, "bldo2" => Ldo::Bldo2, "cpusldo" => Ldo::Cpusldo, "dldo1" => Ldo::Dldo1,
@@ -162,7 +164,7 @@ impl PowerChip for Axp2101 {
         };
         Some(super::Out::Mv(self.ldo_mv(ldo)))
     }
-    fn out_names(&self) -> &'static [&'static str] { &["dcdc1", "dcdc2", "dcdc3", "dcdc4", "dcdc5", "aldo1", "aldo2", "aldo3", "aldo4", "bldo1", "bldo2", "cpusldo", "dldo1", "dldo2"] }
+    fn out_names(&self) -> &'static [&'static str] { &["dcdc1", "dcdc2", "dcdc3", "dcdc4", "dcdc5", "aldo1", "aldo2", "aldo3", "aldo4", "bldo1", "bldo2", "cpusldo", "dldo1", "dldo2", "pwron"] }
     fn powered(&self) -> bool { self.powered }
     fn advance(&mut self, now: u64, load_ma: f64) {
         self.load_ma = load_ma;

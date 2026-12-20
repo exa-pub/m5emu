@@ -26,6 +26,98 @@ package = "ESP32-S3R8"
 flash_mb = 16
 psram_mb = 8
 
+# Pins from Waveshare's ESP-IDF BSP (`bsp/esp32_s3_touch_amoled_2_16`, commit f496865) and
+# xiaozhi v2.6.0 `main/boards/waveshare/esp32-s3-touch-amoled-2.16` (config.h; the `.cc`: the
+# AXP2101 programmed at 0x34 with ALDO1 enabled, the CST9217 driver, the ES8311 and ES7210 through
+# `BoxAudioCodec`), the schematic (no expander; the QMI8658 at 0x6B; the PWR key on the AXP2101's
+# PWRON) and the wiki's pin table; the README's research (KEY on GPIO 18). Not modelled: the
+# microSD card in SDMMC mode. An AMOLED makes its own light: its brightness is its WRDISBV
+# register.
+[device.wiring]
+outputs = ["speaker"]
+load = { base_ma = 160 }
+bus = [
+  { id = "i2c", kind = "i2c", sda = 15, scl = 14 },
+  { id = "qspi", kind = "spi", sclk = 38, mosi = 4 },
+  { id = "i2s", kind = "i2s", mclk = 42, bclk = 9, ws = 45, dout = 8, din = 10 },
+]
+key = [{ id = "boot", pin = 0 }, { id = "key", pin = 18 }]
+
+[device.wiring.lines]
+powered = "pmic.on"
+# the NS4150B's CTRL (high = on)
+speaker = { all = ["gpio46"] }
+
+# ALDO1 (the ES7210's supply, as on the AMOLED-1.75) on at 3.3 V from power-on
+[[device.wiring.part]]
+id = "pmic"
+chip = "axp2101"
+bus = "i2c"
+address = 0x34
+otp = [[0x90, 0x01], [0x92, 0x1c]]
+guess = "the AXP2101's start-up programming (ALDO1 on)"
+
+[[device.wiring.part]]
+id = "codec"
+chip = "es8311"
+bus = "i2c"
+address = 0x18
+i2s = "i2s"
+dout = 8
+
+# echo reference: the ES8311's OUTP into ADC_MIC3_P through the AEC divider (2.2k, 470 nF,
+# 10k/20k, 220 nF), ESP32-S3-Touch-AMOLED-2.16 schematic, block "AEC"
+[[device.wiring.part]]
+id = "adc"
+chip = "es7210"
+bus = "i2c"
+address = 0x40
+i2s = "i2s"
+din = 10
+echo_of = "codec"
+echo_inputs = [3]
+supply = "pmic.aldo1"
+
+[[device.wiring.part]]
+id = "touch"
+chip = "cst9220"
+variant = "cst9220"
+bus = "i2c"
+address = 0x5a
+int = 11
+reset = { from = "gpio40", active = "low" }
+
+[[device.wiring.part]]
+id = "rtc"
+chip = "pcf85063a"
+bus = "i2c"
+address = 0x51
+
+[[device.wiring.part]]
+id = "imu"
+chip = "qmi8658"
+bus = "i2c"
+address = 0x6b
+
+[[device.wiring.part]]
+id = "amp"
+chip = "ns4150b"
+after = "codec"
+enable = "speaker"
+
+# the 480 x 480 glass, mounted a quarter turn from the CO5300's scan: both images write MADCTL
+# A0h in their initialisation (xiaozhi's `.cc` L77, Waveshare's BSP
+# `esp32_s3_touch_amoled_2_16.c` L69, which names it `ROTATE_270`); the controller is taken to
+# scan 480 gates here
+[[device.wiring.part]]
+id = "lcd"
+chip = "co5300"
+bus = "qspi"
+cs = 12
+reset = { from = "gpio39", active = "low" }
+glass = { base = "CO5300-480x480", name = "CO5300-480x480-2.16", width = 480, height = 480, mem_height = 480, swap_xy = true, cols_reversed = true }
+guess = "which way the quarter turn goes (the one that shows the factory launcher upright, as in Waveshare's photo); the CO5300's 480 gates"
+
 [device.look]
 width = 46.0
 height = 46.0

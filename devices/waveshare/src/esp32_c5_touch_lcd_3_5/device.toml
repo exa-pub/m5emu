@@ -27,6 +27,103 @@ module = "ESP32-C5-WROOM-1U-N32R8"
 flash_mb = 32
 psram_mb = 8
 
+# From xiaozhi-esp32 (`main/boards/waveshare/esp32-c5-touch-lcd-3.5`: config.h, every pin; the
+# `.cc`: the AXP2101 at 0x34, the ST7796 driven BGR, inverted and mirrored in X, the FT6336 through
+# the FT5x06 driver at 0x38, the expander through `custom_io_expander_ch32v003`) and Waveshare's
+# schematic (the CH32V006K8U7, the AXP2101, the SHTC3, the RTC and the IMU on the bus). QMI8658 at
+# 0x6B, PCF85063A 0x51, SHTC3 0x70, as on Waveshare's other boards. CH32V006 pins: EXIO0 touch
+# reset, EXIO1 LCD reset, EXIO5 amplifier enable (all low = reset / off), EXIO6 the PWR key (an
+# input); its PWM is the backlight. The AXP2101 starts with its defaults. Not modelled: the BF3901
+# on the C5's PARLIO camera port of the -C kits (this is the kit without a camera).
+[device.wiring]
+outputs = ["speaker"]
+load = { base_ma = 110, terms = [{ of = "backlight", ma = 120 }] }
+bus = [
+  { id = "i2c", kind = "i2c", sda = 27, scl = 26 },
+  { id = "spi", kind = "spi", sclk = 6, mosi = 7, miso = 2 },
+  # no MCLK
+  { id = "i2s", kind = "i2s", bclk = 23, ws = 10, dout = 25, din = 24 },
+]
+key = [{ id = "boot", pin = 28 }]
+# the PWR key reaches the expander's EXIO6 (low = pressed) as well as the AXP2101's PWRON
+input = [{ to = "io.p6", from = "pmic.pwron", guess = "the PWR key reaches the expander's EXIO6 as well as the AXP2101's PWRON, low while pressed" }]
+
+[device.wiring.lines]
+powered = "pmic.on"
+speaker = "io.p5"
+
+[[device.wiring.part]]
+id = "pmic"
+chip = "axp2101"
+bus = "i2c"
+address = 0x34
+
+[[device.wiring.part]]
+id = "io"
+chip = "ch32v006"
+bus = "i2c"
+address = 0x24
+
+[[device.wiring.part]]
+id = "touch"
+chip = "ft6336u"
+bus = "i2c"
+address = 0x38
+int = 3
+reset = { from = "io.p0", active = "low" }
+
+[[device.wiring.part]]
+id = "codec"
+chip = "es8311"
+bus = "i2c"
+address = 0x18
+i2s = "i2s"
+dout = 25
+din = 24
+
+[[device.wiring.part]]
+id = "rtc"
+chip = "pcf85063a"
+bus = "i2c"
+address = 0x51
+
+[[device.wiring.part]]
+id = "imu"
+chip = "qmi8658"
+bus = "i2c"
+address = 0x6b
+guess = "the QMI8658's address (SA0 high)"
+
+[[device.wiring.part]]
+id = "env"
+chip = "shtc3"
+bus = "i2c"
+address = 0x70
+
+[[device.wiring.part]]
+id = "amp"
+chip = "ns4150b"
+after = "codec"
+enable = "speaker"
+
+# the IPS glass in front of the ST7796: the firmware inverts it, sets BGR and mirrors X for an
+# upright, true-coloured picture (as on Waveshare's ESP32-P4 3.5" board)
+[[device.wiring.part]]
+id = "lcd"
+chip = "st7796"
+bus = "spi"
+cs = 8
+dc = 5
+reset = { from = "io.p1", active = "low" }
+backlight = "io.pwm"
+glass = { base = "ST7796", name = "ST7796-C5-3.5", width = 320, height = 480, ips = true, bgr_glass = true, cols_reversed = true }
+
+[[device.wiring.part]]
+id = "sd"
+chip = "sdcard"
+bus = "spi"
+cs = 9
+
 [device.look]
 width = 95.11
 height = 63.67

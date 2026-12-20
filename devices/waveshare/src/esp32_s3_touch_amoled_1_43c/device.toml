@@ -24,6 +24,82 @@ module = "ESP32-S3-PICO-1-N8R8"
 flash_mb = 8
 psram_mb = 8
 
+# Pins from Waveshare's factory BSP (`waveshareteam/ESP32-S3-Touch-AMOLED-1.43C`
+# `examples/factory/components/esp32_s3_touch_amoled_1_43c/include/bsp/esp32_s3_touch_amoled_1_43c.h`
+# L27-60; its `.cpp`: the CST820 at 0x15, `mirror(true, true)` with a column gap of 8, the touch
+# coordinates turned in software, the audio LDO on GPIO18) and xiaozhi-esp32 v2.6.0
+# `main/boards/waveshare/esp32-s3-touch-amoled-1.43c` (config.h; the `.cc`: MADCTL C0h and a gap
+# of 8). Both turn their picture half a turn: 480 - 466 - 8 puts the glass at column 6. Not
+# modelled: the PWR key's IC, which switches the supply. An AMOLED makes its own light: its
+# brightness is its WRDISBV register.
+[device.wiring]
+outputs = ["speaker", "led"]
+load = { base_ma = 130 }
+bus = [
+  { id = "i2c", kind = "i2c", sda = 47, scl = 48 },
+  { id = "qspi", kind = "spi", sclk = 14, mosi = 9 },
+  { id = "i2s", kind = "i2s", mclk = 38, bclk = 39, ws = 40, dout = 41, din = 42 },
+]
+key = [{ id = "boot", pin = 0 }]
+
+[device.wiring.lines]
+# the audio LDO's enable: on unless the pin is driven low
+codec_en = { from = "gpio18", pull = "up" }
+# the NS4150B plays while the audio LDO is on and its CTRL is high
+speaker = { all = ["codec_en", "gpio46"] }
+led = { from = "gpio5", guess = "the LED lights while GPIO5 is high" }
+
+[[device.wiring.part]]
+id = "codec"
+chip = "es8311"
+bus = "i2c"
+address = 0x18
+i2s = "i2s"
+dout = 41
+supply = "codec_en"
+
+# echo reference: the ES8311's OUTP into ADC_MIC3_P through the AEC divider (2.2k, 470 nF,
+# 10k/20k, 220 nF), ESP32-S3-Touch-AMOLED-1.43C schematic, block "AEC"
+[[device.wiring.part]]
+id = "adc"
+chip = "es7210"
+bus = "i2c"
+address = 0x40
+i2s = "i2s"
+din = 42
+echo_of = "codec"
+echo_inputs = [3]
+supply = "codec_en"
+
+# mounted half a turn as well: the factory image turns its coordinates
+[[device.wiring.part]]
+id = "touch"
+chip = "cst820"
+bus = "i2c"
+address = 0x15
+int = 17
+reset = { from = "gpio16", active = "low" }
+mount = { mirror_x = true, mirror_y = true }
+guess = "the touch panel is mounted half a turn (the factory image turns its coordinates)"
+
+[[device.wiring.part]]
+id = "amp"
+chip = "ns4150b"
+after = "codec"
+enable = "speaker"
+
+# the round glass, half a turn from the CO5300's scan; 466 gates, so that MY turns the picture
+# within it (as on the AMOLED-1.32)
+[[device.wiring.part]]
+id = "lcd"
+chip = "co5300"
+bus = "qspi"
+cs = 15
+te = 8
+reset = { from = "gpio13", active = "low" }
+glass = { base = "CO5300-466x466", name = "CO5300-466x466-1.43C", width = 466, height = 466, x = 6, mem_height = 466, upside_down = true }
+guess = "the CO5300 scans 466 gates on this glass"
+
 [device.look]
 width = 50.2
 height = 50.2

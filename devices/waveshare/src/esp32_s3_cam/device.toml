@@ -33,6 +33,71 @@ keys = [
 ]
 ports = [{ id = "usb", label = "USB-C", kind = "usb-c", at = [14.0, 37.0, 9.0, 1.0] }]
 
+# Pins from xiaozhi-esp32 v2.6.0 `main/boards/waveshare/esp32-s3-cam` (config.h L12-113; the `.cc`
+# L58-100: the expander's P0 and P1 pulsed, P4 and P6 set high, the panels) and Waveshare's BSP
+# (`ESP32-S3-CAM-OVxxxx` `.h` L81-157, `.c` L365-535: the touch panels, the backlight's PWM not
+# inverted). CH32V003 (0x24): P0 the touch panel's reset, P1 the LCD's (low = reset), P2 the card
+# detect, P3 the camera's PWDN, P4 the NS4150B's CTRL, P5 the battery latch, P6 an LED; its PWM is
+# the backlight. The LCD modules: 1.83" ST7789 240 x 284 with a CST816S (0x15); 2" ST7789
+# 240 x 320 with a CST816S; 2.8" ST7789 240 x 320 with a CST328 (0x1A); 3.5" ST7796 320 x 480
+# (mirrored in X) with an FT6336 (0x38). Firmware chooses the module when it is built; only the
+# camera is probed. The backlight's PWM is its brightness, as Waveshare's BSP writes it: the board
+# takes LCD_BL straight from the CH32V003's EXIO_PWM1 (schematic Rev1.1), and the LCD module
+# switches its LED cathode with an NPN, so a high level lights it. Not modelled: the latch and the
+# microSD card (SDMMC).
+[common.wiring]
+outputs = ["speaker", "led"]
+load = { base_ma = 160, terms = [{ of = "backlight", ma = 80 }] }
+bus = [
+  { id = "i2c", kind = "i2c", sda = 8, scl = 7 },
+  { id = "i2s", kind = "i2s", mclk = 10, bclk = 11, ws = 12, dout = 14, din = 13 },
+]
+key = [{ id = "boot", pin = 0 }, { id = "power", pin = 15 }]
+
+[common.wiring.lines]
+speaker = "io.p4"
+led = "io.p6"
+
+[[common.wiring.part]]
+id = "io"
+chip = "ch32v003"
+bus = "i2c"
+address = 0x24
+
+[[common.wiring.part]]
+id = "codec"
+chip = "es8311"
+bus = "i2c"
+address = 0x18
+i2s = "i2s"
+dout = 14
+
+# echo reference: the ES8311's OUTP into ADC_MIC3_P through the AEC divider (2.2k, 470 nF,
+# 10k/20k, 220 nF), ESP32-S3-CAM-OVxxxx Rev1.1 schematic, block "AEC"
+[[common.wiring.part]]
+id = "adc"
+chip = "es7210"
+bus = "i2c"
+address = 0x40
+i2s = "i2s"
+din = 13
+echo_of = "codec"
+echo_inputs = [3]
+
+# PWDN is the expander's P3 (asserted while it drives it high)
+[[common.wiring.part]]
+id = "camera"
+chip = "ov5640"
+bus = "i2c"
+address = 0x3c
+pwdn = { from = "io.p3", guess = "the camera's PWDN is high while the expander's P3 is an input" }
+
+[[common.wiring.part]]
+id = "amp"
+chip = "ns4150b"
+after = "codec"
+enable = "speaker"
+
 [[device]]
 id = "esp32-s3-cam"
 aliases = ["waveshare-esp32-s3-cam", "esp32-s3-cam-ov5640"]
@@ -56,6 +121,27 @@ screen = [3.8, 4.0, 29.4, 34.8]
 pixels = [240, 284]
 touch = [240, 284]
 
+[device.wiring]
+bus = [{ id = "spi", kind = "spi", sclk = 5, mosi = 1 }]
+
+[[device.wiring.part]]
+id = "touch"
+chip = "cst816"
+variant = "cst816s"
+bus = "i2c"
+address = 0x15
+int = 9
+reset = { from = "io.p0", active = "low" }
+
+[[device.wiring.part]]
+id = "lcd"
+chip = "st7789"
+bus = "spi"
+cs = 6
+dc = 3
+reset = { from = "io.p1", active = "low" }
+backlight = "io.pwm"
+
 [[device]]
 id = "esp32-s3-cam-lcd-2"
 aliases = ["waveshare-esp32-s3-cam-2"]
@@ -71,6 +157,27 @@ height = 50.0
 screen = [3.1, 4.0, 30.6, 40.8]
 pixels = [240, 320]
 touch = [240, 320]
+
+[device.wiring]
+bus = [{ id = "spi", kind = "spi", sclk = 5, mosi = 1 }]
+
+[[device.wiring.part]]
+id = "touch"
+chip = "cst816"
+variant = "cst816s"
+bus = "i2c"
+address = 0x15
+int = 9
+reset = { from = "io.p0", active = "low" }
+
+[[device.wiring.part]]
+id = "lcd"
+chip = "st7789"
+bus = "spi"
+cs = 6
+dc = 3
+reset = { from = "io.p1", active = "low" }
+backlight = "io.pwm"
 
 [[device]]
 id = "esp32-s3-cam-lcd-2.8"
@@ -88,6 +195,27 @@ screen = [3.4, 4.0, 43.2, 57.6]
 pixels = [240, 320]
 touch = [240, 320]
 
+[device.wiring]
+bus = [{ id = "spi", kind = "spi", sclk = 5, mosi = 1 }]
+
+[[device.wiring.part]]
+id = "touch"
+chip = "cst9220"
+variant = "cst328"
+bus = "i2c"
+address = 0x1a
+int = 9
+reset = { from = "io.p0", active = "low" }
+
+[[device.wiring.part]]
+id = "lcd"
+chip = "st7789"
+bus = "spi"
+cs = 6
+dc = 3
+reset = { from = "io.p1", active = "low" }
+backlight = "io.pwm"
+
 [[device]]
 id = "esp32-s3-cam-lcd-3.5"
 aliases = ["waveshare-esp32-s3-cam-3.5"]
@@ -103,3 +231,26 @@ height = 88.0
 screen = [3.28, 4.0, 53.44, 80.16]
 pixels = [320, 480]
 touch = [320, 480]
+
+[device.wiring]
+bus = [{ id = "spi", kind = "spi", sclk = 5, mosi = 1 }]
+
+[[device.wiring.part]]
+id = "touch"
+chip = "ft6336u"
+bus = "i2c"
+address = 0x38
+int = 9
+reset = { from = "io.p0", active = "low" }
+
+# the 3.5" module's IPS glass in front of the ST7796: inverted, BGR, mirrored in X, as on
+# Waveshare's other 3.5" boards
+[[device.wiring.part]]
+id = "lcd"
+chip = "st7796"
+bus = "spi"
+cs = 6
+dc = 3
+reset = { from = "io.p1", active = "low" }
+backlight = "io.pwm"
+glass = { base = "ST7796", name = "ST7796-CAM-3.5", width = 320, height = 480, ips = true, bgr_glass = true, cols_reversed = true }

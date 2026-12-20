@@ -1,5 +1,5 @@
 # M5Stack ATOM Matrix on the Atomic Echo Base. The schema is described at the top of
-# crates/board-kit/src/info.rs; the page draws the device from `look`.
+# crates/board-kit/src/info.rs and, for `wiring`, in docs/wiring.md; the page draws the device from `look`.
 
 [family]
 vendor = "M5Stack"
@@ -15,6 +15,31 @@ soc = "esp32"
 package = "ESP32-PICO-D4"
 flash_mb = 4
 psram_mb = 0
+
+# Pins from xiaozhi-esp32 `main/boards/m5stack/atommatrix-echo-base` (config.h and
+# `atommatrix_echo_base.cc`: the expander's outputs un-mute the NS4150B, the 25 LEDs are a
+# circular strip on GPIO 27, the face key is the boot button) and M5Stack's ATOM Matrix pin
+# table (MPU6886 on SDA 25, SCL 21; IR on G12). The Echo Base as on the other Echo Base devices
+# (`atoms3_echo_base`): the expander's P0 drives the NS4150B's CTRL.
+[common.wiring]
+outputs = ["speaker", "ir"]
+bus = [
+  { id = "i2c", kind = "i2c", sda = 25, scl = 21 },
+  { id = "i2s", kind = "i2s", bclk = 33, ws = 19, dout = 22, din = 23 },
+]
+part = [
+  { id = "codec", chip = "es8311", bus = "i2c", address = 0x18, i2s = "i2s", din = 23, dout = 22 },
+  { id = "io", chip = "pi4ioe5v6408", bus = "i2c", address = 0x43 },
+  { id = "imu", chip = "mpu6886", bus = "i2c", address = 0x68 },
+  { id = "amp", chip = "ns4150b", after = "codec", enable = "speaker" },
+]
+key = [{ id = "key", pin = 39 }]
+strip = [{ id = "led", pin = 27, leds = 25 }]
+
+[common.wiring.lines]
+# the expander's P0 is pulled up while it is an input
+speaker = { from = "io.p0", pull = "up" }
+ir = "gpio12"
 
 # Seen from the top (24 x 24 mm, docs): the 5 x 5 LEDs at a 4 mm pitch under the face, which is
 # pressed as a whole (GPIO 39); USB-C on the side, the Grove port at the bottom; the Echo Base's
