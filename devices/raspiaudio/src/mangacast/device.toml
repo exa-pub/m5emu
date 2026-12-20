@@ -26,6 +26,29 @@ flash_mb = 4
 psram_mb = 8
 psram = "quad"
 
+# Pins from RaspiAudio's ESPHome configuration (github.com/RASPIAUDIO/esphomeMangaCast
+# `manga_microWW.yaml` at 1fadc2aa: L100-125 the quad PSRAM, the bus and the SH1106, L130-136 the
+# inverted `dac_mute`, L214-230 the encoder, L258 the key, L278 the LED, L296-321 the I2S port).
+# Not modelled: the IR receiver and the standby key.
+[device.wiring]
+outputs = ["speaker"]
+load = { base_ma = 120, terms = [{ of = "speaker", ma = 0, on_ma = 100 }] }
+bus = [
+  { id = "i2c", kind = "i2c", sda = 18, scl = 23 },
+  { id = "i2s", kind = "i2s", bclk = 5, ws = 25, dout = 26, din = 35 },
+]
+part = [
+  { id = "oled", chip = "sh1106", bus = "i2c", address = 0x3c },
+  # GPIO 21 high unmutes the DAC
+  { id = "dac", chip = "pcm5102a", i2s = "i2s", dout = 26, supply = "speaker", guess = "the DAC is a PCM5102A (RaspiAudio says only \"32 bit 384 kHz DAC\")" },
+  { id = "mic", chip = "i2s_mic", i2s = "i2s", din = 35, channel = "right", guess = "the microphone's part: a generic I2S microphone" },
+]
+key = [{ id = "volume", encoder = [19, 32] }, { id = "press", pin = 0 }]
+strip = [{ id = "led", pin = 22, leds = 1 }]
+
+[device.wiring.lines]
+speaker = { all = [21] }
+
 [device.look]
 width = 90.0
 height = 50.0

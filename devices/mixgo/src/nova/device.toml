@@ -21,6 +21,27 @@ package = "ESP32-S3R2"
 flash_mb = 8
 psram_mb = 2
 
+# Pins from xiaozhi-esp32 `main/boards/mixgo-nova/config.h`, `config.json` (quad PSRAM, 8 MB
+# flash, `CONFIG_LCD_ST7735_128X160`) and `mixgo-nova.cc` (the panel in SPI mode 0, RGB order,
+# not inverted, mirrored in both axes; a `CircularStrip` of 4 on GPIO 38; no amplifier pin). Not
+# modelled: the MXC6655XA, MMC5603, the two LTR-553ALS, the IR, RFID and touch pads, the other
+# keys (xiaozhi uses none of them).
+[device.wiring]
+load = { base_ma = 110, terms = [{ of = "backlight", ma = 40 }] }
+bus = [
+  { id = "i2c", kind = "i2c", sda = 37, scl = 36 },
+  { id = "spi", kind = "spi", sclk = 41, mosi = 40 },
+  { id = "i2s", kind = "i2s", mclk = 35, bclk = 34, ws = 47, dout = 48, din = 33 },
+]
+part = [
+  { id = "codec", chip = "es8374", bus = "i2c", address = 0x10, i2s = "i2s", din = 33, dout = 48, guess = "the amplifier is taken as always on" },
+  # an ST7735S (RAM 132 x 162) behind the 128 x 160 glass at (2, 1), turned half round, RGB, not
+  # IPS; no reset line
+  { id = "lcd", chip = "st7735s", bus = "spi", cs = 45, dc = 18, backlight = 14, glass = { base = "ST7735S", name = "ST7735S-128x160-Nova", width = 128, height = 160, x = 2, y = 1, upside_down = true, bgr_glass = false, ips = false }, guess = "the controller is taken to be an ST7735S, as the offsets, mirrors and menuconfig name say" },
+]
+key = [{ id = "boot", pin = 0 }]
+strip = [{ id = "led", pin = 38, leds = 4 }]
+
 # The education board seen from the front: the 1.77" glass in the middle, the four LEDs along the
 # top, BOOT at the bottom. No drawing is in the sources: sizes and places are estimates.
 [device.look]

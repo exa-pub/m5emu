@@ -18,8 +18,12 @@
 //! xiaozhi's mirror in X implies); the AW8010 has no model and is taken as the speaker's supply.
 use board_kit::{shared, Board, Device, Family, I2cBus, Lines, Rails, SpiBus, Wiring};
 use chips::audio::es8311::Es8311;
-use crate::moji::GC9A01_MOVECALL;
+use chips::display::gc9a01::GC9A01;
+use chips::display::PanelSpec;
 use std::sync::OnceLock;
+
+/// The round glass, its source lines reversed: xiaozhi mirrors X for it (as on the Moji).
+pub const GC9A01_MOVECALL: PanelSpec = PanelSpec { name: "GC9A01-mirrored", cols_reversed: true, ..GC9A01 };
 
 pub const PIN_BOOT: u8 = 0;
 pub const PIN_I2C_SDA: u8 = 6;

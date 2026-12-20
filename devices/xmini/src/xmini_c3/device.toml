@@ -47,11 +47,31 @@ lamps = [
   { source = "strip:led:0", at = [12.0, 0.8, 1.5, 1.5] },
 ]
 
+# Pins from xiaozhi-esp32 `main/boards/xmini/c3/config.h`, `c3-v3/config.h` and
+# `c3-4g/config.h`; the boards' `.cc` (the SSD1306 at 0x3C on the codec's bus, mirrored in both
+# axes; `AdcBatteryMonitor` with a 100 kohm / 100 kohm divider on V3 and 4G). Not modelled: the
+# ML307R of the 4G edition (TX 2, RX 0, DTR 1; the firmware waits for it) and the charge status
+# (GPIO 12). The wiring of each revision is its own.
 [[device]]
 id = "xmini-c3"
 title = "Xmini C3"
 summary = "ESP32-C3, SSD1306 128x64 OLED, ES8311 + NS4150B, WS2812, BOOT"
 components = ["ssd1306", "es8311", "ns4150b"]
+
+[device.wiring]
+load = { base_ma = 70 }
+bus = [
+  { id = "i2c", kind = "i2c", sda = 3, scl = 4 },
+  { id = "i2s", kind = "i2s", mclk = 10, bclk = 8, ws = 6, dout = 5, din = 7 },
+]
+part = [
+  { id = "codec", chip = "es8311", bus = "i2c", address = 0x18, i2s = "i2s", din = 7, dout = 5 },
+  # the PA pin is the NS4150B's CTRL
+  { id = "amp", chip = "ns4150b", after = "codec", enable = 11 },
+  { id = "oled", chip = "ssd1306", bus = "i2c", address = 0x3c },
+]
+key = [{ id = "boot", pin = 9 }]
+strip = [{ id = "led", pin = 2, leds = 1 }]
 
 [[device]]
 id = "xmini-c3-v3"
@@ -60,9 +80,41 @@ summary = "ESP32-C3, SSD1306 128x64 OLED, ES8311 + NS4150B, WS2812, BOOT, batter
 parts = ["speaker", "mic", "leds", "wifi"]
 components = ["ssd1306", "es8311", "ns4150b", "zts6216"]
 
+# a charged cell (4.1 V) through the 100 kohm / 100 kohm divider on GPIO 3
+[device.wiring]
+load = { base_ma = 70 }
+bus = [
+  { id = "i2c", kind = "i2c", sda = 0, scl = 1 },
+  { id = "i2s", kind = "i2s", mclk = 8, bclk = 7, ws = 5, dout = 4, din = 6 },
+]
+part = [
+  { id = "codec", chip = "es8311", bus = "i2c", address = 0x18, i2s = "i2s", din = 6, dout = 4 },
+  { id = "amp", chip = "ns4150b", after = "codec", enable = 10 },
+  { id = "oled", chip = "ssd1306", bus = "i2c", address = 0x3c },
+]
+key = [{ id = "boot", pin = 9 }]
+strip = [{ id = "led", pin = 2, leds = 1 }]
+ladder = [{ pin = 3, idle_v = 2.05, guess = "the battery is a charged cell at 4.1 V" }]
+
 [[device]]
 id = "xmini-c3-4g"
 title = "Xmini C3 4G"
 summary = "ESP32-C3, 8 MB flash, SSD1306 128x64 OLED, ES8311 + NS4150B, WS2812, BOOT, battery monitor, ML307R 4G (not modelled)"
 components = ["ssd1306", "es8311", "ns4150b", "zts6216", "ml307"]
 chip = { flash_mb = 8 }
+
+# a charged cell (4.1 V) through the 100 kohm / 100 kohm divider on GPIO 4
+[device.wiring]
+load = { base_ma = 70 }
+bus = [
+  { id = "i2c", kind = "i2c", sda = 21, scl = 20 },
+  { id = "i2s", kind = "i2s", mclk = 10, bclk = 5, ws = 7, dout = 8, din = 6 },
+]
+part = [
+  { id = "codec", chip = "es8311", bus = "i2c", address = 0x18, i2s = "i2s", din = 6, dout = 8 },
+  { id = "amp", chip = "ns4150b", after = "codec", enable = 13 },
+  { id = "oled", chip = "ssd1306", bus = "i2c", address = 0x3c },
+]
+key = [{ id = "boot", pin = 9 }]
+strip = [{ id = "led", pin = 3, leds = 1 }]
+ladder = [{ pin = 4, idle_v = 2.05, guess = "the battery is a charged cell at 4.1 V" }]

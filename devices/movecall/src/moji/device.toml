@@ -1,5 +1,5 @@
-# Movecall Moji (ESP32-S3). The schema is described at the top of crates/board-kit/src/info.rs;
-# the page draws the device from `look`.
+# Movecall Moji (ESP32-S3). The schema is described at the top of crates/board-kit/src/info.rs and,
+# for `wiring`, in docs/wiring.md; the page draws the device from `look`.
 
 [family]
 vendor = "Movecall"
@@ -23,6 +23,26 @@ package = "ESP32-S3"
 module = "ESP32-S3-WROOM-1-N16R8"
 flash_mb = 16
 psram_mb = 8
+
+# Pins from xiaozhi-esp32 `main/boards/movecall/moji-esp32s3/config.h`; the panel's set-up from
+# the board's `.cc` (GC9A01 in BGR order, inverted, mirrored in X, as Spotpear's 1.28" Box with
+# the same glass); the parts from the research README (the OSHWHub project's BOM).
+[device.wiring]
+load = { base_ma = 100, terms = [{ of = "backlight", ma = 60 }] }
+bus = [
+  { id = "i2c", kind = "i2c", sda = 5, scl = 4 },
+  { id = "spi", kind = "spi", sclk = 16, mosi = 17 },
+  { id = "i2s", kind = "i2s", mclk = 6, bclk = 14, ws = 12, dout = 11, din = 13 },
+]
+part = [
+  { id = "codec", chip = "es8311", bus = "i2c", address = 0x18, i2s = "i2s", din = 13, dout = 11 },
+  # GPIO 9 is the NS4150B's CTRL
+  { id = "amp", chip = "ns4150b", after = "codec", enable = 9 },
+  # the round glass, its source lines reversed: xiaozhi mirrors X for it
+  { id = "lcd", chip = "gc9a01", bus = "spi", cs = 15, dc = 7, reset = { from = "gpio18", active = "low" }, backlight = 3, glass = { base = "GC9A01", name = "GC9A01-mirrored", width = 240, height = 240, cols_reversed = true }, guess = "the glass has its source lines reversed: what xiaozhi's mirror in X implies" },
+]
+key = [{ id = "boot", pin = 0 }]
+strip = [{ id = "led", pin = 21, leds = 1 }]
 
 # The matte white sphere seen from the front (49.7 mm across, OSHWHub; xiaozhi's photo
 # docs/v1/movecall-moji-esp32s3.jpg): the round glass in a black ring behind the clear acrylic
