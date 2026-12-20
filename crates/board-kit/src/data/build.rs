@@ -171,6 +171,8 @@ pub fn build(info: &'static DeviceInfo, hooks: &[HookDef]) -> Result<Board, Stri
     }
     if let Some(l) = spec.lines.get("powered") { rails.powered = Some(c.line(l)?); }
     rails.backlight_default = if display.is_some() { 1.0 } else { 0.0 };
+    // a board without a display may still say what it reports as its backlight
+    if display.is_none() { if let Some(l) = spec.lines.get("backlight") { rails.backlight = Some(c.line(l)?); } }
     let inputs = spec.input.iter().map(|inp| {
         let l = c.line(&inp.from).map_err(|e| format!("input to {}: {e}", inp.to))?;
         let to = if let Some(n) = inp.to.strip_prefix("gpio") { Target::Pin(n.parse().map_err(|_| format!("input to {:?}", inp.to))?) } else {

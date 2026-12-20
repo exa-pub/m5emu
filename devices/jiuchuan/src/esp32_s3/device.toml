@@ -43,7 +43,6 @@ key = [{ id = "boot", pin = 0 }, { id = "vol+", pin = 6 }, { id = "vol-", pin = 
 strip = [{ id = "led", pin = 10, leds = 1 }]
 input = [{ to = "gpio4", from = "high", guess = "the board is taken to be on USB and charging" }]
 
-# GPIO 42 enables the amplifier; as the codec's supply it also holds the codec in reset while low
 [[device.wiring.part]]
 id = "codec"
 chip = "es8311"
@@ -52,7 +51,13 @@ address = 0x18
 i2s = "i2s"
 dout = 12
 din = 11
-supply = 42
+
+# the amplifier has no model: GPIO 42 switches it on, which gates the codec's playback (and, as
+# in the Rust wiring, holds the codec in reset while off)
+[[device.wiring.part]]
+id = "amp"
+after = "codec"
+enable = 42
 
 # the GC9309NA's 240 x 296 RAM. The driver writes MADCTL 48h (MX, BGR) and ignores the mirror and
 # swap requests, so the picture is upright only when the glass's source lines run the other way

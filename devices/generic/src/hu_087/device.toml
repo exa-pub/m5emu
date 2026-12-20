@@ -55,6 +55,8 @@ id = "oled"
 chip = "ssd1306"
 bus = "i2c"
 address = 0x3c
+# reported as no backlight, as the Rust wiring did
+backlight = "low"
 
 # A watch case seen from the front: the 0.96" OLED in the middle, the touch key below it. The
 # product page does not render and no other source shows the kit: the size is a guess from the
