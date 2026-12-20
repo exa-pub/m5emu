@@ -29,6 +29,38 @@ psram_mb = 0
 # RST, MENU and the microSD slot on the top edge, the power switch, BOOT/OK, DW-, UP+ and the
 # USB-UART socket on the bottom edge. Sizes and places are scaled from the labelled top photo
 # (doc/pic_board_top_lable.png) with the USB-A plug's 12 mm as the scale: estimates.
+# Pins from esp-bsp `bsp/esp32_s3_usb_otg/include/bsp/esp32_s3_usb_otg.h` and `display.h` (the
+# ST7789 240 x 240, RGB order, inverted: `esp32_s3_usb_otg.c`). GPIO 18 is the USB switch (high =
+# host port); 17, 12, 13 the host power limit, device VBUS and battery boost enables (high = on);
+# 21 the host's over-current; 1 the host's VBUS (ADC1_CH0, VBUS / 3.7). Not modelled: the USB-A
+# host port (nothing is plugged into it), the switch, the host-side VBUS reading, the charger;
+# the board sits on USB with the battery at its pad.
+[device.wiring]
+outputs = ["green", "yellow"]
+load = { base_ma = 80, terms = [{ of = "backlight", ma = 40 }] }
+bus = [
+  { id = "spi", kind = "spi", sclk = 6, mosi = 7 },
+  # the slot in SD mode (BSP_SD_*)
+  { id = "sd", kind = "sdmmc", clk = 36, cmd = 35, data = [37, 38, 33, 34] },
+]
+part = [
+  { id = "lcd", chip = "st7789", bus = "spi", cs = 5, dc = 4, reset = { from = "gpio8", active = "low" }, backlight = 9 },
+  { id = "card", chip = "sdcard", bus = "sd" },
+]
+key = [
+  { id = "ok", pin = 0 },
+  { id = "up", pin = 10 },
+  { id = "down", pin = 11 },
+  { id = "menu", pin = 14 },
+]
+# ADC1_CH1, half the cell
+battery = { pin = 2, ratio = 0.5 }
+
+# the LEDs light with their pins high
+[device.wiring.lines]
+green = 15
+yellow = 16
+
 [device.look]
 width = 57.0
 height = 28.0

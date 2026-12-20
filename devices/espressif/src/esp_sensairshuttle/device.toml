@@ -26,6 +26,30 @@ flash_mb = 16
 psram_mb = 8
 psram = "quad"
 
+# Pins from xiaozhi-esp32 v2.6.0 `main/boards/espressif/esp-sensairshuttle` (config.h;
+# `esp-sensairshuttle.cc`: the ST7789 through the ILI9341 driver with its own init table, the axes
+# swapped and Y mirrored with an X gap of 36, inverted; the CST816D polled, a touch released
+# toggling the chat; `adc_pdm_audio_codec.cc`: the ADC continuous mode and I2S PDM TX). The panel
+# has no reset line and its backlight is always lit (no pin in xiaozhi's config). Not modelled:
+# the microphone (GPIO 6, ADC1 channel 5) and the PDM speaker (GPIO 7 and 8, P and N); the
+# BMI270 and the BMM350 (addresses not in the sources at hand) and the WS2812 are left out.
+[device.wiring]
+outputs = ["speaker"]
+bus = [
+  { id = "i2c", kind = "i2c", sda = 2, scl = 3 },
+  { id = "spi", kind = "spi", sclk = 24, mosi = 23 },
+]
+part = [
+  { id = "touch", chip = "cst816", variant = "cst816d", bus = "i2c", address = 0x15 },
+  # the 1.83" glass: 284 rows of the RAM from row 36
+  { id = "lcd", chip = "st7789", bus = "spi", cs = 25, dc = 26, glass = { base = "ST7789", name = "ST7789P3-240x284", width = 240, height = 284, y = 36 }, guess = "the glass is the 284 rows of the RAM from row 36 (xiaozhi's gap, on the RAM's rows once it swaps the axes)" },
+]
+key = [{ id = "boot", pin = 28 }]
+
+[device.wiring.lines]
+# the NS4150B's CTRL, high = on
+speaker = 1
+
 [device.look]
 width = 48.0
 height = 40.0

@@ -3,7 +3,7 @@
 ESP32-S3 pocket AI box, 43 mm in size, with a 1.54" 240x240 IPS LCD (ST7789, SPI), an ES8311
 codec, one mic, a thin speaker and a 500 mAh battery (per the vendor's posts).
 
-Emulated as `--device atk-dnesp32s3-box0` ([mod.rs](mod.rs), [device.toml](device.toml)),
+Emulated as `--device atk-dnesp32s3-box0` ([device.toml](device.toml), [Wiring](#wiring)),
 firmware in [firmware.toml](firmware.toml): the ST7789, the ES8311 (no MCLK) on its switched
 supply, the L and R keys and the active-high middle key, the charger's status on GPIO 48. Codec,
 display and pins from xiaozhi's code.
@@ -45,6 +45,8 @@ display and pins from xiaozhi's code.
 - The battery ADC and the charge control are not modelled; the amplifier is taken as always on.
 - The looks are estimates.
 - Unverified: the module, the PSRAM size, the amplifier, the mic and the charger.
+
+## Wiring
 
 ## Correctness
 

@@ -4,7 +4,7 @@ Spotpear's ESP32-S3 3.5inch LCD TV Display (ESP32S3-MAX35-TV): a mini TV-box she
 touch screen, a camera and an SD slot. Upstream
 xiaozhi has no board for it; Spotpear ships its own xiaozhi build.
 
-Emulated as `--device spotpear-tv` ([mod.rs](mod.rs), [device.toml](device.toml)): the landscape
+Emulated as `--device spotpear-tv` ([device.toml](device.toml), [Wiring](#wiring)): the landscape
 ST7796S, GT911, ES8311 with the NS4150B on GPIO 43, ES7210, OV5640 and BOOT. Pins from Spotpear's
 schematic, which RealDeco's YAML matches pin for pin. Firmware: [firmware.toml](firmware.toml).
 
@@ -65,6 +65,8 @@ V (camera rails); header for an offline wake-word module (唤醒词模块)
 - The WS2812B and the battery ADC are not modelled.
 - The factory image restarts once after its first power-on, as it does by itself.
 - Unknown: the microphones' maker, the speaker, the battery's capacity.
+
+## Wiring
 
 ## Correctness
 

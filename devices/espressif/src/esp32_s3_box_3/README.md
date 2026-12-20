@@ -3,10 +3,10 @@
 ESP32-S3 voice and display box with a 2.4" 320x240 TFT LCD (ILI9342C, SPI) and capacitive touch;
 audio: ES8311 + ES7210 + NS4150. It docks into a stand (DOCK) or an optional SENSOR accessory.
 
-Emulated as `--device esp32-s3-box-3` ([mod.rs](mod.rs), [device.toml](device.toml)), firmware in
-[firmware.toml](firmware.toml). Pins (a table at the top of mod.rs) from esp-bsp `esp-box-3`, the
-xiaozhi board and the main board's overview schematic. The home key (the red circle) is a GT911
-touch key. The GT911 build is modelled; earlier units with a TT21100 are not.
+Emulated as `--device esp32-s3-box-3` ([device.toml](device.toml), [Wiring](#wiring)), firmware in
+[firmware.toml](firmware.toml). Pins from esp-bsp `esp-box-3`, the xiaozhi board and the main
+board's overview schematic; the mute flip-flop is a hook in [mod.rs](mod.rs). The home key (the
+red circle) is a GT911 touch key. Earlier units with a TT21100 are `esp32-s3-box-3-tt21100`.
 
 ## Summary
 
@@ -62,6 +62,8 @@ Other parts: ATECC608A-TNGTLSU-B (secure element, on the main board's schematic)
 - No BOM is published for the BOX-3, so the module's ordering code is not confirmed.
 - The overview text calls the mics digital, but the AMIC board's schematic shows analog MEMS into
   the ES7210.
+
+## Wiring
 
 ## Correctness
 

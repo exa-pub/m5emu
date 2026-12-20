@@ -3,9 +3,9 @@
 ESP32-S3 voice and display box with a 2.4" 320x240 TFT LCD (ILI9342C, SPI) and TT21100 touch;
 audio: ES8311 + ES7210 + NS4150B. Discontinued.
 
-Emulated as `--device esp32-s3-box` ([mod.rs](mod.rs), [device.toml](device.toml)), firmware in
+Emulated as `--device esp32-s3-box` ([device.toml](device.toml), [Wiring](#wiring)), firmware in
 [firmware.toml](firmware.toml). Pins from esp-bsp `esp-box` and the xiaozhi board; it shares the
-BOX-3's wiring. The home key is a CapSense button of the TT21100.
+BOX-3's mute flip-flop (a hook in [esp32_s3_box_3/mod.rs](../esp32_s3_box_3/mod.rs)). The home key is a CapSense button of the TT21100.
 
 ## Summary
 
@@ -62,6 +62,8 @@ Other parts: SN74LVC2G74 (mute latch); SN74LVC1G126 / SN74LVC1G17 (buffers of mu
 - The display: the spec says ILI9342C; esp-bsp drives it with the st7789 driver and xiaozhi with
   the ili9341 driver plus a vendor init.
 - The speaker's rating is not stated.
+
+## Wiring
 
 ## Correctness
 

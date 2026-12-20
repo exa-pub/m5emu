@@ -21,6 +21,8 @@
 //! `esp_lcd_touch_gt1151.h` L38); the BSP tells the sub boards apart by which touch address
 //! answers (`bsp_probe.c` L40-L63).
 use board_kit::{shared, Board, Device, Family, I2cBus, Lines, Rails, Shared, SpiBus, Wiring, EXT_PIN, NO_PIN};
+use chips::audio::es7210::Es7210;
+use chips::audio::es8311::{self, Es8311};
 use chips::audio::ns4150b::Ns4150b;
 use chips::display::{gc9503::GC9503, st7262::ST7262, Panel};
 use chips::io_expander::tca9554::{Pca953x, Variant};
@@ -90,7 +92,8 @@ fn build(mb: Mb, sub: Sub) -> Board {
         let (panel, touch) = (shared(Panel::new(ST7262)), shared(gt));
         (bus.chip(gt1151::ADDRESS_BACKUP, &shared(gt1151::Gt911At::new(&touch, gt1151::ADDRESS_BACKUP))), None, Some((panel, touch)))
     };
-    let (i2c, codec, adc, amp) = crate::esp32_s3_box_3::audio_at(bus, 0x41);
+    let (codec, adc, amp) = (shared(Es8311::new()), shared(Es7210::new()), shared(Ns4150b::new()));
+    let i2c = bus.chip(es8311::address(false), &codec).chip(0x41, &adc);
     let mut board = Board::new(family().device(id), EvWiring { amp: amp.clone(), io });
     if let Some((touch, spi)) = sub2 { board = board.with_touch(&touch, None, 480, 480).with_spi(spi); }
     if let Some((panel, touch)) = sub3 { board = board.with_display(&panel).with_touch(&touch, None, 800, 480); }

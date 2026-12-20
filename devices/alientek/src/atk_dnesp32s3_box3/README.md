@@ -3,7 +3,7 @@
 ESP32-S3 box with a 2.4" 320x240 TFT LCD (ST7789V2, SPI) and CHSC5432 touch; audio: ES8311 +
 ES7210 + NS4150B; camera: GC0308.
 
-Emulated as `--device atk-dnesp32s3-box3` ([mod.rs](mod.rs), [device.toml](device.toml)),
+Emulated as `--device atk-dnesp32s3-box3` ([device.toml](device.toml), [Wiring](#wiring)),
 firmware in [firmware.toml](firmware.toml): the ST7789 on SPI (landscape), the GC0308 camera, the
 ES8311 with the NS4150B, the ES7210, the AW9523B with K1, K2, the amplifier's enable, the
 backlight and the LEDs, and K0 (BOOT). Parts from the vendor wiki.
@@ -57,6 +57,8 @@ backlight and the LEDs, and K0 (BOOT). Parts from the vendor wiki.
 - The CHSC5432 touch panel and the SC7A20, which the image does not use, are not modelled.
 - Whether there is a battery is unclear (charger lines in the code, the vendor lists USB supply
   only); the speaker's rating is unverified.
+
+## Wiring
 
 ## Correctness
 

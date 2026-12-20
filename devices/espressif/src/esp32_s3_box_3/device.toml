@@ -21,6 +21,48 @@ module = "ESP32-S3-WROOM-1-N16R16V"
 flash_mb = 16
 psram_mb = 16
 
+# Pins from esp-bsp `bsp/esp-box-3/include/bsp/esp-box-3.h` L71-L138 (pinned in the README) and
+# the xiaozhi board `esp32-s3-box-3/config.h`; the rest from the main board's overview schematic
+# (`SCH_ESP32-S3-BOX-3-MB_V1.1`, sheet 1). The reset of the LCD is active high (esp-bsp
+# `reset_active_high = 1`, esp-box-3.c L597) and the touch panel shares it (L596, L701). The mute
+# key goes through a buffer into a D flip-flop (SN74LVC2G74) that toggles on each press: its
+# MUTE_PWR output cuts the ES7210's supply, MUTE_DATA gates the ES7210's data line to the SoC,
+# MUTE_STATUS_L tells GPIO1 (a hook, `mute`, in mod.rs). The green power LED hangs on the 3.3 V
+# rail. The ATECC608A is not fitted (NC).
+[common.wiring]
+outputs = ["speaker", "power", "mute"]
+bus = [
+  { id = "i2c", kind = "i2c", sda = 8, scl = 18 },
+  { id = "spi", kind = "spi", sclk = 7, mosi = 6 },
+  { id = "i2s", kind = "i2s", mclk = 2, bclk = 17, ws = 45, dout = 15, din = 16 },
+]
+part = [
+  { id = "imu", chip = "icm_42607_p", bus = "i2c", address = 0x68 },
+  { id = "codec", chip = "es8311", bus = "i2c", address = 0x18, i2s = "i2s", dout = 15 },
+  # the echo reference: the ES8311's DAC_AOUTLP into the ES7210's MIC3P through R52 (0 ohm,
+  # fitted; PA_OUTL+ through R53 not fitted), sheet "AEC"
+  { id = "adc", chip = "es7210", bus = "i2c", address = 0x40, i2s = "i2s", din = 16, echo_of = "codec", echo_inputs = [3], supply = "mic_power" },
+  { id = "mute", hook = "mute" },
+  { id = "amp", chip = "ns4150b", part = "ns4150", after = "codec", enable = "speaker" },
+  # the glass is mounted half a turn from the controller's scan: esp-bsp mirrors both axes
+  # (esp-box-3.c L613, xiaozhi `DISPLAY_MIRROR_X/Y true`) to show the picture upright
+  { id = "lcd", chip = "ili9342c", bus = "spi", cs = 5, dc = 4, reset = "lcd_reset", backlight = { from = "gpio47", guess = "the backlight's luminance is the duty of GPIO47" }, glass = { base = "ILI9342C", name = "ILI9342C", width = 320, height = 240, upside_down = true } },
+]
+key = [
+  { id = "boot", pin = 0 },
+  { id = "home", touch_key = 0 },
+  { id = "mute", hook = "mute" },
+]
+input = [{ to = "gpio1", from = "mute.status_l" }]
+
+[common.wiring.lines]
+lcd_reset = 48
+# the NS4150's enable (PA)
+speaker = 46
+power = "high"
+mute = "mute.muted"
+mic_power = { from = "mute.muted", active = "low", guess = "the flip-flop starts unmuted at power-on" }
+
 # From the front view of the hardware overview (esp_box_3_overview.png, 5 px per mm): a white
 # body 66 x 61 mm, the 2.4" glass 8.4 mm from the left and 12 mm from the top, the red home
 # circle under it, two microphone holes above it; Boot, USB-C and Reset on the left side, the
@@ -63,6 +105,17 @@ summary = "ESP32-S3, ILI9342C on SPI, GT911 touch, ES8311 + NS4150B speaker, ES7
 components = ["ili9342c", "gt911", "es8311", "es7210", "ns4150b", "icm_42607_p", "ATECC608A"]
 passive = ["MSM381A3729H9BPC microphones"]
 
+# the GT911, at 0x5D or 0x14 as INT is strapped when its reset ends
+[[device.wiring.part]]
+id = "touch"
+chip = "gt911"
+bus = "i2c"
+address = 0x5d
+addresses = [0x5d, 0x14]
+size = [320, 240]
+int = 3
+reset = "lcd_reset"
+
 [[device]]
 id = "esp32-s3-box-3-tt21100"
 aliases = ["box-3-tt21100"]
@@ -70,3 +123,14 @@ title = "Espressif ESP32-S3-BOX-3 (TT21100 touch)"
 summary = "The ESP32-S3-BOX-3 of the first batches, with a TT21100 touch controller"
 components = ["ili9342c", "tt21100", "es8311", "es7210", "ns4150b", "icm_42607_p", "ATECC608A"]
 passive = ["MSM381A3729H9BPC microphones"]
+
+# earlier units: the TT21100, whose x runs against the picture's (esp-bsp mirrors x for it,
+# esp-box-3.c L726; esp-bsp probes both controllers)
+[[device.wiring.part]]
+id = "touch"
+chip = "tt21100"
+bus = "i2c"
+address = 0x24
+int = 3
+reset = "lcd_reset"
+mount = { mirror_x = true }

@@ -24,6 +24,36 @@ psram_mb = 8
 # A small box with the 1.54" glass on its face and the three keys L, M, R on the top. No drawing
 # with dimensions is published: sizes and places are estimates; memory sizes are xiaozhi's
 # defaults.
+# Pins from xiaozhi-esp32 `main/boards/alientek/atk-dnesp32s3-box0/config.h` and
+# `atk_dnesp32s3_box0.cc` (the ST7789 in SPI mode 0, RGB order, inverted; the ES8311 without
+# MCLK; GPIO 14 and 2 driven high at start; GPIO 48 read as "on USB" when low; the middle key a
+# `Button` with `active_high`). The panel has no reset line. GPIO 2 is the system power latch
+# (high = on), 47 the charge control, 1 the battery (ADC). Not modelled: the battery's ADC and the
+# charge control; the amplifier (GPIO 21 is named for it in config.h but not driven) is taken as
+# always on.
+[device.wiring]
+load = { base_ma = 100, terms = [{ of = "backlight", ma = 60 }] }
+bus = [
+  { id = "i2c", kind = "i2c", sda = 11, scl = 12 },
+  { id = "spi", kind = "spi", sclk = 39, mosi = 40 },
+  # no MCLK
+  { id = "i2s", kind = "i2s", bclk = 5, ws = 10, dout = 9, din = 6 },
+]
+part = [
+  # GPIO 14 switches the codec's supply (high = on)
+  { id = "codec", chip = "es8311", bus = "i2c", address = 0x18, i2s = "i2s", din = 6, dout = 9, supply = 14 },
+  # the backlight: GPIO 42's PWM, high = lit
+  { id = "lcd", chip = "st7789", bus = "spi", cs = 41, dc = 38, backlight = 42 },
+]
+key = [
+  { id = "r", pin = 0 },
+  { id = "l", pin = 3 },
+  # the middle key, also the power key, pulls GPIO 4 up while held
+  { id = "m", pin = 4, active = "high" },
+]
+# the charger's status reads low on USB
+input = [{ to = "gpio48", from = "low", guess = "the board is taken to be on USB (GPIO 48 low), so the latch's release does not switch it off" }]
+
 [device.look]
 width = 44.0
 height = 50.0

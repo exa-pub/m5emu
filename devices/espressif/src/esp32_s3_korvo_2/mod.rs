@@ -37,8 +37,9 @@
 //! Not modelled: the camera connector (no sensor is part of the kit), the microSD slot (SDMMC),
 //! the battery's ADC; the LEDs sit under the LCD board and are not drawn.
 //! Guesses (in the README): the ladder rests at 3.3 V; the PSRAM is 8 MB.
-use crate::esp32_s3_box_3::audio;
 use board_kit::{shared, Board, Device, Family, I2cBus, Lines, Rails, Shared, SpiBus, TouchMount, Wiring, EXT_PIN};
+use chips::audio::es7210::Es7210;
+use chips::audio::es8311::{self, Es8311};
 use chips::audio::ns4150b::Ns4150b;
 use chips::display::{PanelSpec, ILI9342C};
 use chips::io_expander::tca9554::{Pca953x, Variant};
@@ -99,7 +100,8 @@ impl Wiring for KorvoWiring {
 
 pub fn board() -> Board {
     let (io, touch) = (shared(Pca953x::new(Variant::Tca9554)), shared(Tt21100::new()));
-    let (i2c, codec, adc, amp) = audio(I2cBus::new(PIN_I2C_SDA, PIN_I2C_SCL).chip(0x20, &io).chip(tt21100::ADDRESS, &touch));
+    let (codec, adc, amp) = (shared(Es8311::new()), shared(Es7210::new()), shared(Ns4150b::new()));
+    let i2c = I2cBus::new(PIN_I2C_SDA, PIN_I2C_SCL).chip(0x20, &io).chip(tt21100::ADDRESS, &touch).chip(es8311::address(false), &codec).chip(0x40, &adc);
     let spi = SpiBus::new(PIN_SCLK, PIN_MOSI, None).panel(PANEL, LCD_CS, PIN_LCD_DC);
     Board::new(family().device("esp32-s3-korvo-2"), KorvoWiring { amp: amp.clone(), io, touch: touch.clone() })
         .with_touch(&touch, None, 320, 240).touch_mounted(TouchMount { mirror_x: true, ..TouchMount::default() }).with_touch_key("home", 0)
