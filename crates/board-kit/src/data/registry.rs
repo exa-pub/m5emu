@@ -6,7 +6,8 @@
 //!
 //! A chip missing here is one line in `make`: its constructor, then `.i2c(&c)` and the roles.
 use super::PartSpec;
-use crate::{shared, I2cBus, Shared};
+use crate::{shared, I2cBus, Shared, SpiBus};
+use chips::power::Out;
 use chips::audio::{AudioChip, AudioIn, AudioOut, ChipIn, ChipOut, Src};
 use chips::display::{Display, PanelSpec};
 use chips::io_expander::IoExpander;
@@ -48,11 +49,31 @@ pub struct Made {
     pub enable: Option<Box<dyn Fn(bool) + Send>>,
     /// a current monitor: (channel, bus mV, mA, shunt mΩ)
     pub monitor: Option<Box<dyn Fn(usize, f64, f64, f64) + Send>>,
+    /// a part on a UART of the SoC (a cellular modem), on its USB pins, or a slave on an SPI bus
+    /// (put on the bus with its select and its BUSY pin)
+    pub uart: Option<Shared<dyn chips::radio::UartPart>>,
+    pub usb: Option<Shared<dyn chips::radio::UsbPart>>,
+    pub spi: Option<Box<dyn Fn(SpiBus, u8, Option<u8>) -> SpiBus>>,
+    /// its interrupt output is pulled low (a clock's, a keyboard controller's), for `<part>.int`
+    pub int: Option<Box<dyn Fn() -> bool + Send>>,
+    /// outputs lines read as `<part>.<name>` (an LED driver's channels), and their names
+    pub outs: Option<(Box<dyn Fn(&str) -> Option<Out> + Send>, &'static [&'static str])>,
+    /// LEDs it drives itself, which a strip of the look shows
+    pub leds: Option<Shared<dyn chips::led::LedArray + Send>>,
+    /// the chip as a device on another chip's auxiliary I2C interface, and (on a chip that has
+    /// one) that interface: attach a device at an address
+    pub on_aux: Option<Box<dyn Fn() -> Box<dyn I2cDevice>>>,
+    pub aux: Option<Box<dyn Fn(u8, Box<dyn I2cDevice>)>>,
 }
 
 impl Made {
     fn of<T: 'static>(c: &Shared<T>) -> Made { Made { type_name: std::any::type_name::<T>(), ptr: std::sync::Arc::as_ptr(c) as *const () as usize, ..Default::default() } }
-    fn i2c<T: I2cDevice + 'static>(mut self, c: &Shared<T>) -> Self { let c = c.clone(); self.i2c = Some(Box::new(move |b, a| b.chip(a, &c))); self }
+    fn i2c<T: I2cDevice + 'static>(mut self, c: &Shared<T>) -> Self {
+        let (a, b) = (c.clone(), c.clone());
+        self.i2c = Some(Box::new(move |bus, addr| bus.chip(addr, &a)));
+        self.on_aux = Some(Box::new(move || Box::new(chips::OnBus { chip: b.clone(), pins: None })));
+        self
+    }
     fn power(mut self, c: Shared<dyn PowerChip>) -> Self { self.power = Some(c); self }
     fn rtc(mut self, c: Shared<dyn RealTimeClock>) -> Self { self.rtc = Some(c); self }
     fn imu(mut self, c: Shared<dyn MotionSensor>) -> Self { self.imu = Some(c); self }
@@ -65,6 +86,9 @@ impl Made {
     fn camera(mut self, c: Shared<dyn CameraSensor>) -> Self { self.camera = Some(c); self }
     fn audio_in(mut self, c: Shared<dyn AudioIn>) -> Self { self.audio_in = Some(c); self }
     fn audio_out(mut self, c: Shared<dyn AudioOut>) -> Self { self.audio_out = Some(c); self }
+    fn spi<T: chips::SpiDevice + 'static>(mut self, c: &Shared<T>) -> Self { let c = c.clone(); self.spi = Some(Box::new(move |b, cs, busy| b.device(&c, cs, busy))); self }
+    fn int(mut self, f: impl Fn() -> bool + Send + 'static) -> Self { self.int = Some(Box::new(f)); self }
+    fn leds(mut self, c: Shared<dyn chips::led::LedArray + Send>) -> Self { self.leds = Some(c); self }
     /// An audio chip: its capture and playback sides, and itself as an analog stage.
     fn audio<T: AudioChip + Send + 'static>(mut self, c: &Shared<T>) -> Self {
         let (a, b) = (c.clone(), c.clone());
@@ -79,10 +103,13 @@ impl Made {
     }
 }
 
+/// The chips that are slaves on an SPI bus with a select (not display controllers).
+pub const SPI_SLAVES: &[&str] = &["hx6538", "sx1262", "xpt2046", "xu316"];
+
 /// The chips `make` knows, for the documentation and the tests.
 pub const CHIPS: &[&str] = &[
     "aht20", "aw8737a", "aw87559", "aw88298", "aw9523b", "axp192", "axp2101", "axs15231b", "bm8563", "bmi270", "bmm150", "bq27220", "ch32v003",
-    "ch32v006", "cst226se", "cst3530", "cst816", "cst820", "cst9217", "cst9220", "cw2017", "es7210", "es7243e", "es8156", "es8311", "es8374",
+    "ch32v006", "cst226se", "hx6538", "ml307", "nt26", "rndis_4g", "sx1262", "xpt2046", "xu316", "cst3530", "cst816", "cst820", "cst9217", "cst9220", "cw2017", "es7210", "es7243e", "es8156", "es8311", "es8374",
     "es8388", "es8389", "eta6098", "ft3168", "ft5x06", "ft6146", "ft6336u", "gc0308", "gc2145", "gt1151", "gt911", "hi8561", "i2s_amp", "i2s_mic",
     "icm_42607_p", "ics_43434", "ina226", "ina3221", "inmp441", "ip5306", "lp5562", "lsm6ds3tr_c", "ltr553", "ltr_303als", "m5ioe1", "m5pm1",
     "max98357a", "microphone", "mp34dt05_a", "mpu6886", "msm261d4030h1cpm", "msm261dhp006", "msm261s4030h0r", "ns4150b", "ns4168", "ov02c10",
@@ -133,7 +160,13 @@ pub fn make(p: &PartSpec, panel: Option<PanelSpec>, touch: Option<[u16; 2]>) -> 
         }
         "bm8563" => { let c = shared(chips::rtc::bm8563::Bm8563::new()); Made::of(&c).i2c(&c).rtc(c.clone()) }
         "pcf85063a" => { let c = shared(chips::rtc::pcf85063a::Pcf85063a::new()); Made::of(&c).i2c(&c).rtc(c.clone()) }
-        "bmi270" => { let c = shared(chips::motion::bmi270::Bmi270::new()); Made::of(&c).i2c(&c).imu(c.clone()) }
+        "bmi270" => {
+            let c = shared(chips::motion::bmi270::Bmi270::new());
+            let h = c.clone();
+            let mut m = Made::of(&c).i2c(&c).imu(c.clone());
+            m.aux = Some(Box::new(move |a, dev| h.lock().unwrap().attach_aux(a, dev)));
+            m
+        }
         "mpu6886" => { let c = shared(chips::motion::mpu6886::Mpu6886::new()); Made::of(&c).i2c(&c).imu(c.clone()) }
         "qmi8658" => { let c = shared(chips::motion::qmi8658::Qmi8658::new()); Made::of(&c).i2c(&c).imu(c.clone()) }
         "bmm150" => { let c = shared(chips::motion::bmm150::Bmm150::new()); Made::of(&c).i2c(&c).mag(c.clone()) }
@@ -257,15 +290,28 @@ pub fn make(p: &PartSpec, panel: Option<PanelSpec>, touch: Option<[u16; 2]>) -> 
             Made::of(&c).i2c(&c).camera(c.clone())
         }
         "si5351" => { let c = shared(chips::clock::si5351::Si5351::new()); Made::of(&c).i2c(&c) }
-        "lp5562" => { let c = shared(chips::led::lp5562::Lp5562::new()); Made::of(&c).i2c(&c) }
-        "tca8418" => { let c = shared(chips::io_expander::tca8418::Tca8418::new()); Made::of(&c).i2c(&c) }
+        "lp5562" => {
+            use chips::led::lp5562::Channel;
+            let c = shared(chips::led::lp5562::Lp5562::new());
+            let h = c.clone();
+            let mut m = Made::of(&c).i2c(&c);
+            m.outs = Some((Box::new(move |n| {
+                let ch = match n { "r" => Channel::R, "g" => Channel::G, "b" => Channel::B, "w" => Channel::W, _ => return None };
+                Some(Out::Duty(h.lock().unwrap().duty(ch)))
+            }), &["r", "g", "b", "w"]));
+            m
+        }
+        "tca8418" => { let c = shared(chips::io_expander::tca8418::Tca8418::new()); let h = c.clone(); Made::of(&c).i2c(&c).int(move || h.lock().unwrap().int_low()) }
         "t_keyboard" => { let c = shared(chips::io_expander::t_keyboard::TKeyboard::new()); Made::of(&c).i2c(&c) }
         "stm8" => { let c = shared(chips::io_expander::stm8::Stm8::new()); Made::of(&c).i2c(&c) }
         // ------------------------------------------------ IO expanders
         "ch32v003" => { let c = shared(chips::io_expander::ch32v003::Ch32v003::new()); Made::of(&c).i2c(&c).expander(c.clone()) }
         "ch32v006" => { let c = shared(chips::io_expander::ch32v006::new()); Made::of(&c).i2c(&c).expander(c.clone()) }
-        "m5ioe1" => { let c = shared(chips::io_expander::m5ioe1::M5ioe1::new()); Made::of(&c).i2c(&c).expander(c.clone()) }
-        "stm32g030" => { let c = shared(chips::io_expander::stm32g030::EchoPyramidCtrl::new()); Made::of(&c).i2c(&c).expander(c.clone()) }
+        "m5ioe1" => {
+            let c = shared(match p.leds { Some(n) => chips::io_expander::m5ioe1::M5ioe1::with_leds(n), None => chips::io_expander::m5ioe1::M5ioe1::new() });
+            Made::of(&c).i2c(&c).expander(c.clone()).leds(c.clone())
+        }
+        "stm32g030" => { let c = shared(chips::io_expander::stm32g030::EchoPyramidCtrl::new()); Made::of(&c).i2c(&c).expander(c.clone()).leds(c.clone()) }
         "xl9535" => { let c = shared(chips::io_expander::xl9535::new()); Made::of(&c).i2c(&c).expander(c.clone()) }
         "m5pm1" => { let c = shared(chips::power::m5pm1::M5pm1::new()); Made::of(&c).i2c(&c).expander(c.clone()) }
         // ------------------------------------------------ motion, clocks, sensors
@@ -300,7 +346,30 @@ pub fn make(p: &PartSpec, panel: Option<PanelSpec>, touch: Option<[u16; 2]>) -> 
             m.monitor = Some(Box::new(move |_, mv, ma, mohm| h.lock().unwrap().set_channel(mv, ma, mohm)));
             m
         }
+        // ------------------------------------------------ radios, DSPs on SPI
+        "ml307" => { let c = shared(chips::radio::ml307::Ml307::new()); let mut m = Made::of(&c); m.uart = Some(c.clone()); m }
+        "nt26" => { let c = shared(chips::radio::nt26::Nt26::new()); let mut m = Made::of(&c); m.uart = Some(c.clone()); m }
+        "rndis_4g" => { let c = shared(chips::radio::rndis_4g::Rndis4g::new()); let mut m = Made::of(&c); m.usb = Some(c.clone()); m }
+        "sx1262" => { let c = shared(chips::radio::sx1262::Sx1262::new()); Made::of(&c).spi(&c) }
+        "hx6538" => { let c = shared(chips::dsp::hx6538::Hx6538::new()); Made::of(&c).spi(&c) }
+        "xu316" => {
+            use chips::dsp::xu316::Xu316;
+            let c = shared(match p.version[..] {
+                [a, b, c] => Xu316::new([a, b, c]),
+                [a, b, c, d, e] => Xu316::with_spi_control([a, b, c, d, e]),
+                _ => return Err("an XU316 needs its `version`: 3 bytes, or 5 with SPI control".into()),
+            });
+            let m = Made::of(&c).i2c(&c).audio(&c);
+            if p.version.len() == 5 { m.spi(&c) } else { m }
+        }
         // ------------------------------------------------ touch
+        "xpt2046" => {
+            use chips::touch::xpt2046::{Calibration, Xpt2046};
+            let [w, h] = size()?;
+            let cal = p.calibration.map_or_else(Calibration::default, |c| Calibration { x_min: c.x_min, x_max: c.x_max, y_min: c.y_min, y_max: c.y_max, swap_xy: c.swap_xy });
+            let c = shared(Xpt2046::new(w, h).with_calibration(cal));
+            Made::of(&c).spi(&c).touch(c.clone())
+        }
         "cst816" => {
             use tp::cst816::Variant as V;
             let v = variant(p, &[("cst816s", V::Cst816s), ("cst816t", V::Cst816t), ("cst816d", V::Cst816d), ("cst820", V::Cst820), ("cst716", V::Cst716)])?;

@@ -7,7 +7,13 @@ pub mod esp32_s31_function_coreboard_1;
 pub mod esp32_s31_korvo_1;
 pub mod esp32_s3_box_3;
 pub mod esp32_s3_box_lite;
+<<<<<<< HEAD
 pub mod esp32_s3_korvo_2;
+=======
+pub mod esp32_s3_eye;
+pub mod esp32_korvo;
+pub mod esp32_s3_korvo_1;
+>>>>>>> dev/board-data
 pub mod esp32_s3_lcd_ev_board;
 pub mod esp_vocat;
 
@@ -17,8 +23,13 @@ pub fn devices() -> Vec<Device> {
     v.extend(board_kit::data_family!("esp32_s3_box_3", esp32_s3_box_3::HOOKS));
     v.extend(board_kit::data_family!("esp32_s3_box", esp32_s3_box_3::HOOKS));
     v.extend(esp32_s3_box_lite::devices());
+<<<<<<< HEAD
     v.extend(board_kit::data_family!("esp32_s3_eye"));
     v.extend(esp32_s3_korvo_2::devices());
+=======
+    v.extend(esp32_s3_eye::devices());
+    v.extend(board_kit::data_family!("esp32_s3_korvo_2"));
+>>>>>>> dev/board-data
     v.extend(esp32_s3_lcd_ev_board::devices());
     v.extend(board_kit::data_family!("esp32_s3_usb_otg"));
     v.extend(board_kit::data_family!("sparkbot"));

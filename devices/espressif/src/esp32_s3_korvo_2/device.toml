@@ -59,6 +59,57 @@ holes = [
   { kind = "screw", at = [84.0, 9.5, 2.5, 2.5], label = "standoff of the LCD board" },
 ]
 
+# The wiring (docs/wiring.md), from the ESP-ADF user guide (pin allocation and IO expander
+# tables) and esp-bsp `bsp/esp32_s3_korvo_2` (pinned in the README). TCA9554 (0x20): P0 PA_CTRL
+# (not used by the firmware here), P1 LCD_CTRL (backlight, high = on), P2 LCD_RST (active low),
+# P3 LCD_CS (active low: the SPI controller drives no select, esp-bsp `BSP_LCD_CS` is NC and
+# xiaozhi pulls P3 low), P4 TP_INT (the TT21100's interrupt, an input), P5 PERI_PWR_ON, P6 and P7
+# the two LEDs (esp-bsp: red and blue, active high). Not modelled: the camera connector (no
+# sensor is part of the kit), the microSD slot (SDMMC), the battery's ADC.
+[common.wiring]
+outputs = ["speaker", "led1", "led2"]
+bus = [
+  { id = "i2c", kind = "i2c", sda = 17, scl = 18 },
+  { id = "i2s", kind = "i2s", mclk = 16, bclk = 9, ws = 45, dout = 8, din = 10 },
+  { id = "spi", kind = "spi", sclk = 1, mosi = 0 },
+]
+part = [
+  { id = "io", chip = "tca9554", bus = "i2c", address = 0x20 },
+  # the TT21100's x runs against the picture (esp-bsp mirror_x, L229)
+  { id = "touch", chip = "tt21100", bus = "i2c", address = 0x24, reset = "lcd_reset", mount = { mirror_x = true } },
+  { id = "codec", chip = "es8311", bus = "i2c", address = 0x18, i2s = "i2s", dout = 8 },
+  # the echo reference: the ES8311's DAC_AOUTLP into the ES7210's MIC3P
+  # (SCH_ESP32-S3-KORVO-2_V3_0 sheet "AEC")
+  { id = "adc", chip = "es7210", bus = "i2c", address = 0x40, i2s = "i2s", din = 10, echo_of = "codec", echo_inputs = [3] },
+  { id = "amp", chip = "ns4150b", after = "codec", enable = "gpio48" },
+  # the ADF guide calls the panel an ILI9341, but esp-bsp and xiaozhi drive it as a 320-column
+  # panel without swapping axes and xiaozhi's init sends the ILI9342's C8h unlock: an ILI9342C
+  # (a guess). Both mirror its axes (esp-bsp `bsp_display.c` L140): it sits half a turn round.
+  { id = "lcd", chip = "ili9342c", bus = "spi", cs = { from = "io.p3", pull = "up" }, dc = 2, reset = "lcd_reset", backlight = "io.p1", glass = { base = "ILI9342C", name = "ILI9342C", width = 320, height = 240, upside_down = true }, guess = "the panel is taken to be an ILI9342C (the ADF guide says ILI9341)" },
+  # GPIO19 and 20 are the S3's own USB D- and D+ (the ADF guide's pin table: "ESP_USB_DM/DP
+  # (Reserve)"); xiaozhi's RNDIS build uses them as a USB host port for a 4G dongle (78/xiaozhi-esp32
+  # PR #1655). A dongle in RNDIS mode sits there, supplied with the board.
+  { id = "dongle", chip = "rndis_4g", guess = "the dongle's VBUS comes with the board's supply" },
+]
+input = [{ to = "io.p4", from = "touch.int" }]
+# the keys pull GPIO5 to the middles of esp-bsp's windows (`bsp_button.c`)
+ladder = [{ pin = 5, idle_v = 3.3, guess = "the ladder rests at 3.3 V" }]
+key = [
+  { id = "home", touch_key = 0 },
+  { id = "rec", ladder = 5, volts = 2.41 },
+  { id = "mute", ladder = 5, volts = 1.98 },
+  { id = "play", ladder = 5, volts = 1.65 },
+  { id = "set", ladder = 5, volts = 1.11 },
+  { id = "vol-", ladder = 5, volts = 0.82 },
+  { id = "vol+", ladder = 5, volts = 0.38 },
+]
+
+[common.wiring.lines]
+lcd_reset = { from = "io.p2", active = "low" }
+speaker = { all = ["gpio48"] }
+led1 = { all = ["io.p6"] }
+led2 = { all = ["io.p7"] }
+
 [[device]]
 id = "esp32-s3-korvo-2"
 aliases = ["korvo-2", "esp32-s3-korvo-2-v3"]

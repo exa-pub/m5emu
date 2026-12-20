@@ -332,6 +332,8 @@ def line_text(line):
     if line.get("curve"):
         c = dict(line["curve"])
         text += f", {c.pop('name')} curve (" + ", ".join(f"{k} {v}" for k, v in c.items()) + ")"
+    if line.get("gate") is not None:
+        text += f", while {line_text(line['gate'])}"
     return text
 
 
@@ -349,11 +351,17 @@ def wiring_rows(w):
     pins = {}
     put = lambda pin, text: pin == 255 or pins.setdefault(pin, []).append(text)  # 255: no pin
     for b in w.get("bus", []):
-        for name in ("sda", "scl", "sclk", "mosi", "miso", "mclk", "bclk", "ws", "dout", "din", "tx", "rx", "clk", "cmd"):
+        for name in ("sda", "scl", "sclk", "mosi", "miso", "mclk", "bclk", "ws", "dout", "din", "tx", "rx", "clk", "cmd", "wr"):
             if name in b:
                 put(b[name], f"{b['kind'].upper()} `{b['id']}` {name.upper()}")
+        for name, l in b.get("lines", {}).items():
+            pin = gpio_of(l)
+            if pin is not None:
+                put(pin, f"{b['kind'].upper()} `{b['id']}` {name.upper()}")
+        names = {"i80": [f"D{i}" for i in range(8)], "hub75": "R1 G1 B1 R2 G2 B2 A B C D E LAT OE CLK".split()}.get(b["kind"])
         for i, d in enumerate(b.get("data", [])):
-            put(d, f"{b['kind'].upper()} `{b['id']}` DAT{i}")
+            if d != 255:
+                put(d, f"{b['kind'].upper()} `{b['id']}` {names[i] if names and i < len(names) else f'DAT{i}'}")
     lines = w.get("lines", {})
     for p in w.get("part", []):
         name = f"{p['id']} ({p.get('chip') or p.get('part') or p.get('hook')})"
@@ -362,12 +370,14 @@ def wiring_rows(w):
                 pin = gpio_of(p[key]) if not isinstance(p[key], str) or p[key] not in lines else gpio_of(lines[p[key]])
                 if pin is not None:
                     put(pin, f"{name} {key.upper() if key in ('cs', 'pwdn') else key}")
-        for key, word in (("dc", "D/C"), ("busy", "BUSY"), ("int", "INT")):
+        for key, word in (("dc", "D/C"), ("busy", "BUSY"), ("int", "INT"), ("te", "TE")):
             if key in p:
                 put(p[key], f"{name} {word}")
         for key, word in (("din", "data out to the SoC"), ("dout", "data in from the SoC")):
             if key in p:
                 put(p[key], f"{name} {word}")
+        for l in p.get("uart_lines", []):
+            put(l["pin"], f"{name} {l['name'].upper()}" + (" (from the part)" if l.get("by") == "part" else ""))
     for n, l in lines.items():
         pin = gpio_of(l)
         if pin is not None:
@@ -390,10 +400,19 @@ def wiring_rows(w):
             put(int(i["to"][4:]), f"driven from {line_text(i['from'])}")
     if "battery" in w:
         put(w["battery"]["pin"], f"battery / {round(1 / w['battery']['ratio'], 2)}")
+    if "coprocessor" in w:
+        cp = w["coprocessor"]
+        pin = gpio_of(cp["enable"]) if not isinstance(cp["enable"], str) or cp["enable"] not in lines else gpio_of(lines[cp["enable"]])
+        if pin is not None:
+            put(pin, f"co-processor ({cp['soc']}) enable")
     texts = {n: line_text(l) for n, l in lines.items()}
     parts = {}
     for p in w.get("part", []):
         where = [f"0x{p['address']:02x}"] if "address" in p else []
+        if p.get("addresses"):
+            where.append(" / ".join(f"0x{a:02x}" for a in p["addresses"]))
+        if p.get("behind"):
+            where.append(f"behind {p['behind']}")
         if "cs" in p:
             where.append(f"CS {line_text(p['cs'])}" if gpio_of(p["cs"]) is None else f"CS GPIO{gpio_of(p['cs'])}")
         if "after" in p:
@@ -449,6 +468,7 @@ def wiring_section(devs):
         yield from w.get("part", []) + w.get("key", []) + w.get("bus", []) + w.get("ladder", []) + w.get("input", [])
         yield from (l for l in w.get("lines", {}).values() if isinstance(l, dict))
         yield w.get("load", {})
+        yield w.get("coprocessor", {})
     guesses = sorted({t["guess"] for d in wired for t in tables(d["wiring"]) if t.get("guess")})
     if guesses:
         lines += ["", "Guesses marked in the data:", ""] + [f"- {g}" for g in guesses]

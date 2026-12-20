@@ -48,6 +48,8 @@ enum Src {
     ExpOut(usize, &'static str),
     /// a touch panel's, an expander's or a clock's interrupt (pulled low while asserted)
     Int(usize),
+    /// an output of a chip that is no power chip (an LED driver's channel)
+    Out(usize, &'static str),
     /// a key the wiring holds
     Key(usize),
     Hook(usize, &'static str),
@@ -82,6 +84,10 @@ pub struct Parts<'a> {
     pub hook: Vec<Option<usize>>,
     /// each hook's output names
     pub hook_outs: Vec<&'static [&'static str]>,
+    /// the part has an interrupt output of its own (besides a touch panel's or expander's)
+    pub int: Vec<bool>,
+    /// the outputs of a part that is no power chip, by name
+    pub outs: Vec<Option<&'static [&'static str]>>,
 }
 
 /// Compiles lines against the parts and the named lines.
@@ -111,7 +117,8 @@ impl<'a> Compiler<'a> {
         if let Some(h) = self.parts.hook[i] {
             return if self.parts.hook_outs[h].contains(&out) { Ok(Src::Hook(h, out)) } else { Err(format!("{s:?}: the hook has no output {out:?}")) };
         }
-        if out == "int" && (self.parts.touch[i].is_some() || self.parts.expander[i].is_some() || self.parts.rtc[i].is_some()) { return Ok(Src::Int(i)); }
+        if out == "int" && (self.parts.touch[i].is_some() || self.parts.expander[i].is_some() || self.parts.rtc[i].is_some() || self.parts.int.get(i).copied().unwrap_or(false)) { return Ok(Src::Int(i)); }
+        if let Some(n) = self.parts.outs.get(i).copied().flatten().and_then(|names| names.iter().find(|n| **n == out)) { return Ok(Src::Out(i, n)); }
         if let Some(p) = &self.parts.power[i] {
             if out == "on" { return Ok(Src::On(i)); }
             let chip = p.lock().unwrap();
@@ -146,9 +153,13 @@ impl<'a> Compiler<'a> {
         Ok(CLine { src, all, any, gate, high: s.active.is_none_or(Level::high), pull: s.pull.map(Level::high), min_mv: s.min_mv.unwrap_or(1),
                    curve: s.curve.as_ref().map(Curve::parse).transpose()?, alias })
     }
+    /// The pin of an IO expander a line reads, when it reads nothing else.
+    pub fn expander_pin(l: &CLine) -> Option<u8> {
+        match l.src { Some(Src::Exp(_, n)) if l.all.is_empty() && l.any.is_empty() && l.gate.is_none() => Some(n), _ => None }
+    }
     /// The SoC pin of a line that is nothing but that pin at `high` active.
     pub fn plain_pin(l: &CLine, high: bool) -> Option<u8> {
-        match l.src { Some(Src::Gpio(p)) if l.high == high && l.pull.is_none() && l.all.is_empty() && l.curve.is_none() => Some(p), _ => None }
+        match l.src { Some(Src::Gpio(p)) if l.high == high && l.pull.is_none() && l.all.is_empty() && l.curve.is_none() && l.gate.is_none() => Some(p), _ => None }
     }
 }
 
@@ -171,6 +182,9 @@ pub struct DataWiring {
     #[snap(skip)] pub(crate) power: Vec<Option<Shared<dyn PowerChip>>>,
     #[snap(skip)] pub(crate) expander: Vec<Option<Shared<dyn IoExpander + Send>>>,
     #[snap(skip)] pub(crate) touch: Vec<Option<Shared<dyn TouchPanel>>>,
+    /// the parts' own interrupt outputs and other outputs (`Parts::int`, `Parts::outs`)
+    #[snap(skip)] pub(crate) ints: Vec<Option<Box<dyn Fn() -> bool + Send>>>,
+    #[snap(skip)] pub(crate) outs: Vec<Option<Box<dyn Fn(&str) -> Option<Out> + Send>>>,
     #[snap(skip)] pub(crate) rtc: Vec<Option<Shared<dyn RealTimeClock>>>,
     pub(crate) hooks: Vec<Box<dyn Hook>>,
     /// held keys of the wiring: (pin, held)
@@ -186,6 +200,13 @@ pub struct DataWiring {
     #[snap(skip)] pub(crate) inputs: Vec<(Target, CLine)>,
     #[snap(skip)] pub(crate) camera: Option<(Option<CLine>, Option<CLine>)>,
     #[snap(skip)] pub(crate) ext: Vec<(u8, CLine)>,
+    /// the supplies of the parts on the SoC's UARTs, and the co-processor's enable where it is
+    /// no plain SoC pin
+    #[snap(skip)] pub(crate) uart_supply: Vec<CLine>,
+    #[snap(skip)] pub(crate) coprocessor: Option<CLine>,
+    /// the SoC's pins as `rails` last saw them, for the inputs, selects and camera lines that
+    /// read SoC pins (the board asks `rails` first whenever a pin they read changes)
+    #[snap(skip)] seen: std::sync::Mutex<Lines>,
     #[snap(skip)] load: Option<(f64, Vec<(Of, f64, Option<f64>, bool)>)>,
     #[snap(skip)] pub(crate) watched: u64,
     #[snap(skip)] forced: Vec<Option<bool>>,
@@ -214,11 +235,6 @@ pub struct RailLines {
 
 impl DataWiring {
     #[allow(clippy::too_many_arguments)]
-    /// The SoC pins line `l` reads, following named lines.
-    pub(crate) fn pins_of(c: &Compiler, l: &CLine) -> Result<u64, String> {
-        let named = c.spec.lines.values().map(|l| c.line(l)).collect::<Result<Vec<_>, _>>()?;
-        Ok(pins(l, &named, 0))
-    }
     pub(crate) fn new(c: &Compiler, hooks: Vec<Box<dyn Hook>>, held: Vec<(u8, bool)>, hook_keys: Vec<(&'static str, usize)>, latch: Vec<&'static str>, rails: RailLines,
                       enables: Vec<(Box<dyn Fn(bool) + Send>, CLine)>, monitors: Vec<(Box<dyn Fn(usize, f64, f64, f64) + Send>, Vec<(usize, &'static str)>, f64)>,
                       inputs: Vec<(Target, CLine)>, camera: Option<(Option<CLine>, Option<CLine>)>, ext: Vec<(u8, CLine)>) -> Result<Self, String> {
@@ -239,7 +255,8 @@ impl DataWiring {
             Ok((l.base_ma, terms))
         }).transpose()?;
         let mut w = DataWiring { forced: vec![None; named.len()], names: c.names().to_vec(), named, power: c.parts.power.clone(), expander: c.parts.expander.clone(), touch: c.parts.touch.clone(),
-                                 rtc: c.parts.rtc.clone(), hooks, held, key_ids: c.keys.clone(), hook_keys, latch, rails, outputs, enables, monitors, inputs, camera, ext, load, watched: 0 };
+                                 rtc: c.parts.rtc.clone(), ints: Vec::new(), outs: Vec::new(), hooks, held, key_ids: c.keys.clone(), hook_keys, latch, rails, outputs, enables, monitors,
+                                 inputs, camera, ext, uart_supply: Vec::new(), coprocessor: None, seen: Default::default(), load, watched: 0 };
         let mut lines: Vec<&CLine> = Vec::new();
         let r = &w.rails;
         lines.extend(r.powered.iter().chain(&r.panel_power).chain(&r.panel_reset).chain(&r.card_power).chain(&r.touch_reset).chain(&r.audio_in).chain(&r.audio_in_reset)
@@ -252,6 +269,15 @@ impl DataWiring {
         w.watched = lines.iter().fold(0, |m, l| m | pins(l, &w.named, 0)) ;
         Ok(w)
     }
+    /// The parts' own interrupts and outputs, the UART parts' supplies and the co-processor's
+    /// enable, which the board's other lines do not need.
+    pub(crate) fn with_parts(mut self, ints: Vec<Option<Box<dyn Fn() -> bool + Send>>>, outs: Vec<Option<Box<dyn Fn(&str) -> Option<Out> + Send>>>,
+                             uart_supply: Vec<CLine>, coprocessor: Option<CLine>) -> Self {
+        self.watched |= uart_supply.iter().chain(&coprocessor).fold(0, |m, l| m | pins(l, &self.named, 0));
+        (self.ints, self.outs, self.uart_supply, self.coprocessor) = (ints, outs, uart_supply, coprocessor);
+        self
+    }
+    fn seen(&self) -> Lines { self.seen.lock().unwrap().clone() }
 
     fn out(&self, src: &Src) -> Option<Out> {
         match *src {
@@ -264,10 +290,11 @@ impl DataWiring {
                     (Some(t), _, _) => t.lock().unwrap().int_low(),
                     (_, Some(e), _) => e.lock().unwrap().int_low(),
                     (_, _, Some(r)) => r.lock().unwrap().int_low(),
-                    _ => false,
+                    _ => self.ints.get(i).and_then(Option::as_ref).is_some_and(|f| f()),
                 };
                 Some(Out::Level(if low { Some(false) } else { None }))
             }
+            Src::Out(i, n) => self.outs.get(i)?.as_ref()?(n),
             Src::Hook(h, n) => self.hooks[h].out(n),
             Src::Key(k) => Some(Out::Level(Some(self.held[k].1))),
             Src::Const(b) => Some(Out::Level(Some(b))),
@@ -327,6 +354,7 @@ pub fn measure(st: &PowerStatus, point: &str) -> (f64, f64) {
 
 impl Wiring for DataWiring {
     fn rails(&self, lines: &Lines) -> Rails {
+        *self.seen.lock().unwrap() = lines.clone();
         for (enable, l) in &self.enables { enable(self.asserted(l, lines)); }
         let r = &self.rails;
         let all = |ls: &[CLine]| ls.iter().all(|l| self.asserted(l, lines));
@@ -365,12 +393,11 @@ impl Wiring for DataWiring {
     }
     fn watched_pins(&self) -> u64 { self.watched }
     fn inputs(&self, _: &Rails, _: Option<&chips::display::PanelSpec>) -> Vec<(u8, bool)> {
-        let idle = Lines::default();
+        let seen = self.seen();
         let mut v = Vec::new();
         for (to, l) in &self.inputs {
-            // inputs read chips, not SoC pins (`compile` refuses those); the target is high
-            // while the line is asserted
-            let level = self.level(l, &idle).map(|v| v == l.high);
+            // the target is high while the line is asserted
+            let level = self.level(l, &seen).map(|v| v == l.high);
             match *to {
                 Target::Pin(p) => if let Some(level) = level { v.push((p, level)) },
                 Target::Expander(i, n) => if let Some(e) = &self.expander[i] { e.lock().unwrap().set_input(n, level.unwrap_or(true)) },
@@ -381,8 +408,8 @@ impl Wiring for DataWiring {
     }
     fn camera_lines(&self, _: &Rails) -> Option<(bool, bool)> {
         let (pwdn, reset) = self.camera.as_ref()?;
-        let idle = Lines::default();
-        Some((pwdn.as_ref().is_some_and(|l| self.asserted(l, &idle)), reset.as_ref().is_some_and(|l| self.asserted(l, &idle))))
+        let seen = self.seen();
+        Some((pwdn.as_ref().is_some_and(|l| self.asserted(l, &seen)), reset.as_ref().is_some_and(|l| self.asserted(l, &seen))))
     }
     fn key(&mut self, id: &str, down: bool) -> bool {
         if let Some(k) = self.key_ids.iter().position(|k| *k == id) { self.held[k].1 = down; return true; }
@@ -390,9 +417,11 @@ impl Wiring for DataWiring {
         match self.hook_keys.iter().find(|k| k.0 == id) { Some(&(_, h)) => self.hooks[h].key(id, down), None => false }
     }
     fn ext_lines(&self) -> Vec<(u8, bool)> {
-        let idle = Lines::default();
-        self.ext.iter().map(|(n, l)| (*n, self.level(l, &idle).unwrap_or(true))).collect()
+        let seen = self.seen();
+        self.ext.iter().map(|(n, l)| (*n, self.level(l, &seen).unwrap_or(true))).collect()
     }
+    fn uart_power(&self, _: &Rails) -> bool { let seen = self.seen(); self.uart_supply.iter().all(|l| self.asserted(l, &seen)) }
+    fn coprocessor_enable(&self) -> bool { let seen = self.seen(); self.coprocessor.as_ref().is_none_or(|l| self.asserted(l, &seen)) }
     fn force_line(&mut self, name: &str, asserted: Option<bool>) -> bool {
         match self.names.iter().position(|n| *n == name) { Some(i) => { self.forced[i] = asserted; true } None => false }
     }

@@ -37,6 +37,25 @@ lamps = [
   { source = "strip:led:0", at = [52.0, 46.0, 2.0, 2.0] },
 ]
 
+# The wiring (docs/wiring.md), from xiaozhi-esp32 `main/boards/bread-compact-wifi/config.h` (and
+# its `config.json`: the release builds the 128 x 32 and the 128 x 64 SSD1306),
+# `bread-compact-wifi-lcd/config.h` and `bread-compact-wifi-s3cam/config.h`
+# (`CONFIG_LCD_ST7789_240X320`: SPI mode 0, RGB order, inverted, no mirror); the parts from the
+# research README (the kit's wiring guide). The lamp output (GPIO 18 on the OLED build) is not
+# modelled.
+[common.wiring]
+load = { base_ma = 100, terms = [{ of = "backlight", ma = 60 }] }
+bus = [
+  { id = "i2s_mic", kind = "i2s", bclk = 5, ws = 4, din = 6 },
+  { id = "i2s_spk", kind = "i2s", bclk = 15, ws = 16, dout = 7 },
+]
+part = [
+  { id = "amp", chip = "max98357a", i2s = "i2s_spk", dout = 7 },
+  { id = "mic", chip = "inmp441", i2s = "i2s_mic", din = 6 },
+]
+key = [{ id = "boot", pin = 0 }]
+strip = [{ id = "led", pin = 48, leds = 1 }]
+
 [[device]]
 id = "bread-compact-s3"
 aliases = ["bread-compact-wifi", "bread-compact-s3-128x32"]
@@ -58,6 +77,23 @@ keys = [
   { id = "vol-", label = "-", kind = "push", at = [70.0, 26.0, 6.0, 6.0] },
 ]
 
+# The OLED boards carry an ML307R on the SoC's UART: TX on GPIO 12, RX on 11
+# (`bread-compact-ml307/config.h` L52-53, passed as `DualNetworkBoard(ML307_TX_PIN, ML307_RX_PIN)`)
+[device.wiring]
+bus = [
+  { id = "i2c", kind = "i2c", sda = 41, scl = 42 },
+  { id = "modem", kind = "uart", tx = 12, rx = 11 },
+]
+part = [
+  { id = "oled", chip = "ssd1306", bus = "i2c", address = 0x3c },
+  { id = "4g", chip = "ml307", bus = "modem" },
+]
+key = [
+  { id = "touch", pin = 47, guess = "the touch key's chip pulls its output low while touched" },
+  { id = "vol+", pin = 40 },
+  { id = "vol-", pin = 39 },
+]
+
 [[device]]
 id = "bread-compact-s3-128x64"
 aliases = ["bread-compact-wifi-128x64"]
@@ -77,6 +113,23 @@ keys = [
   { id = "touch", label = "touch", kind = "push", at = [10.0, 28.0, 7.0, 7.0] },
   { id = "vol+", label = "+", kind = "push", at = [60.0, 26.0, 6.0, 6.0] },
   { id = "vol-", label = "-", kind = "push", at = [70.0, 26.0, 6.0, 6.0] },
+]
+
+# The OLED boards carry an ML307R on the SoC's UART: TX on GPIO 12, RX on 11
+# (`bread-compact-ml307/config.h` L52-53, passed as `DualNetworkBoard(ML307_TX_PIN, ML307_RX_PIN)`)
+[device.wiring]
+bus = [
+  { id = "i2c", kind = "i2c", sda = 41, scl = 42 },
+  { id = "modem", kind = "uart", tx = 12, rx = 11 },
+]
+part = [
+  { id = "oled", chip = "ssd1306", bus = "i2c", address = 0x3c },
+  { id = "4g", chip = "ml307", bus = "modem" },
+]
+key = [
+  { id = "touch", pin = 47, guess = "the touch key's chip pulls its output low while touched" },
+  { id = "vol+", pin = 40 },
+  { id = "vol-", pin = 39 },
 ]
 
 [[device]]
@@ -101,6 +154,10 @@ ports = [
 lamps = [
   { source = "strip:led:0", at = [52.0, 61.0, 2.0, 2.0] },
 ]
+
+[device.wiring]
+bus = [{ id = "spi", kind = "spi", sclk = 21, mosi = 47 }]
+part = [{ id = "lcd", chip = "st7789", bus = "spi", cs = 41, dc = 40, reset = { from = "gpio45", active = "low" }, backlight = "gpio42", glass = { base = "ST7789", name = "ST7789-240x320", width = 240, height = 320 } }]
 
 [[device]]
 id = "bread-compact-s3cam"
@@ -131,6 +188,22 @@ holes = [
   { kind = "speaker", at = [68.0, 3.0, 10.0, 10.0], label = "speaker" },
 ]
 
+# the S3 CAM build: other pins (`bread-compact-wifi-s3cam/config.h`); the camera is taken to be an
+# OV2640 (the board README's; the kit is sold with others)
+[device.wiring]
+bus = [
+  { id = "i2s_mic", kind = "i2s", bclk = 2, ws = 1, din = 42 },
+  { id = "i2s_spk", kind = "i2s", bclk = 40, ws = 41, dout = 39 },
+  { id = "spi", kind = "spi", sclk = 19, mosi = 20 },
+  { id = "sccb", kind = "i2c", sda = 4, scl = 5 },
+]
+part = [
+  { id = "amp", chip = "max98357a", i2s = "i2s_spk", dout = 39 },
+  { id = "mic", chip = "inmp441", i2s = "i2s_mic", din = 42 },
+  { id = "lcd", chip = "st7789", bus = "spi", cs = 45, dc = 47, reset = { from = "gpio21", active = "low" }, backlight = "gpio38", glass = { base = "ST7789", name = "ST7789-240x320", width = 240, height = 320 } },
+  { id = "camera", chip = "ov2640", bus = "sccb", address = 0x30, guess = "the camera is taken to be an OV2640 (the board README's; the kit is sold with others)" },
+]
+
 [[device]]
 id = "bread-compact-s3-nt26"
 aliases = ["bread-compact-nt26"]
@@ -150,4 +223,22 @@ keys = [
   { id = "touch", label = "touch", kind = "push", at = [10.0, 28.0, 7.0, 7.0] },
   { id = "vol+", label = "+", kind = "push", at = [60.0, 26.0, 6.0, 6.0] },
   { id = "vol-", label = "-", kind = "push", at = [70.0, 26.0, 6.0, 6.0] },
+]
+
+# An NT26K in the ML307's place, with its handshake lines: MRDY on GPIO 9 (the SoC's DTR output)
+# and SRDY on GPIO 10 (its RI input) (`bread-compact-nt26/config.h` L55-58, passed as
+# `Nt26Board(NT26_TX_PIN, NT26_RX_PIN, NT26_DTR_PIN, NT26_RI_PIN)`)
+[device.wiring]
+bus = [
+  { id = "i2c", kind = "i2c", sda = 41, scl = 42 },
+  { id = "modem", kind = "uart", tx = 12, rx = 11 },
+]
+part = [
+  { id = "oled", chip = "ssd1306", bus = "i2c", address = 0x3c },
+  { id = "4g", chip = "nt26", bus = "modem", uart_lines = [{ name = "mrdy", pin = 9 }, { name = "srdy", pin = 10, by = "part" }] },
+]
+key = [
+  { id = "touch", pin = 47, guess = "the touch key's chip pulls its output low while touched" },
+  { id = "vol+", pin = 40 },
+  { id = "vol-", pin = 39 },
 ]

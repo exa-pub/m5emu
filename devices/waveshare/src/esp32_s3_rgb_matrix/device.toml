@@ -32,6 +32,41 @@ corner = 1.0
 color = "#141416"
 screen_kind = "led"
 
+# The wiring (docs/wiring.md). Pins from xiaozhi-esp32 `main/boards/waveshare/esp32-s3-rgb-matrix/config.h`
+# (https://github.com/78/xiaozhi-esp32/blob/2aadcead61dca64a8b8d18e8831cb45d7593c2f6/main/boards/waveshare/esp32-s3-rgb-matrix/config.h)
+# and Waveshare's IDF demo, `example/idf_v5.5.2/sdkconfig.defaults` and the BSP's
+# `include/bsp/config.h` (the microSD lines)
+# (https://github.com/waveshareteam/ESP32-S3-RGB-Matrix/tree/6e92fbe4f982d078150fa901fcc48e3f19b59313/example/idf_v5.5.2).
+# The firmware drives the panel's HUB75 lines from LCD_CAM in i80 mode: a circular GDMA chain of
+# 16-bit words (colour bits, row address, LAT and OE) with the LCD's WR as the panel's CLK.
+# The panel: xiaozhi's config.h names a 64 x 64 panel with FM6126A drivers and two-scan wiring
+# (1/32); Waveshare's factory test drives the same panel size.
+[common.wiring]
+outputs = ["speaker"]
+load = { base_ma = 120 }
+bus = [
+  { id = "i2c", kind = "i2c", sda = 47, scl = 48 },
+  { id = "i2s", kind = "i2s", mclk = 12, bclk = 43, ws = 38, dout = 21, din = 39 },
+  { id = "sd", kind = "sdmmc", clk = 1, cmd = 44, data = [17] },
+  # R1 G1 B1 R2 G2 B2, A B C D E, LAT, OE, CLK
+  { id = "hub75", kind = "hub75", data = [4, 5, 6, 7, 15, 16, 18, 8, 3, 42, 9, 40, 2, 41] },
+]
+part = [
+  # an LED matrix lights itself: no backlight
+  { id = "matrix", chip = "fm6126a", bus = "hub75", backlight = "low", matrix = { name = "FM6126A 64x64", panel = [64, 64], glass = [64, 64] } },
+  { id = "codec", chip = "es8311", bus = "i2c", address = 0x18, i2s = "i2s", dout = 21 },
+  { id = "adc", chip = "es7210", bus = "i2c", address = 0x40, i2s = "i2s", din = 39 },
+  { id = "rtc", chip = "pcf85063a", bus = "i2c", address = 0x51 },
+  { id = "imu", chip = "qmi8658", bus = "i2c", address = 0x6b, guess = "the QMI8658 at 0x6b" },
+  { id = "env", chip = "shtc3", bus = "i2c", address = 0x70, guess = "the SHTC3 at its datasheet address 0x70" },
+  { id = "amp", chip = "ns4150b", after = "codec", enable = "gpio11" },
+  { id = "sd", chip = "sdcard", bus = "sd" },
+]
+key = [{ id = "boot", pin = 0 }]
+
+[common.wiring.lines]
+speaker = { all = ["gpio11"] }
+
 [[device]]
 id = "esp32-s3-rgb-matrix"
 aliases = ["waveshare-esp32-s3-rgb-matrix", "s3-rgb-matrix", "esp32-s3-rgb-matrix-64x64"]

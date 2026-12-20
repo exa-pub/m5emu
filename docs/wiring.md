@@ -23,21 +23,26 @@ A line is a SoC pin (a number), a source or named line (a string), or a table. S
 `high`, `low`, and `<part>.<output>`: a power chip's rail or pin as its `PowerChip::out` names it
 (`pmic.ldo2`, `pmic.gpio4`, `pmic.pwm1`, `pmic.pwron`), `on` of a power chip, an IO expander's
 `pN` (the `IoExpander` numbering: P1_n of a 16-pin part is 8 + n) or other output by
-`IoExpander::out` (`io.pwm`), `int` of a touch panel, expander or clock, an output of a hook,
-`key.<id>` of a key the wiring holds.
+`IoExpander::out` (`io.pwm`), `int` of a chip with an interrupt output (a touch panel, an
+expander, a clock, a keyboard controller: low while asserted, released otherwise), another
+chip's outputs (an LP5562's channels `r`, `g`, `b`, `w`), an output of a hook, `key.<id>` of a
+key the wiring holds.
 
 A table has `from` or else `all` / `any` (lists of lines), and `active` (the asserting level,
 `high` by default; a rail is high while on), `pull` (`up`, `down`: the level while nothing drives
 it), `min_mv` (a rail is on from it), `curve` (a rail's value 0..1). Curves: `knee` (`from_mv`,
 `to_mv`, `floor`: an LED driver dark below `from_mv`), `proportional` (`full_mv`, `min`).
 
-A line's value is a pin's PWM average (inverted when active low), a rail through its curve, a sink's
-low share, a PWM output's duty, else 1 while asserted; `gate` (a line) holds it at 0 while that line
-is not asserted (a dimmer behind an enable). The board reads: the display's `supply`, `reset` and
-`backlight` (no line: full with a display, none without), the card's `supply`, the touch panel's
-`reset`, the audio parts' `supply` and `reset`, an amplifier's `enable`, a camera's `pwdn` and
-`reset` (plain SoC pins go to the camera port), a `cs` that is not a SoC pin (a bus line from 64
-up), a line named `powered`, and on a board without a display a line named `backlight`.
+A line's value is a pin's PWM average (inverted when active low), a rail through its curve, a
+sink's low share, a PWM output's duty, else 1 while asserted; `gate` (a line) holds it at 0 while
+that line is not asserted (a dimmer behind an enable). The board reads: the display's `supply`,
+`reset` and `backlight` (no line: full with a display, none without), the card's `supply`, the
+touch panel's `reset`, the audio parts' `supply` and `reset`, an amplifier's `enable`, a camera's
+`pwdn` and `reset` (plain SoC pins go to the camera port), a `cs` that is not a SoC pin (a bus
+line from 64 up: 64 plus the pin of an expander's), the `supply` of a part on a UART, the
+co-processor's `enable` where it is no SoC pin, a line named `powered`, and on a board without a
+display a line named `backlight`. Inputs, selects, camera lines and these may read SoC pins too:
+they follow the pins as the board last saw them change; a `load` term may not.
 
 ## Guesses and hooks
 
