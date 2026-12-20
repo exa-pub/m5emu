@@ -64,6 +64,8 @@ pub struct Made {
     /// one) that interface: attach a device at an address
     pub on_aux: Option<Box<dyn Fn() -> Box<dyn I2cDevice>>>,
     pub aux: Option<Box<dyn Fn(u8, Box<dyn I2cDevice>)>>,
+    /// its own inputs by name, which a part's `chip_inputs` drive from lines
+    pub inputs: Vec<(&'static str, Box<dyn Fn(bool) + Send>)>,
 }
 
 impl Made {
@@ -109,7 +111,7 @@ pub const SPI_SLAVES: &[&str] = &["hx6538", "sx1262", "xpt2046", "xu316"];
 /// The chips `make` knows, for the documentation and the tests.
 pub const CHIPS: &[&str] = &[
     "aht20", "aw8737a", "aw87559", "aw88298", "aw9523b", "axp192", "axp2101", "axs15231b", "bm8563", "bmi270", "bmm150", "bq27220", "ch32v003",
-    "ch32v006", "cst226se", "hx6538", "ml307", "nt26", "rndis_4g", "sx1262", "xpt2046", "xu316", "cst3530", "cst816", "cst820", "cst9217", "cst9220", "cw2017", "es7210", "es7243e", "es8156", "es8311", "es8374",
+    "ch32v006", "cst226se", "waveshare_dsi_mcu", "hx6538", "ml307", "nt26", "rndis_4g", "sx1262", "xpt2046", "xu316", "cst3530", "cst816", "cst820", "cst9217", "cst9220", "cw2017", "es7210", "es7243e", "es8156", "es8311", "es8374",
     "es8388", "es8389", "eta6098", "ft3168", "ft5x06", "ft6146", "ft6336u", "gc0308", "gc2145", "gt1151", "gt911", "hi8561", "i2s_amp", "i2s_mic",
     "icm_42607_p", "ics_43434", "ina226", "ina3221", "inmp441", "ip5306", "lp5562", "lsm6ds3tr_c", "ltr553", "ltr_303als", "m5ioe1", "m5pm1",
     "max98357a", "microphone", "mp34dt05_a", "mpu6886", "msm261d4030h1cpm", "msm261dhp006", "msm261s4030h0r", "ns4150b", "ns4168", "ov02c10",
@@ -286,6 +288,8 @@ pub fn make(p: &PartSpec, panel: Option<PanelSpec>, touch: Option<[u16; 2]>) -> 
             let c = shared(chips::camera::ov5640::Ov5640::new(variant(p, &[("ov5640", V::Ov5640), ("ov3660", V::Ov3660)])?));
             Made::of(&c).i2c(&c).camera(c.clone())
         }
+        // Waveshare's backlight microcontroller on a DSI display board (its brightness is not followed)
+        "waveshare_dsi_mcu" => { let c = shared(chips::display::waveshare_dsi_mcu::WaveshareDsiMcu::new()); Made::of(&c).i2c(&c) }
         "si5351" => { let c = shared(chips::clock::si5351::Si5351::new()); Made::of(&c).i2c(&c) }
         "lp5562" => {
             use chips::led::lp5562::Channel;
@@ -356,7 +360,9 @@ pub fn make(p: &PartSpec, panel: Option<PanelSpec>, touch: Option<[u16; 2]>) -> 
                 [a, b, c, d, e] => Xu316::with_spi_control([a, b, c, d, e]),
                 _ => return Err("an XU316 needs its `version`: 3 bytes, or 5 with SPI control".into()),
             });
-            let m = Made::of(&c).i2c(&c).audio(&c);
+            let mut m = Made::of(&c).i2c(&c).audio(&c);
+            let (r, q) = (c.clone(), c.clone());
+            m.inputs = vec![("reset", Box::new(move |on| AudioChip::set_reset(&mut *r.lock().unwrap(), on))), ("mic_mute", Box::new(move |on| q.lock().unwrap().set_mic_muted(on)))];
             if p.version.len() == 5 { m.spi(&c) } else { m }
         }
         // ------------------------------------------------ touch

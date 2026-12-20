@@ -165,7 +165,7 @@ impl<'a> Compiler<'a> {
 
 /// The pins a line reads, as a mask, following named lines.
 pub(crate) fn pins(l: &CLine, named: &[CLine], depth: usize) -> u64 {
-    let mut m = match l.src { Some(Src::Gpio(p)) => 1u64 << p, Some(Src::Line(i)) if depth < 16 => pins(&named[i], named, depth + 1), _ => 0 };
+    let mut m = match l.src { Some(Src::Gpio(p)) if p < 64 => 1u64 << p, Some(Src::Line(i)) if depth < 16 => pins(&named[i], named, depth + 1), _ => 0 };
     for c in l.all.iter().chain(&l.any).chain(l.gate.as_deref()) { m |= pins(c, named, depth + 1); }
     m
 }
@@ -190,6 +190,8 @@ pub struct DataWiring {
     /// held keys of the wiring: (pin, held)
     pub(crate) held: Vec<(u8, bool)>,
     #[snap(skip)] pub(crate) key_ids: Vec<&'static str>,
+    /// which of the held keys are switches each press moves
+    #[snap(skip)] pub(crate) toggles: Vec<bool>,
     #[snap(skip)] pub(crate) hook_keys: Vec<(&'static str, usize)>,
     /// keys that work the cell's power latch only
     #[snap(skip)] pub(crate) latch: Vec<&'static str>,
@@ -207,6 +209,8 @@ pub struct DataWiring {
     /// the SoC's pins as `rails` last saw them, for the inputs, selects and camera lines that
     /// read SoC pins (the board asks `rails` first whenever a pin they read changes)
     #[snap(skip)] seen: std::sync::Mutex<Lines>,
+    /// touch panels whose INT a line drives (`int_from`)
+    #[snap(skip)] pub(crate) touch_int: Vec<(Shared<dyn TouchPanel>, CLine)>,
     #[snap(skip)] load: Option<(f64, Vec<(Of, f64, Option<f64>, bool)>)>,
     #[snap(skip)] pub(crate) watched: u64,
     #[snap(skip)] forced: Vec<Option<bool>>,
@@ -255,8 +259,8 @@ impl DataWiring {
             Ok((l.base_ma, terms))
         }).transpose()?;
         let mut w = DataWiring { forced: vec![None; named.len()], names: c.names().to_vec(), named, power: c.parts.power.clone(), expander: c.parts.expander.clone(), touch: c.parts.touch.clone(),
-                                 rtc: c.parts.rtc.clone(), ints: Vec::new(), outs: Vec::new(), hooks, held, key_ids: c.keys.clone(), hook_keys, latch, rails, outputs, enables, monitors,
-                                 inputs, camera, ext, uart_supply: Vec::new(), coprocessor: None, seen: Default::default(), load, watched: 0 };
+                                 rtc: c.parts.rtc.clone(), ints: Vec::new(), outs: Vec::new(), hooks, held, key_ids: c.keys.clone(), toggles: Vec::new(), hook_keys, latch, rails, outputs, enables, monitors,
+                                 inputs, camera, ext, uart_supply: Vec::new(), coprocessor: None, seen: Default::default(), touch_int: Vec::new(), load, watched: 0 };
         let mut lines: Vec<&CLine> = Vec::new();
         let r = &w.rails;
         lines.extend(r.powered.iter().chain(&r.panel_power).chain(&r.panel_reset).chain(&r.card_power).chain(&r.touch_reset).chain(&r.audio_in).chain(&r.audio_in_reset)
@@ -272,9 +276,9 @@ impl DataWiring {
     /// The parts' own interrupts and outputs, the UART parts' supplies and the co-processor's
     /// enable, which the board's other lines do not need.
     pub(crate) fn with_parts(mut self, ints: Vec<Option<Box<dyn Fn() -> bool + Send>>>, outs: Vec<Option<Box<dyn Fn(&str) -> Option<Out> + Send>>>,
-                             uart_supply: Vec<CLine>, coprocessor: Option<CLine>) -> Self {
-        self.watched |= uart_supply.iter().chain(&coprocessor).fold(0, |m, l| m | pins(l, &self.named, 0));
-        (self.ints, self.outs, self.uart_supply, self.coprocessor) = (ints, outs, uart_supply, coprocessor);
+                             uart_supply: Vec<CLine>, coprocessor: Option<CLine>, touch_int: Vec<(Shared<dyn TouchPanel>, CLine)>) -> Self {
+        self.watched |= uart_supply.iter().chain(&coprocessor).chain(touch_int.iter().map(|t| &t.1)).fold(0, |m, l| m | pins(l, &self.named, 0));
+        (self.ints, self.outs, self.uart_supply, self.coprocessor, self.touch_int) = (ints, outs, uart_supply, coprocessor, touch_int);
         self
     }
     fn seen(&self) -> Lines { self.seen.lock().unwrap().clone() }
@@ -356,6 +360,7 @@ impl Wiring for DataWiring {
     fn rails(&self, lines: &Lines) -> Rails {
         *self.seen.lock().unwrap() = lines.clone();
         for (enable, l) in &self.enables { enable(self.asserted(l, lines)); }
+        for (t, l) in &self.touch_int { t.lock().unwrap().int_driven(self.level(l, lines)); }
         let r = &self.rails;
         let all = |ls: &[CLine]| ls.iter().all(|l| self.asserted(l, lines));
         let none = |ls: &[CLine]| !ls.iter().any(|l| self.asserted(l, lines));
@@ -403,7 +408,7 @@ impl Wiring for DataWiring {
                 Target::Expander(i, n) => if let Some(e) = &self.expander[i] { e.lock().unwrap().set_input(n, level.unwrap_or(true)) },
             }
         }
-        v.extend(self.held.iter().copied());
+        v.extend(self.held.iter().copied().filter(|h| h.0 != crate::NO_PIN));
         v
     }
     fn camera_lines(&self, _: &Rails) -> Option<(bool, bool)> {
@@ -412,7 +417,10 @@ impl Wiring for DataWiring {
         Some((pwdn.as_ref().is_some_and(|l| self.asserted(l, &seen)), reset.as_ref().is_some_and(|l| self.asserted(l, &seen))))
     }
     fn key(&mut self, id: &str, down: bool) -> bool {
-        if let Some(k) = self.key_ids.iter().position(|k| *k == id) { self.held[k].1 = down; return true; }
+        if let Some(k) = self.key_ids.iter().position(|k| *k == id) {
+            if self.toggles.get(k).copied().unwrap_or(false) { if down { self.held[k].1 = !self.held[k].1; } } else { self.held[k].1 = down; }
+            return true;
+        }
         if self.latch.contains(&id) { return true; }
         match self.hook_keys.iter().find(|k| k.0 == id) { Some(&(_, h)) => self.hooks[h].key(id, down), None => false }
     }
