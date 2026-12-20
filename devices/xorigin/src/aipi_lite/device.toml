@@ -24,6 +24,32 @@ module = "ESP32-S3-WROOM"
 flash_mb = 16
 psram_mb = 8
 
+# Pins from xiaozhi-esp32 `main/boards/xorigin/aipi-lite/config.h` and `aipi-lite.cc` (the panel
+# driven by the ST7789 driver in SPI mode 0 at 20 MHz, BGR order, not inverted, X and Y swapped,
+# X mirrored, offsets 0; GPIO 10 held high through the RTC domain until the power key's long
+# press; `power_manager.h`: GPIO 8 high = charging). Not modelled: the power latch (GPIO 10), the
+# battery's ADC (GPIO 2).
+[device.wiring]
+load = { base_ma = 90, terms = [{ of = "backlight", ma = 40 }] }
+bus = [
+  { id = "i2c", kind = "i2c", sda = 5, scl = 4 },
+  { id = "spi", kind = "spi", sclk = 16, mosi = 17 },
+  { id = "i2s", kind = "i2s", mclk = 6, bclk = 14, ws = 12, dout = 11, din = 13 },
+]
+part = [
+  { id = "codec", chip = "es8311", bus = "i2c", address = 0x18, i2s = "i2s", din = 13, dout = 11 },
+  # the amplifier has no model: GPIO 9 switches it on, which gates the codec's playback (and, as
+  # in the Rust wiring, holds the codec in reset while off)
+  { id = "amp", after = "codec", enable = 9, guess = "the amplifier is not named" },
+  # a DCS controller whose RAM is the glass's 128 x 128 (an NV3023's, but for its name), BGR,
+  # mounted a quarter turn with its gate lines reversed: what xiaozhi's swap of X and Y and
+  # mirror of X need to show the picture upright
+  { id = "lcd", chip = "st7789", bus = "spi", cs = 15, dc = 7, reset = { from = "gpio18", active = "low" }, backlight = 3, glass = { base = "NV3023", name = "TFT-128x128-AiPi", width = 128, height = 128, swap_xy = true, rows_reversed = true, bgr_glass = true }, guess = "the controller is unresolved (ST7789 in xiaozhi, ST7735 in a community trace): a DCS controller with 128 x 128 of RAM, mounted as the swap and mirror imply" },
+]
+input = [{ to = "gpio8", from = "high", guess = "on USB the charger's status output says charging, so the latch does not switch the board off" }]
+key = [{ id = "talk", pin = 42 }, { id = "power", pin = 1 }]
+strip = [{ id = "led", pin = 46, leds = 1 }]
+
 # The small coloured body seen from the front: the square glass in its upper half, the right key
 # (talk) and the left key (power) on the sides, USB-C at the bottom; sold in blue, red, green,
 # yellow and orange. No dimensions are published: sizes are estimates around the 1.44" glass.
