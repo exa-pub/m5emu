@@ -10,6 +10,8 @@ fn panel_of(info: &'static DeviceInfo, p: &'static PartSpec) -> Result<PanelSpec
     if let Some(g) = &p.glass {
         let base = spec_named(&g.base).ok_or_else(|| format!("{}: no panel spec {:?}", p.id, g.base))?;
         let mut s = base.glass(&g.name, g.width, g.height, g.x, g.y);
+        if let Some(v) = g.mem_width { s.mem_width = v; }
+        if let Some(v) = g.mem_height { s.mem_height = v; }
         if let Some(v) = g.swap_xy { s.swap_xy = v; }
         if let Some(v) = g.rows_reversed { s.rows_reversed = v; }
         if let Some(v) = g.cols_reversed { s.cols_reversed = v; }
@@ -22,9 +24,10 @@ fn panel_of(info: &'static DeviceInfo, p: &'static PartSpec) -> Result<PanelSpec
     spec_named(name).ok_or_else(|| format!("{}: no panel spec {name:?}", p.id))
 }
 
-/// Is `p` a display controller on an SPI bus (its panel from `panel` or `glass`)?
+/// Is `p` a display controller on an SPI bus (its panel from `panel` or `glass`; a QSPI one has
+/// no `dc`)? Every chip on an SPI bus but a card is.
 fn spi_panel(spec: &WiringSpec, p: &PartSpec) -> bool {
-    p.dc.is_some() && p.bus.as_ref().is_some_and(|b| spec.bus.iter().any(|x| &x.id == b && x.kind == "spi"))
+    !p.chip.is_empty() && p.chip != "sdcard" && p.hook.is_none() && p.bus.as_ref().is_some_and(|b| spec.bus.iter().any(|x| &x.id == b && x.kind == "spi"))
 }
 
 /// The board of `info` from its `wiring`, with `hooks` for the parts the data says are hooks.
@@ -63,6 +66,7 @@ pub fn build(info: &'static DeviceInfo, hooks: &[HookDef]) -> Result<Board, Stri
         power: made.iter().map(|m| m.as_ref().and_then(|m| m.power.clone())).collect(),
         expander: made.iter().map(|m| m.as_ref().and_then(|m| m.expander.clone())).collect(),
         touch: made.iter().map(|m| m.as_ref().and_then(|m| m.touch.clone())).collect(),
+        rtc: made.iter().map(|m| m.as_ref().and_then(|m| m.rtc.clone())).collect(),
         hook: hook_of.clone(),
         hook_outs: hook_parts.iter().map(|h| h.outs()).collect(),
     };
@@ -84,8 +88,12 @@ pub fn build(info: &'static DeviceInfo, hooks: &[HookDef]) -> Result<Board, Stri
     let mut display = None;
     for (i, p) in spec.part.iter().enumerate() {
         if p.chip.is_empty() && p.hook.is_none() {
-            // a part without a model: its lines are checked, nothing follows them
-            for l in [&p.reset, &p.supply, &p.enable, &p.backlight, &p.pwdn, &p.cs] { opt(l, "line", p)?; }
+            // a part without a model: its lines are checked; an amplifier's supply, reset and
+            // enable decide whether the I2S output it plays is heard
+            for l in [&p.backlight, &p.pwdn, &p.cs] { opt(l, "line", p)?; }
+            let (reset, supply, enable) = (opt(&p.reset, "reset", p)?, opt(&p.supply, "supply", p)?, opt(&p.enable, "enable", p)?);
+            if p.din.is_some() { rails.audio_in.extend(supply.clone()); rails.audio_in_reset.extend(reset.clone()); }
+            if p.dout.is_some() || p.after.is_some() { rails.audio_out.extend(supply.into_iter().chain(enable)); rails.audio_out_reset.extend(reset); }
             cs_pin.push(None);
             continue;
         }
@@ -156,7 +164,8 @@ pub fn build(info: &'static DeviceInfo, hooks: &[HookDef]) -> Result<Board, Stri
         let j = spec.part.iter().position(|p| p.id == *h).and_then(|j| hook_of[j]).ok_or_else(|| format!("key {}: no hook part {h:?}", k.id))?;
         Ok((k.id.as_str(), j))
     }).collect::<Result<Vec<_>, String>>()?;
-    let wiring = DataWiring::new(&c, hook_parts, held, hook_keys, rails, enables, monitors, inputs, camera_lines, ext)?;
+    let latch = spec.key.iter().filter(|k| k.latch).map(|k| k.id.as_str()).collect();
+    let wiring = DataWiring::new(&c, hook_parts, held, hook_keys, latch, rails, enables, monitors, inputs, camera_lines, ext)?;
     drop(c);
 
     // ---------------------------------------------------------------- the board
@@ -183,10 +192,11 @@ pub fn build(info: &'static DeviceInfo, hooks: &[HookDef]) -> Result<Board, Stri
         } else if spi_panel(spec, p) {
             let b = bus_of(p, "spi")?;
             let spec_ = panel_of(info, p)?;
-            let (cs, dc) = (cs_pin[i].unwrap_or(NO_PIN), p.dc.unwrap());
+            let (cs, dc) = (cs_pin[i].unwrap_or(NO_PIN), p.dc.unwrap_or(NO_PIN));
             let slot = spi.iter_mut().find(|x| x.0 == b).unwrap();
             let bus = std::mem::replace(&mut slot.1, SpiBus::new(0, 0, None));
-            slot.1 = match p.busy { Some(busy) => bus.panel_with_busy(spec_, cs, dc, busy), None => bus.panel(spec_, cs, dc) };
+            let bus = match p.busy { Some(busy) => bus.panel_with_busy(spec_, cs, dc, busy), None => bus.panel(spec_, cs, dc) };
+            slot.1 = match p.te { Some(te) => bus.te(te), None => bus };
         } else if p.chip == "sdcard" {
             let b = p.bus.as_deref().and_then(|id| spec.bus.iter().position(|x| x.id == id)).ok_or_else(|| format!("{}: no bus", p.id))?;
             if spec.bus[b].kind == "sdmmc" {
@@ -230,7 +240,7 @@ pub fn build(info: &'static DeviceInfo, hooks: &[HookDef]) -> Result<Board, Stri
             };
         }
         if let Some(dout) = p.dout {
-            let after: Vec<Shared<dyn chips::audio::AudioChip + Send>> = spec.part.iter().enumerate().filter(|(_, q)| q.after.as_deref() == Some(p.id.as_str()))
+            let after: Vec<Shared<dyn chips::audio::AudioChip + Send>> = spec.part.iter().enumerate().filter(|(_, q)| q.after.as_deref() == Some(p.id.as_str()) && !q.chip.is_empty())
                 .map(|(j, q)| made[j].as_ref().and_then(|m| m.analog.clone()).ok_or_else(|| format!("{}: {} is no analog stage", q.id, q.chip))).collect::<Result<_, _>>()?;
             board = match &made[i] {
                 Some(m) if m.audio_out.is_some() && after.is_empty() => board.with_audio_out_shared(dout, m.audio_out.clone().unwrap(), m.type_name),
@@ -252,7 +262,7 @@ pub fn build(info: &'static DeviceInfo, hooks: &[HookDef]) -> Result<Board, Stri
     }
     for l in &spec.ladder { board = board.with_ladder(l.pin, l.idle_v); }
     for k in &spec.key {
-        if k.active == Some(Level::High) || k.hook.is_some() { continue; }
+        if k.active == Some(Level::High) || k.hook.is_some() || k.latch { continue; }
         board = if let Some(e) = &k.expander {
             let j = spec.part.iter().position(|p| &p.id == e).and_then(|j| made[j].as_ref()?.expander.clone()).ok_or_else(|| format!("key {}: no expander {e:?}", k.id))?;
             let n = k.input.ok_or_else(|| format!("key {}: no input", k.id))?;

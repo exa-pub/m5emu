@@ -51,14 +51,135 @@ holes = [
   { kind = "mic", at = [91.6, 34.0, 0.6, 0.6], label = "microphone" },
 ]
 
+# From the schematic (`ESP32-S3-Touch-LCD-3.49-Schematic.pdf`: the GPIO table, I/O Extensions,
+# LCD_Backlight, KEY&POWER; it shows the V1 pin-out, with 0R options for V2), the product page's
+# V2 notes (LCD_TE and LCD_RESET swapped, LCD_BL and EXIO_INT swapped) and xiaozhi-esp32's boards
+# (`main/boards/waveshare/esp32-s3-touch-lcd-3.49/config.h` and `-v2/config.h`,
+# `waveshare-s3-touch-lcd-3.49.cc`). TCA9554 (0x20): EXIO0 = touch INT, EXIO1 = BL_EN (the
+# backlight converter's enable, pulled up by R22), EXIO2/3 = QMI8658 INT1/2, EXIO4 = PCF85063A INT,
+# EXIO5 = LCD TE (V1) or LCD reset (V2), EXIO6 = SYS_EN (the battery latch), EXIO7 = NS_MODE (the
+# NS4150B's CTRL). Not modelled: the battery latch (USB keeps the board on), the cell voltage on
+# GPIO4, the RESET key (it is the SoC's CHIP_PU).
+[common.wiring]
+outputs = ["speaker"]
+load = { base_ma = 110, terms = [{ of = "backlight", ma = 120 }] }
+bus = [
+  { id = "i2c", kind = "i2c", sda = 47, scl = 48 },
+  { id = "i2c_touch", kind = "i2c", sda = 17, scl = 18 },
+  { id = "qspi", kind = "spi", sclk = 10, mosi = 11 },
+  { id = "sd_spi", kind = "spi", sclk = 41, mosi = 39, miso = 40 },
+  { id = "i2s", kind = "i2s", mclk = 7, bclk = 15, ws = 46, dout = 45, din = 6 },
+]
+key = [{ id = "boot", pin = 0 }, { id = "pwr", pin = 16 }]
+
+[common.wiring.lines]
+# an expander pin left an input reads its pull-up: NS_MODE off (a guess)
+speaker = "io.p7"
+# BL_EN (R22 pulls it up: on while it floats, a guess)
+bl_en = { from = "io.p1", pull = "up", guess = "an expander pin left an input reads its pull-up: BL_EN on" }
+
+[[common.wiring.part]]
+id = "io"
+chip = "tca9554"
+bus = "i2c"
+address = 0x20
+
+[[common.wiring.part]]
+id = "rtc"
+chip = "pcf85063a"
+bus = "i2c"
+address = 0x51
+
+[[common.wiring.part]]
+id = "imu"
+chip = "qmi8658"
+bus = "i2c"
+address = 0x6b
+
+[[common.wiring.part]]
+id = "codec"
+chip = "es8311"
+bus = "i2c"
+address = 0x18
+i2s = "i2s"
+dout = 45
+
+# echo reference: the ES8311's OUTP into ADC_MIC3_P through the AEC divider (2.2k, 470 nF,
+# 10k/20k, 220 nF), ESP32-S3-Touch-LCD-3.49 schematic, block "AEC"
+[[common.wiring.part]]
+id = "adc"
+chip = "es7210"
+bus = "i2c"
+address = 0x40
+i2s = "i2s"
+din = 6
+echo_of = "codec"
+echo_inputs = [3]
+
+# the AXS15231B's touch side, on a bus of its own; its INT reaches the SoC through the expander
+[[common.wiring.part]]
+id = "touch"
+chip = "axs15231b"
+bus = "i2c_touch"
+address = 0x3b
+
+[[common.wiring.part]]
+id = "amp"
+chip = "ns4150b"
+after = "codec"
+enable = "speaker"
+
+# the bar panel mounted lying down
+[[common.wiring.part]]
+id = "lcd"
+chip = "axs15231b"
+bus = "qspi"
+cs = 9
+
+[[common.wiring.part]]
+id = "sd"
+chip = "sdcard"
+bus = "sd_spi"
+cs = 38
+
 [[device]]
 id = "esp32-s3-touch-lcd-3.49"
 aliases = ["waveshare-esp32-s3-touch-lcd-3.49", "esp32-s3-touch-lcd-3.49-v1", "s3-touch-lcd-3.49"]
 title = "Waveshare ESP32-S3-Touch-LCD-3.49 V1"
 summary = "ESP32-S3R8 (16 MB flash, 8 MB PSRAM), AXS15231B 172 × 640 bar LCD on QSPI with its touch, TCA9554, ES8311 + NS4150B speaker, ES7210 microphones, PCF85063A, QMI8658, microSD"
 
+# V1: GPIO8 the backlight, GPIO21 the LCD's reset, GPIO42 the expander's INT. The backlight
+# converter (AP3032) takes GPIO8 into its feedback node: the higher the pin's average level, the
+# dimmer the light (xiaozhi drives it inverted); floating, it is full.
+[device.wiring]
+# the touch, clock and IMU interrupts reach the SoC through the expander's INT
+input = [
+  { to = "io.p0", from = { from = "touch.int", pull = "up" } },
+  { to = "io.p4", from = { from = "rtc.int", pull = "up" } },
+  { to = "gpio42", from = { from = "io.int", pull = "up" } },
+]
+
+[[device.wiring.part]]
+id = "lcd"
+reset = { from = "gpio21", active = "low" }
+backlight = { from = "gpio8", active = "low", gate = "bl_en" }
+
 [[device]]
 id = "esp32-s3-touch-lcd-3.49-v2"
 aliases = ["waveshare-esp32-s3-touch-lcd-3.49-v2"]
 title = "Waveshare ESP32-S3-Touch-LCD-3.49 V2"
 summary = "ESP32-S3R8 (16 MB flash, 8 MB PSRAM), AXS15231B 172 × 640 bar LCD on QSPI with its touch and TE, TCA9554, ES8311 + NS4150B speaker, ES7210 microphones, PCF85063A, QMI8658, microSD"
+
+# V2: GPIO42 the backlight, GPIO21 the LCD's TE, GPIO8 the expander's INT, EXIO5 the LCD's reset
+[device.wiring]
+input = [
+  { to = "io.p0", from = { from = "touch.int", pull = "up" } },
+  { to = "io.p4", from = { from = "rtc.int", pull = "up" } },
+  { to = "gpio8", from = { from = "io.int", pull = "up" } },
+]
+
+[[device.wiring.part]]
+id = "lcd"
+te = 21
+reset = { from = "io.p5", active = "low" }
+backlight = { from = "gpio42", active = "low", gate = "bl_en" }

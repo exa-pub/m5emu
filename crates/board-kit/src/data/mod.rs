@@ -122,6 +122,8 @@ pub struct PartSpec {
     #[serde(default, skip_serializing_if = "Option::is_none")] pub dc: Option<u8>,
     /// a display's BUSY output, on a SoC pin
     #[serde(default, skip_serializing_if = "Option::is_none")] pub busy: Option<u8>,
+    /// a display's tearing-effect output, on a SoC pin
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub te: Option<u8>,
     /// the interrupt output (active low), on a SoC pin
     #[serde(default, skip_serializing_if = "Option::is_none")] pub int: Option<u8>,
     /// reset: asserted holds the part in reset
@@ -182,7 +184,8 @@ pub struct PartSpec {
 }
 
 /// A glass: `base` (a panel spec's name) showing `width` × `height` of its RAM from (`x`, `y`),
-/// named `name`, mounted as the flags say.
+/// named `name`, mounted as the flags say; `mem_width` and `mem_height` set the RAM the
+/// controller is taken to scan, where the board's setting differs from the base's.
 #[derive(Clone, Debug, Default, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct GlassSpec {
@@ -192,6 +195,8 @@ pub struct GlassSpec {
     pub height: usize,
     #[serde(default)] pub x: usize,
     #[serde(default)] pub y: usize,
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub mem_width: Option<usize>,
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub mem_height: Option<usize>,
     #[serde(default, skip_serializing_if = "Option::is_none")] pub swap_xy: Option<bool>,
     #[serde(default, skip_serializing_if = "Option::is_none")] pub rows_reversed: Option<bool>,
     #[serde(default, skip_serializing_if = "Option::is_none")] pub cols_reversed: Option<bool>,
@@ -237,6 +242,9 @@ pub struct LineSpec {
     /// asserted while all of these are / any of these is
     #[serde(default, skip_serializing_if = "Vec::is_empty")] pub all: Vec<Line>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")] pub any: Vec<Line>,
+    /// the line counts only while this one is asserted: its value is 0 otherwise (a dimmer
+    /// behind an enable)
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub gate: Option<Box<Line>>,
     #[serde(default, skip_serializing_if = "Option::is_none")] pub guess: Option<String>,
 }
 
@@ -253,7 +261,8 @@ pub struct CurveSpec {
     #[serde(default, skip_serializing_if = "Option::is_none")] pub min: Option<f64>,
 }
 
-/// A level the board drives: `to` a SoC pin (`gpioN`) or an expander's input (`part.pN`).
+/// A level the board drives: `to` a SoC pin (`gpioN`) or an expander's input (`part.pN`), high
+/// while `from` is asserted, low while it is not, floating while it floats.
 #[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct InputSpec {
@@ -264,7 +273,7 @@ pub struct InputSpec {
 
 /// A key of the look: between `pin` and ground (or `active = "high"`: the pin is driven high
 /// while it is held), on an `expander`'s `input`, on a `ladder` at `volts`, a `touch_key` of
-/// the touch controller, an `encoder` (`[clk, dt]`), or one a `hook` takes.
+/// the touch controller, an `encoder` (`[clk, dt]`), one a `hook` takes, or a `latch` key.
 #[derive(Clone, Debug, Default, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct KeySpec {
@@ -278,6 +287,8 @@ pub struct KeySpec {
     #[serde(default, skip_serializing_if = "Option::is_none")] pub touch_key: Option<usize>,
     #[serde(default, skip_serializing_if = "Option::is_none")] pub encoder: Option<[u8; 2]>,
     #[serde(default, skip_serializing_if = "Option::is_none")] pub hook: Option<String>,
+    /// the key works the cell's power latch only: on USB power the SoC sees nothing of it
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")] pub latch: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")] pub guess: Option<String>,
 }
 

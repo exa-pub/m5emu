@@ -199,6 +199,7 @@ impl super::RealTimeClock for Pcf85063a {
     fn set_unix(&mut self, unix: i64) { self.clock.set_unix(unix); self.second_seen = self.clock.seconds(); self.oscillator_stopped = false; }
     fn unix(&self) -> i64 { self.clock.unix() }
     fn advance(&mut self, now: u64) { Pcf85063a::advance(self, now); }
+    fn int_low(&self) -> bool { Pcf85063a::int_low(self) }
 }
 
 #[cfg(test)]

@@ -24,5 +24,10 @@ pub trait IoExpander: emu_snap::Snap {
     fn set_input(&mut self, n: u8, level: bool);
     /// The expander's interrupt output is asserted (pulled low).
     fn int_low(&self) -> bool;
+    /// An output besides the pins, by its name (a PWM output: `pwm`), as a board's wiring reads
+    /// it; `None` for a name the chip does not have.
+    fn out(&self, _name: &str) -> Option<crate::power::Out> { None }
+    /// The names `out` answers to.
+    fn out_names(&self) -> &'static [&'static str] { &[] }
 }
 emu_snap::snap_dyn!(dyn IoExpander, dyn IoExpander + Send);

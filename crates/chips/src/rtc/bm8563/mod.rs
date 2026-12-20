@@ -167,4 +167,5 @@ impl crate::RealTimeClock for Bm8563 {
     fn set_unix(&mut self, unix: i64) { Bm8563::set_unix(self, unix); }
     fn unix(&self) -> i64 { Bm8563::unix(self) }
     fn advance(&mut self, now: u64) { Bm8563::advance(self, now); }
+    fn int_low(&self) -> bool { Bm8563::int_low(self) }
 }

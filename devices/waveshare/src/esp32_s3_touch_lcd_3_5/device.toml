@@ -38,6 +38,66 @@ ports = [
   { id = "usb", label = "USB-C", kind = "usb-c", at = [-1.0, 26.0, 1.0, 9.0] },
 ]
 
+# Pins from xiaozhi-esp32 v2.6.0 `main/boards/waveshare/esp32-s3-touch-lcd-3.5` and `-3.5b`
+# (config.h; the `.cc`: the AXP2101 at 0x34 with ALDO1, BLDO1 and BLDO2 on, the TCA9554's EXIO0 and
+# EXIO1 low for 100 ms then EXIO1 and EXIO7 high, the 3.5's ST7796 driven BGR and inverted with its
+# rows and columns exchanged, the FT6336 through the FT5x06 driver, the 3.5B's AXS15231B and its
+# touch side) and Waveshare's wiki (both revisions). TCA9554 (0x20): EXIO1 the panel's reset (low =
+# reset), EXIO7 the NS4150B's CTRL (high = on); EXIO0 is pulsed with EXIO1, its use not
+# documented. The PWR key is the AXP2101's PWRON. Not modelled: the camera of the -C kit and the
+# microSD card (SDMMC): this is the bare board.
+[common.wiring]
+outputs = ["speaker"]
+load = { base_ma = 120, terms = [{ of = "backlight", ma = 100 }] }
+bus = [{ id = "i2c", kind = "i2c", sda = 8, scl = 7 }]
+key = [{ id = "boot", pin = 0 }]
+
+[common.wiring.lines]
+powered = "pmic.on"
+speaker = "io.p7"
+
+# ALDO1 on at 3.3 V from power-on (xiaozhi enables it itself)
+[[common.wiring.part]]
+id = "pmic"
+chip = "axp2101"
+bus = "i2c"
+address = 0x34
+otp = [[0x90, 0x01], [0x92, 0x1c]]
+guess = "the AXP2101's start-up programming (ALDO1 on)"
+
+[[common.wiring.part]]
+id = "io"
+chip = "tca9554"
+bus = "i2c"
+address = 0x20
+
+[[common.wiring.part]]
+id = "codec"
+chip = "es8311"
+bus = "i2c"
+address = 0x18
+i2s = "i2s"
+dout = 16
+din = 14
+
+[[common.wiring.part]]
+id = "rtc"
+chip = "pcf85063a"
+bus = "i2c"
+address = 0x51
+
+[[common.wiring.part]]
+id = "imu"
+chip = "qmi8658"
+bus = "i2c"
+address = 0x6b
+
+[[common.wiring.part]]
+id = "amp"
+chip = "ns4150b"
+after = "codec"
+enable = "speaker"
+
 [[device]]
 id = "esp32-s3-touch-lcd-3.5"
 aliases = ["waveshare-esp32-s3-touch-lcd-3.5", "s3-touch-lcd-3.5"]
@@ -46,6 +106,30 @@ summary = "ESP32-S3R8 (16 MB flash, 8 MB PSRAM), ST7796 320 × 480 on SPI, FT633
 panels = ["ST7796-S3-3.5"]
 components = ["st7796", "ft6336u", "axp2101", "tca9554", "es8311", "ns4150b", "pcf85063a", "qmi8658"]
 
+[device.wiring]
+bus = [
+  # no chip select: the panel is the bus's only part
+  { id = "spi", kind = "spi", sclk = 5, mosi = 1, miso = 2 },
+  { id = "i2s", kind = "i2s", mclk = 12, bclk = 13, ws = 15, dout = 16, din = 14 },
+]
+
+[[device.wiring.part]]
+id = "touch"
+chip = "ft6336u"
+bus = "i2c"
+address = 0x38
+
+# the 3.5's IPS glass in front of the ST7796: the factory image inverts it, sets BGR and mirrors X
+# (MADCTL 48h) for an upright, true-coloured picture (as on Waveshare's C5 and P4 3.5" boards)
+[[device.wiring.part]]
+id = "lcd"
+chip = "st7796"
+bus = "spi"
+dc = 3
+reset = { from = "io.p1", active = "low" }
+backlight = "gpio6"
+glass = { base = "ST7796", name = "ST7796-S3-3.5", width = 320, height = 480, ips = true, bgr_glass = true, cols_reversed = true }
+
 [[device]]
 id = "esp32-s3-touch-lcd-3.5b"
 aliases = ["waveshare-esp32-s3-touch-lcd-3.5b", "s3-touch-lcd-3.5b"]
@@ -53,3 +137,24 @@ title = "Waveshare ESP32-S3-Touch-LCD-3.5B"
 summary = "ESP32-S3R8 (16 MB flash, 8 MB PSRAM), AXS15231B 320 × 480 on QSPI with its touch side, AXP2101, TCA9554, ES8311 + NS4150B, PCF85063A, QMI8658"
 panels = ["AXS15231B-320x480"]
 components = ["axs15231b", "axp2101", "tca9554", "es8311", "ns4150b", "pcf85063a", "qmi8658"]
+
+[device.wiring]
+bus = [
+  { id = "qspi", kind = "spi", sclk = 5, mosi = 1 },
+  { id = "i2s", kind = "i2s", mclk = 44, bclk = 13, ws = 15, dout = 16, din = 14 },
+]
+
+# the AXS15231B's touch side
+[[device.wiring.part]]
+id = "touch"
+chip = "axs15231b"
+bus = "i2c"
+address = 0x3b
+
+[[device.wiring.part]]
+id = "lcd"
+chip = "axs15231b"
+bus = "qspi"
+cs = 12
+reset = { from = "io.p1", active = "low" }
+backlight = "gpio6"

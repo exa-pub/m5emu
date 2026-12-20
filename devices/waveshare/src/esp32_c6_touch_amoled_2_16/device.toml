@@ -25,6 +25,102 @@ package = "ESP32-C6"
 flash_mb = 16
 psram_mb = 0
 
+# Pins from Waveshare's wiki (docs.waveshare.com/ESP32-C6-Touch-AMOLED-2.16, the pin table) and
+# schematic (LCD_RESET on ALDO3 through R16, PA_CTRL on ALDO2 through R14, ALDO1 the codecs'
+# supply) and xiaozhi-esp32 v2.6.0 `main/boards/waveshare/esp32-c6-touch-amoled-2.16` (config.h;
+# the `.cc`: ALDO1..4 at 3.3 V, the panel's reset pulsed on ALDO3, MADCTL A0h in the panel's
+# initialisation, the CST9217 driver). The AXP2101 starts with its defaults: nothing on the ALDOs
+# until the firmware enables them. An AMOLED makes its own light: its brightness is its WRDISBV
+# register.
+[device.wiring]
+outputs = ["speaker"]
+load = { base_ma = 150 }
+bus = [
+  { id = "i2c", kind = "i2c", sda = 8, scl = 7 },
+  # the AMOLED's QSPI clock and D0, D1, shared with the card's SPI
+  { id = "qspi", kind = "spi", sclk = 0, mosi = 1, miso = 2 },
+  { id = "i2s", kind = "i2s", mclk = 19, bclk = 20, ws = 22, dout = 23, din = 21 },
+]
+key = [{ id = "boot", pin = 9 }, { id = "key", pin = 10 }]
+
+[device.wiring.lines]
+powered = "pmic.on"
+# ALDO2 is the NS4150B's CTRL
+speaker = "pmic.aldo2"
+
+[[device.wiring.part]]
+id = "pmic"
+chip = "axp2101"
+bus = "i2c"
+address = 0x34
+
+[[device.wiring.part]]
+id = "codec"
+chip = "es8311"
+bus = "i2c"
+address = 0x18
+i2s = "i2s"
+dout = 23
+supply = "pmic.aldo1"
+
+# echo reference: the ES8311's OUTP into ADC_MIC3_P through the AEC divider (2.2k, 470 nF,
+# 10k/20k, 220 nF), ESP32-C6-Touch-AMOLED-2.16 schematic, block "AEC"
+[[device.wiring.part]]
+id = "adc"
+chip = "es7210"
+bus = "i2c"
+address = 0x40
+i2s = "i2s"
+din = 21
+echo_of = "codec"
+echo_inputs = [3]
+supply = "pmic.aldo1"
+
+[[device.wiring.part]]
+id = "touch"
+chip = "cst9220"
+variant = "cst9220"
+bus = "i2c"
+address = 0x5a
+int = 5
+reset = { from = "gpio11", active = "low" }
+
+[[device.wiring.part]]
+id = "rtc"
+chip = "pcf85063a"
+bus = "i2c"
+address = 0x51
+
+[[device.wiring.part]]
+id = "imu"
+chip = "qmi8658"
+bus = "i2c"
+address = 0x6b
+
+[[device.wiring.part]]
+id = "amp"
+chip = "ns4150b"
+after = "codec"
+enable = "speaker"
+
+# the 480 x 480 glass, mounted a quarter turn from the CO5300's scan, as on the
+# ESP32-S3-Touch-AMOLED-2.16: xiaozhi draws with MADCTL A0h (MV and MY) for an upright picture;
+# ALDO3 is its reset line (low = reset)
+[[device.wiring.part]]
+id = "lcd"
+chip = "co5300"
+bus = "qspi"
+cs = 15
+reset = { from = "pmic.aldo3", active = "low" }
+glass = { base = "CO5300-480x480", name = "CO5300-480x480-C6-2.16", width = 480, height = 480, mem_height = 480, swap_xy = true, cols_reversed = true }
+guess = "which way the quarter turn goes (the one that shows xiaozhi upright, as on the S3 sibling)"
+
+[[device.wiring.part]]
+id = "sd"
+chip = "sdcard"
+bus = "qspi"
+cs = 6
+
 [device.look]
 width = 46.0
 height = 46.0

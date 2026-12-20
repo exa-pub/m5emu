@@ -27,6 +27,93 @@ module = "ESP32-C5-WROOM-1-N32R8"
 flash_mb = 32
 psram_mb = 8
 
+# From Waveshare's wiki (docs.waveshare.com/ESP32-C5-Touch-LCD-2.8, "Onboard Resources", every pin)
+# and xiaozhi-esp32 (`main/boards/waveshare/esp32-c5-touch-lcd-2.8`: the panel inverted, RGB order;
+# the CST3530 at 0x58, the address of Waveshare's `esp_lcd_touch_cst3530` component; the
+# expander's pins set high before the panel's reset pulse). QMI8658 at 0x6B, PCF85063A 0x51, SHTC3
+# 0x70, as on the C6-Touch-LCD-2.8 of the same design. CH32V003 pins: EXIO0 touch reset, EXIO1 LCD
+# reset, EXIO2 the RTC's interrupt, EXIO3 amplifier enable; its PWM is the backlight. Not
+# modelled: the RTC's and the QMI8658's interrupts.
+[device.wiring]
+outputs = ["speaker"]
+load = { base_ma = 90, terms = [{ of = "backlight", ma = 80 }] }
+bus = [
+  { id = "i2c", kind = "i2c", sda = 0, scl = 1 },
+  { id = "spi", kind = "spi", sclk = 6, mosi = 7, miso = 8 },
+  # no MCLK
+  { id = "i2s", kind = "i2s", bclk = 24, ws = 25, dout = 26, din = 27 },
+]
+key = [
+  { id = "boot", pin = 28 },
+  { id = "pwr", latch = true, guess = "the board runs as on USB, so the PWR key changes nothing" },
+]
+
+[device.wiring.lines]
+speaker = "io.p3"
+
+[[device.wiring.part]]
+id = "io"
+chip = "ch32v003"
+bus = "i2c"
+address = 0x24
+
+[[device.wiring.part]]
+id = "touch"
+chip = "cst3530"
+bus = "i2c"
+address = 0x58
+int = 5
+reset = { from = "io.p0", active = "low" }
+
+[[device.wiring.part]]
+id = "codec"
+chip = "es8311"
+bus = "i2c"
+address = 0x18
+i2s = "i2s"
+dout = 26
+din = 27
+
+[[device.wiring.part]]
+id = "rtc"
+chip = "pcf85063a"
+bus = "i2c"
+address = 0x51
+
+[[device.wiring.part]]
+id = "imu"
+chip = "qmi8658"
+bus = "i2c"
+address = 0x6b
+guess = "the QMI8658's address (SA0 high)"
+
+[[device.wiring.part]]
+id = "env"
+chip = "shtc3"
+bus = "i2c"
+address = 0x70
+
+[[device.wiring.part]]
+id = "amp"
+chip = "ns4150b"
+after = "codec"
+enable = "speaker"
+
+[[device.wiring.part]]
+id = "lcd"
+chip = "st7789"
+bus = "spi"
+cs = 10
+dc = 9
+reset = { from = "io.p1", active = "low" }
+backlight = "io.pwm"
+
+[[device.wiring.part]]
+id = "sd"
+chip = "sdcard"
+bus = "spi"
+cs = 23
+
 [device.look]
 width = 50.54
 height = 73.06
