@@ -103,6 +103,21 @@ impl SpiBus {
     /// A card in a socket that something else reaches too (the SoC's SD host on the same pins).
     pub fn card_in(mut self, cs: u8, slot: &crate::CardSlot) -> Self { self.slaves.push(SpiSlave::Card(CardPort { card: slot.clone(), cs, cs_level: true, shift: 0, nbits: 0, out: 0xff })); self }
 
+    /// What `crate::probe` records of the bus: its pins and slaves (`levels`: false for the
+    /// selects and BUSY lines as they are now).
+    pub(crate) fn probe(&self, levels: bool) -> serde_json::Value {
+        use serde_json::json;
+        let slaves: Vec<serde_json::Value> = self.slaves.iter().map(|s| match (s, levels) {
+            (SpiSlave::Panel(p), false) => json!({"panel": format!("{:?}", p.panel.spec()), "cs": p.cs, "dc": p.dc, "busy": p.busy, "te": p.te}),
+            (SpiSlave::Panel(p), true) => json!([p.cs_level, p.busy_level]),
+            (SpiSlave::Card(c), false) => json!({"card": c.card.lock().unwrap().as_ref().map(|c| c.size_bytes()), "cs": c.cs}),
+            (SpiSlave::Card(c), true) => json!([c.cs_level]),
+            (SpiSlave::Device(d), false) => json!({"device": d.chip, "cs": d.cs, "busy": d.busy}),
+            (SpiSlave::Device(d), true) => json!([d.cs_level, d.busy_level]),
+        }).collect();
+        if levels { return json!(slaves); }
+        json!({"sclk": self.sclk, "mosi": self.mosi, "miso": self.miso, "parallel": self.parallel, "slaves": slaves})
+    }
     pub fn panel_ref(&self) -> Option<&dyn Display> { self.slaves.iter().find_map(|s| match s { SpiSlave::Panel(p) => Some(&*p.panel), _ => None }) }
     pub fn panel_mut(&mut self) -> Option<&mut Box<dyn Display>> { self.slaves.iter_mut().find_map(|s| match s { SpiSlave::Panel(p) => Some(&mut p.panel), _ => None }) }
     /// The socket of the card on this bus, if there is one.

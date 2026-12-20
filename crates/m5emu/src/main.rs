@@ -241,6 +241,8 @@ fn parse_args() -> Result<Options, String> {
             "--version" | "-V" => { println!("m5emu {VERSION}"); std::process::exit(0); }
             "--list-devices" | "--list-boards" => { print!("{}", devices::list()); std::process::exit(0); }
             "--wiring" => { println!("{}", devices::wiring(&value("--wiring")?)?); std::process::exit(0); }
+            // for development (scripts/wiring_probe.py), not in the help
+            "--probe" => { print!("{}", devices::probe(&value("--probe")?)?); std::process::exit(0); }
             "--device" | "--board" => o.board = value("--device")?,
             "--rom" => o.rom = Some(value("--rom")?),
             "--port" => o.port = value("--port")?.parse().map_err(|_| "--port needs a number")?,

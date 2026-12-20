@@ -51,7 +51,7 @@ pub fn all() -> Vec<Device> {
     v.extend(xiaozhi_vietnam::devices());
     v.extend(assistant_core::devices());
     v.extend(labplus::devices());
-    v
+    board_kit::data::from_disk(v)
 }
 
 /// A device by its id or one of its other names, case ignored.
@@ -67,6 +67,16 @@ pub fn wiring(name: &str) -> Result<String, String> {
         board_kit::data::wiring_json(find(name).ok_or_else(|| format!("unknown device {name} (--list-devices)"))?.info)
     };
     serde_json::to_string_pretty(&value).map_err(|e| e.to_string())
+}
+
+/// `m5emu --probe`: the fingerprint (`board_kit::probe`) of each device `names` lists (ids or
+/// aliases, comma-separated, or `all`), one JSON object a line.
+pub fn probe(names: &str) -> Result<String, String> {
+    let all = all();
+    let chosen: Vec<&Device> = if names == "all" { all.iter().collect() } else {
+        names.split(',').map(|n| all.iter().find(|d| d.is_named(n)).ok_or_else(|| format!("unknown device {n} (--list-devices)"))).collect::<Result<_, _>>()?
+    };
+    Ok(chosen.iter().map(|d| board_kit::probe::fingerprint(&*d.build).to_string() + "\n").collect())
 }
 
 pub fn list() -> String {

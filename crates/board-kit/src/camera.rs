@@ -29,6 +29,8 @@ impl CameraPort {
     pub fn new(chip: Shared<dyn CameraSensor>, pwdn_pin: Option<u8>, reset_pin: Option<u8>) -> Self {
         CameraPort { chip, source: Box::new(TestCard::new()), pwdn_pin, reset_pin, frames: 0, cache: None, epoch: 0, last: None, pins: (false, false) }
     }
+    /// PWDN and reset as the sensor last got them (`crate::probe`).
+    pub(crate) fn lines(&self) -> (bool, bool) { self.pins }
     pub fn pin_mask(&self) -> u64 { [self.pwdn_pin, self.reset_pin].iter().flatten().fold(0, |m, &p| m | 1u64 << p) }
     /// Follow PWDN and RESETB. A pin the SoC does not drive is taken as inactive (the boards
     /// pull them so); the board's supply going away holds the sensor in reset. `other` is
