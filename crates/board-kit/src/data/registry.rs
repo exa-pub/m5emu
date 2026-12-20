@@ -432,7 +432,14 @@ pub fn make(p: &PartSpec, panel: Option<PanelSpec>, touch: Option<[u16; 2]>) -> 
             let c = shared(tp::st7123::St7123::new(variant(p, &[("st7123", V::St7123), ("st7121", V::St7121)])?, w, h));
             Made::of(&c).i2c(&c).touch(c.clone())
         }
-        "ns4168" => { let c = shared(au::ns4168::new(slot()?)); Made::of(&c).audio(&c) }
+        "ns4168" => {
+            // CTRL: below 0.4 V it shuts the amplifier down
+            let c = shared(au::ns4168::new(slot()?));
+            let h = c.clone();
+            let mut m = Made::of(&c).audio(&c);
+            m.enable = Some(Box::new(move |on| h.lock().unwrap().set_enable(on)));
+            m
+        }
         "ssd1306" | "sh1106" => {
             let spec = panel.ok_or("an OLED needs its panel (`panel`, or the device's `panels`)")?;
             let c = shared(chips::display::ssd1306::Oled::new(spec));

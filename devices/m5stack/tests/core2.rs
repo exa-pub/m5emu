@@ -76,3 +76,16 @@ fn v1_1_s_monitor_follows_the_cell() {
     d.stop();
     assert!(raw > 0, "channel 1's bus voltage reads the cell");
 }
+
+/// GPIO2 reaches the speaker through the NS4168 while the AXP192's GPIO2 leaves its CTRL high (at
+/// 3.3 V it plays the right slot); driven low, CTRL shuts it down.
+#[test]
+fn the_speaker_plays_gpio2_through_the_ns4168_while_the_pmic_enables_it() {
+    let mut b = board("core2-v1.3");
+    let play = |b: &mut Board| { let mut s = [1000i16, -1000]; b.i2s_output(2, 48_000, 2, &mut s); s };
+    i2c_write(&mut b, 0x34, 0x93, 0x00);                  // AXP192 GPIO2: open-drain output
+    i2c_write(&mut b, 0x34, 0x94, 0x00);                  // low: CTRL shuts the amplifier down
+    assert_eq!(play(&mut b), [0, 0]);
+    i2c_write(&mut b, 0x34, 0x94, 0x04);                  // high: the right slot plays
+    assert_eq!(play(&mut b), [-1000, 0]);
+}
