@@ -1,7 +1,7 @@
 # Waveshare ESP32-S3-Touch-LCD-4.3C
 
-Emulated as `esp32-s3-touch-lcd-4.3c`. Parts on pins and wiring: [mod.rs](mod.rs); description and
-looks: [device.toml](device.toml); official firmware: [firmware.toml](firmware.toml). The ST7262
+Emulated as `esp32-s3-touch-lcd-4.3c`. Parts on pins, wiring, description and looks:
+[device.toml](device.toml) ([Wiring](#wiring)); official firmware: [firmware.toml](firmware.toml). The ST7262
 takes no commands and shows the SoC's RGB stream. The IO expander (U10) has no part number on the
 schematic; it is a CH32V003 per xiaozhi (`CUSTOM_IO_EXPANDER_I2C_CH32V003_ADDRESS`) and holds the
 touch panel's reset, the backlight's enable and inverted PWM, and the amplifier.
@@ -54,6 +54,8 @@ EXIO4); no IMU
 
 - The ST7262's strapping is taken to need no mirroring.
 - Not modelled: the isolated inputs and outputs, the battery and the microSD card (SDMMC).
+
+## Wiring
 
 ## Correctness
 

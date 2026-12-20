@@ -1,8 +1,8 @@
 # Waveshare ESP32-S3-RGB-Matrix
 
 Emulated as `esp32-s3-rgb-matrix`, a HUB75 driver board for external panels (64x64, 64x32, 80x40,
-96x48) behind a 64 x 64 LED panel (FM6126A shift drivers, 1/32 scan). Parts on pins and wiring:
-[mod.rs](mod.rs); description and looks: [device.toml](device.toml); official firmware:
+96x48) behind a 64 x 64 LED panel (FM6126A shift drivers, 1/32 scan). Parts on pins, wiring,
+description and looks: [device.toml](device.toml) ([Wiring](#wiring)); official firmware:
 [firmware.toml](firmware.toml).
 
 The panel ([hub75.rs](../../../../crates/chips/src/display/hub75.rs)) is fed by LCD_CAM's endless
@@ -54,6 +54,8 @@ Other parts: TF-07F (microSD (TF) slot)
 - The octal flash's part (MXIC, C2 80 39) is a guess.
 - GDMA interrupts of the stream come up to 512 clocks late.
 - The SHTC3 (0x70) and QMI8658 (0x6b) addresses are their datasheets'.
+
+## Wiring
 
 ## Correctness
 
