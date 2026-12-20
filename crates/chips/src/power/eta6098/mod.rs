@@ -41,6 +41,9 @@ impl Eta6098 {
 }
 
 impl PowerChip for Eta6098 {
+    /// `stat`: the open-drain status output, pulled low while charging, released otherwise.
+    fn out(&self, name: &str) -> Option<super::Out> { (name == "stat").then(|| super::Out::Level(if self.stat_low() { Some(false) } else { None })) }
+    fn out_names(&self) -> &'static [&'static str] { &["stat"] }
     fn powered(&self) -> bool { self.external() || self.cell.usable() }
     fn advance(&mut self, now: u64, load_ma: f64) {
         self.load_ma = load_ma;
@@ -79,5 +82,14 @@ mod tests {
         assert!(c.battery_mv() < v, "draining");
         c.set_battery_level(0.0);
         assert!(!c.powered());
+    }
+    #[test]
+    fn stat_is_an_open_drain_output() {
+        use crate::power::Out;
+        let mut c = Eta6098::new();
+        assert_eq!(c.out("stat"), Some(Out::Level(Some(false))), "charging: pulled low");
+        c.set_usb(false);
+        assert_eq!(c.out("stat"), Some(Out::Level(None)), "no adapter: released");
+        assert_eq!(c.out("vbat"), None);
     }
 }

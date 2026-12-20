@@ -1,5 +1,5 @@
 # M5Stack AtomS3R on the Atomic Echo Base. The schema is described at the top of
-# crates/board-kit/src/info.rs; the page draws the device from `look`.
+# crates/board-kit/src/info.rs and, for `wiring`, in docs/wiring.md; the page draws the device from `look`.
 
 [family]
 vendor = "M5Stack"
@@ -17,6 +17,39 @@ package = "ESP32-S3"
 module = "ESP32-S3-PICO-1-N8R8"
 flash_mb = 8
 psram_mb = 8
+
+# Pins from xiaozhi `m5stack/atoms3r-echo-base` (config.h and the board, pinned in the README)
+# and M5GFX's AtomS3R data: LCD SCLK 15, MOSI 21, CS 14, D/C 42, reset 48 (active low); the
+# system I2C on SDA 45, SCL 0 with the BMI270 (0x68) and the LP5562 (0x30), whose W channel
+# drives the backlight and R, G, B the RGB LED; the screen key on GPIO41; IR 47. The Echo Base as
+# on the AtomS3 (see `atoms3_echo_base`): I2C SDA 38, SCL 39 with the ES8311 (0x18) and the
+# PI4IOE5V6408 (0x43, its P0 on the NS4150B's CTRL with a pull-up); I2S LRCK 6, BCLK 8, data in
+# 7, out 5.
+[common.wiring]
+outputs = ["speaker", "red", "green", "blue", "ir"]
+bus = [
+  { id = "sys", kind = "i2c", sda = 45, scl = 0 },
+  { id = "base", kind = "i2c", sda = 38, scl = 39 },
+  { id = "spi", kind = "spi", sclk = 15, mosi = 21 },
+  { id = "i2s", kind = "i2s", bclk = 8, ws = 6, dout = 5, din = 7 },
+]
+part = [
+  { id = "imu", chip = "bmi270", bus = "sys", address = 0x68 },
+  { id = "led", chip = "lp5562", bus = "sys", address = 0x30 },
+  { id = "codec", chip = "es8311", bus = "base", address = 0x18, i2s = "i2s", din = 7, dout = 5 },
+  { id = "io", chip = "pi4ioe5v6408", bus = "base", address = 0x43 },
+  { id = "amp", chip = "ns4150b", after = "codec", enable = "speaker" },
+  { id = "lcd", chip = "st7735s", bus = "spi", cs = 14, dc = 42, reset = { from = "gpio48", active = "low" }, backlight = "led.w" },
+]
+key = [{ id = "screen", pin = 41 }]
+
+[common.wiring.lines]
+# the expander's P0 is pulled up while it is an input
+speaker = { from = "io.p0", pull = "up" }
+red = "led.r"
+green = "led.g"
+blue = "led.b"
+ir = "gpio47"
 
 # The AtomS3R seen from the top (24 x 24 mm, docs), drawn as the AtomS3: the glass, which is
 # pressed as a whole (GPIO41), the RGB LED behind the front at a corner (LP5562 R, G, B), USB-C

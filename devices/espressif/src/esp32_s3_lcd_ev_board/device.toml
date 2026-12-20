@@ -38,6 +38,35 @@ holes = [
   { kind = "mic", at = [73.0, 84.0, 1.0, 1.0], label = "microphone" },
 ]
 
+# From esp-bsp `bsp/esp32_s3_lcd_ev_board` (pinned in the README): the panel takes its picture on
+# the 16-bit RGB bus (VSYNC 3, HSYNC 46, DE 17, PCLK 9, data 10-14, 21, 47/8, 48/18, 45, 38-42,
+# 2, 1); sub board 2's GC9503CV takes its commands on a 3-wire SPI made of the TCA9554's (0x20)
+# P1 (CS), P2 (SCK) and P3 (SDA), bit-banged over I2C (high while an input: its pull-up); P0
+# enables the NS4150 (`BSP_POWER_AMP_IO`). The ES7210 is at 0x41 (esp-bsp `BSP_ES7210_CODEC_ADDR`
+# 0x82, L34). The touch panels have no interrupt or reset pin wired (`bsp_sub_board.c` L260-L261,
+# L276-L295); the backlight is not switched. The main board's module tells the two revisions
+# apart, and the BSP reads which by the PSRAM size (`bsp_probe.c` L22-L37): with the N16R8 (MB
+# v1.4 and earlier) I2C is on GPIO8 / GPIO18 and RGB data 6 / 7 on GPIO47 / GPIO48; with the
+# N16R16V (MB v1.5) the two pairs swap.
+[common.wiring]
+outputs = ["speaker"]
+bus = [
+  { id = "i2c", kind = "i2c", sda = 47, scl = 48 },
+  { id = "i2s", kind = "i2s", mclk = 5, bclk = 16, ws = 7, dout = 6, din = 15 },
+]
+part = [
+  { id = "io", chip = "tca9554", bus = "i2c", address = 0x20 },
+  { id = "codec", chip = "es8311", bus = "i2c", address = 0x18, i2s = "i2s", dout = 6 },
+  # echo reference: the ES8311's DAC_AOUTLP/N into ADC_MIC3P/N (SCH_ESP32-S3-LCD-Ev-Board-MB_V1.5
+  # sheet "AEC")
+  { id = "adc", chip = "es7210", bus = "i2c", address = 0x41, i2s = "i2s", din = 15, echo_of = "codec", echo_inputs = [3] },
+  { id = "amp", chip = "ns4150b", part = "ns4150", after = "codec", enable = "speaker" },
+]
+key = [{ id = "boot", pin = 0 }]
+
+[common.wiring.lines]
+speaker = "io.p0"
+
 [[device]]
 id = "esp32-s3-lcd-ev-board"
 aliases = ["lcd-ev-board", "esp32-s3-lcd-ev-board-v1.5"]
@@ -48,6 +77,14 @@ expansion = [[8, "header IO8"], [18, "header IO18"]]
 components = ["gc9503", "ft5x06", "tca9554", "es8311", "es7210", "ns4150b"]
 passive = ["MSM381A3729H9BPC microphones"]
 
+# sub board 2: the GC9503CV and the FT5x06
+[device.wiring]
+bus = [{ id = "spi", kind = "spi", lines = { sclk = { from = "io.p2", pull = "up" }, mosi = { from = "io.p3", pull = "up" } } }]
+part = [
+  { id = "touch", chip = "ft5x06", bus = "i2c", address = 0x38 },
+  { id = "lcd", chip = "gc9503", bus = "spi", cs = { from = "io.p1", pull = "up" } },
+]
+
 [[device]]
 id = "esp32-s3-lcd-ev-board-v1.4"
 aliases = ["lcd-ev-board-v1.4"]
@@ -57,6 +94,17 @@ chip = { module = "ESP32-S3-WROOM-1-N16R8", psram_mb = 8 }
 expansion = [[47, "header IO47"], [48, "header IO48"]]
 components = ["gc9503", "ft5x06", "tca9554", "es8311", "es7210", "ns4150b"]
 passive = ["MSM381A3729H9BPC microphones"]
+
+# sub board 2: the GC9503CV and the FT5x06
+[device.wiring]
+bus = [
+  { id = "i2c", sda = 8, scl = 18 },
+  { id = "spi", kind = "spi", lines = { sclk = { from = "io.p2", pull = "up" }, mosi = { from = "io.p3", pull = "up" } } },
+]
+part = [
+  { id = "touch", chip = "ft5x06", bus = "i2c", address = 0x38 },
+  { id = "lcd", chip = "gc9503", bus = "spi", cs = { from = "io.p1", pull = "up" } },
+]
 
 # The LCD-EV-Board-2: the v1.5 main board with sub board 3 (esp-bsp `bsp_sub_board.c`, the
 # ST7262E43 and GT1151 of the table in `esp32_s3_lcd_ev_board.h`). Approximate looks: a 4.3"
@@ -71,6 +119,17 @@ panels = ["ST7262"]
 expansion = [[8, "header IO8"], [18, "header IO18"]]
 components = ["st7262", "gt1151", "tca9554", "es8311", "es7210", "ns4150b"]
 passive = ["MSM381A3729H9BPC microphones"]
+
+# no panel commands (`bsp_sub_board.c` L171-L214, no panel IO); with no reset or interrupt line
+# from the SoC, the GT1151 answers at the address the sub board's strapping of INT gives it at
+# power-on: 0x14, where the BSP finds it (`esp_lcd_touch_gt1151.h` L38; the BSP tells the sub
+# boards apart by which touch address answers, `bsp_probe.c` L40-L63)
+[device.wiring]
+bus = [{ id = "rgb", kind = "rgb" }]
+part = [
+  { id = "touch", chip = "gt1151", bus = "i2c", addresses = [0x14], latched = 0x14, guess = "the strap, not a reset sequence, picks the GT1151's address 0x14" },
+  { id = "lcd", chip = "st7262", bus = "rgb" },
+]
 
 [device.look]
 width = 106.0

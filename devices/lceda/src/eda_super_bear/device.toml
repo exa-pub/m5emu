@@ -1,5 +1,6 @@
 # LCEDA course example EDA-Super-Bear. The schema is described at the top of
-# crates/board-kit/src/info.rs; the page draws the device from `look`.
+# crates/board-kit/src/info.rs and, for `wiring`, in docs/wiring.md; the page draws the device from
+# `look`.
 
 [family]
 vendor = "LCEDA"
@@ -22,6 +23,37 @@ package = "ESP32-S3"
 module = "ESP32S3-N16R8"
 flash_mb = 16
 psram_mb = 8
+
+# Pins and parts from xiaozhi-esp32 `main/boards/lceda-course-examples/eda-super-bear/config.h` and
+# `eda_super_bear.cc` (no display; the BOOT key on GPIO 38; the servos driven by `oscillator.cc`);
+# the module from the research README (the course's BOM). config.h also names GPIO 14 as a touch
+# key, the right foot's servo pin, which the board code does not use. Nothing is switched: the
+# modules are on while the board is. Not modelled: the servos (GPIO 11, 14 right leg, foot; 13, 12
+# left leg, foot; 21, 10 left, right hand: their PWM goes nowhere) and the battery.
+[device.wiring]
+bus = [
+  { id = "i2s_mic", kind = "i2s", bclk = 39, ws = 40, din = 41 },
+  { id = "i2s_spk", kind = "i2s", bclk = 48, ws = 45, dout = 47 },
+]
+key = [{ id = "boot", pin = 38 }]
+
+# the board reports a full backlight, as its Rust wiring did, and draws 70 + 85 mA for it
+[device.wiring.lines]
+backlight = "high"
+
+[[device.wiring.part]]
+id = "amp"
+chip = "max98357a"
+i2s = "i2s_spk"
+dout = 47
+guess = "the module plays the left slot, as xiaozhi configures it"
+
+[[device.wiring.part]]
+id = "mic"
+chip = "inmp441"
+i2s = "i2s_mic"
+din = 41
+guess = "the module answers in the left slot, as xiaozhi configures it"
 
 # The bear's body seen from the front: no screen, the speaker grille on its belly, BOOT on the
 # back edge. The course's 3D files are on its page but no dimensions are quoted: sizes and colour

@@ -1,5 +1,5 @@
-# CHD ESP32-S3-EYE. The schema is described at the top of crates/board-kit/src/info.rs; the page
-# draws the device from `look`.
+# CHD ESP32-S3-EYE. The schema is described at the top of crates/board-kit/src/info.rs and, for
+# `wiring`, in docs/wiring.md; the page draws the device from `look`.
 
 [family]
 vendor = "CHD"
@@ -21,6 +21,51 @@ package = "ESP32-S3"
 module = "ESP32-S3-WROOM-1"
 flash_mb = 16
 psram_mb = 8
+
+# Pins and parts from xiaozhi-esp32 (commit 2aadcea) `main/boards/chd/chd-esp32s3-eye/config.h`
+# and `chd_esp32s3_eye_board.cc` (ST7789 in SPI mode 0, RGB order, inverted, no reset line; the
+# camera's SCCB on the codec's I2C port, `pin_sscb_sda = -1`; `Es8311AudioCodec` with the PA pin),
+# the module from the board's README. The camera's DVP: XCLK 15, PCLK 13, VSYNC 6, HREF 7, D0..D7
+# 11, 9, 8, 10, 12, 18, 17, 16. The amplifier and the microphone are not named.
+[device.wiring]
+load = { base_ma = 140, terms = [{ of = "backlight", ma = 60 }] }
+bus = [
+  { id = "i2c", kind = "i2c", sda = 4, scl = 5 },
+  { id = "spi", kind = "spi", sclk = 21, mosi = 47 },
+  { id = "i2s", kind = "i2s", mclk = 2, bclk = 42, ws = 45, dout = 46, din = 41 },
+]
+key = [{ id = "boot", pin = 0 }]
+
+[[device.wiring.part]]
+id = "codec"
+chip = "es8311"
+bus = "i2c"
+address = 0x18
+i2s = "i2s"
+dout = 46
+din = 41
+
+# the amplifier has no model: GPIO 40 switches it on, which gates the codec's playback (and, as
+# in the Rust wiring, holds the codec in reset while off)
+[[device.wiring.part]]
+id = "amp"
+after = "codec"
+enable = 40
+
+[[device.wiring.part]]
+id = "camera"
+chip = "ov2640"
+bus = "i2c"
+address = 0x30
+guess = "the sensor is not named: the OV2640 of the ESP32-S3-EYE, whose camera and display pins this board repeats one for one"
+
+[[device.wiring.part]]
+id = "lcd"
+chip = "st7789"
+bus = "spi"
+cs = 44
+dc = 43
+backlight = 48
 
 # Nothing about the hardware is published but the board code and a one-line README (a WROOM-1
 # module, a 1.54" screen): drawn as a dark board with the screen over the module and the camera

@@ -76,3 +76,40 @@ lamps = [
   { source = "strip:ring:23", at = [30.3, 6.9, 2.4, 2.4] },
   { source = "led", at = [39.0, 62.0, 2.0, 2.0], color = "#3b82f6" },
 ]
+
+# The wiring (docs/wiring.md), from Satellite1-ESPHome v0.2.2-beta.2 (`config/common/core_board.yaml`,
+# `satellite1.base.yaml`, `speaker.yaml`, `voice_assistant.yaml`, `led_ring.yaml`,
+# `hat_sensors.yaml`; I2C: PCM5122 0x4D, TAS2780 0x3F, AHT20 0x38, LTR-303 0x29). The XMOS drives
+# the I2S clocks (LRCK 7, BCLK 8, MCLK 16); the ESP32 controls it over SPI (CLK 12, MOSI 11, MISO
+# 13, select 10) and holds it in reset with GPIO 4 high. The Up and Down keys and the mute switch
+# are inputs of the XMOS, which reports them in its SPI status frame (`buttons.yaml`,
+# `satellite1.cpp`). The XMOS holds the firmware the image expects (v1.1.0, `xmos_fw_version`, as
+# memory_flasher `_version_to_bytes` encodes it): with another version the image erases and
+# rewrites the XMOS's flash, which is not modelled. Not modelled: the FUSB302B (IRQ on GPIO 1; it
+# does not answer), the mmWave header, the XMOS's DSP.
+[device.wiring]
+outputs = ["led", "mute"]
+bus = [
+  { id = "i2c", kind = "i2c", sda = 5, scl = 6 },
+  { id = "spi", kind = "spi", sclk = 12, mosi = 11, miso = 13 },
+  { id = "i2s", kind = "i2s", mclk = 16, bclk = 8, ws = 7, dout = 9, din = 15 },
+]
+part = [
+  { id = "line_out", chip = "pcm5122", bus = "i2c", address = 0x4d },
+  { id = "amp", chip = "tas2780", bus = "i2c", address = 0x3f, after = "xmos" },
+  { id = "env", chip = "aht20", bus = "i2c", address = 0x38 },
+  { id = "light", chip = "ltr_303als", bus = "i2c", address = 0x29 },
+  # its playback is not looped into its capture (the XU316 cancels its own echo)
+  { id = "xmos", chip = "xu316", version = [1, 1, 0, 0, 0], bus = "spi", cs = 10, i2s = "i2s", dout = 9, din = 15, loopback = false, chip_inputs = { reset = "gpio4", mic_mute = "key.mute", up = "key.up", down = "key.down" } },
+]
+key = [
+  { id = "action", pin = 0 },
+  { id = "up", active = "high" },
+  { id = "down", active = "high" },
+  { id = "mute", toggle = true },
+]
+strip = [{ id = "ring", pin = 21, leds = 24 }]
+
+[device.wiring.lines]
+led = { all = ["gpio45"] }
+mute = "key.mute"

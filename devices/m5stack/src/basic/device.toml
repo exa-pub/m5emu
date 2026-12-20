@@ -19,6 +19,33 @@ package = "ESP32-D0WDQ6-V3"
 flash_mb = 16
 psram_mb = 0
 
+# Pins from M5Stack's schematics as M5Unified and M5GFX use them: I2C SDA 21, SCL 22 with the
+# IP5306 (0x75) and, from the Gray on, the MPU6886 (0x68); VSPI SCK 18, MOSI 23, MISO 19 with the
+# ILI9342C (CS 14, D/C 27) and the microSD (CS 4); keys A, B, C on 39, 38, 37 (low = pressed);
+# the speaker on the DAC pin 25 through an amplifier. The red key on the side belongs to the
+# IP5306: a click switches the board on, two clicks switch it off. Nothing else is switched by a
+# chip: the display is powered whenever the board is, and firmware resets it (GPIO33, low =
+# reset) and lights it (GPIO32, high = on, PWM dims) with two pins.
+[common.wiring]
+bus = [
+  { id = "i2c", kind = "i2c", sda = 21, scl = 22 },
+  { id = "spi", kind = "spi", sclk = 18, mosi = 23, miso = 19 },
+]
+part = [
+  { id = "pmic", chip = "ip5306", bus = "i2c", address = 0x75 },
+  { id = "lcd", chip = "ili9342c", bus = "spi", cs = 14, dc = 27, reset = { from = "gpio33", active = "low" }, backlight = 32 },
+  { id = "card", chip = "sdcard", bus = "spi", cs = 4 },
+]
+key = [
+  { id = "A", pin = 39 },
+  { id = "B", pin = 38 },
+  { id = "C", pin = 37 },
+]
+# The IPS panel's own pull-up holds the reset line high while the SoC does not drive it; with
+# the older glass the line floats low. Display drivers sample that to tell the two apart.
+input = [{ to = "gpio33", from = "lcd.ips" }]
+speaker = 25
+
 [common.look]
 width = 54.0
 height = 54.0
@@ -55,6 +82,7 @@ summary = "IP5306, MPU6886, ILI9342C, microSD, three keys, speaker on the DAC"
 parts = ["power", "battery", "sd", "speaker", "wifi", "imu"]
 components = ["ip5306", "mpu6886", "ili9342c", "sdcard"]
 look.color = "#8d9197"
+wiring.part = [{ id = "imu", chip = "mpu6886", bus = "i2c", address = 0x68 }]
 
 [[device]]
 id = "m5go"
@@ -64,6 +92,8 @@ summary = "IP5306, MPU6886, ILI9342C, microSD, three keys, speaker on the DAC, 1
 parts = ["power", "battery", "sd", "speaker", "wifi", "imu", "leds"]
 components = ["ip5306", "mpu6886", "ili9342c", "sdcard", "sk6812"]
 look.color = "#e9e9e6"
+wiring.part = [{ id = "imu", chip = "mpu6886", bus = "i2c", address = 0x68 }]
+wiring.strip = [{ id = "side", pin = 15, leds = 10 }]
 # LEDs 0..4 run down the right side, 5..9 back up the left
 look.lamps = [
   { source = "strip:side:0", at = [54.6, 8.0, 1.4, 5.0] },
@@ -90,6 +120,8 @@ chip.psram_mb = 8
 expansion = [[21, "Port A SDA"], [22, "Port A SCL"], [26, "M-Bus DAC"], [35, "M-Bus ADC"], [36, "M-Bus ADC"], [2, "M-Bus GPIO"], [5, "M-Bus GPIO"],
              [12, "M-Bus GPIO"], [13, "M-Bus GPIO"]]
 look.color = "#26282c"
+wiring.part = [{ id = "imu", chip = "mpu6886", bus = "i2c", address = 0x68 }]
+wiring.strip = [{ id = "side", pin = 15, leds = 10 }]
 look.lamps = [
   { source = "strip:side:0", at = [54.6, 8.0, 1.4, 5.0] },
   { source = "strip:side:1", at = [54.6, 16.4, 1.4, 5.0] },

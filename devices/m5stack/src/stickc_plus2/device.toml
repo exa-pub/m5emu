@@ -1,4 +1,4 @@
-# M5StickC Plus2. The schema is described at the top of crates/board-kit/src/info.rs; the page
+# M5StickC Plus2. The schema is described at the top of crates/board-kit/src/info.rs and, for `wiring`, in docs/wiring.md; the page
 # draws the device from `look`.
 
 [family]
@@ -16,6 +16,36 @@ soc = "esp32"
 package = "ESP32-PICO-V3-02"
 flash_mb = 8
 psram_mb = 2
+
+# Pins from the docs' pin table, the schematic (`Sch_M5StickC_Plus2_v0.5`), M5GFX's StickCPlus2
+# data (`generated/esp32_d0wdq6_board_data.hpp`) and M5Unified: the microphone's clock 0 and data
+# 34; the buzzer 2; HOLD 4 (high keeps power on); LCD CS 5, reset 12 (low = reset), SCK 13, D/C
+# 14, data 15, backlight 27 (PWM, high = on); the red LED and IR emitter 19; I2C SDA 21, SCL 22
+# with the MPU6886 (0x68) and the BM8563 (0x51); keys C (power) 35, A 37, B 39 (low = pressed);
+# the battery's voltage / 2 on 38. There is no power chip: a latch the C key sets and HOLD keeps
+# set powers the board from its battery; the board runs as with USB connected, which keeps it
+# powered whatever HOLD says (docs, "Power On/Off"): powering down is not modelled.
+[common.wiring]
+outputs = ["led"]
+load = { base_ma = 45, terms = [{ of = "backlight", ma = 25 }] }
+speaker = 2
+bus = [
+  { id = "i2c", kind = "i2c", sda = 21, scl = 22 },
+  { id = "spi", kind = "spi", sclk = 13, mosi = 15 },
+  { id = "pdm", kind = "i2s", ws = 0, din = 34 },
+]
+part = [
+  { id = "imu", chip = "mpu6886", bus = "i2c", address = 0x68 },
+  { id = "rtc", chip = "bm8563", bus = "i2c", address = 0x51 },
+  { id = "lcd", chip = "st7789v2", bus = "spi", cs = 5, dc = 14, reset = { from = "gpio12", active = "low" }, backlight = "gpio27" },
+  { id = "mic", chip = "microphone", part = "spm1423", i2s = "pdm", din = 34 },
+]
+key = [{ id = "A", pin = 37 }, { id = "B", pin = 39 }, { id = "C", pin = 35 }]
+# the battery divider is a fixed analog level on its pad: a charged cell (3.9 V) behind 1:2
+ladder = [{ pin = 38, idle_v = 1.95, guess = "a charged cell, 3.9 V" }]
+
+[common.wiring.lines]
+led = { from = "gpio19", guess = "the LED and the IR emitter light while GPIO19 is high (the docs say only that they share the pin)" }
 
 # 48.0 x 24.0 x 13.5 mm (docs), the StickC Plus's orange body: the 1.14" glass, the large M5
 # key (A) under it, B on the right side, C (power) on the left side, the red LED at the top

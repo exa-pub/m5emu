@@ -1,5 +1,6 @@
 # Freenove Media Kit 3.5" (FNK0102B). The schema is described at the top of
-# crates/board-kit/src/info.rs; the page draws the device from `look`.
+# crates/board-kit/src/info.rs and, for `wiring`, in docs/wiring.md; the page draws the device
+# from `look`.
 
 [family]
 vendor = "Freenove"
@@ -51,3 +52,68 @@ lamps = [
   { source = "strip:led:3", at = [97.0, 44.0, 2.0, 2.0] },
   { source = "strip:led:4", at = [101.0, 44.0, 2.0, 2.0] },
 ]
+
+# Pins from Freenove's media-board schematic (`Schematic_diagram/SCH_for_Media_Board_3.5inch.pdf`:
+# the ST7796, its reset on GPIO20 shared with the battery divider, the backlight's MOSFET, the
+# PCM510x with XSMT pulled high, the ladder 0 / 0.66 / 1.32 / 1.98 / 2.64 V under a 1 MOhm
+# pull-up, the microSD wired for SD mode with one data line), its TFT_eSPI set-up
+# `FNK0102B_3.5_320x480_ST7796.h` (L59, L116, L132-133, L212-216: no CS, inversion on) and its
+# sketches (`Sketch_19`: the microphones; `camera_pins.h` L251-269: the ESP32-S3-EYE camera map,
+# which the 1.14" kit shares: XCLK 15, VSYNC 6, HREF 7, PCLK 13, D0..D7 11, 9, 8, 10, 12, 18, 17,
+# 16). Not modelled: the battery.
+[device.wiring]
+load = { base_ma = 140, terms = [{ of = "backlight", ma = 100 }] }
+bus = [
+  { id = "spi", kind = "spi", sclk = 47, mosi = 21 },
+  { id = "sccb", kind = "i2c", sda = 4, scl = 5 },
+  { id = "i2s_mic", kind = "i2s", bclk = 3, ws = 14, din = 46 },
+  { id = "i2s_dac", kind = "i2s", bclk = 42, ws = 41, dout = 1 },
+  { id = "sd", kind = "sdmmc", clk = 39, cmd = 38, data = [40] },
+]
+ladder = [{ pin = 19, idle_v = 3.3 }]
+key = [
+  { id = "boot", pin = 0 },
+  { id = "enter", ladder = 19, volts = 0.0 },
+  { id = "left", ladder = 19, volts = 0.66 },
+  { id = "right", ladder = 19, volts = 1.32 },
+  { id = "down", ladder = 19, volts = 1.98 },
+  { id = "up", ladder = 19, volts = 2.64 },
+]
+# one on the core board, four on the media board
+strip = [{ id = "led", pin = 48, leds = 5 }]
+
+[[device.wiring.part]]
+id = "dac"
+chip = "pcm5102a"
+i2s = "i2s_dac"
+dout = 1
+guess = "the PCM510x as a generic I2S part"
+
+[[device.wiring.part]]
+id = "mic"
+chip = "i2s_mic"
+i2s = "i2s_mic"
+din = 46
+
+[[device.wiring.part]]
+id = "camera"
+chip = "ov2640"
+bus = "sccb"
+address = 0x30
+guess = "the LVGL image detects an OV2640, OV3660, OV5640 or GC2145; an OV2640 is modelled, as on the 1.14\" kit"
+
+# the 3.5" IPS glass in front of the ST7796 (TFT_eSPI inverts it); no CS
+[[device.wiring.part]]
+id = "lcd"
+chip = "st7796"
+bus = "spi"
+dc = 45
+reset = { from = "gpio20", active = "low" }
+backlight = 2
+glass = { base = "ST7796", name = "ST7796-FNK0102B", width = 320, height = 480, ips = true }
+
+[[device.wiring.part]]
+id = "card"
+chip = "sdcard"
+bus = "sd"
+megabytes = 64

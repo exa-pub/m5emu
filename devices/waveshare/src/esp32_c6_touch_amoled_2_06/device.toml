@@ -25,6 +25,90 @@ package = "ESP32-C6"
 flash_mb = 16
 psram_mb = 0
 
+# Pins from Waveshare's ESP-IDF BSP (`waveshare/esp32_c6_touch_amoled_2_06` 2.0.1: header L34-55,
+# `.c` L415, L442-486, the FT3168 at 0x38) and xiaozhi-esp32 v2.6.0
+# `main/boards/waveshare/esp32-c6-touch-amoled-2.06` (config.h; the `.cc`: the AXP2101 at 0x34
+# with ALDO1 and ALDO2 at 3.3 V, the panel through the SH8601 driver with a column gap of 22).
+# An AMOLED makes its own light: its brightness is its WRDISBV register.
+[device.wiring]
+outputs = ["speaker"]
+load = { base_ma = 130 }
+bus = [
+  { id = "i2c", kind = "i2c", sda = 8, scl = 7 },
+  { id = "qspi", kind = "spi", sclk = 0, mosi = 1 },
+  { id = "i2s", kind = "i2s", mclk = 19, bclk = 20, ws = 22, dout = 23, din = 21 },
+]
+key = [{ id = "boot", pin = 9 }]
+
+[device.wiring.lines]
+powered = "pmic.on"
+# the NS4150B's CTRL (high = on; held off while the pin floats: a guess)
+speaker = { all = ["gpio6"] }
+
+# ALDO1..ALDO3 start at 3.3 V, as on the ESP32-S3-Touch-AMOLED-2.06
+[[device.wiring.part]]
+id = "pmic"
+chip = "axp2101"
+bus = "i2c"
+address = 0x34
+otp = [[0x90, 0x07], [0x92, 0x1c], [0x93, 0x1c], [0x94, 0x1c]]
+guess = "the AXP2101's start-up programming (ALDO1..3 on, as on the S3 sibling, whose factory image never writes them)"
+
+[[device.wiring.part]]
+id = "imu"
+chip = "qmi8658"
+bus = "i2c"
+address = 0x6b
+guess = "the QMI8658's address (SA0 high)"
+
+[[device.wiring.part]]
+id = "rtc"
+chip = "pcf85063a"
+bus = "i2c"
+address = 0x51
+
+[[device.wiring.part]]
+id = "codec"
+chip = "es8311"
+bus = "i2c"
+address = 0x18
+i2s = "i2s"
+dout = 23
+
+# echo reference: the ES8311's OUTP into ADC_MIC3_P through the AEC divider (2.2k, 470 nF,
+# 10k/20k, 220 nF), ESP32-C6-Touch-AMOLED-2.06 schematic, block "AEC"
+[[device.wiring.part]]
+id = "adc"
+chip = "es7210"
+bus = "i2c"
+address = 0x40
+i2s = "i2s"
+din = 21
+echo_of = "codec"
+echo_inputs = [3]
+supply = "pmic.aldo1"
+
+[[device.wiring.part]]
+id = "touch"
+chip = "ft3168"
+bus = "i2c"
+address = 0x38
+int = 15
+reset = { from = "gpio10", active = "low" }
+
+[[device.wiring.part]]
+id = "amp"
+chip = "ns4150b"
+after = "codec"
+enable = "speaker"
+
+[[device.wiring.part]]
+id = "lcd"
+chip = "co5300"
+bus = "qspi"
+cs = 5
+reset = { from = "gpio11", active = "low" }
+
 [device.look]
 width = 42.0
 height = 50.8

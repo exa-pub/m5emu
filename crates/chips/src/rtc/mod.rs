@@ -9,6 +9,8 @@ pub trait RealTimeClock: emu_snap::Snap {
     fn set_unix(&mut self, unix: i64);
     fn unix(&self) -> i64;
     fn advance(&mut self, now: u64);
+    /// The INT output (open drain, active low) is pulled low: a board's wiring brings it to a pin.
+    fn int_low(&self) -> bool { false }
 }
 emu_snap::snap_dyn!(dyn RealTimeClock, dyn RealTimeClock + Send);
 

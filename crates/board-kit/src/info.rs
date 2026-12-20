@@ -24,6 +24,9 @@
 //! title = "M5Stack Core2 v1.3"
 //! ...
 //! ```
+//!
+//! A `wiring` table (in `[common]` and each `[[device]]`) says how the device is built: its
+//! buses, parts and lines (`crate::data`, described in `docs/wiring.md`).
 use serde::{Deserialize, Serialize};
 
 /// A rectangle, `[x, y, width, height]` in millimetres. Keys and ports on a side stick out of
@@ -245,6 +248,10 @@ pub struct DeviceInfo {
     /// PDM microphone): listed in the catalog, never modelled as chips
     #[serde(default)]
     pub passive: Vec<String>,
+    /// how the parts are wired, for a device built from data (`crate::data`): not part of the
+    /// page's JSON (`m5emu --wiring` prints it)
+    #[serde(default, skip_serializing)]
+    pub wiring: Option<crate::data::WiringSpec>,
 }
 
 impl DeviceInfo {
@@ -265,11 +272,39 @@ pub struct FamilyInfo {
 #[derive(Clone, Debug)]
 pub struct Family { pub family: FamilyInfo, pub devices: Vec<DeviceInfo> }
 
-/// `over` laid onto `base`: tables member by member, everything else replaced.
-fn merge(base: &mut toml::Value, over: toml::Value) {
+/// `over` laid onto `base`: tables member by member, everything else replaced. Within
+/// `wiring`, a list of tables that all have an `id` is merged by id: an entry of `over` is laid
+/// onto the entry of `base` with its id, or added at the end; `omit = true` removes it.
+fn merge(base: &mut toml::Value, over: toml::Value) { merge_in(base, over, false) }
+fn merge_in(base: &mut toml::Value, over: toml::Value, wiring: bool) {
+    let by_id = |a: &toml::Value| a.as_array().is_some_and(|a| a.iter().all(|e| e.get("id").is_some_and(toml::Value::is_str)));
     match (base, over) {
         (toml::Value::Table(b), toml::Value::Table(o)) => {
-            for (k, v) in o { match b.get_mut(&k) { Some(slot) => merge(slot, v), None => { b.insert(k, v); } } }
+            for (k, v) in o {
+                // a device's line replaces the common line of its name whole
+                if wiring && k == "lines" {
+                    if let (Some(toml::Value::Table(lines)), toml::Value::Table(v)) = (b.get_mut(&k), &v) {
+                        for (name, line) in v { lines.insert(name.clone(), line.clone()); }
+                        continue;
+                    }
+                }
+                let inner = wiring || k == "wiring";
+                match b.get_mut(&k) { Some(slot) => merge_in(slot, v, inner), None => { b.insert(k, v); } }
+            }
+        }
+        (slot, v) if wiring && by_id(slot) && by_id(&v) => {
+            let list = slot.as_array_mut().unwrap();
+            for mut e in v.as_array().unwrap().iter().cloned() {
+                let omitted = e.as_table_mut().and_then(|t| t.remove("omit"));
+                let id = e.get("id").and_then(toml::Value::as_str).unwrap_or_default().to_string();
+                let omit = omitted.and_then(|o| o.as_bool()).unwrap_or(false);
+                match list.iter().position(|x| x.get("id").and_then(toml::Value::as_str) == Some(id.as_str())) {
+                    Some(i) if omit => { list.remove(i); }
+                    Some(i) => merge_in(&mut list[i], e, true),
+                    None if omit => {}
+                    None => list.push(e),
+                }
+            }
         }
         (slot, v) => *slot = v,
     }
@@ -300,7 +335,7 @@ impl Family {
 /// An entry of the emulator's device list: its description and how to build one.
 pub struct Device {
     pub info: &'static DeviceInfo,
-    pub build: fn() -> crate::Board,
+    pub build: Box<dyn Fn() -> crate::Board + Send + Sync>,
 }
 impl Device {
     pub fn id(&self) -> &'static str { &self.info.id }

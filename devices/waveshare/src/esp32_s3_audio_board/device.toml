@@ -24,6 +24,69 @@ package = "ESP32-S3R8"
 flash_mb = 16
 psram_mb = 8
 
+# Pins from xiaozhi-esp32 v2.6.0 `main/boards/waveshare/esp32-s3-audio-board` (config.h L13-58; the
+# `.cc`: the expander's EXIO0 and EXIO1 pulsed, EXIO8 set high, EXIO5 low, EXIO6 high; six of the
+# LEDs driven) and Waveshare's wiki (the keys on EXIO9..11, the seven LEDs). TCA9555 (0x20):
+# EXIO0/EXIO1 the add-on LCD's and touch panel's resets, EXIO2 its touch INT, EXIO5/EXIO6 the
+# add-on camera's PWDN and reset, EXIO7 the USB/UART switch, EXIO8 the NS4150B's CTRL (high =
+# on), EXIO9..11 KEY1..KEY3 (low = pressed). Not modelled: the add-on LCD and camera (taken as not
+# fitted), the microSD card (SDMMC).
+[device.wiring]
+outputs = ["speaker"]
+load = { base_ma = 90 }
+bus = [
+  { id = "i2c", kind = "i2c", sda = 11, scl = 10 },
+  { id = "i2s", kind = "i2s", mclk = 12, bclk = 13, ws = 14, dout = 16, din = 15 },
+]
+key = [
+  { id = "boot", pin = 0 },
+  { id = "key1", expander = "io", input = 9 },
+  { id = "key2", expander = "io", input = 10 },
+  { id = "key3", expander = "io", input = 11 },
+]
+strip = [{ id = "ring", pin = 38, leds = 7 }]
+
+[device.wiring.lines]
+speaker = "io.p8"
+
+[[device.wiring.part]]
+id = "io"
+chip = "tca9555"
+bus = "i2c"
+address = 0x20
+
+[[device.wiring.part]]
+id = "codec"
+chip = "es8311"
+bus = "i2c"
+address = 0x18
+i2s = "i2s"
+dout = 16
+
+# echo reference: the ES8311's OUTP into ADC_MIC3_P through the AEC divider (2.2k, 470 nF,
+# 10k/20k, 220 nF), ESP32-S3-AUDIO-Board 1.1 schematic, block "AEC"
+[[device.wiring.part]]
+id = "adc"
+chip = "es7210"
+bus = "i2c"
+address = 0x40
+i2s = "i2s"
+din = 15
+echo_of = "codec"
+echo_inputs = [3]
+
+[[device.wiring.part]]
+id = "rtc"
+chip = "pcf85063a"
+bus = "i2c"
+address = 0x51
+
+[[device.wiring.part]]
+id = "amp"
+chip = "ns4150b"
+after = "codec"
+enable = "speaker"
+
 [device.look]
 width = 58.0
 height = 58.0

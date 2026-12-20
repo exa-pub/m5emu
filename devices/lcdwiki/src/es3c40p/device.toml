@@ -1,5 +1,6 @@
 # LCDWIKI ES3C40P (Freenove FNK0104, 4.0"). The schema is described at the top of
-# crates/board-kit/src/info.rs; the page draws the device from `look`.
+# crates/board-kit/src/info.rs and, for `wiring`, in docs/wiring.md; the page draws the device from
+# `look`.
 
 [family]
 vendor = "LCDWIKI"
@@ -23,6 +24,56 @@ soc = "esp32s3"
 package = "ESP32-S3R8"
 flash_mb = 16
 psram_mb = 8
+
+# Pins from xiaozhi-esp32 (commit 2aadcea) `main/boards/quandong/esp32-s3-spi-4.0/config.h` and its
+# `.cc` (the ST7796 in SPI mode 0, BGR order, inverted, mirrored in X; the touch panel through the
+# FT5x06 driver, unmirrored; "IO1 is the audio enable, active low"), which the vendor's schematic
+# matches (see the README). Not modelled: the touch panel's reset (GPIO 18), the microSD slot
+# (SDIO), the battery.
+[device.wiring]
+load = { base_ma = 120, terms = [{ of = "backlight", ma = 140 }] }
+bus = [
+  { id = "i2c", kind = "i2c", sda = 16, scl = 15 },
+  { id = "spi", kind = "spi", sclk = 12, mosi = 11, miso = 13 },
+  { id = "i2s", kind = "i2s", mclk = 4, bclk = 5, ws = 7, dout = 8, din = 6 },
+]
+key = [{ id = "boot", pin = 0 }]
+strip = [{ id = "led", pin = 42, leds = 1 }]
+
+[[device.wiring.part]]
+id = "codec"
+chip = "es8311"
+bus = "i2c"
+address = 0x18
+i2s = "i2s"
+dout = 8
+din = 6
+
+# the amplifier has no model: GPIO 1 low switches it on, which gates the codec's playback (and, as
+# in the Rust wiring, holds the codec in reset while off)
+[[device.wiring.part]]
+id = "amp"
+after = "codec"
+enable = { from = "gpio1", active = "low", guess = "the SC8002B's shutdown line is taken as the speaker's supply" }
+
+[[device.wiring.part]]
+id = "touch"
+chip = "ft6336u"
+bus = "i2c"
+address = 0x38
+int = 17
+
+# the 4.0" IPS glass in front of the ST7796S: xiaozhi mirrors X and sets BGR for an upright,
+# true-coloured picture, so its source lines run the other way and its filter is BGR; no reset
+[[device.wiring.part]]
+id = "lcd"
+chip = "st7796"
+bus = "spi"
+cs = 10
+dc = 46
+backlight = 45
+glass = { base = "ST7796", name = "ST7796S-ES3C40P", width = 320, height = 480, ips = true, bgr_glass = true, cols_reversed = true }
+guess = "the glass's source direction and colour filter are what xiaozhi's mirror and BGR settings imply"
 
 # The module seen from the glass side, portrait as xiaozhi draws on it: the 4.0" active area
 # (55.98 x 83.82 mm) on a 61 x 112 mm module (LCDWIKI's size drawing); where the keys and ports

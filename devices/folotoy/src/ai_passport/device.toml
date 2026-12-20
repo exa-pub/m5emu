@@ -1,5 +1,5 @@
-# FoloToy AI Passport. The schema is described at the top of crates/board-kit/src/info.rs; the
-# page draws the device from `look`.
+# FoloToy AI Passport. The schema is described at the top of crates/board-kit/src/info.rs and, for
+# `wiring`, in docs/wiring.md; the page draws the device from `look`.
 
 [family]
 vendor = "FoloToy"
@@ -46,3 +46,44 @@ holes = [
   { kind = "speaker", at = [20.0, 78.0, 20.0, 8.0], shape = "rect", label = "speaker" },
   { kind = "mic", at = [29.5, 90.0, 1.0, 1.0], label = "microphone" },
 ]
+
+# Pins from xiaozhi-esp32 v2.6.0 `main/boards/folotoy/ai-passport` (config.h: the ladder with an
+# external 10 kOhm pull-up: UP about 0 mV, DOWN about 300 mV, OK about 595 mV, released 3.3 V; the
+# panel inverted (`DISPLAY_INVERT_COLOR`), no reset line, no PA pin; `ai_passport_board.cc`;
+# `cw2017_battery_monitor.cc`, for the gauge: see `chips::power::cw2017`). Not modelled: the NFC
+# part, the hardware power key. The codec is taken to drive the speaker directly (no amplifier is
+# named).
+[device.wiring]
+load = { base_ma = 70, terms = [{ of = "backlight", ma = 60 }] }
+bus = [
+  { id = "i2c", kind = "i2c", sda = 10, scl = 7 },
+  { id = "spi", kind = "spi", sclk = 8, mosi = 9 },
+  { id = "i2s", kind = "i2s", mclk = 6, bclk = 5, ws = 3, dout = 2, din = 4 },
+]
+ladder = [{ pin = 0, idle_v = 3.3 }]
+key = [{ id = "up", ladder = 0, volts = 0.0 }, { id = "down", ladder = 0, volts = 0.3 }, { id = "ok", ladder = 0, volts = 0.595 }]
+
+[[device.wiring.part]]
+id = "codec"
+chip = "es8311"
+bus = "i2c"
+address = 0x18
+i2s = "i2s"
+dout = 2
+din = 4
+
+# the 500 mAh cell
+[[device.wiring.part]]
+id = "gauge"
+chip = "cw2017"
+bus = "i2c"
+address = 0x63
+cell_mah = 500
+
+[[device.wiring.part]]
+id = "lcd"
+chip = "st7789"
+bus = "spi"
+cs = 1
+dc = 20
+backlight = 21

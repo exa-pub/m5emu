@@ -26,6 +26,39 @@ flash_mb = 8
 psram_mb = 8
 psram = "quad"
 
+# Pins from xiaozhi-esp32 `main/boards/espressif/esp-spot` (config.h, the
+# `CONFIG_IDF_TARGET_ESP32C5` block, and `esp_spot_board.cc`: the KEY a `Button` with
+# `active_high`, GPIO 2 and 0 driven high and held at start, the PA line low until playback). The
+# BMI270's INT1 is GPIO 3, the battery's voltage GPIO 4 (ADC1 channel 3). The battery's divider
+# is not documented and not modelled; the magnetometer the README mentions has no part number and
+# is left out.
+[device.wiring]
+outputs = ["speaker", "power latch"]
+bus = [
+  { id = "i2c", kind = "i2c", sda = 25, scl = 26 },
+  { id = "i2s", kind = "i2s", bclk = 7, ws = 8, dout = 9, din = 6 },
+]
+part = [
+  { id = "codec", chip = "es8311", bus = "i2c", address = 0x18, i2s = "i2s", din = 6, dout = 9, supply = "periph" },
+  { id = "imu", chip = "bmi270", bus = "i2c", address = 0x68 },
+  # NS4150B CTRL: high = on, behind the peripheral supply
+  { id = "amp", chip = "ns4150b", after = "codec", enable = "speaker" },
+]
+key = [
+  { id = "boot", pin = 28 },
+  # the KEY pulls GPIO 5 up while held
+  { id = "key", pin = 5, active = "high" },
+]
+strip = [{ id = "led", pin = 27, leds = 1 }]
+
+[device.wiring.lines]
+# the peripheral supply, high = on: taken for the codec's audio paths only, the chips still answer
+# on I2C
+periph = { from = "gpio0", guess = "the codec and the IMU hang on the peripheral supply (GPIO 0)" }
+speaker = { all = ["periph", 23] }
+# the MCU's supply latch, high = on
+"power latch" = { all = [2] }
+
 [device.look]
 width = 40.0
 height = 40.0

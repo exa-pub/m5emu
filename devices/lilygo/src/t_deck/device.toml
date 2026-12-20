@@ -27,6 +27,79 @@ module = "ESP32-S3FN16R8"
 flash_mb = 16
 psram_mb = 8
 
+# Pins from LILYGO's `examples/UnitTest/utilities.h`: BOARD_POWERON 10 (high powers the
+# peripherals); SPI SCK 40, MOSI 41, MISO 38 with the LCD (CS 12, D/C 11, no reset line,
+# backlight 42), the microSD (CS 39) and the SX1262 (CS 9, BUSY 13); I2C SDA 18, SCL 8 with the
+# GT911 (0x5D, interrupt 16), the keyboard (0x55) and the ES7210 (0x40); I2S out to the
+# MAX98357A on BCK 7, WS 5, DOUT 6; the ES7210's I2S on MCLK 48, LRCK 21, SCK 47, DIN 14; the
+# trackball's four hall sensors on GPIO2 (right), 3 (up), 1 (left), 15 (down): each roll toggles
+# its line, the UnitTest's `mouse_read` counts changes; its press on GPIO0 (BOOT); the battery's
+# divider on GPIO4. The keyboard is LILYGO's firmware on an ESP32-C3 (`t_keyboard`); a key's
+# `cell` is its row and column in that firmware's matrix. Not modelled: the backlight driver's
+# pulse dimming (the panel is lit while GPIO42 is high).
+[device.wiring]
+bus = [
+  { id = "i2c", kind = "i2c", sda = 18, scl = 8 },
+  { id = "spi", kind = "spi", sclk = 40, mosi = 41, miso = 38 },
+  { id = "i2s_out", kind = "i2s", bclk = 7, ws = 5, dout = 6 },
+  { id = "i2s_in", kind = "i2s", mclk = 48, bclk = 47, ws = 21, din = 14 },
+]
+part = [
+  { id = "touch", chip = "gt911", bus = "i2c", address = 0x5d, int = 16 },
+  { id = "keyboard", chip = "t_keyboard", bus = "i2c", address = 0x55 },
+  { id = "amp", chip = "max98357a", channel = "mix", i2s = "i2s_out", dout = 6, supply = "gpio10" },
+  { id = "mic", chip = "es7210", bus = "i2c", address = 0x40, i2s = "i2s_in", din = 14, supply = "gpio10" },
+  { id = "lcd", chip = "st7789", bus = "spi", cs = 12, dc = 11, supply = "gpio10", backlight = { from = "gpio42", gate = "gpio10" } },
+  { id = "card", chip = "sdcard", bus = "spi", cs = 39, supply = "gpio10" },
+  # a stub (`chips::radio::sx1262`): found and set up, it sends nothing
+  { id = "radio", chip = "sx1262", bus = "spi", cs = 9, busy = 13 },
+]
+lines = { "keyboard light" = "keyboard.light" }
+outputs = ["keyboard light"]
+ladder = [{ pin = 4, idle_v = 1.95 }]
+key = [
+  { id = "click", pin = 0 },
+  { id = "up", pin = 3 },
+  { id = "down", pin = 15 },
+  { id = "left", pin = 1 },
+  { id = "right", pin = 2 },
+  { id = "q", keypad = "keyboard", cell = [0, 0] },
+  { id = "w", keypad = "keyboard", cell = [1, 0] },
+  { id = "e", keypad = "keyboard", cell = [0, 1] },
+  { id = "r", keypad = "keyboard", cell = [0, 2] },
+  { id = "t", keypad = "keyboard", cell = [2, 2] },
+  { id = "y", keypad = "keyboard", cell = [2, 3] },
+  { id = "u", keypad = "keyboard", cell = [0, 3] },
+  { id = "i", keypad = "keyboard", cell = [2, 4] },
+  { id = "o", keypad = "keyboard", cell = [0, 4] },
+  { id = "p", keypad = "keyboard", cell = [3, 1] },
+  { id = "a", keypad = "keyboard", cell = [3, 0] },
+  { id = "s", keypad = "keyboard", cell = [1, 1] },
+  { id = "d", keypad = "keyboard", cell = [2, 1] },
+  { id = "f", keypad = "keyboard", cell = [6, 2] },
+  { id = "g", keypad = "keyboard", cell = [1, 2] },
+  { id = "h", keypad = "keyboard", cell = [1, 3] },
+  { id = "j", keypad = "keyboard", cell = [6, 3] },
+  { id = "k", keypad = "keyboard", cell = [6, 4] },
+  { id = "l", keypad = "keyboard", cell = [1, 4] },
+  { id = "backspace", keypad = "keyboard", cell = [3, 4] },
+  { id = "alt", keypad = "keyboard", cell = [4, 0] },
+  { id = "z", keypad = "keyboard", cell = [5, 1] },
+  { id = "x", keypad = "keyboard", cell = [4, 1] },
+  { id = "c", keypad = "keyboard", cell = [5, 2] },
+  { id = "v", keypad = "keyboard", cell = [4, 2] },
+  { id = "b", keypad = "keyboard", cell = [4, 3] },
+  { id = "n", keypad = "keyboard", cell = [5, 3] },
+  { id = "m", keypad = "keyboard", cell = [5, 4] },
+  { id = "dollar", keypad = "keyboard", cell = [4, 4] },
+  { id = "enter", keypad = "keyboard", cell = [3, 3] },
+  { id = "lshift", keypad = "keyboard", cell = [6, 1] },
+  { id = "mic", keypad = "keyboard", cell = [6, 0] },
+  { id = "space", keypad = "keyboard", cell = [5, 0] },
+  { id = "sym", keypad = "keyboard", cell = [2, 0] },
+  { id = "rshift", keypad = "keyboard", cell = [3, 2] },
+]
+
 [device.look]
 width = 100.0
 height = 82.0

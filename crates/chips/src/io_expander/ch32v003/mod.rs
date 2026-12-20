@@ -59,6 +59,9 @@ impl IoExpander for Ch32v003 {
     fn output(&self, n: u8) -> Option<bool> { (n < 8 && self.direction & (1 << n) != 0).then_some(self.output & (1 << n) != 0) }
     fn set_input(&mut self, n: u8, level: bool) { if n < 8 { self.external[n as usize] = Some(level); } }
     fn int_low(&self) -> bool { false }
+    /// `pwm`: the PWM output's duty (the boards' backlight).
+    fn out(&self, name: &str) -> Option<crate::power::Out> { (name == "pwm").then(|| crate::power::Out::Duty(self.duty())) }
+    fn out_names(&self) -> &'static [&'static str] { &["pwm"] }
 }
 impl I2cDevice for Ch32v003 {
     fn start(&mut self, read: bool) -> bool { self.p.start(read); self.hi = None; self.data = 0; true }

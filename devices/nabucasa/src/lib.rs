@@ -1,12 +1,5 @@
-//! Nabu Casa's devices, one module per family. Each family's directory holds its code (the parts
-//! on pins and the wiring) and its README.
+//! Nabu Casa's devices, one directory per family.
 use board_kit::Device;
 
-pub mod home_assistant_voice_pe;
-
 /// Every Nabu Casa device the emulator knows.
-pub fn devices() -> Vec<Device> {
-    let mut v = Vec::new();
-    v.extend(home_assistant_voice_pe::devices());
-    v
-}
+pub fn devices() -> Vec<Device> { board_kit::data_family!("home_assistant_voice_pe") }

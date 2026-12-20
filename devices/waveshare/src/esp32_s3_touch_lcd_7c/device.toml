@@ -40,3 +40,40 @@ ports = [
   { id = "sd", label = "microSD", kind = "microsd", at = [195.34, 66.0, 1.0, 11.0] },
   { id = "terminal", label = "power, I2C, EXIO", kind = "terminal", at = [60.0, 113.14, 75.0, 1.0] },
 ]
+
+# The wiring (docs/wiring.md), from xiaozhi-esp32 v2.6.0 `main/boards/waveshare/esp32-s3-touch-lcd-7c`
+# (config.h L12-64; the `.cc` L154-162: EXIO1..3 and EXIO6 set high, the touch panel's reset
+# pulsed with INT held low, which latches 0x5D; L43-48 its backlight written as
+# `brightness * 255 / 100`) and Waveshare's BSP (the PWM as the brightness, EXIO0 and EXIO5).
+# CH32V003 (0x24): EXIO0 the panel's reset, EXIO1 the touch panel's, EXIO2 DISP (the backlight's
+# enable), EXIO3 the NS4150Bs' CTRL, EXIO4 the microSD card's D3, EXIO5 the panel's supply; its PWM
+# sets the backlight: DISP enables an SY7200A LED boost driver whose feedback node EXIO_PWM pulls
+# through Q8 (MMBT3904), so a longer high time is a brighter backlight. xiaozhi never drives EXIO0
+# or EXIO5, so the panel's reset and supply are not taken from them (a guess).
+[device.wiring]
+outputs = ["speaker"]
+load = { base_ma = 250, terms = [{ of = "backlight", ma = 450 }] }
+bus = [
+  { id = "i2c", kind = "i2c", sda = 47, scl = 48 },
+  { id = "i2s", kind = "i2s", mclk = 6, bclk = 44, ws = 16, dout = 15, din = 43 },
+  # B3..B7 14, 38, 18, 17, 10; G2..G7 39, 0, 45, 9, 8, 21; R3..R7 1, 2, 42, 41, 40; VSYNC 3,
+  # HSYNC 46, DE 5, PCLK 7
+  { id = "rgb", kind = "rgb" },
+]
+part = [
+  { id = "io", chip = "ch32v003", bus = "i2c", address = 0x24 },
+  { id = "codec", chip = "es8389", bus = "i2c", address = 0x10, i2s = "i2s", dout = 15 },
+  { id = "gauge", chip = "bq27220", bus = "i2c", address = 0x55, cell_mah = 2000 },
+  # the echo reference: the ES8389's OUTP_L and OUTP_R summed through R110/R112 (10k each) into
+  # OUTP, then the AEC divider into ADC_MIC3_P (ESP32-S3-Touch-LCD-7C schematic, blocks "ADC" and
+  # "AEC"); the model takes the left channel for the sum
+  { id = "adc", chip = "es7210", bus = "i2c", address = 0x40, i2s = "i2s", din = 43, echo_of = "codec", echo_inputs = [3] },
+  { id = "rtc", chip = "pcf85063a", bus = "i2c", address = 0x51 },
+  { id = "touch", chip = "gt911", bus = "i2c", addresses = [0x5d, 0x14], int = 4, reset = { from = "io.p1", active = "low" } },
+  { id = "lcd", chip = "st7262", bus = "rgb", panel = "ST7262", backlight = { from = "io.pwm", gate = "io.p2" }, guess = "the ST7262's strapping: no mirroring" },
+  { id = "amp", chip = "ns4150b", after = "codec", enable = "io.p3" },
+]
+key = [{ id = "boot", pin = 0 }]
+
+[device.wiring.lines]
+speaker = "io.p3"

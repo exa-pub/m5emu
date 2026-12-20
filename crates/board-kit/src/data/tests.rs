@@ -1,0 +1,200 @@
+use super::wiring::Curve;
+use super::*;
+use crate::{Family, Wiring};
+use chips::power::Out;
+use esp_soc::board::BoardModel;
+
+/// The curves give, bit for bit, what the Core2's code computed before it was data.
+#[test]
+fn the_curves_are_the_formulas_they_replace() {
+    let knee = Curve::Knee { from_mv: 2400.0, to_mv: 3300.0, floor: 0.08 };
+    let motor = Curve::Proportional { full_mv: 3300.0, min: 0.3 };
+    for mv in 0..4000u32 {
+        let old = if mv < 2400 { 0.0 } else { (0.08 + 0.92 * (mv as f64 - 2400.0) / 900.0).clamp(0.0, 1.0) };
+        assert_eq!(knee.at(mv).to_bits(), old.to_bits(), "{mv} mV");
+        let old = if mv == 0 { 0.0 } else { (mv as f64 / 3300.0).clamp(0.3, 1.0) };
+        assert_eq!(motor.at(mv).to_bits(), old.to_bits(), "{mv} mV");
+    }
+}
+
+/// A flip-flop a key toggles: the kind of logic that is a hook.
+#[derive(Default, emu_snap::Snap)]
+struct FlipFlop { q: bool }
+impl Hook for FlipFlop {
+    fn out(&self, name: &str) -> Option<Out> { (name == "q").then_some(Out::Level(Some(self.q))) }
+    fn outs(&self) -> &'static [&'static str] { &["q"] }
+    fn key(&mut self, _: &str, down: bool) -> bool { if down { self.q = !self.q; } true }
+}
+static HOOKS: &[HookDef] = &[("flip_flop", || Box::new(FlipFlop::default()))];
+
+const TOML: &str = r##"
+[common]
+chip = { soc = "esp32s3", package = "ESP32-S3", flash_mb = 8, psram_mb = 0 }
+look = { width = 10.0, height = 10.0, corner = 1.0, color = "#000", screen = [0.0, 0.0, 0.0, 0.0], pixels = [0, 0] }
+
+[common.wiring]
+outputs = ["mute", "amp"]
+bus = [{ id = "i2c", kind = "i2c", sda = 1, scl = 2 }]
+part = [
+  { id = "io", chip = "pca9557", bus = "i2c", address = 0x19 },
+  { id = "rtc", chip = "bm8563", bus = "i2c", address = 0x51 },
+  { id = "ff", hook = "flip_flop" },
+]
+key = [{ id = "mute", hook = "ff" }, { id = "talk", pin = 7, active = "high" }, { id = "boot", pin = 0 }]
+input = [{ to = "gpio9", from = "ff.q" }, { to = "io.p3", from = "low" }]
+
+[common.wiring.lines]
+mute = "ff.q"
+amp = { from = "io.p1", pull = "up" }
+
+[[device]]
+id = "a"
+title = "A"
+summary = "with the clock"
+
+[[device]]
+id = "b"
+title = "B"
+summary = "without the clock, with the amplifier inverted"
+wiring.part = [{ id = "rtc", omit = true }]
+wiring.lines = { amp = { from = "io.p1", active = "low" } }
+"##;
+
+#[test]
+fn a_family_merges_by_id_and_builds_with_its_hook() {
+    let family: &'static Family = Box::leak(Box::new(Family::parse(TOML).unwrap()));
+    let (a, b) = (&family.devices[0], &family.devices[1]);
+    assert_eq!(a.wiring.as_ref().unwrap().part.len(), 3);
+    assert_eq!(b.wiring.as_ref().unwrap().part.iter().map(|p| p.id.as_str()).collect::<Vec<_>>(), ["io", "ff"], "omitted, order kept");
+    assert!(matches!(&b.wiring.as_ref().unwrap().lines["amp"], Line::Spec(s) if s.pull.is_none()), "a line is replaced whole");
+    assert!(build(a, &[]).err().unwrap().contains("no hook \"flip_flop\""));
+
+    let mut board = build(a, HOOKS).unwrap();
+    assert!(board.rtc.is_some());
+    assert_eq!(board.rails.outputs, vec![("mute", 0.0), ("amp", 1.0)], "P1 is an input: pulled up");
+    assert!(board.input_levels().contains(&(9, false)));
+    board.host_command(&esp_soc::json::parse_json(r#"{"t":"key","name":"mute","down":true}"#).unwrap()).unwrap();
+    assert_eq!(board.rails.outputs[0], ("mute", 1.0));
+    assert!(board.input_levels().contains(&(9, true)), "the flip-flop's Q reaches GPIO9");
+    assert!(board.input_levels().contains(&(7, false)));
+    board.host_command(&esp_soc::json::parse_json(r#"{"t":"key","name":"talk","down":true}"#).unwrap()).unwrap();
+    assert!(board.input_levels().contains(&(7, true)), "an active-high key drives its pin high while held");
+    assert!(board.force_line("amp", Some(false)) && board.rails.outputs[1] == ("amp", 0.0));
+    assert!(!board.force_line("nothing", Some(false)));
+    let b = build(b, HOOKS).unwrap();
+    assert!(b.rtc.is_none());
+    assert_eq!(b.rails.outputs[1], ("amp", 0.0), "active low: P1 floats high");
+}
+
+#[test]
+fn mistakes_in_the_data_are_named() {
+    let bad = |wiring: &str| {
+        let text = TOML.replacen("[[device]]\nid = \"a\"", &format!("[[device]]\nid = \"a\"\n{wiring}"), 1);
+        let family: &'static Family = Box::leak(Box::new(Family::parse(&text).unwrap()));
+        build(&family.devices[0], HOOKS).err().unwrap()
+    };
+    assert!(bad("wiring.lines = { amp = \"io.q1\" }").contains("no output \"q1\""), "{}", bad("wiring.lines = { amp = \"io.q1\" }"));
+    assert!(bad("wiring.lines = { amp = \"nobody.p1\" }").contains("no part \"nobody\""));
+    assert!(bad("wiring.part = [{ id = \"x\", chip = \"unobtainium\", bus = \"i2c\", address = 1 }]").contains("not in board_kit::data::registry"));
+    assert!(bad("wiring.part = [{ id = \"x\", chip = \"max98357a\", bus_power = \"gpio4\" }]").contains("no I2C chip"));
+    let pmic = "wiring.part = [{ id = \"pmic\", chip = \"axp192\", bus = \"i2c\", address = 0x34 }]\nwiring.lines = { amp = \"pmic.ldo9\" }";
+    assert!(bad(pmic).contains("it has: dcdc1"));
+}
+
+/// The wiring of a data-built board answers as the trait says: what it watches, its load.
+#[test]
+fn watched_pins_are_the_pins_its_lines_read() {
+    let text = TOML.replace("amp = { from = \"io.p1\", pull = \"up\" }", "amp = { from = \"gpio21\", active = \"low\" }");
+    let family: &'static Family = Box::leak(Box::new(Family::parse(&text).unwrap()));
+    let spec = family.devices[0].wiring.as_ref().unwrap();
+    let parts = wiring::Parts { ids: vec!["io", "rtc", "ff"], power: vec![None; 3], expander: vec![None; 3], touch: vec![None; 3], rtc: vec![None; 3], hook: vec![None, None, Some(0)], hook_outs: vec![&["q"]], int: vec![false; 3], outs: vec![None; 3], display: None };
+    let c = wiring::Compiler::new(spec, &parts, vec!["talk"]);
+    let w = wiring::DataWiring::new(&c, vec![Box::new(FlipFlop::default())], vec![(7, false)], Vec::new(), Vec::new(), Default::default(), Vec::new(), Vec::new(), Vec::new(), None, Vec::new()).unwrap();
+    assert_eq!(w.watched_pins(), 1 << 21);
+    assert_eq!(w.load_ma(&crate::Rails { backlight: 0.5, ..Default::default() }), 70.0 + 85.0 * 0.5);
+}
+
+/// Every chip the registry lists is made from a part that names it, with the roles it plays.
+#[test]
+fn every_registered_chip_is_made() {
+    use super::registry::{make, CHIPS};
+    for &name in CHIPS {
+        if ["microphone", "sdcard"].contains(&name) { continue; }
+        let p = PartSpec { id: "x".into(), chip: name.into(), address: Some(0x38), cell_mah: Some(500.0), version: vec![1, 1, 0], ..Default::default() };
+        let panel = ["ssd1306", "sh1106"].contains(&name).then(|| chips::display::spec_named("SSD1306").unwrap());
+        let m = make(&p, panel, Some([240, 320])).unwrap_or_else(|e| panic!("{name}: {e}"));
+        assert!(!m.type_name.is_empty());
+        let roles = [m.i2c.is_some(), m.power.is_some(), m.touch.is_some(), m.expander.is_some(), m.audio_in.is_some(), m.audio_out.is_some(), m.analog.is_some(), m.camera.is_some(), m.uart.is_some(), m.usb.is_some(), m.spi.is_some()];
+        assert!(roles.iter().any(|r| *r), "{name} plays no role");
+        if let Some(put) = &m.i2c { put(crate::I2cBus::new(1, 2), 0x38); }
+    }
+    let p = |variant: &str| PartSpec { id: "x".into(), chip: "es8388".into(), variant: Some(variant.into()), ..Default::default() };
+    assert!(make(&p("out2"), None, None).is_ok());
+    assert!(make(&p("out3"), None, None).err().unwrap().contains("one of out1, out2"));
+    let gauge = PartSpec { id: "x".into(), chip: "bq27220".into(), ..Default::default() };
+    assert!(make(&gauge, None, None).err().unwrap().contains("cell_mah"));
+}
+
+/// A GT911 on two addresses answers at the one it latched.
+#[test]
+fn a_chip_on_several_addresses_answers_at_the_one_it_latched() {
+    use super::registry::make;
+    let p = PartSpec { id: "tp".into(), chip: "gt911".into(), addresses: vec![0x5d, 0x14], latched: Some(0x14), ..Default::default() };
+    let m = make(&p, None, Some([320, 240])).unwrap();
+    let bus = (m.i2c.as_ref().unwrap())(crate::I2cBus::new(1, 2), 0);
+    assert_eq!(bus.addresses(), [0x5d, 0x14]);
+}
+
+const PARTS_TOML: &str = r##"
+[common]
+chip = { soc = "esp32p4", package = "ESP32-P4", flash_mb = 16, psram_mb = 32 }
+look = { width = 10.0, height = 10.0, corner = 1.0, color = "#000", screen = [0.0, 0.0, 0.0, 0.0], pixels = [1024, 600] }
+
+[common.wiring]
+outputs = ["red"]
+bus = [
+  { id = "i2c", kind = "i2c", sda = 7, scl = 8 },
+  { id = "dsi", kind = "dsi" },
+  { id = "modem", kind = "uart", tx = 12, rx = 11 },
+  { id = "spi", kind = "spi", sclk = 1, mosi = 2, miso = 3 },
+]
+part = [
+  { id = "io", chip = "tca9554", bus = "i2c", address = 0x20 },
+  { id = "rtc", chip = "pcf85063a", bus = "i2c", address = 0x51 },
+  { id = "led", chip = "lp5562", bus = "i2c", address = 0x30 },
+  { id = "lcd", chip = "ek79007", bus = "dsi", panel = "EK79007" },
+  { id = "4g", chip = "nt26", bus = "modem", supply = "io.p1", uart_lines = [{ name = "mrdy", pin = 9 }, { name = "srdy", pin = 10, by = "part" }] },
+  { id = "lora", chip = "sx1262", bus = "spi", cs = { all = [4, "io.p2"] }, busy = 5 },
+]
+input = [{ to = "gpio20", from = { from = "rtc.int", pull = "up" } }, { to = "gpio21", from = { any = ["gpio22", "io.p3"] } }]
+coprocessor = { soc = "esp32c6", enable = "io.p4", sdio_slot = 1, flash_mb = 4 }
+
+[common.wiring.lines]
+red = "led.r"
+
+[[device]]
+id = "a"
+title = "A"
+summary = "the parts on other buses"
+"##;
+
+/// Parts on a UART, an SPI bus and DSI, a co-processor, a chip's interrupt and outputs, and lines
+/// that read SoC pins.
+#[test]
+fn parts_beyond_i2c_and_lines_that_read_soc_pins() {
+    let family: &'static Family = Box::leak(Box::new(Family::parse(PARTS_TOML).unwrap()));
+    let mut board = build(&family.devices[0], &[]).unwrap();
+    assert!(board.display_chip.is_some(), "the DSI panel is the board's display");
+    assert_eq!((board.uarts.len(), board.uarts[0].soc_tx, board.uarts[0].lines.len()), (1, 12, 2));
+    assert_eq!(board.rails.outputs, vec![("red", 0.0)]);
+    assert!(board.input_levels().contains(&(20, true)), "the clock's INT is released");
+    assert!(board.input_levels().contains(&(21, false)), "GPIO22 floats and P3 is an input: neither is asserted");
+    board.lines.out_enable |= 1 << 22;
+    board.lines.out_level |= 1 << 22;
+    board.refresh();
+    assert!(board.input_levels().contains(&(21, true)), "the SoC drives GPIO22 high");
+    // the expander's P1 (an input, nothing drives it) does not supply the modem; P4 floats
+    assert!(!board.wiring.uart_power(&board.rails));
+    assert!(!board.wiring.coprocessor_enable());
+    assert_eq!(board.wiring.watched_pins(), 1 << 4 | 1 << 22, "the select's and the input's SoC pins");
+}

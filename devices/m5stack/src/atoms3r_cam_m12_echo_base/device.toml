@@ -1,5 +1,6 @@
 # M5Stack AtomS3R-CAM and AtomS3R-M12 on the Atomic Echo Base. The schema is described at the top
-# of crates/board-kit/src/info.rs; the page draws the device from `look`.
+# of crates/board-kit/src/info.rs and, for `wiring`, in crates/board-kit/README.md; the page draws
+# the device from `look`.
 
 [family]
 vendor = "M5Stack"
@@ -18,6 +19,34 @@ package = "ESP32-S3"
 module = "ESP32-S3-PICO-1-N8R8"
 flash_mb = 8
 psram_mb = 8
+
+# Pins from xiaozhi-esp32 `main/boards/m5stack/atoms3r-cam-m12-echo-base` (config.h and
+# atoms3r_cam_m12_echo_base.cc: the expander's P0 un-mutes the NS4150B, GPIO 18 low powers the
+# camera, which also lights an LED) and the AtomS3R-CAM main board schematic, as the README
+# summarises them. The M12's BMI270 is on a bus of its own, SDA 45 and SCL 0 (M5Stack's
+# ESPHome example `esphome-yaml` 2026.3.0 `examples/camera/atoms3r-m12-example.yaml`).
+[common.wiring]
+outputs = ["speaker", "camera", "ir"]
+bus = [
+  { id = "base", kind = "i2c", sda = 38, scl = 39 },
+  { id = "sccb", kind = "i2c", sda = 12, scl = 9 },
+  { id = "i2s", kind = "i2s", bclk = 8, ws = 6, dout = 5, din = 7 },
+]
+part = [
+  { id = "codec", chip = "es8311", bus = "base", address = 0x18, i2s = "i2s", din = 7, dout = 5 },
+  { id = "io", chip = "pi4ioe5v6408", bus = "base", address = 0x43 },
+  { id = "amp", chip = "ns4150b", after = "codec", enable = "speaker" },
+  # GPIO 18 high cuts the camera's supply: the sensor is powered down
+  { id = "camera", chip = "gc0308", bus = "sccb", address = 0x21, pwdn = 18 },
+  { id = "imu", chip = "bmi270", bus = "sccb", address = 0x68, guess = "the AtomS3R-CAM's BMI270 shares the camera's SCCB lines, as its schematic is read" },
+]
+key = [{ id = "key", pin = 41 }]
+
+[common.wiring.lines]
+# the expander's P0 is pulled up while it is an input
+speaker = { from = "io.p0", pull = "up" }
+camera = { from = "gpio18", active = "low" }
+ir = "gpio47"
 
 # The controller seen from the front (24 x 24 mm, docs): no screen, the camera's lens in the
 # middle, the power LED beside it; USB-C on the side, the Grove port at the bottom; the Echo
@@ -64,3 +93,7 @@ holes = [
   { kind = "mic", at = [11.5, 20.8, 1.0, 1.0], label = "microphone (Echo Base)" },
   { kind = "key", at = [-1.0, 8.0, 1.0, 4.0], shape = "rect", label = "Reset key (EN): the page's reset button" },
 ]
+
+[device.wiring]
+bus = [{ id = "imu", kind = "i2c", sda = 45, scl = 0 }]
+part = [{ id = "camera", chip = "ov3660", address = 0x3c }, { id = "imu", bus = "imu" }]

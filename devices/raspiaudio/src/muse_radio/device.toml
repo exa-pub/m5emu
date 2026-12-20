@@ -24,6 +24,44 @@ package = "ESP32-S3"
 flash_mb = 8
 psram_mb = 8
 
+# Pins from RaspiAudio's ESPHome configuration (github.com/RASPIAUDIO/esphomeRadio `radio.yaml`
+# at 886c2104, the image's commit: L213-226 the bus and the ES8388, L543-557 the inverted
+# `dac_mute`, L858-869 the ST7789V, L940-1027 the encoders and the key ladder (0.43 V key 3,
+# 0.82 V confirm, 1.55 V key 1, 2.0 V key 2, above 3.0 V none), L1112-1170 the USB, jack, mute
+# and Assist inputs, L2423-2438 the speaker routed to LOUT2/ROUT2 while the jack is out). Not
+# modelled: the IR receiver (GPIO 47), the battery (GPIO 13).
+[device.wiring]
+outputs = ["speaker"]
+load = { base_ma = 140, terms = [{ of = "backlight", ma = 60 }, { of = "speaker", ma = 0, on_ma = 120 }] }
+bus = [
+  { id = "i2c", kind = "i2c", sda = 18, scl = 11 },
+  { id = "spi", kind = "spi", sclk = 12, mosi = 8 },
+  { id = "i2s", kind = "i2s", mclk = 0, bclk = 5, ws = 16, dout = 17, din = 4 },
+]
+part = [
+  { id = "codec", chip = "es8388", variant = "out2", bus = "i2c", address = 0x10, i2s = "i2s", din = 4, dout = 17 },
+  # GPIO 46 high unmutes the DAC's amplifier, which gates the codec's playback (and, as in the
+  # Rust wiring, holds the codec in reset while off)
+  { id = "amp", after = "codec", enable = "speaker" },
+  { id = "lcd", chip = "st7789", bus = "spi", cs = 40, dc = 39, reset = { from = "gpio9", active = "low" }, backlight = 41 },
+]
+# on USB, with nothing in the headphone jack
+input = [{ to = "gpio21", from = "high" }, { to = "gpio10", from = "high" }]
+ladder = [{ pin = 1, idle_v = 3.3, guess = "the ladder idles at 3.3 V" }]
+key = [
+  { id = "volume", encoder = [42, 3] },
+  { id = "tune", encoder = [7, 6] },
+  { id = "mute", pin = 48 },
+  { id = "assist", pin = 45 },
+  { id = "key3", ladder = 1, volts = 0.43 },
+  { id = "confirm", ladder = 1, volts = 0.82 },
+  { id = "key1", ladder = 1, volts = 1.55 },
+  { id = "key2", ladder = 1, volts = 2.0 },
+]
+
+[device.wiring.lines]
+speaker = { all = [46] }
+
 [device.look]
 width = 160.0
 height = 90.0

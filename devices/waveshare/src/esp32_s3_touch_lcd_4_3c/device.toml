@@ -40,3 +40,37 @@ ports = [
   { id = "sd", label = "microSD", kind = "microsd", at = [116.3, 18.0, 1.0, 11.0] },
   { id = "terminal", label = "DI/DO, I2C, power", kind = "terminal", at = [25.0, 79.0, 66.0, 1.0] },
 ]
+
+# The wiring (docs/wiring.md), from xiaozhi-esp32 v2.6.0
+# `main/boards/waveshare/esp32-s3-touch-lcd-4.3c` (config.h L31-58; the `.cc` L88-99: EXIO1..3
+# set high, the touch panel's reset pulsed with INT held low, which latches 0x5D) and Waveshare's
+# BSP (`esp32_s3_touch_lcd_4_3c.c` L417-428: the inverted PWM; EXIO3 the amplifier, as the
+# schematic says; the wiki's table says EXIO4). CH32V003 (0x24): EXIO1 the touch panel's reset,
+# EXIO2 DISP (the backlight's enable), EXIO3 the NS4150B's CTRL, EXIO4 the microSD card's D3; its
+# PWM sets the backlight inverted (brightness = 1 - duty). Not modelled: the isolated inputs and
+# outputs, the battery and the microSD card (SDMMC on 12, 11, 13).
+[device.wiring]
+outputs = ["speaker"]
+load = { base_ma = 200, terms = [{ of = "backlight", ma = 250 }] }
+bus = [
+  { id = "i2c", kind = "i2c", sda = 8, scl = 9 },
+  { id = "i2s", kind = "i2s", mclk = 6, bclk = 44, ws = 16, dout = 15, din = 43 },
+  # B3..B7 14, 38, 18, 17, 10; G2..G7 39, 0, 45, 48, 47, 21; R3..R7 1, 2, 42, 41, 40; VSYNC 3,
+  # HSYNC 46, DE 5, PCLK 7
+  { id = "rgb", kind = "rgb" },
+]
+part = [
+  { id = "io", chip = "ch32v003", bus = "i2c", address = 0x24 },
+  { id = "codec", chip = "es8311", bus = "i2c", address = 0x18, i2s = "i2s", dout = 15 },
+  # the echo reference: the ES8311's OUTP into ADC_MIC3_P through the AEC divider (2.2k, 470 nF,
+  # 10k/20k, 220 nF), ESP32-S3-Touch-LCD-4.3C schematic, block "AEC"
+  { id = "adc", chip = "es7210", bus = "i2c", address = 0x40, i2s = "i2s", din = 43, echo_of = "codec", echo_inputs = [3] },
+  { id = "rtc", chip = "pcf85063a", bus = "i2c", address = 0x51 },
+  { id = "touch", chip = "gt911", bus = "i2c", addresses = [0x5d, 0x14], int = 4, reset = { from = "io.p1", active = "low" } },
+  { id = "lcd", chip = "st7262", bus = "rgb", backlight = { from = "io.pwm", active = "low", gate = "io.p2" }, guess = "the ST7262's strapping: no mirroring" },
+  { id = "amp", chip = "ns4150b", after = "codec", enable = "io.p3" },
+]
+key = [{ id = "boot", pin = 0 }]
+
+[device.wiring.lines]
+speaker = "io.p3"

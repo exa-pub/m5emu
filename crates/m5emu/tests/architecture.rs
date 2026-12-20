@@ -27,6 +27,7 @@ use std::path::{Path, PathBuf};
 /// (path suffix of a `Cargo.toml` or source file, what it names, why it may).
 const ALLOWED: &[(&str, &str, &str)] = &[
     ("crates/world/Cargo.toml", "esp-periph", "WPA2's crypto (AES, SHA, PBKDF2) is the SoC IP's; the world names no SoC through it (risks.md R16)"),
+    ("crates/board-kit/src/data/registry.rs", "waveshare", "the chip `waveshare_dsi_mcu` (a display board's microcontroller) is named after its maker, as its directory in crates/chips is: the registry names chips, not boards"),
 ];
 
 fn root() -> PathBuf {

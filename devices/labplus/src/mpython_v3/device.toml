@@ -1,5 +1,5 @@
-# Labplus mPython V3 (掌控板 3.0). The schema is described at the top of
-# crates/board-kit/src/info.rs; the page draws the device from `look`.
+# Labplus mPython V3 (掌控板 3.0). The schema is described at the top of crates/board-kit/src/info.rs
+# and, for `wiring`, in docs/wiring.md; the page draws the device from `look`.
 
 [family]
 vendor = "Labplus"
@@ -23,6 +23,53 @@ package = "ESP32-S3"
 flash_mb = 16
 psram_mb = 8
 psram = "quad"
+
+# Pins and parts from Labplus's schematic (掌控板V3原理图.pdf, V1.0 2025-03-01, sheets 2-6: the
+# ESP-PSRAM64H, the QMI8658A with AD0 grounded, the ES8388 with CE grounded through 100k, LOUT1 and
+# LOUT2 into the NS4152's inputs, the LCD's RST held by an RC, the backlight's S8050) and its IO
+# table (1_3_IO), which agree with xiaozhi's `labplus/mpython-v3/config.h` (`DISPLAY_SWAP_XY`,
+# `MIRROR_X`, `MIRROR_Y`, `OFFSET_Y 34`). The amplifier has no enable. Not modelled: the MMC5603NJ
+# and the LTR-308ALS (no model; no firmware here reads them), the QMI8658's INT1 (GPIO 45), the
+# touch pads P Y T H O N (GPIO 9..14), the sound trigger (GPIO 6), the buzzer (GPIO 21).
+[device.wiring]
+load = { base_ma = 120, terms = [{ of = "backlight", ma = 40 }] }
+bus = [
+  { id = "i2c", kind = "i2c", sda = 44, scl = 43 },
+  { id = "spi", kind = "spi", sclk = 36, mosi = 37 },
+  { id = "i2s", kind = "i2s", mclk = 39, bclk = 41, ws = 42, dout = 38, din = 40 },
+]
+key = [{ id = "a", pin = 0 }, { id = "b", pin = 46 }]
+strip = [{ id = "rgb", pin = 8, leds = 3 }]
+
+[[device.wiring.part]]
+id = "codec"
+chip = "es8388"
+variant = "out1"
+bus = "i2c"
+address = 0x10
+i2s = "i2s"
+dout = 38
+din = 40
+
+[[device.wiring.part]]
+id = "imu"
+chip = "qmi8658"
+bus = "i2c"
+address = 0x6b
+guess = "the address from SensorLib's naming of AD0 low as 0x6B"
+
+# the 1.47" glass: 172 columns of the JD9853's 240 x 320 RAM from column 34, mounted landscape and
+# half a turn (xiaozhi mirrors both axes as well as swapping them); true colours without INVON,
+# which xiaozhi leaves off (`esp_lcd_panel_invert_color(panel, false)`), as on the JD9853 glass of
+# the Chain Captain; the backlight through an S8050, high = lit
+[[device.wiring.part]]
+id = "lcd"
+chip = "jd9853"
+bus = "spi"
+cs = 34
+dc = 35
+backlight = 33
+glass = { base = "JD9853", name = "JD9853-320x172", width = 172, height = 320, x = 34, swap_xy = true, upside_down = true }
 
 # The front from Labplus's dimension drawing (1_4_Structural_dimensions): a 51.8 x 47.39 mm board,
 # the 33.33 x 18.15 mm active area centred in a 41 x 26.55 mm module, USB-C on the top edge

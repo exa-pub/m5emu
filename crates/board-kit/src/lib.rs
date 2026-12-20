@@ -9,8 +9,10 @@
 //! and list it in the emulator's registry. See `devices/README.md`.
 pub mod battery;
 pub mod camera;
+pub mod data;
 pub mod i2c;
 pub mod info;
+pub mod probe;
 pub mod softi2c;
 pub mod spi;
 
@@ -142,6 +144,10 @@ pub trait Wiring: emu_snap::Snap {
     /// The co-processor's enable where something besides a SoC pin drives it — an IO
     /// expander's output (`esp_soc::coproc::BOARD_ENABLE` in the board's `CoprocessorWiring`).
     fn coprocessor_enable(&self) -> bool { true }
+    /// For tests of a board built from data: hold the named line of its wiring asserted
+    /// (`Some(true)`), released (`Some(false)`) or let it follow its source again (`None`).
+    /// False when the wiring has no line of that name.
+    fn force_line(&mut self, _name: &str, _asserted: Option<bool>) -> bool { false }
 }
 emu_snap::snap_dyn!(dyn Wiring, dyn Wiring + Send);
 /// The first number of a line driven by something besides the SoC (`Wiring::ext_lines`): an
@@ -367,9 +373,11 @@ fn vec3(j: &Json, key: &str) -> Option<[f32; 3]> {
 }
 
 impl Board {
-    pub fn new(info: &'static DeviceInfo, wiring: impl Wiring + 'static) -> Self {
+    pub fn new(info: &'static DeviceInfo, wiring: impl Wiring + 'static) -> Self { Self::with_wiring(info, Box::new(wiring)) }
+    /// `new` with the wiring boxed.
+    pub fn with_wiring(info: &'static DeviceInfo, wiring: Box<dyn Wiring>) -> Self {
         Board { info, i2c: Vec::new(), spi: Vec::new(), pmic: None, rtc: None, imu: None, env: None, light: None, mag: None, touch: None, display_chip: None, keys: Vec::new(), ladder_keys: Vec::new(), ladders: Vec::new(), battery_pads: Vec::new(), touch_keys: Vec::new(), strips: Vec::new(), led_chips: Vec::new(), encoders: Vec::new(), pulls: Vec::new(), speaker_pin: None, audio_in: Vec::new(), audio_out: Vec::new(), references: Vec::new(), chip_sides: Vec::new(), air: Air::default(), camera: None, expander_lines: Vec::new(), i2c_controllers: 2,
-                wiring: Box::new(wiring), lines: Lines::default(), rails: Rails::default(), edges: Vec::new(), released: Vec::new(), extra_inputs: Vec::new(),
+                wiring, lines: Lines::default(), rails: Rails::default(), edges: Vec::new(), released: Vec::new(), extra_inputs: Vec::new(),
                 cycle: 0, state_version: 0, gpio_events: 0, spi_transfers: 0, watched: u64::MAX, advanced_ns: 0, ext_levels: Vec::new(), display_turns: 0, coprocessor: None,
                 sd_host: Vec::new(), card_power: Arc::new(std::sync::atomic::AtomicBool::new(true)), uarts: Vec::new(), uart_powered: true, usb: None, hub75: None, part_types: Vec::new() }
     }
@@ -392,9 +400,13 @@ impl Board {
     pub fn with_light<T: LightSensor + 'static>(mut self, chip: &Shared<T>) -> Self { let c: Shared<dyn LightSensor> = chip.clone(); self.light = Some(c); self }
     pub fn with_mag<T: Magnetometer + 'static>(mut self, chip: &Shared<T>) -> Self { let c: Shared<dyn Magnetometer> = chip.clone(); self.mag = Some(c); self }
     /// A touch controller whose panel is `width` × `height` in its own coordinates.
-    pub fn with_touch<T: TouchPanel + 'static>(mut self, chip: &Shared<T>, int_pin: Option<u8>, width: u16, height: u16) -> Self {
+    pub fn with_touch<T: TouchPanel + 'static>(self, chip: &Shared<T>, int_pin: Option<u8>, width: u16, height: u16) -> Self {
         let c: Shared<dyn TouchPanel> = chip.clone();
-        self.touch = Some(TouchPort { chip: c, int_pin, width, height, int_level: true, mount: TouchMount::default() });
+        self.with_touch_shared(c, int_pin, width, height)
+    }
+    /// `with_touch` for a chip held as a trait object.
+    pub fn with_touch_shared(mut self, chip: Shared<dyn TouchPanel>, int_pin: Option<u8>, width: u16, height: u16) -> Self {
+        self.touch = Some(TouchPort { chip, int_pin, width, height, int_level: true, mount: TouchMount::default() });
         self
     }
     /// The touch panel (added before) sits swapped or mirrored against the display.
@@ -456,11 +468,15 @@ impl Board {
     pub fn with_strip(mut self, id: &'static str, pin: u8, leds: usize) -> Self { self.strips.push(StripPort { id, pin, strip: Strip::new(leds) }); self }
     /// An LED string a chip drives (`LedArray`), shown as the strip `id`: the page reads its
     /// colours as it reads a strip's on a pin.
-    pub fn with_led_chip<T: chips::led::LedArray + Send + 'static>(mut self, id: &'static str, chip: &Shared<T>) -> Self {
+    pub fn with_led_chip<T: chips::led::LedArray + Send + 'static>(self, id: &'static str, chip: &Shared<T>) -> Self {
+        let c: Shared<dyn chips::led::LedArray + Send> = chip.clone();
+        self.with_led_chip_shared(id, c)
+    }
+    /// `with_led_chip` for a chip held as a trait object.
+    pub fn with_led_chip_shared(mut self, id: &'static str, chip: Shared<dyn chips::led::LedArray + Send>) -> Self {
         let leds = chip.lock().unwrap().colors().len();
         self.strips.push(StripPort { id, pin: NO_PIN, strip: Strip::new(leds) });
-        let c: Shared<dyn chips::led::LedArray + Send> = chip.clone();
-        self.led_chips.push((self.strips.len() - 1, c));
+        self.led_chips.push((self.strips.len() - 1, chip));
         self
     }
     /// Copy the colours of chip-driven LED strings into their strips.
@@ -507,20 +523,28 @@ impl Board {
     pub fn with_speaker(mut self, pin: u8) -> Self { self.speaker_pin = Some(pin); self }
     /// A part on a UART: it hears the SoC's TX pin `soc_tx` and drives its RX pin `soc_rx`
     /// (`Wiring::uart_power` supplies it). `--debug modem` makes it say what it does.
-    pub fn with_uart<T: chips::radio::UartPart + 'static>(mut self, soc_tx: u8, soc_rx: u8, part: &Shared<T>) -> Self {
+    pub fn with_uart<T: chips::radio::UartPart + 'static>(self, soc_tx: u8, soc_rx: u8, part: &Shared<T>) -> Self {
         let p: Shared<dyn chips::radio::UartPart> = part.clone();
-        p.lock().unwrap().set_debug(esp_soc::DebugFlags::from_env().has("modem"));
-        self.uarts.push(UartLink { soc_tx, soc_rx, part: p, lines: Vec::new(), sent: 0, heard: 0 });
-        self.typed(part, std::any::type_name::<T>())
+        self.with_uart_shared(soc_tx, soc_rx, p, std::any::type_name::<T>())
+    }
+    /// `with_uart` for a part held as a trait object, with its model's type name.
+    pub fn with_uart_shared(mut self, soc_tx: u8, soc_rx: u8, part: Shared<dyn chips::radio::UartPart>, type_name: &'static str) -> Self {
+        part.lock().unwrap().set_debug(esp_soc::DebugFlags::from_env().has("modem"));
+        self.uarts.push(UartLink { soc_tx, soc_rx, part: part.clone(), lines: Vec::new(), sent: 0, heard: 0 });
+        self.typed(&part, type_name)
     }
     /// A part on the SoC's USB pins in place of a connector for a computer (a cellular dongle),
     /// which the SoC's USB controller in host mode drives; supplied while the board is.
     /// `--debug modem` makes it say what it does.
-    pub fn with_usb<T: chips::radio::UsbPart + 'static>(mut self, part: &Shared<T>) -> Self {
+    pub fn with_usb<T: chips::radio::UsbPart + 'static>(self, part: &Shared<T>) -> Self {
         let p: Shared<dyn chips::radio::UsbPart> = part.clone();
-        p.lock().unwrap().set_debug(esp_soc::DebugFlags::from_env().has("modem"));
-        self.usb = Some(p);
-        self.typed(part, std::any::type_name::<T>())
+        self.with_usb_shared(p, std::any::type_name::<T>())
+    }
+    /// `with_usb` for a part held as a trait object, with its model's type name.
+    pub fn with_usb_shared(mut self, part: Shared<dyn chips::radio::UsbPart>, type_name: &'static str) -> Self {
+        part.lock().unwrap().set_debug(esp_soc::DebugFlags::from_env().has("modem"));
+        self.usb = Some(part.clone());
+        self.typed(&part, type_name)
     }
     /// A control line of the part added last with `with_uart`, on SoC pin `pin`: one the part
     /// drives (an input of the SoC) or one the SoC drives, by the part's name for it.
@@ -542,9 +566,13 @@ impl Board {
         self.edges.extend(edges);
     }
     /// A part that drives I2S data input `pin` of the SoC from what it hears (`Rails::audio_in_power` supplies it).
-    pub fn with_audio_in<T: AudioIn + 'static>(mut self, pin: u8, chip: &Shared<T>) -> Self { let c: Shared<dyn AudioIn> = chip.clone(); self.audio_in.push(AudioPort { pin, chip: c, frames: 0, peak: 0 }); self.typed(chip, std::any::type_name::<T>()) }
+    pub fn with_audio_in<T: AudioIn + 'static>(self, pin: u8, chip: &Shared<T>) -> Self { let c: Shared<dyn AudioIn> = chip.clone(); self.with_audio_in_shared(pin, c, std::any::type_name::<T>()) }
+    /// `with_audio_in` for a part held as a trait object, with its model's type name.
+    pub fn with_audio_in_shared(mut self, pin: u8, chip: Shared<dyn AudioIn>, type_name: &'static str) -> Self { self.audio_in.push(AudioPort { pin, chip: chip.clone(), frames: 0, peak: 0 }); self.typed(&chip, type_name) }
     /// A part that plays what the SoC sends on I2S data output `pin` (`Rails::audio_out_power` supplies it).
-    pub fn with_audio_out<T: AudioOut + 'static>(mut self, pin: u8, chip: &Shared<T>) -> Self { let c: Shared<dyn AudioOut> = chip.clone(); self.audio_out.push(AudioPort { pin, chip: c, frames: 0, peak: 0 }); self.typed(chip, std::any::type_name::<T>()) }
+    pub fn with_audio_out<T: AudioOut + 'static>(self, pin: u8, chip: &Shared<T>) -> Self { let c: Shared<dyn AudioOut> = chip.clone(); self.with_audio_out_shared(pin, c, std::any::type_name::<T>()) }
+    /// `with_audio_out` for a part held as a trait object, with its model's type name.
+    pub fn with_audio_out_shared(mut self, pin: u8, chip: Shared<dyn AudioOut>, type_name: &'static str) -> Self { self.audio_out.push(AudioPort { pin, chip: chip.clone(), frames: 0, peak: 0 }); self.typed(&chip, type_name) }
     /// An audio chip's capture side on I2S data input `pin`: the page's microphone reaches its
     /// inputs and what its registers make of it reaches the SoC (`chips::audio::ChipIn`).
     pub fn with_audio_chip_in<T: chips::audio::AudioChip + Send + 'static>(self, pin: u8, chip: &Shared<T>) -> Self {
@@ -562,8 +590,12 @@ impl Board {
     }
     /// A chip on both an input and an output line hears its own playback through its internal
     /// loopback (the ES8311's DAC into its ADC data, register 0x44).
-    fn chip_side<T>(mut self, chip: &Shared<T>, capture: bool, pin: u8) -> Self {
+    fn chip_side<T: ?Sized>(self, chip: &Shared<T>, capture: bool, pin: u8) -> Self {
         let at = std::sync::Arc::as_ptr(chip) as *const () as usize;
+        self.chip_side_at(at, capture, pin)
+    }
+    /// `chip_side` by the address of the chip's handle.
+    pub(crate) fn chip_side_at(mut self, at: usize, capture: bool, pin: u8) -> Self {
         if let Some(&(_, _, other)) = self.chip_sides.iter().find(|c| c.0 == at && c.1 != capture) {
             let (i, o) = if capture { (pin, other) } else { (other, pin) };
             self.add_reference(i, o);
@@ -594,23 +626,38 @@ impl Board {
     pub fn with_microphone(self, pin: u8) -> Self { self.with_audio_in(pin, &shared(Microphone)) }
     /// A camera sensor on the DVP port (put it on an I2C bus as well, for its SCCB side), with
     /// the SoC pins its PWDN (active high) and RESETB (active low) hang on, where they do.
-    pub fn with_camera<T: CameraSensor + 'static>(mut self, chip: &Shared<T>, pwdn_pin: Option<u8>, reset_pin: Option<u8>) -> Self {
+    pub fn with_camera<T: CameraSensor + 'static>(self, chip: &Shared<T>, pwdn_pin: Option<u8>, reset_pin: Option<u8>) -> Self {
         let c: Shared<dyn CameraSensor> = chip.clone();
-        self.camera = Some(CameraPort::new(c, pwdn_pin, reset_pin));
-        self.typed(chip, std::any::type_name::<T>())
+        self.with_camera_shared(c, std::any::type_name::<T>(), pwdn_pin, reset_pin)
+    }
+    /// `with_camera` for a sensor held as a trait object, with its model's type name.
+    pub fn with_camera_shared(mut self, chip: Shared<dyn CameraSensor>, type_name: &'static str, pwdn_pin: Option<u8>, reset_pin: Option<u8>) -> Self {
+        self.camera = Some(CameraPort::new(chip.clone(), pwdn_pin, reset_pin));
+        self.typed(&chip, type_name)
     }
     /// Bus lines driven by an IO expander's outputs (a panel's 3-wire SPI bit-banged through
     /// it): `lines` pairs the expander's pins with the numbers the lines have on the board's
     /// buses, numbers no SoC pin uses (64 and up). A pin that is an input reads high (pulled up).
     /// When firmware changes several at once, they move in the order given here: list the
     /// select first and the clock last.
-    pub fn with_expander_lines<T: chips::io_expander::IoExpander + Send + 'static>(mut self, chip: &Shared<T>, lines: &[(u8, u8)]) -> Self {
+    pub fn with_expander_lines<T: chips::io_expander::IoExpander + Send + 'static>(self, chip: &Shared<T>, lines: &[(u8, u8)]) -> Self {
         let c: Shared<dyn chips::io_expander::IoExpander + Send> = chip.clone();
-        self.expander_lines.push((c, lines.iter().map(|&(pin, line)| (pin, line, true)).collect()));
+        self.with_expander_lines_shared(c, lines)
+    }
+    /// `with_expander_lines` for an expander held as a trait object.
+    pub fn with_expander_lines_shared(mut self, chip: Shared<dyn chips::io_expander::IoExpander + Send>, lines: &[(u8, u8)]) -> Self {
+        self.expander_lines.push((chip, lines.iter().map(|&(pin, line)| (pin, line, true)).collect()));
         self
     }
     /// Assembled: bring the parts in line with the wiring's power-on state.
     pub fn ready(mut self) -> Self { self.watched = self.wiring.watched_pins() | self.camera.as_ref().map_or(0, CameraPort::pin_mask); self.refresh(); self }
+
+    /// For tests: hold a line of the wiring (`Wiring::force_line`) and apply what follows.
+    pub fn force_line(&mut self, name: &str, asserted: Option<bool>) -> bool {
+        let known = self.wiring.force_line(name, asserted);
+        self.refresh();
+        known
+    }
 
     // ---------------------------------------------------------------- parts
     /// The display on an SPI bus, if there is one.

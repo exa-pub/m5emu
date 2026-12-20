@@ -1,5 +1,5 @@
 # M5Stack ATOM Echo / Atom Voice. The schema is described at the top of
-# crates/board-kit/src/info.rs; the page draws the device from `look`.
+# crates/board-kit/src/info.rs and, for `wiring`, in docs/wiring.md; the page draws the device from `look`.
 
 [family]
 vendor = "M5Stack"
@@ -15,6 +15,23 @@ soc = "esp32"
 package = "ESP32-PICO-D4"
 flash_mb = 4
 psram_mb = 0
+
+# Pins from ESPHome's `m5stack-atom-echo.yaml` (pinned in the README) and the product page's
+# block diagram: I2S LRCK 33 (also the PDM microphone's clock), BCLK 19, data out 22 to the
+# NS4168, PDM data in on 23; the key on GPIO39 (low = pressed, external pull-up); the SK6812 on
+# GPIO27; the IR LED on GPIO12.
+[common.wiring]
+outputs = ["ir"]
+bus = [{ id = "i2s", kind = "i2s", bclk = 19, ws = 33, dout = 22, din = 23 }]
+part = [
+  { id = "amp", chip = "ns4168", i2s = "i2s", dout = 22, guess = "CTRL is on no pin: it plays whenever it is clocked, as the playback drivers set nothing up for it" },
+  { id = "mic", chip = "spm1423", i2s = "i2s", din = 23 },
+]
+key = [{ id = "key", pin = 39 }]
+strip = [{ id = "led", pin = 27, leds = 1 }]
+
+[common.wiring.lines]
+ir = "gpio12"
 
 # Seen from the top (24 x 24 mm, docs): the speaker grille, the key under the whole top face,
 # the RGB LED at a corner, the microphone hole; USB-C on the side, the Grove port at the bottom.

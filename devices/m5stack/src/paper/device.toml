@@ -27,6 +27,40 @@ package = "ESP32-D0WDQ6-V3"
 flash_mb = 16
 psram_mb = 8
 
+# Pins from M5EPD `M5EPD.h` and M5GFX's board data (`generated/esp32_d0wdq6_board_data.hpp`,
+# `paper`: the e-paper supply on GPIO23 driven as its reset); the battery's 1:2 divider from
+# M5EPD `M5EPD.cpp` (`SCALE_INV`). I2C SDA 21, SCL 22 with the GT911, the SHT30 (0x44) and the
+# BM8563 (0x51); SPI MOSI 12, MISO 13, SCK 14 with the IT8951 (CS 15, HRDY 27: high = ready)
+# and the microSD (CS 4); GPIO23 supplies the IT8951 and the glass's power circuit (high = on);
+# the switch's up, push and down on 37, 38, 39 (low = pressed); the GT911's INT on 36. GPIO2
+# holds the main power and GPIO5 the 5 V out to the ports: the board runs as with USB
+# connected, which keeps it powered whatever GPIO2 says (M5Unified `Power_Class.hpp`: M5Paper
+# "can't be turned off while connected to USB"). The GT911 has no reset line from the SoC: it
+# keeps the address it starts with. The factory UI is portrait: the IT8951's picture turned a
+# quarter clockwise. An e-paper has no backlight.
+[device.wiring]
+load = { base_ma = 60, terms = [{ of = "epd_power", ma = 30 }] }
+bus = [
+  { id = "i2c", kind = "i2c", sda = 21, scl = 22 },
+  { id = "spi", kind = "spi", sclk = 14, mosi = 12, miso = 13 },
+]
+part = [
+  { id = "rtc", chip = "bm8563", bus = "i2c", address = 0x51 },
+  { id = "env", chip = "sht30", bus = "i2c", address = 0x44 },
+  { id = "touch", chip = "gt911", bus = "i2c", address = 0x5d, addresses = [0x5d, 0x14], int = 36 },
+  { id = "epd", chip = "it8951", bus = "spi", cs = 15, busy = 27, supply = "epd_power", backlight = "low", turns = 1 },
+  { id = "card", chip = "sdcard", bus = "spi", cs = 4 },
+]
+key = [
+  { id = "up", pin = 37 },
+  { id = "push", pin = 38 },
+  { id = "down", pin = 39 },
+]
+ladder = [{ pin = 35, idle_v = 1.95, guess = "the cell reads 3.9 V (GPIO35 behind the 1:2 divider)" }]
+
+[device.wiring.lines]
+epd_power = { all = ["gpio23"] }
+
 [device.look]
 width = 66.0
 height = 118.0

@@ -1,5 +1,5 @@
-# Labplus Ledong V2 (乐动掌控 V2). The schema is described at the top of
-# crates/board-kit/src/info.rs; the page draws the device from `look`.
+# Labplus Ledong V2 (乐动掌控 V2). The schema is described at the top of crates/board-kit/src/info.rs
+# and, for `wiring`, in docs/wiring.md; the page draws the device from `look`.
 
 [family]
 vendor = "Labplus"
@@ -21,6 +21,54 @@ package = "ESP32-S3"
 flash_mb = 16
 psram_mb = 8
 psram = "quad"
+
+# Pins from xiaozhi-esp32 `main/boards/labplus/ledong-v2/config.h` and `labplus_ledong_v2.cc` (the
+# panel selected for good, `LCD_CS_PIN GPIO_NUM_NC`; its reset not on the SoC but asked of the STM8
+# at 0x11 with command 04h; the ST7789 driver, swap and both mirrors, gap 34) and the board's
+# README (8 MB PSRAM switched to quad, keys on IO0 and IO46, the RGB LED on IO16, the buzzer on
+# IO21, the sensors and the camera on I2C). The amplifier has no enable. Not modelled: the camera,
+# the sensors and the touch keys (their parts are not named), the buzzer, the sound trigger, the
+# STM8's motors and battery reading; the STM8's reset of the LCD (the panel is out of reset from
+# power-on).
+[device.wiring]
+load = { base_ma = 120, terms = [{ of = "backlight", ma = 40 }] }
+bus = [
+  { id = "i2c", kind = "i2c", sda = 44, scl = 43 },
+  { id = "spi", kind = "spi", sclk = 36, mosi = 37 },
+  { id = "i2s", kind = "i2s", mclk = 39, bclk = 41, ws = 42, dout = 38, din = 40 },
+]
+key = [{ id = "a", pin = 0 }, { id = "b", pin = 46 }]
+# guess: the RGB LED is one WS2812
+strip = [{ id = "rgb", pin = 16, leds = 1 }]
+
+[[device.wiring.part]]
+id = "codec"
+chip = "es8388"
+variant = "out1"
+bus = "i2c"
+address = 0x10
+i2s = "i2s"
+dout = 38
+din = 40
+
+[[device.wiring.part]]
+id = "mcu"
+chip = "stm8"
+bus = "i2c"
+address = 0x11
+
+# the 1.47" glass: 172 columns of the JD9853's 240 x 320 RAM from column 34, mounted landscape and
+# half a turn (xiaozhi mirrors both axes as well as swapping them); true colours without INVON,
+# which xiaozhi leaves off (`esp_lcd_panel_invert_color(panel, false)`), as on the JD9853 glass of
+# the Chain Captain; no CS line
+[[device.wiring.part]]
+id = "lcd"
+chip = "jd9853"
+bus = "spi"
+dc = 35
+backlight = 34
+glass = { base = "JD9853", name = "JD9853-320x172", width = 172, height = 320, x = 34, swap_xy = true, upside_down = true }
+guess = "the backlight's polarity and the panel's mounting are the mPython V3's (xiaozhi drives both boards alike)"
 
 # No drawing or photo of the Ledong V2 was found: it is drawn with the mPython V3's outline and
 # places (the same core, pins and glass per xiaozhi), an estimate.

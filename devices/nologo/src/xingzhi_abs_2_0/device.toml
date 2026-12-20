@@ -1,5 +1,5 @@
-# Nologo Xingzhi ABS 2.0. The schema is described at the top of crates/board-kit/src/info.rs;
-# the page draws the device from `look`.
+# Nologo Xingzhi ABS 2.0. The schema is described at the top of crates/board-kit/src/info.rs and,
+# for `wiring`, in docs/wiring.md; the page draws the device from `look`.
 
 [family]
 vendor = "Nologo"
@@ -20,6 +20,37 @@ soc = "esp32s3"
 package = "ESP32-S3"
 flash_mb = 16
 psram_mb = 8
+
+# Pins and parts from xiaozhi-esp32 `main/boards/nologo/xingzhi-abs-2.0/config.h` and the board's
+# `.cc` (ST7789 in SPI mode 3, RGB order, inverted; the card on SPI2 through sdspi; a
+# `DualNetworkBoard` that starts on the ML307 until a double click of BOOT switches it to Wi-Fi).
+# `power_manager.h` reads USB presence as 1500..4000 on the 12-bit ADC at 12 dB. Not modelled: the
+# ML307R (RX 11, TX 12; the 4G build waits for the module), the power latch (GPIO 47) and the
+# battery's ADC (GPIO 7).
+[device.wiring]
+outputs = ["vibration"]
+load = { base_ma = 100, terms = [{ of = "backlight", ma = 60 }] }
+bus = [
+  { id = "i2c", kind = "i2c", sda = 41, scl = 42 },
+  { id = "spi", kind = "spi", sclk = 9, mosi = 10 },
+  { id = "sd_spi", kind = "spi", sclk = 38, mosi = 40, miso = 39 },
+  { id = "i2s", kind = "i2s", mclk = 5, bclk = 6, ws = 4, dout = 15, din = 17 },
+]
+part = [
+  { id = "codec", chip = "es8311", bus = "i2c", address = 0x18, i2s = "i2s", din = 17, dout = 15 },
+  # the amplifier has no model: GPIO 21 switches it on, which gates the codec's playback (and, as
+  # in the Rust wiring, holds the codec in reset while off)
+  { id = "amp", after = "codec", enable = 21, guess = "the amplifier is not named" },
+  { id = "lcd", chip = "st7789", bus = "spi", cs = 14, dc = 8, reset = { from = "gpio18", active = "low" }, backlight = 13 },
+  { id = "sd", chip = "sdcard", bus = "sd_spi", cs = 46 },
+]
+# the USB-in divider on GPIO 1 with USB plugged in (any value in the window says "USB in")
+ladder = [{ pin = 1, idle_v = 2.5, guess = "the board is on USB, so the power latch does not switch it off and GPIO 1 reads 2.5 V" }]
+key = [{ id = "boot", pin = 0 }, { id = "vol+", pin = 45 }, { id = "vol-", pin = 2 }, { id = "power", pin = 48 }]
+
+# GPIO 3 runs the vibration motor
+[device.wiring.lines]
+vibration = 3
 
 # A moulded ABS box seen from the front: the 1.54" glass in its upper part; the volume and BOOT
 # keys on the top edge, the power key on the right side, USB-C and the microSD slot at the bottom.

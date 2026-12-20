@@ -1,4 +1,4 @@
-# M5Stack Dial. The schema is described at the top of crates/board-kit/src/info.rs; the page
+# M5Stack Dial. The schema is described at the top of crates/board-kit/src/info.rs and, for `wiring`, in docs/wiring.md; the page
 # draws the device from `look`.
 
 [family]
@@ -23,6 +23,29 @@ package = "ESP32-S3FN8"
 module = "M5StampS3"
 flash_mb = 8
 psram_mb = 0
+
+# Pins from the docs' pin map, the schematic (`Sch_M5Dial`) and M5GFX's Dial data
+# (`generated/esp32s3_board_data.hpp`, `esp32s3_construct.inl`): LCD MOSI 5, SCLK 6, D/C 4,
+# CS 7, reset 8 (shared with the WS1850S's reset), backlight 9 (PWM, high = on); I2C SDA 11,
+# SCL 12 with the FT3267 (0x38, interrupt 14), the BM8563 (0x51) and the WS1850S (0x28,
+# interrupt 10, no model: nothing answers there); the encoder's A on G41 and B on G40; the key
+# under the glass on G42 (M5Unified reads it with the StampS3's G0); the buzzer on G3; HOLD on
+# G46. The board runs as with USB connected: HOLD does not switch it off.
+[device.wiring]
+speaker = 3
+bus = [
+  { id = "i2c", kind = "i2c", sda = 11, scl = 12 },
+  { id = "spi", kind = "spi", sclk = 6, mosi = 5 },
+]
+part = [
+  # the FT3267 answers as the FocalTech model's FT5x06 variant, which M5GFX drives it as
+  # (`Touch_FT5x06`)
+  { id = "touch", chip = "ft5x06", bus = "i2c", address = 0x38, int = 14, guess = "the chip ID the FT3267 reports is the FT5336's" },
+  { id = "rtc", chip = "bm8563", bus = "i2c", address = 0x51 },
+  { id = "lcd", chip = "gc9a01", bus = "spi", cs = 7, dc = 4, reset = { from = "gpio8", active = "low" }, backlight = "gpio9" },
+]
+# the encoder makes 64 pulses in 16 detents, a full quadrature cycle a detent
+key = [{ id = "press", pin = 42 }, { id = "dial", encoder = [41, 40], guess = "which way A leads when turned clockwise" }]
 
 # 51.0 x 51.0 x 32.3 mm (docs), seen from the top: the round 1.28" glass in the middle of the
 # knurled ring that turns the encoder; the whole glass is also pressed (G42), which the page

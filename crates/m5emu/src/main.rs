@@ -101,6 +101,9 @@ options:
                         i2c-corrupt i2c-absent gpio-irq display-blank touch-dead keys-dead wifi-off
   --web-dir DIR         serve the UI from DIR instead of the built-in copy
   --list-devices        print the devices and exit
+  --wiring ID|all       print a device's wiring as JSON and exit: its buses, parts with their
+                        addresses, selects and lines, keys, and the named lines with their sources
+                        (`null` for a device still built by code); `all`: every device, an array
   --version             print the version and exit
   --dump-regs           print the CPU registers of both cores at exit
   --disasm ADDR[,N]     disassemble N instructions at ADDR when the run ends (with --seconds 0: right after loading)
@@ -237,6 +240,9 @@ fn parse_args() -> Result<Options, String> {
             "-h" | "--help" => { print!("{USAGE}{}", environment()); std::process::exit(0); }
             "--version" | "-V" => { println!("m5emu {VERSION}"); std::process::exit(0); }
             "--list-devices" | "--list-boards" => { print!("{}", devices::list()); std::process::exit(0); }
+            "--wiring" => { println!("{}", devices::wiring(&value("--wiring")?)?); std::process::exit(0); }
+            // for development (scripts/wiring_probe.py), not in the help
+            "--probe" => { print!("{}", devices::probe(&value("--probe")?)?); std::process::exit(0); }
             "--device" | "--board" => o.board = value("--device")?,
             "--rom" => o.rom = Some(value("--rom")?),
             "--port" => o.port = value("--port")?.parse().map_err(|_| "--port needs a number")?,

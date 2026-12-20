@@ -40,6 +40,21 @@ ports = [
   { id = "qwiic", label = "STEMMA QT", kind = "jst-sh", at = [60.5, 10.5, 1.5, 5.0], pins = [[43, "IO43"], [44, "IO44"]] },
 ]
 
+# The wiring (docs/wiring.md), from LilyGO's factory example (`examples/factory/pin_config.h`):
+# D0..D7 on 39, 40, 41, 42, 45, 46, 47, 48; WR 8, RD 9, D/C 7, CS 6, reset 5; the backlight
+# driver on 38; POWER_ON 15; keys IO0 (BOOT) and IO14, low when pressed; the battery through a
+# 1:2 divider on IO4 (`analogRead(PIN_BAT_VOLT) * 2 * 3.3`). The panel's glass is 170 columns of
+# the ST7789's 240 starting at column 35 (`esp_lcd_panel_set_gap(panel, 0, 35)` with X and Y
+# swapped). The panel's supply is taken not to follow POWER_ON (IO15), which matters only on
+# battery (the factory's comment); the battery is a cell behind a charger without a model.
+[common.wiring]
+bus = [{ id = "lcd", kind = "i80", wr = 8, data = [39, 40, 41, 42, 45, 46, 47, 48] }]
+# the backlight: an AW9364 LED driver whose brightness the factory sets by counting pulses on
+# IO38, taken as on at full brightness while IO38 is high
+part = [{ id = "lcd", chip = "st7789", bus = "lcd", cs = 6, dc = 7, reset = { from = "gpio5", active = "low" }, backlight = { from = "gpio38", guess = "the AW9364 is on at full brightness while IO38 is high" }, glass = { base = "ST7789", name = "ST7789-170x320", width = 170, height = 320, x = 35 } }]
+key = [{ id = "boot", pin = 0 }, { id = "key", pin = 14 }]
+battery = { pin = 4, ratio = 0.5 }
+
 [[device]]
 id = "t-display-s3"
 title = "LILYGO T-Display-S3"
@@ -56,3 +71,8 @@ components = ["st7789", "cst816"]
 expansion = [[1, "IO1"], [2, "IO2"], [3, "IO3"], [10, "IO10"], [11, "IO11"], [12, "IO12"], [13, "IO13"], [43, "IO43"], [44, "IO44"]]
 [device.look]
 touch = [170, 320]
+
+# the CST816 at 0x15 on SDA 18, SCL 17, its interrupt on IO16 and its reset on IO21
+[device.wiring]
+bus = [{ id = "touch", kind = "i2c", sda = 18, scl = 17 }]
+part = [{ id = "touch", chip = "cst816", variant = "cst816s", bus = "touch", address = 0x15, int = 16, reset = { from = "gpio21", active = "low" } }]

@@ -1,5 +1,6 @@
 # Zectrix Note 4 (S3 ePaper 4.2). The schema is described at the top of
-# crates/board-kit/src/info.rs; the page draws the device from `look`.
+# crates/board-kit/src/info.rs and, for `wiring`, in docs/wiring.md; the page draws the device
+# from `look`.
 
 [family]
 vendor = "Zectrix"
@@ -22,6 +23,41 @@ soc = "esp32s3"
 package = "ESP32-S3"
 flash_mb = 16
 psram_mb = 8
+
+# Pins from Zectrix's reference demo (`zectrix_board_config.h`, `zectrix_epd.h`; itopinion/
+# zectrix-note4-epd-demo at ca285c98) and xiaozhi's `boards/zectrix/zectrix-s3-epaper-4.2/
+# config.h`, which agree; the battery from xiaozhi's board code (`BatteryGetVoltage`: ADC1
+# channel 3 at 12 dB, the reading doubled). Not modelled: the GT23SC6699 NFC tag (it does not
+# answer at 0x55; field detect 7, supply 21), the RTC's INT (GPIO 5), the latch (GPIO 17) and the
+# charger.
+[device.wiring]
+outputs = ["led"]
+load = { base_ma = 60 }
+bus = [
+  { id = "i2c", kind = "i2c", sda = 47, scl = 48 },
+  # 3-wire SPI: the controller answers 40h on the same data line (zectrix_epd.cc ReadData)
+  { id = "spi", kind = "spi", sclk = 12, mosi = 13 },
+  { id = "i2s", kind = "i2s", mclk = 14, bclk = 15, ws = 38, dout = 45, din = 16 },
+]
+part = [
+  # GPIO 42 supplies the audio
+  { id = "codec", chip = "es8311", bus = "i2c", address = 0x18, i2s = "i2s", din = 16, dout = 45, supply = 42 },
+  { id = "rtc", chip = "pcf8563", bus = "i2c", address = 0x51 },
+  # GPIO 46 enables the amplifier, which has no model: it gates the codec's playback
+  { id = "amp", after = "codec", enable = 46 },
+  # GPIO 6 supplies the e-paper, GPIO 9 resets it
+  { id = "epd", chip = "ssd2683", bus = "spi", cs = 11, dc = 10, busy = 8, supply = 6, reset = { from = "gpio9", active = "low" } },
+]
+input = [
+  { to = "gpio2", from = "low", guess = "on USB the charger says charging (GPIO 2 low), not full" },
+  { to = "gpio1", from = "high" },
+]
+key = [{ id = "ok", pin = 0 }, { id = "up", pin = 39 }, { id = "down", pin = 18 }]
+battery = { pin = 4, ratio = 0.5 }
+
+# the power LED lights with its pin low (zectrix_board.cc `SetPowerLed`: `on ? 0 : 1`)
+[device.wiring.lines]
+led = { all = [{ from = "gpio3", active = "low" }] }
 
 # The square 97 x 97 mm body (vendor spec; CNX's photos): the 4.2" glass (84.8 x 63.6 mm active)
 # above the centre with a white frame, the voice/OK key below it; UP and DOWN on the right side,

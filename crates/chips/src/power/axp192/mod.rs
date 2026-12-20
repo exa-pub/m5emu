@@ -291,6 +291,27 @@ impl Axp192 {
 }
 
 impl PowerChip for Axp192 {
+    /// The rails, `exten` (the EXTEN pin: the 5 V boost's enable), `gpio0`..`gpio4` as
+    /// open-drain outputs and `pwm1`, `pwm2` (GPIO1, GPIO2 as current sinks, plain or PWM).
+    fn out(&self, name: &str) -> Option<super::Out> {
+        use super::Out;
+        Some(match name {
+            "dcdc1" => Out::Mv(self.dcdc1_mv()),
+            "dcdc3" => Out::Mv(self.dcdc3_mv()),
+            "ldo2" => Out::Mv(self.ldo2_mv()),
+            "ldo3" => Out::Mv(self.ldo3_mv()),
+            "exten" => Out::Level(Some(self.exten())),
+            "gpio0" => Out::Level(self.gpio_out(0)),
+            "gpio1" => Out::Level(self.gpio_out(1)),
+            "gpio2" => Out::Level(self.gpio_out(2)),
+            "gpio3" => Out::Level(self.gpio34_out(3)),
+            "gpio4" => Out::Level(self.gpio34_out(4)),
+            "pwm1" => Out::LowShare(self.gpio_low_fraction(1)),
+            "pwm2" => Out::LowShare(self.gpio_low_fraction(2)),
+            _ => return None,
+        })
+    }
+    fn out_names(&self) -> &'static [&'static str] { &["dcdc1", "dcdc3", "ldo2", "ldo3", "exten", "gpio0", "gpio1", "gpio2", "gpio3", "gpio4", "pwm1", "pwm2"] }
     fn powered(&self) -> bool { self.powered }
     fn advance(&mut self, now: u64, load_ma: f64) { self.load_ma = load_ma; Axp192::advance(self, now); }
     fn key(&mut self, down: bool) { Axp192::key(self, down); }

@@ -20,6 +20,34 @@ package = "ESP32-S3"
 flash_mb = 16
 psram_mb = 8
 
+# Pins and parts from xiaozhi-esp32 `main/boards/yunliao-s3/config.h`, `yunliao_s3.cc` (the
+# ST7789 in SPI mode 3, RGB order, inverted unless the "ips_mode" setting says otherwise, drawn
+# landscape with X and Y swapped and Y mirrored; a `DualNetworkBoard` starting on Wi-Fi) and
+# `power_manager.cc` (USB presence on GPIO 47; the 5 V boost, the 4G supply and enable driven by
+# the board code; the key's level read at start). Not modelled: the ML307R (RX 16, TX 15, supply
+# 5, enable 6), the PMU's battery indicator (GPIO 43) and the 5 V boost (GPIO 3).
+[device.wiring]
+load = { base_ma = 140, terms = [{ of = "backlight", ma = 90 }] }
+bus = [
+  { id = "i2c", kind = "i2c", sda = 18, scl = 21 },
+  { id = "spi", kind = "spi", sclk = 42, mosi = 40 },
+  { id = "i2s", kind = "i2s", mclk = 14, bclk = 13, ws = 11, dout = 12, din = 10 },
+]
+# xiaozhi's yunliao-s3/config.h sets AUDIO_INPUT_REFERENCE and its Es8388AudioCodec takes the
+# reference from the right ADC channel
+part = [
+  { id = "codec", chip = "es8388", variant = "out1", bus = "i2c", address = 0x10, i2s = "i2s", din = 10, dout = 12, echo_of = "codec", echo_inputs = [2], guess = "the speaker is on the first output pair; which input carries the codec's output is not published (the right one is wired)" },
+  # the amplifier has no model: GPIO 17 switches it on, which gates the codec's playback (and, as
+  # in the Rust wiring, holds the codec in reset while off)
+  { id = "amp", after = "codec", enable = 17, guess = "the amplifier is not named" },
+  # the 2.8" glass: the ST7789's 240 x 320 mounted landscape with its source lines reversed (what
+  # xiaozhi's swap of X and Y and mirror of Y need to show the picture upright); no select
+  { id = "lcd", chip = "st7789", bus = "spi", dc = 41, reset = { from = "gpio45", active = "low" }, backlight = 46, glass = { base = "ST7789", name = "ST7789-320x240-Yunliao", width = 240, height = 320, swap_xy = true, cols_reversed = true }, guess = "the glass's mounting is what xiaozhi's swap and mirror imply" },
+]
+# USB is plugged in; the Bluetooth module reports no link
+input = [{ to = "gpio47", from = "high" }, { to = "gpio4", from = "low" }]
+key = [{ id = "key", pin = 2 }]
+
 # A desk box with the 2.8" landscape glass on its face and the one key on the top. Nothing but the
 # board code and its README (a 2000 mAh battery) is published: size, colour and places are
 # guesses; memory sizes are xiaozhi's defaults.

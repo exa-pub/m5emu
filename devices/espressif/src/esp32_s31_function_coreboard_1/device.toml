@@ -42,3 +42,16 @@ aliases = ["s31-coreboard"]
 title = "Espressif ESP32-S31-Function-CoreBoard-1"
 summary = "ESP32-S31 (v0.0 chip, 16 MB flash, 16 MB PSRAM) and its ES8311 on I2C; the amplifier, the BOOT key and the Ethernet PHY are not modelled"
 components = ["es8311"]
+
+# The wiring (docs/wiring.md), from xiaozhi-esp32's board config (`config.h`: the codec's I2C on
+# SDA 51, SCL 50; I2S MCLK 52, BCLK 53, WS 55, DOUT 56, DIN 54; the WS2812 on GPIO 60; BOOT on
+# GPIO 61). The NS4150B (its enable on GPIO 57) and the Ethernet PHY are not modelled.
+[device.wiring]
+load = { base_ma = 80 }
+bus = [
+  { id = "i2c", kind = "i2c", sda = 51, scl = 50 },
+  { id = "i2s", kind = "i2s", mclk = 52, bclk = 53, ws = 55, dout = 56, din = 54 },
+]
+part = [{ id = "codec", chip = "es8311", bus = "i2c", address = 0x18, i2s = "i2s", dout = 56, din = 54 }]
+key = [{ id = "boot", pin = 61 }]
+strip = [{ id = "led", pin = 60, leds = 1 }]

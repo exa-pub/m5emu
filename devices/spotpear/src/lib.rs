@@ -2,15 +2,11 @@
 //! on pins and the wiring) and its README; some directories here only document a board.
 use board_kit::Device;
 
-pub mod ball;
-pub mod esp32_s3_ai_driver_board;
-pub mod tv;
-
 /// Every Spotpear device the emulator knows.
 pub fn devices() -> Vec<Device> {
     let mut v = Vec::new();
-    v.extend(ball::devices());
-    v.extend(tv::devices());
-    v.extend(esp32_s3_ai_driver_board::devices());
+    v.extend(board_kit::data_family!("ball"));
+    v.extend(board_kit::data_family!("tv"));
+    v.extend(board_kit::data_family!("esp32_s3_ai_driver_board"));
     v
 }

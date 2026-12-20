@@ -1,5 +1,5 @@
-# "AiCoderS3". The schema is described at the top of crates/board-kit/src/info.rs; the page draws
-# the device from `look`.
+# "AiCoderS3". The schema is described at the top of crates/board-kit/src/info.rs and, for `wiring`,
+# in docs/wiring.md; the page draws the device from `look`.
 
 [family]
 vendor = "Generic"
@@ -22,6 +22,54 @@ package = "ESP32-S3"
 module = "ESP32-S3-WROOM-1-N16R8"
 flash_mb = 16
 psram_mb = 8
+
+# Pins from RealDeco's ESPHome configuration (`devices/Under_Development/testing/AiCoderS3.yaml`:
+# the `mipi_spi` ST7789V at 240 x 296, rotated 180 degrees and mirrored in X; the ES8311 at 16
+# bits on I2C bus A; the speaker's enable on GPIO 9; the battery on GPIO 10 at 12 dB).
+[device.wiring]
+outputs = ["speaker"]
+load = { base_ma = 120, terms = [{ of = "backlight", ma = 60 }] }
+bus = [
+  { id = "i2c", kind = "i2c", sda = 2, scl = 1 },
+  { id = "spi", kind = "spi", sclk = 18, mosi = 17 },
+  { id = "i2s", kind = "i2s", mclk = 4, bclk = 8, ws = 6, dout = 5, din = 7 },
+]
+key = [{ id = "boot", pin = 0 }]
+strip = [{ id = "led", pin = 48, leds = 1 }]
+# guess: the divider is taken as 1:2
+battery = { pin = 10, ratio = 0.5 }
+
+# the speaker's enable (high = on)
+[device.wiring.lines]
+speaker = { all = [9] }
+
+[[device.wiring.part]]
+id = "codec"
+chip = "es8311"
+bus = "i2c"
+address = 0x18
+i2s = "i2s"
+dout = 5
+din = 7
+
+[[device.wiring.part]]
+id = "amp"
+chip = "ns4150b"
+after = "codec"
+enable = "speaker"
+
+# the 240 x 296 glass: the first 296 rows of the ST7789V's 240 x 320 RAM; true colours without
+# INVON, which the configuration leaves off (`invert_colors: false`)
+[[device.wiring.part]]
+id = "lcd"
+chip = "st7789"
+bus = "spi"
+cs = 21
+dc = 16
+reset = { from = "gpio15", active = "low" }
+backlight = 13
+glass = { base = "ST7789", name = "ST7789V-240x296", width = 240, height = 296, ips = false }
+guess = "296 rows of the ST7789V's 320 at row 0, mounted as the configuration's rotation and mirror put upright"
 
 # No photo or drawing: a board around a 240 x 296 glass (about 1.9", 28 x 34.6 mm active), BOOT and
 # the LED below it; sizes and places are estimates.

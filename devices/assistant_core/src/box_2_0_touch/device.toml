@@ -1,5 +1,6 @@
 # The D-Solution 2.0" 2-mic touch box (Assistant Core 2.0" Touch). The schema is described at the
-# top of crates/board-kit/src/info.rs; the page draws the device from `look`.
+# top of crates/board-kit/src/info.rs and, for `wiring`, in docs/wiring.md; the page draws the
+# device from `look`.
 
 [family]
 vendor = "Assistant Core"
@@ -22,6 +23,78 @@ package = "ESP32-S3"
 module = "ESP32-S3-WROOM-1-N16R8"
 flash_mb = 16
 psram_mb = 8
+
+# The 1.83" box's pins but for the volume keys, swapped (up on GPIO 40, down on 39), and the
+# CST816 at 0x15, polled (no interrupt line); no power latch. From the Assistant Core fork's
+# `main/boards/assistantcore-2.0-touch/config.h` and `assistantcore_board.cc` (the NV3030B driven
+# with the NV3023 driver and the vendor's table; X and Y swapped and both mirrored, gap 24; the
+# CST816 probed at 0x15, its chip ID read at A7h, points read from 02h), and the OEM's pinout (the
+# Vietnam fork's `ostb-xiaozhi-3st/PINOUT.md`: WROOM-1 N16R8, ES8311 + ES7210 + NS4150, NV3030B,
+# CST816S). The charge-detect line (GPIO 47) is left to the SoC's pull-up (not charging).
+[device.wiring]
+outputs = ["speaker"]
+load = { base_ma = 120, terms = [{ of = "backlight", ma = 60 }] }
+bus = [
+  { id = "i2c", kind = "i2c", sda = 12, scl = 11 },
+  { id = "spi", kind = "spi", sclk = 9, mosi = 10 },
+  { id = "i2s", kind = "i2s", mclk = 5, bclk = 15, ws = 16, dout = 6, din = 7 },
+]
+key = [{ id = "boot", pin = 0 }, { id = "vol+", pin = 40 }, { id = "vol-", pin = 39 }]
+battery = { pin = 17, ratio = 0.5 }
+
+# the NS4150's CTRL, shown as its level (not a PWM duty)
+[device.wiring.lines]
+speaker = { all = [4] }
+
+[[device.wiring.part]]
+id = "codec"
+chip = "es8311"
+bus = "i2c"
+address = 0x18
+i2s = "i2s"
+dout = 6
+
+# the fork's config.h sets AUDIO_INPUT_REFERENCE: BoxAudioCodec takes the reference from TDM
+# slot 1, MIC3
+[[device.wiring.part]]
+id = "adc"
+chip = "es7210"
+bus = "i2c"
+address = 0x40
+i2s = "i2s"
+din = 7
+echo_of = "codec"
+echo_inputs = [3]
+guess = "the echo reference: no schematic is published"
+
+[[device.wiring.part]]
+id = "touch"
+chip = "cst816"
+variant = "cst816s"
+bus = "i2c"
+address = 0x15
+size = [296, 240]
+guess = "the touch panel is taken to be mounted as the glass is shown (the firmware only counts touches)"
+
+[[device.wiring.part]]
+id = "amp"
+chip = "ns4150b"
+after = "codec"
+enable = "speaker"
+
+# the 2.0" glass: the first 296 rows of the NV3030B's 240 x 320 RAM, mounted landscape and half a
+# turn (xiaozhi mirrors both axes as well as swapping them: its gap of 24 counts from the mirrored
+# end); true colours with INVOFF, which the board's table and its `invert_color(false)` leave
+[[device.wiring.part]]
+id = "lcd"
+chip = "nv3030b"
+bus = "spi"
+cs = 14
+dc = 8
+reset = { from = "gpio18", active = "low" }
+backlight = 13
+glass = { base = "NV3030B", name = "NV3030B-296x240", width = 240, height = 296, swap_xy = true, upside_down = true }
+guess = "the glass's mounting is what xiaozhi's swap and mirrors imply"
 
 # The box's front. No drawing or photo with dimensions was found: a box around the 2.0" glass
 # (about 39.5 x 32 mm active at 296:240, rounded corners), the keys on its top edge; all estimates.

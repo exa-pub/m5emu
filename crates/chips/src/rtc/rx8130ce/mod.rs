@@ -148,6 +148,7 @@ impl super::RealTimeClock for Rx8130ce {
     fn set_unix(&mut self, unix: i64) { self.clock.set_unix(unix); self.minute_seen = self.clock.seconds().div_euclid(60); self.voltage_lost = false; }
     fn unix(&self) -> i64 { self.clock.unix() }
     fn advance(&mut self, now: u64) { Rx8130ce::advance(self, now); }
+    fn int_low(&self) -> bool { Rx8130ce::int_low(self) }
 }
 
 #[cfg(test)]
