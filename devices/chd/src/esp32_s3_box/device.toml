@@ -1,5 +1,6 @@
 # CHD ESP32-S3-BOX (虫洞), the 2.8" and 3.5" editions. The schema is described at the top of
-# crates/board-kit/src/info.rs; the page draws the device from `look`.
+# crates/board-kit/src/info.rs and, for `wiring`, in docs/wiring.md; the page draws the device
+# from `look`.
 
 [family]
 vendor = "CHD"
@@ -16,6 +17,62 @@ package = "ESP32-S3"
 module = "ESP32-S3-WROOM-1"
 flash_mb = 16
 psram_mb = 8
+
+# Pins from xiaozhi-esp32 v2.6.0 `main/boards/chd/chd-esp32s3-box` (config.h L11-134: the 2.8"
+# ST7789 not inverted, RGB, X and Y exchanged and X mirrored; the 3.5" ST7796 inverted, BGR, X and
+# Y exchanged; the `.cc` L336-810: the FT5x06 probed at 0x38, a GT911 at 0x5D the fallback). Not
+# modelled: the camera port (XCLK 39, PCLK 14, VSYNC 42, HREF 41, D0..D7 12, 10, 9, 11, 13, 21, 38,
+# 40: esp32-camera detects the sensor, which is not named, so the port is left empty), the
+# battery, the 4G edition's ML307 (RX 44, TX 43).
+[common.wiring]
+outputs = ["speaker"]
+load = { base_ma = 130, terms = [{ of = "backlight", ma = 90 }] }
+bus = [
+  { id = "i2c", kind = "i2c", sda = 8, scl = 18 },
+  { id = "spi", kind = "spi", sclk = 7, mosi = 6 },
+  { id = "i2s", kind = "i2s", mclk = 2, bclk = 17, ws = 45, dout = 15, din = 16 },
+]
+key = [{ id = "boot", pin = 0 }]
+input = [{ to = "gpio48", from = "low", guess = "on USB the charger says charging (low)" }]
+
+# the amplifier's enable (high = on)
+[common.wiring.lines]
+speaker = 46
+
+[[common.wiring.part]]
+id = "codec"
+chip = "es8311"
+bus = "i2c"
+address = 0x18
+i2s = "i2s"
+dout = 15
+
+# xiaozhi's config.h sets AUDIO_INPUT_REFERENCE: BoxAudioCodec takes the reference from TDM slot
+# 1, MIC3
+[[common.wiring.part]]
+id = "adc"
+chip = "es7210"
+bus = "i2c"
+address = 0x40
+i2s = "i2s"
+din = 16
+echo_of = "codec"
+echo_inputs = [3]
+guess = "the echo reference: no schematic is published"
+
+[[common.wiring.part]]
+id = "touch"
+chip = "ft5x06"
+bus = "i2c"
+address = 0x38
+guess = "the touch controller is the FT5x06 the image tries first"
+
+[[common.wiring.part]]
+id = "amp"
+chip = "ns4150b"
+after = "codec"
+enable = "speaker"
+guess = "the amplifier is not named: taken as an NS4150B-like enable"
 
 # A box around the landscape panel, BOOT on the top edge, USB-C at the bottom; CHD gives no drawing,
 # so sizes and places are estimates.
@@ -38,6 +95,17 @@ touch = [320, 240]
 keys = [{ id = "boot", label = "BOOT", kind = "push", at = [60.0, -1.2, 6.0, 1.2] }]
 ports = [{ id = "usb", label = "USB-C", kind = "usb-c", at = [33.5, 62.0, 9.0, 0.6] }]
 
+# the 2.8" glass: the ST7789's 240 x 320 mounted landscape, not IPS (xiaozhi exchanges X and Y and
+# mirrors X, inversion off)
+[[device.wiring.part]]
+id = "lcd"
+chip = "st7789"
+bus = "spi"
+cs = 5
+dc = 4
+backlight = 47
+glass = { base = "ST7789", name = "ST7789-320x240-CHD", width = 240, height = 320, ips = false, swap_xy = true, rows_reversed = true }
+
 [[device]]
 id = "chd-esp32-s3-box-lcd35"
 aliases = ["chd-esp32s3-box-lcd35"]
@@ -56,3 +124,14 @@ pixels = [480, 320]
 touch = [480, 320]
 keys = [{ id = "boot", label = "BOOT", kind = "push", at = [74.0, -1.2, 6.0, 1.2] }]
 ports = [{ id = "usb", label = "USB-C", kind = "usb-c", at = [40.5, 66.0, 9.0, 0.6] }]
+
+# the 3.5" glass: the ST7796's 320 x 480 mounted landscape, IPS with a BGR filter (xiaozhi
+# exchanges X and Y, inverts, BGR)
+[[device.wiring.part]]
+id = "lcd"
+chip = "st7796"
+bus = "spi"
+cs = 5
+dc = 4
+backlight = 47
+glass = { base = "ST7796", name = "ST7796-480x320-CHD", width = 320, height = 480, ips = true, bgr_glass = true, swap_xy = true }

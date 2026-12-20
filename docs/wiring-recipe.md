@@ -31,9 +31,17 @@ PWDN), `m5stack/atoms3r_cam_m12_echo_base` (a camera on a SoC pin, two camera mo
 7. Point the README at `device.toml` instead of `mod.rs`, leave an empty `## Wiring` heading
    before `## Correctness`, run `python3 scripts/catalog.py`, and drop the GPIO table from the
    README if it had one by hand.
-8. Check: `cargo test --profile fast -p m5emu -p <vendor>`, `m5emu --wiring <device>`,
-   `python3 scripts/catalog.py --check`, `python3 scripts/doclint.py`, and the family's proofs,
-   `scripts/regress.py -j 4 --strict <family>`, whose goldens must not change.
+8. Check with a binary built once (`cargo build --profile fast -p m5emu -j 3`; again only when
+   Rust changes: registration lines, hooks, the registry): `python3 scripts/wiring_probe.py
+   <family>`. It compares each board's fingerprint (`m5emu --probe`: its parts, and what it
+   shows over a seeded random run of pin levels, PWM, I2C register writes and keys) with the
+   baseline the Rust gave, in `ai.tmp/wiring-probe/baseline` of the main checkout, and prints
+   the first step and field that differ. The binary reads `device.toml` from disk
+   (`M5EMU_DEVICES_DIR`), and builds a family still in Rust from its `wiring` there: write the
+   data, probe until it passes, then delete the Rust (steps 5 to 7) and probe once more. Then
+   `cargo test --profile fast -p m5emu -p <vendor>`, `python3 scripts/catalog.py --check` and
+   `python3 scripts/doclint.py`. The firmware proofs (`scripts/regress.py`) run once per batch,
+   by the coordinator, not per family.
 
 ## Working in parallel
 

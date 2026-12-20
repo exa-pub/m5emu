@@ -1,5 +1,6 @@
 # ElectronBot (xiaozhi edition). The schema is described at the top of
-# crates/board-kit/src/info.rs; the page draws the device from `look`.
+# crates/board-kit/src/info.rs and, for `wiring`, in docs/wiring.md; the page draws the device
+# from `look`.
 
 [family]
 vendor = "DIY"
@@ -22,6 +23,46 @@ soc = "esp32s3"
 package = "ESP32-S3"
 flash_mb = 16
 psram_mb = 8
+
+# Pins and parts from xiaozhi-esp32 `main/boards/electron-bot/config.h`, `electron_bot.cc` (the
+# GC9A01 in BGR order, inverted, mirrored in Y) and `power_manager.h` (charging while GPIO 14 is
+# low; the battery on ADC1 channel 2). Not modelled: the servos (GPIO 5, 4, 7, 15 right pitch,
+# roll, left pitch, roll; 6, 16 body, head: their PWM goes nowhere) and the battery's ADC.
+[device.wiring]
+load = { base_ma = 120, terms = [{ of = "backlight", ma = 60 }] }
+bus = [
+  { id = "spi", kind = "spi", sclk = 11, mosi = 10 },
+  { id = "i2s_mic", kind = "i2s", bclk = 42, ws = 40, din = 41 },
+  { id = "i2s_spk", kind = "i2s", bclk = 18, ws = 8, dout = 17 },
+]
+key = [{ id = "boot", pin = 0 }]
+input = [{ to = "gpio14", from = "low", guess = "the board is taken to be on USB and charging" }]
+
+[[device.wiring.part]]
+id = "amp"
+chip = "i2s_amp"
+i2s = "i2s_spk"
+dout = 17
+guess = "an unnamed part in the left slot"
+
+[[device.wiring.part]]
+id = "mic"
+chip = "i2s_mic"
+i2s = "i2s_mic"
+din = 41
+guess = "an unnamed part in the left slot"
+
+# the face: its gate lines bottom to top (xiaozhi mirrors Y for it)
+[[device.wiring.part]]
+id = "lcd"
+chip = "gc9a01"
+bus = "spi"
+cs = 12
+dc = 13
+reset = { from = "gpio9", active = "low" }
+backlight = 46
+glass = { base = "GC9A01", name = "GC9A01-flipped", width = 240, height = 240, rows_reversed = true }
+guess = "the glass's gate lines run as xiaozhi's mirror in Y implies"
 
 # The robot's head seen from the front, as xiaozhi's render shows it (docs/v1/electron-bot.png): a
 # black face plate with the round glass, white sides. No dimensions are published: the size is
