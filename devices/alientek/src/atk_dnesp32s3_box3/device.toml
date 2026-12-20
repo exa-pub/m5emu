@@ -52,7 +52,7 @@ part = [
   { id = "amp", chip = "ns4150b", after = "codec", enable = "speaker" },
   # the ST7789's 240 x 320 mounted landscape (xiaozhi exchanges X and Y and mirrors X), as on
   # Alientek's first box
-  { id = "lcd", chip = "st7789", bus = "spi", cs = 47, dc = 48, backlight = { from = "io.p8", active = "low", guess = "the backlight lights while P1.0 is low: the image only ever writes 0 there" }, glass = { base = "ST7789", name = "ST7789-320x240-ATK-BOX3", width = 240, height = 320, swap_xy = true, rows_reversed = true } },
+  { id = "lcd", chip = "st7789", bus = "spi", cs = 47, dc = 48, backlight = "backlight", glass = { base = "ST7789", name = "ST7789-320x240-ATK-BOX3", width = 240, height = 320, swap_xy = true, rows_reversed = true } },
 ]
 key = [
   { id = "k0", pin = 0 },
@@ -62,6 +62,7 @@ key = [
 
 [device.wiring.lines]
 speaker = "io.p5"
+backlight = { from = "io.p8", active = "low", guess = "the backlight lights while P1.0 is low: the image only ever writes 0 there" }
 red = { from = "io.p9", active = "low" }
 blue = { from = "io.p10", active = "low" }
 

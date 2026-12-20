@@ -1,6 +1,5 @@
 //! What firmware sees of the Spotpear TV's wiring, built from its `device.toml`.
 use board_kit::Board;
-use esp_periph::i2c::I2cDevice;
 use esp_soc::board::BoardModel;
 
 fn board() -> Board { (spotpear::devices().into_iter().find(|d| d.id() == "spotpear-tv").unwrap().build)() }

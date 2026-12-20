@@ -46,7 +46,7 @@ part = [
   { id = "amp", chip = "ns4150b", part = "ns4150", after = "codec", enable = "speaker" },
   # the glass is mounted half a turn from the controller's scan: esp-bsp mirrors both axes
   # (esp-box-3.c L613, xiaozhi `DISPLAY_MIRROR_X/Y true`) to show the picture upright
-  { id = "lcd", chip = "ili9342c", bus = "spi", cs = 5, dc = 4, reset = "lcd_reset", backlight = { from = "gpio47", guess = "the backlight's luminance is the duty of GPIO47" }, glass = { base = "ILI9342C", name = "ILI9342C", width = 320, height = 240, upside_down = true } },
+  { id = "lcd", chip = "ili9342c", bus = "spi", cs = 5, dc = 4, reset = "lcd_reset", backlight = "backlight", glass = { base = "ILI9342C", name = "ILI9342C", width = 320, height = 240, upside_down = true } },
 ]
 key = [
   { id = "boot", pin = 0 },
@@ -57,6 +57,7 @@ input = [{ to = "gpio1", from = "mute.status_l" }]
 
 [common.wiring.lines]
 lcd_reset = 48
+backlight = { from = "gpio47", guess = "the backlight's luminance is the duty of GPIO47" }
 # the NS4150's enable (PA)
 speaker = 46
 power = "high"
