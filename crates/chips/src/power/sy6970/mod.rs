@@ -127,6 +127,23 @@ impl I2cDevice for Sy6970 {
 }
 
 impl PowerChip for Sy6970 {
+    /// `stat`: the open-drain STAT output, pulled low while charging unless STAT_DIS (REG07 b6)
+    /// turns it off, released otherwise; `vbus`: the VBUS pin, 5 V from an adapter or the OTG
+    /// boost at BOOSTV (REG0A 7:4, 4.55 V + 64 mV a step) ([F_STAT_DIS], [F_BOOSTV],
+    /// [TBL_BOOSTV]), 0 without either. Faults blinking STAT are not modelled.
+    ///
+    /// [F_STAT_DIS]: https://github.com/torvalds/linux/blob/0c2bc7e77f8a46125d6da37a048612fe7dd4be24/drivers/power/supply/bq25890_charger.c#L210
+    /// [F_BOOSTV]: https://github.com/torvalds/linux/blob/0c2bc7e77f8a46125d6da37a048612fe7dd4be24/drivers/power/supply/bq25890_charger.c#L229
+    /// [TBL_BOOSTV]: https://github.com/torvalds/linux/blob/0c2bc7e77f8a46125d6da37a048612fe7dd4be24/drivers/power/supply/bq25890_charger.c#L349
+    fn out(&self, name: &str) -> Option<super::Out> {
+        use super::Out;
+        Some(match name {
+            "stat" => Out::Level(if self.charging() && self.regs[7] & 0x40 == 0 { Some(false) } else { None }),
+            "vbus" => Out::Mv(if self.usb { 5000 } else if self.otg() && self.powered() { 4550 + 64 * (self.regs[0x0a] >> 4) as u32 } else { 0 }),
+            _ => return None,
+        })
+    }
+    fn out_names(&self) -> &'static [&'static str] { &["stat", "vbus"] }
     fn powered(&self) -> bool { self.input() || (self.cell.usable() && !self.batfet_off()) }
     fn advance(&mut self, now: u64, load_ma: f64) {
         self.load_ma = load_ma;
@@ -202,5 +219,22 @@ mod tests {
         wr(&mut b, 0x03, r3 | 0x20);
         assert_eq!(rd(&mut b, 0x0b, 1)[0] >> 5, 7);
         assert!(PowerChip::status(&b).boost);
+    }
+
+    #[test]
+    fn stat_and_vbus_are_outputs() {
+        use crate::power::Out;
+        let mut c = Sy6970::new(Variant::Sy6970);
+        c.set_battery_level(0.5);
+        assert_eq!(c.out("stat"), Some(Out::Level(Some(false))), "charging: STAT low");
+        assert_eq!(c.out("vbus"), Some(Out::Mv(5000)));
+        let r7 = c.regs[7];
+        wr(&mut c, 0x07, r7 | 0x40);
+        assert_eq!(c.out("stat"), Some(Out::Level(None)), "STAT_DIS");
+        c.set_usb(false);
+        assert_eq!(c.out("vbus"), Some(Out::Mv(0)));
+        let r3 = c.regs[3];
+        wr(&mut c, 0x03, r3 | 0x20);
+        assert_eq!(c.out("vbus"), Some(Out::Mv(4550 + 64 * 7)), "OTG boost at the default BOOSTV 0111b");
     }
 }

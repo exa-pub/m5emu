@@ -10,14 +10,20 @@ IP5306_Class.hpp](https://github.com/m5stack/M5Unified/blob/fb20bf98cf73416bf15e
   state and the power-key behaviour.
 - Modelled in m5emu.
 
+## Known discrepancies
+
+- VOUT (`PowerChip::out`, `vout`) is 5 V while the chip is on and 0 V while it is off; the LED
+  pins and the light-load shut-off of the output are not modelled.
+
 ## Correctness
 
 [Evidence](../../../../../CONTRIBUTING.md#evidence-levels) counted by `scripts/catalog.py` (other bullets are kept):
 
 - E4: 10 proofs reached it (1 with console checks, 9 with a golden picture) on 5 devices, of 15 on devices that carry it ([coverage](../../../../../docs/coverage.json)).
-- E3: 2 unit tests here; not reviewed whether their expected values come from the datasheet or from the model.
+- E3: 3 unit tests here; not reviewed whether their expected values come from the datasheet or from the model.
 - E3 (robustness): `tests/fuzz.rs` sends it any I2C transaction without a panic.
 - E2: the facts under *For the model* cite pinned drivers or datasheets.
+- E1: 1 entry under [Known discrepancies](#known-discrepancies).
 
 ## Datasheets
 

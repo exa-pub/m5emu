@@ -14,33 +14,8 @@ replaces the common line of its name whole. The M5Stack Core2 is the full exampl
 
 ## Tables
 
-- `bus`: `id`, `kind` (`i2c`, `spi`, `i2s`, `uart`, `sdmmc`) and its pins by name: `sda`, `scl`;
-  `sclk`, `mosi`, `miso`; `mclk`, `bclk`, `ws`, `dout` (data from the SoC), `din` (into it);
-  `tx`, `rx`; `clk`, `cmd`, `data` (DAT0..3).
-- `part`, in the order the chips go on their buses: `id`; `chip`, the model by its directory in
-  `crates/chips` (`registry::CHIPS`; `microphone` for a PDM microphone without a model of its
-  own, `sdcard` for a card socket; a display controller on SPI has `dc`); `part`, the part on the
-  board where `chip` is a generic model; no `chip` for a part the SoC covers (an I2S amplifier),
-  listed for the wiring and built as nothing; `hook` instead of `chip` for a part in Rust.
-- On a part: `bus` with `address` (I2C) or `cs` (SPI, a pin or a line); `dc`, `busy`, `int` (SoC
-  pins); the lines `reset`, `supply`, `enable` (an amplifier's), `backlight` (a display's),
-  `pwdn` (a camera's); for audio `i2s`, `din` (the SoC input it drives), `dout` (the SoC output it
-  plays), `after` (an analog stage after another part), `echo_of` with `echo_inputs` (the inputs,
-  from 1, that hear that part's output); for a display `panel` (a spec name, default the first of
-  the device's `panels`) or `glass` (`base`, `name`, `width`, `height`, `x`, `y` and mounting
-  flags); for a touch panel `size` (default the look's `touch`) and `mount`; `megabytes` of a
-  card (0: empty socket); `channel` (`left`, `right`) of an I2S microphone or amplifier;
-  `measures` (`pmic.battery`, `pmic.input`) and `shunt_mohm` of a current monitor.
-- `lines`: named lines. `outputs` lists the lines the page shows, by name, in order.
-- `key`: `id` of the look's key with `pin` (to ground; `active = "high"` drives it high while
-  held), `expander` and `input`, `ladder` (its pad) and `volts`, `touch_key`, `encoder` (`[clk,
-  dt]`) or `hook`. `ladder`: `pin`, `idle_v`. `strip`: `id`, `pin`, `leds`. `pull`: `pin`,
-  `level`. `battery`: `pin`, `ratio` of the divider.
-- `input`: a level the board drives, `to` a SoC pin (`gpio21`) or an expander's input
-  (`io.p10`), `from` a line (not a SoC pin).
-- `load`: `base_ma` and `terms`, each `ma` × the value of `of` (`backlight`, an output, a line or
-  a source), `ceil`ed if asked; with `on_ma` the term is `on_ma + ma × value` while the value is
-  above 0. Without it, 70 + 85 × backlight mA.
+The tables, `bus`, `part` and the board's own (`key`, `input`, `load`, ...), are listed in
+[wiring-parts.md](wiring-parts.md).
 
 ## Lines
 
