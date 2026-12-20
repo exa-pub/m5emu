@@ -27,6 +27,7 @@ AXP2101Constants.h](https://github.com/lewisxhe/XPowersLib/blob/17132a5860503428
 - E3: 5 unit tests here; not reviewed whether their expected values come from the datasheet or from the model.
 - E3 (robustness): `tests/fuzz.rs` sends it any I2C transaction without a panic.
 - E2: the facts under *For the model* cite pinned drivers or datasheets.
+- E1: 1 entry under [Known discrepancies](#known-discrepancies).
 
 ## Datasheets
 
