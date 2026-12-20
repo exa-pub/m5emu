@@ -58,18 +58,22 @@ pub struct I2cBus {
     pub scl: u8,
     #[snap(skip)]
     makers: Vec<(u8, Box<dyn Fn() -> Endpoint>)>,
+    /// each chip's model type and whether a supply gate is in front of it, in `makers` order
+    #[snap(skip)]
+    kinds: Vec<(&'static str, bool)>,
     soft: SoftI2c,
     soft_devices: Vec<(u8, Endpoint)>,
     touched: Arc<AtomicBool>,
 }
 
 impl I2cBus {
-    pub fn new(sda: u8, scl: u8) -> Self { I2cBus { sda, scl, makers: Vec::new(), soft: SoftI2c::new(), soft_devices: Vec::new(), touched: Arc::new(AtomicBool::new(false)) } }
+    pub fn new(sda: u8, scl: u8) -> Self { I2cBus { sda, scl, makers: Vec::new(), kinds: Vec::new(), soft: SoftI2c::new(), soft_devices: Vec::new(), touched: Arc::new(AtomicBool::new(false)) } }
     /// Put a chip on the bus at a 7-bit address. The board keeps its own handle on the chip.
     pub fn chip<T: I2cDevice + 'static>(mut self, addr: u8, chip: &Shared<T>) -> Self {
         let (chip, pins, touched, name) = (chip.clone(), Some((self.sda, self.scl)), self.touched.clone(), std::any::type_name::<T>());
         self.soft_devices.push((addr, Box::new(Noted { inner: OnBus { chip: chip.clone(), pins }, touched: touched.clone(), chip: name })));
         self.makers.push((addr, Box::new(move || Box::new(Noted { inner: OnBus { chip: chip.clone(), pins }, touched: touched.clone(), chip: name }))));
+        self.kinds.push((name, false));
         self
     }
     /// A chip that answers only while `gate` says its supply is on.
@@ -77,9 +81,12 @@ impl I2cBus {
         let (chip, pins, touched, gate, name) = (chip.clone(), Some((self.sda, self.scl)), self.touched.clone(), gate.clone(), std::any::type_name::<T>());
         self.soft_devices.push((addr, Box::new(Gated { inner: Noted { inner: OnBus { chip: chip.clone(), pins }, touched: touched.clone(), chip: name }, gate: gate.clone() })));
         self.makers.push((addr, Box::new(move || Box::new(Gated { inner: Noted { inner: OnBus { chip: chip.clone(), pins }, touched: touched.clone(), chip: name }, gate: gate.clone() }))));
+        self.kinds.push((name, true));
         self
     }
     pub fn addresses(&self) -> Vec<u8> { self.makers.iter().map(|m| m.0).collect() }
+    /// The chips: (address, the model's type, behind a supply gate).
+    pub fn chips(&self) -> Vec<(u8, &'static str, bool)> { self.makers.iter().zip(&self.kinds).map(|(m, k)| (m.0, k.0, k.1)).collect() }
     /// Endpoints for hardware controller `controller`: (controller, address, device).
     pub fn endpoints(&self, controller: u8, out: &mut Vec<(u8, u8, Endpoint)>) {
         for (addr, make) in &self.makers { out.push((controller, *addr, make())); }

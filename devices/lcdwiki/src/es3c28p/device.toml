@@ -1,5 +1,6 @@
 # LCDWIKI ES3C28P (Freenove FNK0104). The schema is described at the top of
-# crates/board-kit/src/info.rs; the page draws the device from `look`.
+# crates/board-kit/src/info.rs and, for `wiring`, in docs/wiring.md; the page draws the device from
+# `look`.
 
 [family]
 vendor = "LCDWIKI"
@@ -22,6 +23,56 @@ soc = "esp32s3"
 package = "ESP32-S3R8"
 flash_mb = 16
 psram_mb = 8
+
+# Pins from xiaozhi-esp32 `main/boards/freenove-esp32s3-display-2.8-lcd/config.h` and its `.cc`
+# (the ILI9341 in SPI mode 0, BGR order, inverted, X and Y swapped; the touch panel read at 0x38 by
+# the board's own task: a tap toggles the chat, a double tap listens, a 3 s press enters the Wi-Fi
+# configuration; the ES8311 driver told the PA pin is inverted), which the vendor's schematic
+# matches (see the README). The battery reaches GPIO 9 through a 200 kOhm / 200 kOhm divider (the
+# values xiaozhi's `AdcBatteryMonitor` is given): a charged cell at 4.1 V reads 2.05 V there. Not
+# modelled: the microSD slot (SDIO) and the battery's charge (the cell stays at 4.1 V).
+[device.wiring]
+load = { base_ma = 120, terms = [{ of = "backlight", ma = 90 }] }
+bus = [
+  { id = "i2c", kind = "i2c", sda = 16, scl = 15 },
+  { id = "spi", kind = "spi", sclk = 12, mosi = 11, miso = 13 },
+  { id = "i2s", kind = "i2s", mclk = 4, bclk = 5, ws = 7, dout = 8, din = 6 },
+]
+key = [{ id = "boot", pin = 0 }]
+strip = [{ id = "led", pin = 42, leds = 1 }]
+ladder = [{ pin = 9, idle_v = 2.05 }]
+
+# GPIO 1 low takes the SC8002B out of shutdown; as the codec's supply it also holds the codec in
+# reset while high
+[[device.wiring.part]]
+id = "codec"
+chip = "es8311"
+bus = "i2c"
+address = 0x18
+i2s = "i2s"
+dout = 8
+din = 6
+supply = { from = "gpio1", active = "low", guess = "the SC8002B's shutdown line is taken as the speaker's supply" }
+
+[[device.wiring.part]]
+id = "touch"
+chip = "ft6336u"
+bus = "i2c"
+address = 0x38
+size = [240, 320]
+mount = { swap_xy = true }
+guess = "the touch panel's axes against the glass are what xiaozhi's swap implies (the board code does not map touch coordinates)"
+
+# the 2.8" IPS glass, the ILI9341V's 240 x 320 mounted landscape (xiaozhi swaps X and Y); no reset
+[[device.wiring.part]]
+id = "lcd"
+chip = "ili9341"
+bus = "spi"
+cs = 10
+dc = 46
+backlight = 45
+glass = { base = "ILI9341V", name = "ILI9341V-ES3C28P", width = 240, height = 320, swap_xy = true }
+guess = "the glass's mounting is what xiaozhi's swap implies"
 
 # The module seen from the glass side, landscape as xiaozhi draws on it: the 2.8" active area
 # (57.6 x 43.2 mm) on a black glass that covers most of the 86 x 50 mm PCB (LCDWIKI's drawing

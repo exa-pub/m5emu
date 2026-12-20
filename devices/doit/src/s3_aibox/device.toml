@@ -1,5 +1,5 @@
-# DOIT S3 AIBox. The schema is described at the top of crates/board-kit/src/info.rs; the page
-# draws the device from `look`.
+# DOIT S3 AIBox. The schema is described at the top of crates/board-kit/src/info.rs and, for
+# `wiring`, in docs/wiring.md; the page draws the device from `look`.
 
 [family]
 vendor = "DOIT"
@@ -19,6 +19,37 @@ soc = "esp32s3"
 package = "ESP32-S3"
 flash_mb = 16
 psram_mb = 8
+
+# Pins and parts from xiaozhi-esp32 `main/boards/doit-s3-aibox/config.h`, its README (a PDM
+# microphone, a common-anode LED, the three keys) and `doit_s3_aibox.cc` (`NoAudioCodecSimplexPdm`
+# with the clock on GPIO 41 and the data on GPIO 42, GPIO 40 unused; `GpioLed` inverted on GPIO 45;
+# GPIO 48 driven high with its pull-up, its purpose not said, so not modelled).
+[device.wiring]
+outputs = ["led"]
+load = { base_ma = 80 }
+bus = [
+  { id = "pdm", kind = "i2s", ws = 41, din = 42 },
+  { id = "i2s_spk", kind = "i2s", bclk = 17, ws = 16, dout = 18 },
+]
+key = [{ id = "talk", pin = 10 }, { id = "vol+", pin = 15 }, { id = "vol-", pin = 9 }]
+
+# the LED's cathode: lit while the pin is low (its PWM duty inverted)
+[device.wiring.lines]
+led = { from = "gpio45", active = "low", pull = "up" }
+
+[[device.wiring.part]]
+id = "amp"
+chip = "i2s_amp"
+i2s = "i2s_spk"
+dout = 18
+guess = "an unnamed part, playing the left slot as xiaozhi sends it"
+
+[[device.wiring.part]]
+id = "mic"
+chip = "pdm_mic"
+i2s = "pdm"
+din = 42
+guess = "an unnamed part"
 
 # A small companion box seen from the front: the speaker grille, the LED above it, the three keys
 # (BUTTON1 +, BUTTON3 talk, BUTTON2 -) on the top. Nothing about the enclosure is published:

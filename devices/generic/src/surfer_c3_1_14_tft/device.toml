@@ -1,5 +1,6 @@
 # Surfer ESP32-C3 1.14" TFT (unbranded). The schema is described at the top of
-# crates/board-kit/src/info.rs; the page draws the device from `look`.
+# crates/board-kit/src/info.rs and, for `wiring`, in docs/wiring.md; the page draws the device from
+# `look`.
 
 [family]
 vendor = "Unbranded"
@@ -20,6 +21,40 @@ soc = "esp32c3"
 package = "ESP32-C3"
 flash_mb = 16
 psram_mb = 0
+
+# Pins from xiaozhi-esp32 `main/boards/surfer-c3-1.14tft/config.h`, its README (after the SZPI C3,
+# the backlight pin changed, an ADC battery input added, 16 MB of flash) and the board's `.cc` (the
+# ST7789 in SPI mode 0, RGB order, inverted, X and Y swapped, X mirrored, offsets 40 / 53). Not
+# modelled: the battery (the firmware reads 0 V on GPIO 2). The amplifier, if any, has no enable
+# pin in the board code and is taken as always on.
+[device.wiring]
+load = { base_ma = 70, terms = [{ of = "backlight", ma = 40 }] }
+bus = [
+  { id = "i2c", kind = "i2c", sda = 0, scl = 1 },
+  { id = "spi", kind = "spi", sclk = 3, mosi = 5 },
+  { id = "i2s", kind = "i2s", mclk = 10, bclk = 8, ws = 12, dout = 11, din = 7 },
+]
+key = [{ id = "boot", pin = 9 }]
+
+[[device.wiring.part]]
+id = "codec"
+chip = "es8311"
+bus = "i2c"
+address = 0x18
+i2s = "i2s"
+dout = 11
+din = 7
+
+# the 1.14" glass: 135 x 240 at (52, 40) of the ST7789's RAM, drawn landscape; no reset line
+[[device.wiring.part]]
+id = "lcd"
+chip = "st7789"
+bus = "spi"
+cs = 4
+dc = 6
+backlight = 13
+glass = { base = "ST7789", name = "ST7789-135x240-Surfer", width = 135, height = 240, x = 52, y = 40, swap_xy = true, rows_reversed = true }
+guess = "the usual 135 x 240 module at (52, 40) (xiaozhi's swapped offsets 40 / 53), turned as the swap and mirror need"
 
 # The bare board with the 1.14" module (24.9 x 14.0 mm active) landscape over its top, BOOT below
 # it, USB-C at the bottom. No photo or drawing is published: sizes and places are estimates.
