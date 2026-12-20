@@ -1,5 +1,6 @@
 # The OEM 1.83" 2-mic box (Assistant Core 1.83" 2-Mic). The schema is described at the top of
-# crates/board-kit/src/info.rs; the page draws the device from `look`.
+# crates/board-kit/src/info.rs and, for `wiring`, in docs/wiring.md; the page draws the device
+# from `look`.
 
 [family]
 vendor = "Assistant Core"
@@ -22,6 +23,69 @@ package = "ESP32-S3"
 module = "ESP32-S3 N16R8"
 flash_mb = 16
 psram_mb = 8
+
+# Pins from the Assistant Core fork's `main/boards/assistantcore-1.83-2mic/config.h` and
+# `assistantcore_board.cc` (the NV3030B driven with esp_lcd's ST7789 driver and the board's own
+# table; X and Y swapped, Y mirrored, gap 36; the battery monitor on ADC2 channel 6 through
+# 100k/100k), which name the parts; the same pin map is in RealDeco's ESPHome YAML and the Vietnam
+# fork's `xiaozhi-ai-iot-vietnam-1st`. Not modelled: the power latch (GPIO 21, held high while on:
+# the box stays on), the charger; its charge-detect line (GPIO 47, low = charging) is left to the
+# SoC's pull-up (not charging).
+[device.wiring]
+outputs = ["speaker"]
+load = { base_ma = 120, terms = [{ of = "backlight", ma = 60 }] }
+bus = [
+  { id = "i2c", kind = "i2c", sda = 12, scl = 11 },
+  { id = "spi", kind = "spi", sclk = 9, mosi = 10 },
+  { id = "i2s", kind = "i2s", mclk = 5, bclk = 15, ws = 16, dout = 6, din = 7 },
+]
+key = [{ id = "boot", pin = 0 }, { id = "vol+", pin = 39 }, { id = "vol-", pin = 40 }]
+battery = { pin = 17, ratio = 0.5 }
+
+# the NS4150's CTRL
+[device.wiring.lines]
+speaker = 4
+
+[[device.wiring.part]]
+id = "codec"
+chip = "es8311"
+bus = "i2c"
+address = 0x18
+i2s = "i2s"
+dout = 6
+
+# the fork's config.h sets AUDIO_INPUT_REFERENCE: BoxAudioCodec takes the reference from TDM
+# slot 1, MIC3
+[[device.wiring.part]]
+id = "adc"
+chip = "es7210"
+bus = "i2c"
+address = 0x40
+i2s = "i2s"
+din = 7
+echo_of = "codec"
+echo_inputs = [3]
+guess = "the echo reference: no schematic is published"
+
+[[device.wiring.part]]
+id = "amp"
+chip = "ns4150b"
+after = "codec"
+enable = "speaker"
+
+# the 1.83" glass: 284 rows of the NV3030B's 240 x 320 RAM from row 36, mounted landscape with its
+# source lines the other way (what xiaozhi's swap with MY alone puts upright), normally black (the
+# board's table ends with INVON)
+[[device.wiring.part]]
+id = "lcd"
+chip = "nv3030b"
+bus = "spi"
+cs = 14
+dc = 8
+reset = { from = "gpio18", active = "low" }
+backlight = 13
+glass = { base = "NV3030B", name = "NV3030B-284x240", width = 240, height = 284, y = 36, swap_xy = true, cols_reversed = true, ips = true }
+guess = "the glass's mounting is what xiaozhi's swap and mirror imply"
 
 # The box's front. No drawing or photo with dimensions was found: a cube around the 1.83" glass
 # (about 35.5 x 30 mm active at 284:240), the keys on its top edge; all estimates.

@@ -1,5 +1,5 @@
-# "MiniSpeaker 0.96". The schema is described at the top of crates/board-kit/src/info.rs; the
-# page draws the device from `look`.
+# "MiniSpeaker 0.96". The schema is described at the top of crates/board-kit/src/info.rs and, for
+# `wiring`, in docs/wiring.md; the page draws the device from `look`.
 
 [family]
 vendor = "Generic"
@@ -22,6 +22,41 @@ package = "ESP32-S3"
 module = "ESP32-S3-WROOM-1-N16R8"
 flash_mb = 16
 psram_mb = 8
+
+# Pins from RealDeco's ESPHome configuration (`devices/Under_Development/Modular/MiniSpeaker096.yaml`
+# and `HW/minispeaker096_hw.yaml`: `ssd1306_i2c` model "SH1106 128x64" at 0x3C on 41/42, rotated
+# 180 degrees; the microphone and the speaker on their own I2S buses, left channel; the keys active
+# low with pull-ups; one WS2812; the battery on GPIO 1 at 12 dB). Nothing is switched: the modules
+# are on while the board is.
+[device.wiring]
+bus = [
+  { id = "i2c", kind = "i2c", sda = 41, scl = 42 },
+  { id = "i2s_mic", kind = "i2s", bclk = 5, ws = 4, din = 6 },
+  { id = "i2s_spk", kind = "i2s", bclk = 15, ws = 16, dout = 7 },
+]
+key = [{ id = "boot", pin = 0 }, { id = "vol+", pin = 40 }, { id = "vol-", pin = 39 }]
+strip = [{ id = "led", pin = 48, leds = 1 }]
+battery = { pin = 1, ratio = 0.5 }
+
+[[device.wiring.part]]
+id = "amp"
+chip = "i2s_amp"
+i2s = "i2s_spk"
+dout = 7
+guess = "the breadboard kit's usual amplifier, left slot"
+
+[[device.wiring.part]]
+id = "mic"
+chip = "i2s_mic"
+i2s = "i2s_mic"
+din = 6
+guess = "the breadboard kit's usual microphone, left slot"
+
+[[device.wiring.part]]
+id = "oled"
+chip = "sh1106"
+bus = "i2c"
+address = 0x3c
 
 # The speaker's front: the 0.96" OLED (21.74 x 10.86 mm active) above the grille, the volume keys
 # on top. RealDeco's 3D print (3D_Files/MiniSpeaker096.3mf) is the case; sizes here are estimates.
