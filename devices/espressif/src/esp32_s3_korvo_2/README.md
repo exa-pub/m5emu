@@ -4,9 +4,9 @@ ESP32-S3 audio development board with the optional ESP32-S3-Korvo-2-LCD board (2
 LCD on SPI, touch); audio: ES8311 + ES7210 + NS4150. The guide covers V3.0; V3.1 is the current
 revision.
 
-Emulated as `--device esp32-s3-korvo-2` ([mod.rs](mod.rs), [device.toml](device.toml)), firmware
-in [firmware.toml](firmware.toml). The pin table is at the top of mod.rs, from the ADF guide's
-pin and IO-expander tables and esp-bsp `esp32_s3_korvo_2`. The LCD is reset and lit through the
+Emulated as `--device esp32-s3-korvo-2` ([device.toml](device.toml)), firmware in
+[firmware.toml](firmware.toml). The [Wiring](#wiring) is from the ADF guide's pin and
+IO-expander tables and esp-bsp `esp32_s3_korvo_2`. The LCD is reset and lit through the
 TCA9554, which also carries the touch interrupt. An [RNDIS 4G dongle](../../../../crates/chips/src/radio/rndis_4g)
 sits on the S3's USB pins (GPIO 19/20, "Reserve" in the ADF guide), with the OTG controller as a
 host. Not modelled: the camera connector, the microSD slot (SDMMC).
@@ -74,6 +74,8 @@ Other parts: CP2102N (USB-UART bridge); microSD slot (1-bit) (storage)
   board.
 - The touch IC is known from the BSP only; the camera sensor is not fixed; the fuel-gauge entry
   is a plain ADC whose function is inferred from its placement.
+
+## Wiring
 
 ## Correctness
 
