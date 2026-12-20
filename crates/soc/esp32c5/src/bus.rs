@@ -68,7 +68,7 @@ pub struct SocBus {
     pub debug: esp_soc::DebugFlags,
     /// `--debug pcs`: instructions executed per 64-byte block of code, reported at the end
     pub pc_hist: Option<std::collections::HashMap<u32, u64>>,
-    pwm: esp_soc::board::PwmPins,
+    pub(crate) pwm: esp_soc::board::PwmPins,
     board_edges: bool,
     /// The pads GP-SPI2 drives as chip selects that the board was last told are high
     reported_cs: u64,
@@ -114,7 +114,7 @@ impl SocBus {
             psram: vec![0; psram_size],
             mmu: [0; MMU_ENTRIES], mmu_index: 0, mmu_power_ctrl: 0,
             periph: Peripherals::new(mac, psram_cap(psram_size)), board: Box::new(esp_soc::NoBoard),
-            cycles: 0, last_fault: None, irq_dirty: true, lines_stale: true, gpio_events: None, debug: Default::default(), pc_hist: None, pwm: esp_soc::board::PwmPins::new(29), board_edges: false, reported_cs: 0, ble: Default::default(), air_host: Default::default(),
+            cycles: 0, last_fault: None, irq_dirty: true, lines_stale: true, gpio_events: None, debug: Default::default(), pc_hist: None, pwm: esp_soc::board::PwmPins::new(29, crate::periph::CPU_HZ), board_edges: false, reported_cs: 0, ble: Default::default(), air_host: Default::default(),
             pages: PageMap::new(&[0; 5]), dtime: Default::default(),
         }.with_pages()
     }
@@ -175,6 +175,7 @@ impl SocBus {
     /// Attach the board's I2C devices and restore the inputs it drives.
     pub fn attach_board_devices(&mut self) {
         self.board_edges = self.board.uses_gpio_edges();
+        self.pwm.speaker.attach(&*self.board);
         for (bus, address, device) in self.board.i2c_devices() {
             if bus == 0 { self.periph.i2c.attach(address, device); }
         }
@@ -347,7 +348,7 @@ impl SocBus {
         // a LEDC or matrix write may have changed what PWM a pin carries
         if (0x6000_7000..0x6000_8000).contains(&a) || (0x6009_1000..0x6009_2000).contains(&a) || a == 0x6009_604c {
             let p = &self.periph;
-            self.pwm.deliver(&mut *self.board, |pin| p.pwm_output(pin));
+            self.pwm.deliver(self.cycles, &mut *self.board, |pin| p.pwm_output(pin));
         }
         // a SPI flash/PSRAM command completes before the guest reads its result
         if self.periph.spi_exec { self.run_spi(); }
@@ -446,6 +447,7 @@ impl SocBus {
         self.reported_cs = cs;
         if let Some(ev) = &mut self.gpio_events { for &(pin, level) in &g.changes { ev.push((self.cycles, pin, level)); } }
         if self.debug.has("gpio") { for &(pin, level) in &g.changes { eprintln!("[gpio] {:.6} s GPIO{pin} = {}", self.cycles as f64 / crate::periph::CPU_HZ as f64, level as u8); } }
+        self.pwm.speaker.gpio(self.cycles, &g.changes);
         self.board.gpio_output_at(self.cycles, &g.changes, g.enable, out);
         g.changes.clear();
     }
@@ -499,7 +501,7 @@ impl SocBus {
         self.wifi_step();
         // a duty written earlier takes effect at the timer's overflow
         let p = &self.periph;
-        self.pwm.deliver_if_latched(p.ledc.latched, &mut *self.board, |pin| p.pwm_output(pin));
+        self.pwm.deliver_if_latched(p.ledc.latched, self.cycles, &mut *self.board, |pin| p.pwm_output(pin));
         self.periph.gpio.0.input_changes.clear();
         if self.board_edges { self.irq_dirty |= esp_soc::gpio::deliver_board_inputs(&mut *self.board, &mut self.periph.gpio.0, &mut self.gpio_events, self.cycles); }
         if self.periph.spi2.dma_tx_pending.is_some() { self.spi2_dma_tx(); }

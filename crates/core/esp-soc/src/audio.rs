@@ -13,14 +13,23 @@
 use crate::board::BoardModel;
 use std::io::{Seek, SeekFrom, Write};
 
-/// Frames a SoC's I2S transmitter (the S3's design, `esp_periph::I2s`) sent through its DMA:
-/// the first slot of each frame goes to the part on the data output `pin` (when the matrix
-/// routes it to one), which changes it into what reaches the speaker, and from there to the host.
-pub fn i2s_transmit(i2s: &mut esp_periph::I2s, bytes: &[u8], pin: Option<u8>, board: &mut dyn BoardModel) {
-    let mut samples = esp_periph::i2s::frame_samples(bytes, i2s.bytes_per_frame as usize, i2s.sample_bytes());
+/// Frames a SoC's I2S transmitter (the S3's design, `esp_periph::I2s`) sent through its DMA up
+/// to cycle `now`: every slot of each frame (`I2s::tx_frames`; in PDM the PCM its filter turns
+/// into the PDM stream) goes to the part on the data output `pin` (when the matrix routes it to
+/// one), which changes it into what reaches the speaker, and from there to the host. A buzzer
+/// straight on the line (the board's `speaker` pin) hears its mean level instead
+/// (`I2s::tx_line_levels`, `PinSpeaker::line`).
+pub fn i2s_transmit(i2s: &mut esp_periph::I2s, bytes: &[u8], pin: Option<u8>, board: &mut dyn BoardModel, speaker: &mut crate::pinaudio::PinSpeaker, now: u64) {
+    if pin.is_some() && pin == speaker.pin {
+        let levels = i2s.tx_line_levels(bytes);
+        i2s.frames_out += levels.len() as u64;
+        speaker.line(now, i2s.sample_rate, &levels);
+        return;
+    }
+    let (mut samples, slots) = i2s.tx_frames(bytes);
     if samples.is_empty() { return; }
-    if let Some(pin) = pin { board.i2s_output(pin, i2s.sample_rate, 1, &mut samples); }
-    i2s.sent(&samples);
+    if let Some(pin) = pin { board.i2s_output(pin, i2s.sample_rate, slots, &mut samples); }
+    i2s.sent(&samples, slots);
 }
 
 /// How often the machine takes the SoC's sound, in emulated time.
@@ -184,9 +193,8 @@ pub mod testing {
             if pin == self.pin { for s in samples { *s /= 2; } }
         }
     }
-    /// The stereo 16-bit frames a test transmits, and the first slot of each as the board hears it.
+    /// The stereo 16-bit frames a test transmits, as the board hears them.
     pub const FRAMES: [i16; 8] = [1000, -1, 2000, -2, 3000, -3, 4000, -4];
-    pub const LEFT: [i16; 4] = [1000, 2000, 3000, 4000];
     /// `FRAMES` as the DMA reads them.
     pub fn frame_bytes() -> Vec<u8> { FRAMES.iter().flat_map(|s| s.to_le_bytes()).collect() }
     /// An I2S transmitter (the S3's design) set up for `FRAMES`: 16-bit stereo, both slots

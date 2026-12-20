@@ -3,6 +3,23 @@
 //! that turns what the board drives on the data input into DMA data: standard and TDM slots,
 //! and PDM, which the receiver's PDM-to-PCM filter delivers as PCM at its decimated rate.
 //!
+//! What the transmitter sends (`tx_frames`) is the frame on the wire, every slot of it: an
+//! enabled slot takes the next DMA sample; a disabled one sends the enabled slot's sample with
+//! TX_CHAN_EQUAL (which ESP-IDF sets with TX_MONO) and CONF_SINGLE_DATA without it, and with
+//! TX_TDM_SKIP_MSK_EN still uses up its DMA sample (`hal/i2s_ll.h`
+//! `i2s_ll_tx_enable_mono_mode`, `i2s_ll_tx_set_skip_mask`, `i2s_hal_tdm_set_tx_slot`). In PDM
+//! transmit with the PCM-to-PDM filter (TX_PDM_EN, PCM2PDM_CONV_EN) the PDM clock is
+//! 64 × Fpcm × TX_PDM_FP / TX_PDM_FS (`i2s_ll_tx_set_pdm_fpfs`), and the data line carries the
+//! PCM the DMA gives one 16-bit sample a frame in mono, or a left and a right one in the 32-bit
+//! word of a stereo frame (`i2s_hal_pdm_set_tx_slot`); the board hears that PCM at Fpcm, as a
+//! PDM DAC's low-pass filter makes it. ESP-IDF 2ef4b3a9: [i2s_hal.c](https://github.com/espressif/esp-idf/blob/2ef4b3a9efb42740056f535aa2ff3312f8434c38/components/esp_hal_i2s/i2s_hal.c#L218-L265),
+//! [i2s_ll.h](https://github.com/espressif/esp-idf/blob/2ef4b3a9efb42740056f535aa2ff3312f8434c38/components/esp_hal_i2s/esp32s3/include/hal/i2s_ll.h#L848-L860),
+//! [i2s_pdm.c](https://github.com/espressif/esp-idf/blob/2ef4b3a9efb42740056f535aa2ff3312f8434c38/components/esp_driver_i2s/i2s_pdm.c#L35-L58).
+//!
+//! Known discrepancies: what a disabled slot sends of the 32-bit CONF_SINGLE_DATA is taken as
+//! its upper half (a guess; ESP-IDF leaves it 0); raw PDM transmit (without the filter) is
+//! taken as standard frames.
+//!
 //! Later chips keep the block but moved fields (`I2sLayout`): the C5, P4 and S31 have each
 //! direction's BCK divider in TX_CONF / RX_CONF [26:21], CONF1 holds WS_WIDTH [8:0], BITS_MOD
 //! [18:14], HALF_SAMPLE_BITS [26:19] (8 bits), TDM_CHAN_BITS [31:27], MONO is bit 6 of CONF,
@@ -16,9 +33,10 @@ use crate::regram::RegRam;
 pub enum I2sLayout {
     /// The S3's (and the C3's and C6's)
     S3,
-    /// The C5's, P4's and S31's; `pdm2pcm` is the offset of RX_PDM2PCM_CONF (PDM2PCM_EN 19,
+    /// The C5's, P4's and S31's; `pcm2pdm` is the offset of TX_PCM2PDM_CONF (C5 and S31 0x44,
+    /// P4 0x40; TX_PCM2PDM_CONF1 follows it), `pdm2pcm` that of RX_PDM2PCM_CONF (PDM2PCM_EN 19,
     /// SINC_DSR_16_EN 20), on chips whose receiver has the filter (P4 0x48, S31 0x4C)
-    Moved { pdm2pcm: Option<u32> },
+    Moved { pcm2pdm: u32, pdm2pcm: Option<u32> },
 }
 
 #[derive(emu_snap::Snap)]
@@ -33,9 +51,11 @@ pub struct I2s {
     pub sample_rate: u32,
     pub bytes_per_frame: u32,
     acc: u64,
-    /// what left the transmitter after the board's parts on its data line made of it, one
-    /// sample a frame (the first slot), until the host takes it (`take_host_audio`)
+    /// what left the transmitter after the board's parts on its data line made of it, of each
+    /// frame the slots that carry the DMA's channels (the first two of them, `pcm_channels`),
+    /// until the host takes it (`take_host_audio`)
     pub pcm: Vec<i16>,
+    pub pcm_channels: u8,
     pub frames_out: u64,
     pub tx_started_log: bool,
     cpu_hz: u64,
@@ -44,15 +64,17 @@ pub struct I2s {
     rx_acc: u64,
     pub frames_in: u64,
     pub layout: I2sLayout,
+    /// the crystal, clock source 0 (40 MHz; the C5's is 48 MHz)
+    pub xtal_hz: u64,
 }
 impl I2s {
     pub fn new(cpu_hz: u64) -> Self { let mut i = Self::blank(cpu_hz); i.ram.write(0x64, 0x40); i }   // RXEOF_NUM resets to 64
     /// A block with the C5's / P4's / S31's layout, at its reset values: CONF with MONO_FST_VLD,
     /// PCM_BYPASS, MSB_SHIFT, LEFT_ALIGN and BCK_DIV_NUM 6 (TX also STOP_EN and BCK_NO_DLY, RX
     /// PCM_CONF 1), CONF1 with BITS_MOD, HALF_SAMPLE_BITS and TDM_CHAN_BITS 15.
-    pub fn moved(cpu_hz: u64, pdm2pcm: Option<u32>) -> Self {
+    pub fn moved(cpu_hz: u64, pcm2pdm: u32, pdm2pcm: Option<u32>) -> Self {
         let mut i = Self::new(cpu_hz);
-        i.layout = I2sLayout::Moved { pdm2pcm };
+        i.layout = I2sLayout::Moved { pcm2pdm, pdm2pcm };
         let conf = (1 << 9) | (1 << 12) | (1 << 13) | (1 << 15) | (6 << 21);
         let conf1 = (15 << 14) | (15 << 19) | (15 << 27);
         (i.tx_conf, i.rx_conf, i.tx_conf1, i.rx_conf1) = (conf | (1 << 4) | (1 << 14), conf | (1 << 10), conf1, conf1);
@@ -61,6 +83,21 @@ impl I2s {
         i
     }
     fn moved_layout(&self) -> bool { self.layout != I2sLayout::S3 }
+    /// TX_PCM2PDM_CONF's offset (S3, C3, C6: 0x40)
+    fn pcm2pdm_conf(&self) -> u32 { match self.layout { I2sLayout::S3 => 0x40, I2sLayout::Moved { pcm2pdm, .. } => pcm2pdm } }
+    /// PDM transmit (TX_CONF TX_PDM_EN, bit 20 on every layout)
+    pub fn tx_pdm(&self) -> bool { self.tx_conf & (1 << 20) != 0 }
+    /// The PCM-to-PDM filter's up-sampling TX_PDM_FP / TX_PDM_FS (TX_PCM2PDM_CONF1 [9:0], [19:10]),
+    /// while it converts (PCM2PDM_CONV_EN, TX_PCM2PDM_CONF bit 25) in PDM transmit.
+    fn tx_pdm_upsampling(&self) -> Option<(u64, u64)> {
+        let off = self.pcm2pdm_conf();
+        if !self.tx_pdm() || self.ram.read(off) & (1 << 25) == 0 { return None; }
+        let c1 = self.ram.read(off + 4);
+        let (fp, fs) = ((c1 & 0x3ff) as u64, ((c1 >> 10) & 0x3ff) as u64);
+        (fp != 0 && fs != 0).then_some((fp, fs))
+    }
+    /// TX_CHAN_EQUAL (bit 6 of TX_CONF, bit 5 in the moved layout)
+    fn tx_chan_equal(&self) -> bool { self.tx_conf & (1 << if self.moved_layout() { 5 } else { 6 }) != 0 }
     /// BCK divider + 1, data bits, half-frame bits (HALF_SAMPLE_BITS + 1) and the MONO bit of a
     /// direction's CONF and CONF1.
     fn geometry(&self, conf: u32, conf1: u32) -> (u64, u32, u64, bool) {
@@ -70,9 +107,9 @@ impl I2s {
             (((conf1 >> 7) & 0x3f) as u64 + 1, ((conf1 >> 13) & 0x1f) + 1, ((conf1 >> 18) & 0x3f) as u64 + 1, conf & (1 << 5) != 0)
         }
     }
-    fn blank(cpu_hz: u64) -> Self { I2s { cpu_hz, rx_conf: 0, tx_conf: 0, int_raw: 0, int_ena: 0, ram: RegRam::new(), tx_conf1: 0, tx_clkm_conf: 0, tx_clkm_div_conf: 0, tx_tdm_ctrl: 0xffff, sample_rate: 44100, bytes_per_frame: 1, acc: 0, pcm: Vec::new(), frames_out: 0, tx_started_log: false,
+    fn blank(cpu_hz: u64) -> Self { I2s { cpu_hz, rx_conf: 0, tx_conf: 0, int_raw: 0, int_ena: 0, ram: RegRam::new(), tx_conf1: 0, tx_clkm_conf: 0, tx_clkm_div_conf: 0, tx_tdm_ctrl: 0xffff, sample_rate: 44100, bytes_per_frame: 1, acc: 0, pcm: Vec::new(), pcm_channels: 1, frames_out: 0, tx_started_log: false,
         // reset values: RX_CONF1 BCK_DIV 6, BITS_MOD and HALF_SAMPLE_BITS and TDM_CHAN_BITS 15, MSB_SHIFT; RX_CLKM_CONF DIV_NUM 2; RX_TDM_CTRL slot 0..15 enabled
-        rx_conf1: 0x2f3c_6300, rx_clkm_conf: 2, rx_clkm_div_conf: 0x200, rx_tdm_ctrl: 0xffff, rx_acc: 0, frames_in: 0, layout: I2sLayout::S3 } }
+        rx_conf1: 0x2f3c_6300, rx_clkm_conf: 2, rx_clkm_div_conf: 0x200, rx_tdm_ctrl: 0xffff, rx_acc: 0, frames_in: 0, layout: I2sLayout::S3, xtal_hz: 40_000_000 } }
     pub fn tx_running(&self) -> bool { self.tx_conf & (1 << 2) != 0 }
     /// Packed DMA sample width, independent of padding in the wire's time slots.
     pub fn sample_bytes(&self) -> usize { self.geometry(self.tx_conf, self.tx_conf1).1.div_ceil(8) as usize }
@@ -97,7 +134,10 @@ impl I2s {
             0x34 => { self.tx_clkm_conf = v; self.ram.write(off, v); self.update_rate(); }
             0x3c => { self.tx_clkm_div_conf = v; self.ram.write(off, v); self.update_rate(); }
             0x54 => { self.tx_tdm_ctrl = v; self.ram.write(off, v); self.update_rate(); }
-            _ => self.ram.fallback_write(off, v),
+            _ => {
+                self.ram.fallback_write(off, v);
+                if off == self.pcm2pdm_conf() || off == self.pcm2pdm_conf() + 4 { self.update_rate(); }
+            }
         }
     }
     pub fn irq(&self) -> bool { self.int_raw & self.int_ena != 0 }
@@ -106,25 +146,27 @@ impl I2s {
     ///                                  `i2s_ll_tx_set_mclk` encodes them (b = z, a = (x+1)·z + y;
     ///                                  with yn1 the fraction is 1 − b/a)
     ///   BCK  = MCLK / (bck_div_num + 1)
-    ///   fs   = BCK / (2 · (half_sample_bits + 1))
+    ///   fs   = BCK / (2 · (half_sample_bits + 1)), or in PDM through the PCM-to-PDM filter
+    ///   Fpcm = BCK · TX_PDM_FS / (64 · TX_PDM_FP)
     /// Returns None while the clock is off or unprogrammed, so the default stays in force.
     pub fn derive_rate(&self) -> Option<u32> {
         let (bck, _, half, _) = self.geometry(self.tx_conf, self.tx_conf1);
-        Self::rate(self.tx_clkm_conf, self.tx_clkm_div_conf, bck, 2 * half)
+        let (bits, per) = self.tx_pdm_upsampling().map_or((2 * half, 1), |(fp, fs)| (64 * fp, fs));
+        Self::rate(self.xtal_hz, self.tx_clkm_conf, self.tx_clkm_div_conf, bck, bits, per)
     }
     /// The frame rate a clock tree (CLKM_CONF, CLKM_DIV_CONF, the BCK divider + 1 `bck`) makes
-    /// of `frame_bits` bit clocks a frame. WS_WIDTH controls the WS pulse, not the frame
+    /// of `frame_bits` / `per` bit clocks a frame. WS_WIDTH controls the WS pulse, not the frame
     /// duration: IDF programs HALF_SAMPLE_BITS = slot_bits * total_slots / 2 - 1 for standard and TDM.
-    fn rate(c: u32, d: u32, bck: u64, frame_bits: u64) -> Option<u32> {
+    fn rate(xtal: u64, c: u32, d: u32, bck: u64, frame_bits: u64, per: u64) -> Option<u32> {
         if c & (1 << 26) == 0 { return None; }                                   // CLK_ACTIVE
-        let src: u64 = match (c >> 27) & 3 { 0 => 40_000_000, 1 => 240_000_000, 2 => 160_000_000, _ => return None };   // XTAL / PLL240M / PLL160M / external
+        let src: u64 = match (c >> 27) & 3 { 0 => xtal, 1 => 240_000_000, 2 => 160_000_000, _ => return None };   // XTAL / PLL240M / PLL160M / external
         let n = (c & 0xff) as u64;
         if n == 0 { return None; }
         let (z, y, x, yn1) = ((d & 0x1ff) as u64, ((d >> 9) & 0x1ff) as u64, ((d >> 18) & 0x1ff) as u64, d & (1 << 27) != 0);
         let (a, b) = if z == 0 { (1, 0) } else { let a = (x + 1) * z + y; (a, if yn1 { a - z } else { z }) };
         let denom = (n * a + b) * bck * frame_bits;
         if denom == 0 { return None; }
-        let fs = (src * a + denom / 2) / denom;
+        let fs = (src * a * per + denom / 2) / denom;
         if !(1_000..=400_000).contains(&fs) { return None; }
         Some(fs as u32)
     }
@@ -137,12 +179,12 @@ impl I2s {
     fn rx_pdm_filter(&self) -> Option<bool> {
         match self.layout {
             I2sLayout::S3 => (self.rx_conf & (3 << 20) == 3 << 20).then_some(self.rx_conf & (1 << 22) != 0),
-            I2sLayout::Moved { pdm2pcm: Some(off) } => {
+            I2sLayout::Moved { pdm2pcm: Some(off), .. } => {
                 let f = self.ram.read(off);
                 (self.rx_conf & (1 << 20) != 0 && f & (1 << 19) != 0).then_some(f & (1 << 20) != 0)
             }
             // a receiver without the filter takes PDM raw, which is not modelled: standard frames
-            I2sLayout::Moved { pdm2pcm: None } => None,
+            I2sLayout::Moved { pdm2pcm: None, .. } => None,
         }
     }
     /// The receive frame rate. In PDM the bit clock is the PDM clock, and the filter decimates
@@ -151,7 +193,7 @@ impl I2s {
     pub fn rx_rate(&self) -> u32 {
         let (bck, _, half, _) = self.geometry(self.rx_conf, self.rx_conf1);
         let frame_bits = match self.rx_pdm_filter() { Some(true) => 128, Some(false) => 64, None => 2 * half };
-        Self::rate(self.rx_clkm_conf, self.rx_clkm_div_conf, bck, frame_bits).unwrap_or(16_000)
+        Self::rate(self.xtal_hz, self.rx_clkm_conf, self.rx_clkm_div_conf, bck, frame_bits, 1).unwrap_or(16_000)
     }
     /// Slots in a frame on the wire (RX_TDM_TOT_CHAN_NUM + 1; one in PDM).
     pub fn rx_slots(&self) -> u8 { if self.rx_pdm() { 1 } else { (((self.rx_tdm_ctrl >> 16) & 0xf) + 1) as u8 } }
@@ -206,15 +248,90 @@ impl I2s {
         let active = (self.tx_tdm_ctrl & ((1 << slots) - 1)).count_ones();
         // SKIP_MSK consumes DMA data for inactive slots too. Otherwise only
         // enabled slots have data; mono reuses one sample across the frame.
-        let dma_slots = if self.geometry(self.tx_conf, self.tx_conf1).3 { u32::from(active != 0) }
+        // PDM: one DMA word a frame (16 bits mono, 32 bits holding left and right in stereo)
+        let dma_slots = if self.tx_pdm() { 1 }
+            else if self.geometry(self.tx_conf, self.tx_conf1).3 { u32::from(active != 0) }
             else if self.tx_tdm_ctrl & (1 << 20) != 0 { slots } else { active };
         self.bytes_per_frame = self.sample_bytes() as u32 * dma_slots;
     }
-    /// Samples that left the transmitter (`frame_samples`, after what the board made of them):
-    /// counted, and kept for the host. A run that no host drains keeps the last 2^19.
-    pub fn sent(&mut self, samples: &[i16]) {
-        self.frames_out += samples.len() as u64;
-        self.pcm.extend_from_slice(samples);
+    /// The frames on the wire for `bytes` of DMA data in whole frames (`bytes_per_frame`):
+    /// interleaved slots, and how many a frame (see the module). A sample is its top 16 bits
+    /// (an 8-bit one shifted up); one wider than the frame, which a firmware can configure
+    /// between computing the frame and sending it, is read within the frame.
+    pub fn tx_frames(&self, bytes: &[u8]) -> (Vec<i16>, u8) {
+        let bpf = self.bytes_per_frame as usize;
+        if bpf == 0 { return (Vec::new(), 1); }
+        let sb = self.sample_bytes().clamp(1, bpf);
+        let sample = |w: &[u8]| if sb == 1 { (w[0] as i8 as i16) << 8 } else { i16::from_le_bytes([w[sb - 2], w[sb - 1]]) };
+        let mono = self.mono();
+        let frames = bytes.chunks_exact(bpf);
+        if self.tx_pdm() {
+            if !mono && bpf >= 4 { return (frames.flat_map(|f| [i16::from_le_bytes([f[0], f[1]]), i16::from_le_bytes([f[2], f[3]])]).collect(), 2); }
+            return (frames.map(|f| sample(f)).collect(), 1);
+        }
+        let slots = self.tx_slots();
+        let (skip, equal) = (self.tx_tdm_ctrl & (1 << 20) != 0, self.tx_chan_equal());
+        // guess: a disabled slot sends the upper half of CONF_SINGLE_DATA
+        let single = (self.ram.read(0x68) >> 16) as i16;
+        let first = (0..slots).find(|&n| self.takes_dma(n));
+        let takes = |n: usize| self.takes_dma(n);
+        let mut out = Vec::with_capacity(bytes.len() / bpf * slots);
+        let mut frame: Vec<Option<i16>> = vec![None; slots];
+        for f in frames {
+            let mut words = f.chunks_exact(sb).map(sample);
+            for (n, v) in frame.iter_mut().enumerate() {
+                *v = if takes(n) { Some(words.next().unwrap_or(0)) } else { if skip && !mono { words.next(); } None };
+            }
+            let other = match first.and_then(|n| frame[n]) { Some(v) if equal => v, _ => single };
+            out.extend(frame.iter().map(|v| v.unwrap_or(other)));
+        }
+        (out, slots as u8)
+    }
+    /// The mean level of the data line over each frame of `bytes` (whole frames), -1 (low
+    /// throughout) to 1 (high): what a buzzer straight on the line hears of it, the line's bits
+    /// averaged by the buzzer's inertia. The data bits of the slots that take DMA data count
+    /// (BITS_MOD + 1 of each, the top of its word), the rest of the frame (2 × (HALF_SAMPLE_BITS
+    /// + 1) bit clocks) is low; in PDM the line's density is the PCM the filter makes of the
+    /// samples.
+    pub fn tx_line_levels(&self, bytes: &[u8]) -> Vec<f64> {
+        let bpf = self.bytes_per_frame as usize;
+        if bpf == 0 { return Vec::new(); }
+        if self.tx_pdm() {
+            let (pcm, ch) = self.tx_frames(bytes);
+            return pcm.chunks_exact(ch as usize).map(|f| f.iter().map(|&v| v as f64).sum::<f64>() / f.len() as f64 / 32768.0).collect();
+        }
+        let (_, bits, half, _) = self.geometry(self.tx_conf, self.tx_conf1);
+        let sb = self.sample_bytes().clamp(1, bpf);
+        let frame_bits = (2 * half).max(1) as f64;
+        bytes.chunks_exact(bpf).map(|f| {
+            let ones: u32 = f.chunks_exact(sb).map(|w| {
+                let v = w.iter().rev().fold(0u64, |v, &b| v << 8 | b as u64);
+                let top = (v >> (8 * sb as u32).saturating_sub(bits)) as u32;
+                top.count_ones()
+            }).sum();
+            2.0 * (ones as f64 / frame_bits).min(1.0) - 1.0
+        }).collect()
+    }
+    fn mono(&self) -> bool { self.geometry(self.tx_conf, self.tx_conf1).3 }
+    /// Slots in a transmitted frame (TX_TDM_TOT_CHAN_NUM + 1).
+    fn tx_slots(&self) -> usize { ((self.tx_tdm_ctrl >> 16) & 0xf) as usize + 1 }
+    /// Whether slot `n` takes a DMA sample: an enabled one (TX_TDM_CHANn_EN), in mono only the
+    /// first of them.
+    fn takes_dma(&self, n: usize) -> bool {
+        let on = |n: usize| self.tx_tdm_ctrl & (1 << n) != 0;
+        on(n) && (!self.mono() || (0..n).all(|m| !on(m)))
+    }
+    /// Frames that left the transmitter (`tx_frames`, after what the board made of them, `slots`
+    /// a frame): counted, and the slots that carry the DMA's channels kept for the host, the
+    /// first two of them. A run that no host drains keeps the last 2^19 samples.
+    pub fn sent(&mut self, samples: &[i16], slots: u8) {
+        let slots = slots.max(1) as usize;
+        let mut keep: Vec<usize> = if self.tx_pdm() { (0..slots).collect() } else { (0..slots).filter(|&n| self.takes_dma(n)).collect() };
+        if keep.is_empty() { keep.push(0); }
+        keep.truncate(2);
+        if keep.len() as u8 != self.pcm_channels { self.pcm.clear(); self.pcm_channels = keep.len() as u8; }
+        self.frames_out += (samples.len() / slots) as u64;
+        for f in samples.chunks_exact(slots) { self.pcm.extend(keep.iter().map(|&n| f[n])); }
         if self.pcm.len() > PCM_KEPT << 1 { let n = self.pcm.len() - PCM_KEPT; self.pcm.drain(..n); }
     }
     /// Number of frames due after `cycles` CPU cycles at the configured sample rate.
@@ -237,7 +354,7 @@ impl Device for I2s {
 const PCM_KEPT: usize = 1 << 19;
 
 /// The sound for the host's speaker since the last call (`esp_soc::SocBus::take_audio`): what
-/// the transmitter that has sent the most frames sent, one channel at its frame rate. The
+/// the transmitter that has sent the most frames sent, at its frame rate. The
 /// others' samples are dropped, so that a port that starts playing later starts afresh.
 pub fn take_host_audio<'a>(ports: impl IntoIterator<Item = &'a mut I2s>) -> Option<(Vec<i16>, u32, u8)> {
     let mut busiest: Option<&mut I2s> = None;
@@ -248,36 +365,92 @@ pub fn take_host_audio<'a>(ports: impl IntoIterator<Item = &'a mut I2s>) -> Opti
         }
     }
     let b = busiest?;
-    (!b.pcm.is_empty()).then(|| (std::mem::take(&mut b.pcm), b.sample_rate, 1))
-}
-
-/// What the board hears of TX frames as the DMA delivered them: of each whole frame of `bpf`
-/// bytes, the first slot's sample as 16 bits (its top two bytes, little-endian; an 8-bit sample
-/// shifted up). A sample wider than the frame, which a firmware can configure between computing
-/// the frame and sending it, is read within the frame.
-pub fn frame_samples(bytes: &[u8], bpf: usize, sample_bytes: usize) -> Vec<i16> {
-    if bpf == 0 { return Vec::new(); }
-    bytes.chunks_exact(bpf).map(|f| match sample_bytes.min(bpf) {
-        0 | 1 => (f[0] as i8 as i16) << 8,
-        n => i16::from_le_bytes([f[n - 2], f[n - 1]]),
-    }).collect()
+    (!b.pcm.is_empty()).then(|| (std::mem::take(&mut b.pcm), b.sample_rate, b.pcm_channels))
 }
 
 #[cfg(test)]
 mod frame_tests {
+    /// An S3-layout transmitter with 16-bit samples and the slots of `tdm` (TX_TDM_CTRL).
+    fn tx16(tdm: u32, conf: u32) -> super::I2s {
+        let mut i = super::I2s::new(240_000_000);
+        i.write(0x2c, 15 << 13);
+        i.write(0x54, tdm);
+        i.write(0x24, conf);
+        i
+    }
+    fn le(v: &[i16]) -> Vec<u8> { v.iter().flat_map(|s| s.to_le_bytes()).collect() }
+
     #[test]
-    fn samples_of_frames() {
-        assert_eq!(super::frame_samples(&[1, 2, 3, 4, 5, 6, 7, 8], 4, 2), [0x0201, 0x0605]);
-        assert_eq!(super::frame_samples(&[0x80, 0, 0x7f], 1, 1), [-0x8000, 0, 0x7f00]);
-        assert_eq!(super::frame_samples(&[1, 2, 3], 2, 4), [0x0201], "a sample wider than its frame stays inside it");
-        assert!(super::frame_samples(&[1], 0, 2).is_empty());
+    fn every_slot_of_the_frame_goes_out() {
+        // stereo: two slots, both enabled
+        let i = tx16((1 << 16) | 3, 0);
+        assert_eq!(i.tx_frames(&le(&[1, 2, 3, 4])), (vec![1, 2, 3, 4], 2));
+        // ESP-IDF's mono on the left slot: the right one sends CONF_SINGLE_DATA (0)
+        let mut i = tx16((1 << 16) | 1, 0);
+        assert_eq!(i.tx_frames(&le(&[5, 6])), (vec![5, 0, 6, 0], 2));
+        i.write(0x68, 0x1234_0000);
+        assert_eq!(i.tx_frames(&le(&[5])), (vec![5, 0x1234], 2), "guess: the upper half");
+        // ESP-IDF's mono on both slots: TX_MONO and TX_CHAN_EQUAL
+        let i = tx16((1 << 16) | 3, (1 << 5) | (1 << 6));
+        assert_eq!(i.tx_frames(&le(&[7, 8])), (vec![7, 7, 8, 8], 2));
+        // four TDM slots, 0 and 2 enabled; with SKIP_MSK the DMA holds all four
+        let i = tx16((3 << 16) | 0b0101, 0);
+        assert_eq!(i.tx_frames(&le(&[1, 2])), (vec![1, 0, 2, 0], 4));
+        let i = tx16((3 << 16) | 0b0101 | (1 << 20), 0);
+        assert_eq!(i.tx_frames(&le(&[1, 2, 3, 4])), (vec![1, 0, 3, 0], 4));
+        // 8-bit samples shifted up; 32-bit ones read from their top half
+        let mut i = tx16(1 << 16 | 3, 0);
+        i.write(0x2c, 7 << 13);
+        assert_eq!(i.tx_frames(&[0x80, 0x7f]), (vec![-0x8000, 0x7f00], 2));
+        i.write(0x2c, 31 << 13);
+        assert_eq!(i.tx_frames(&[1, 2, 3, 4, 5, 6, 7, 8]), (vec![0x0403, 0x0807], 2));
+    }
+
+    /// M5Unified's buzzer mode: a 1-bit delta-sigma stream in 16-bit stereo frames on the data
+    /// line (`Speaker_Class.inl`); a buzzer on the line hears the share of ones in each frame.
+    #[test]
+    fn a_buzzer_on_the_line_hears_its_mean_level() {
+        let mut i = tx16((1 << 16) | 3, 0);
+        i.write(0x2c, (15 << 13) | (15 << 18));
+        let levels = i.tx_line_levels(&le(&[-1, 0, -1, -1, 0x5555, 0x5555, 0x0001, 0]));
+        assert_eq!(levels, [0.0, 1.0, 0.0, 2.0 / 32.0 - 1.0]);
+    }
+
+    #[test]
+    fn the_host_keeps_the_channels_the_dma_gave() {
+        let mut i = tx16((1 << 16) | 1, 0);
+        i.sent(&[5, 0, 6, 0], 2);
+        assert_eq!((i.pcm.as_slice(), i.pcm_channels, i.frames_out), (&[5, 6][..], 1, 2));
+        let mut i = tx16((3 << 16) | 0b1111, 0);
+        i.sent(&[1, 2, 3, 4], 4);
+        assert_eq!((i.pcm.as_slice(), i.pcm_channels), (&[1, 2][..], 2), "the first two of a TDM frame");
+    }
+
+    /// PDM transmit through the PCM-to-PDM filter: ESP-IDF's 24 kHz with fp 960, fs 480 asks for
+    /// a 3.072 MHz PDM clock (24 kHz x 64 x 2), which the divider makes of 160 MHz / 6 / 8 =
+    /// 3.333 MHz (it keeps only the integer part, `i2s_ll_tx_set_raw_clk_div`): 26042 Hz.
+    #[test]
+    fn pdm_transmit_runs_at_the_pcm_rate() {
+        let mut i = super::I2s::moved(240_000_000, 0x44, None);
+        i.write(0x34, (1 << 26) | (2 << 27) | 6);
+        i.write(0x2c, (15 << 14) | (15 << 19));
+        i.write(0x24, (7 << 21) | (1 << 20) | (1 << 6));
+        assert_eq!(i.sample_rate, 104_167, "raw PDM: frames of 32 bit clocks");
+        i.write(0x48, (480 << 10) | 960);
+        i.write(0x44, 1 << 25);
+        assert_eq!((i.sample_rate, i.bytes_per_frame), (26_042, 2));
+        assert_eq!(i.tx_frames(&le(&[100, -100])), (vec![100, -100], 1));
+        // stereo: a 32-bit word a frame, left then right
+        i.write(0x2c, (31 << 14) | (15 << 19));
+        i.write(0x24, (7 << 21) | (1 << 20));
+        assert_eq!(i.tx_frames(&le(&[1, 2, 3, 4])), (vec![1, 2, 3, 4], 2));
     }
 
     /// The P4's layout: the BCK divider in TX_CONF / RX_CONF, the widths one bit up in CONF1;
     /// 160 MHz / 40 / 8 = 500 kHz BCK, 16-bit slots, two of them: 15625 frames a second.
     #[test]
     fn the_moved_layout_reads_its_own_fields() {
-        let mut i = super::I2s::moved(240_000_000, Some(0x48));
+        let mut i = super::I2s::moved(240_000_000, 0x40, Some(0x48));
         assert_eq!((i.read(0x24) >> 21 & 0x3f, i.read(0x28) >> 14 & 0x1f), (6, 15), "reset values");
         i.write(0x34, (1 << 26) | (2 << 27) | 40);
         i.write(0x2c, (15 << 14) | (15 << 19));
@@ -297,8 +470,8 @@ mod frame_tests {
     #[test]
     fn the_host_hears_the_busiest_transmitter_once() {
         let (mut a, mut b) = (super::I2s::new(240_000_000), super::I2s::new(240_000_000));
-        a.sent(&[1, 2]);
-        b.sent(&[7, 8, 9]);
+        a.sent(&[1, 2], 1);
+        b.sent(&[7, 8, 9], 1);
         b.sample_rate = 16_000;
         assert_eq!(super::take_host_audio([&mut a, &mut b]), Some((vec![7, 8, 9], 16_000, 1)));
         assert!(a.pcm.is_empty(), "the quieter port's samples are dropped");

@@ -24,6 +24,7 @@ pub mod machine;
 pub mod observe;
 pub mod observers;
 pub mod picture;
+pub mod pinaudio;
 pub mod pins;
 pub mod png;
 pub mod protocol;

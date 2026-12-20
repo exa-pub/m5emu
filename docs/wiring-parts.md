@@ -31,7 +31,8 @@ merged and how lines are read; [wiring-board.md](wiring-board.md) lists the boar
 - On a part: `bus` with `address` (I2C) or `cs` (SPI, a pin or a line); `dc`, `busy`, `te`, `int`
   (SoC pins); the lines `reset`, `supply`, `enable` (an amplifier's), `backlight` (a display's),
   `pwdn` (a camera's); for audio `i2s`, `din` (the SoC input it drives), `dout` (the SoC output it
-  plays), `after` (an analog stage after another part: its `supply`, `reset` and `enable`
+  plays: an I2S data output, a PDM one, whose PCM an analog amplifier after its filter hears, or
+  the `speaker` pin), `after` (an analog stage after another part: its `supply`, `reset` and `enable`
   silence what comes out of it, never the part before it), `echo_of` with `echo_inputs` (the inputs,
   from 1, that hear that part's output); for a display `panel` (a spec name, default the first of
   the device's `panels`) or `glass` (`base`, `name`, `width`, `height`, `x`, `y`, `mem_width`,

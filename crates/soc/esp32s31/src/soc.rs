@@ -189,8 +189,11 @@ impl esp_soc::SocBus for SocBus {
     fn gpio_input(&self) -> u64 { self.periph.gpio_s31.g.input }
     fn board(&mut self) -> &mut dyn BoardModel { self.host_edit(); &mut *self.board }
     fn board_ref(&self) -> &dyn BoardModel { &*self.board }
-    fn take_audio(&mut self) -> Option<(Vec<i16>, u32, u8)> { esp_periph::i2s::take_host_audio(self.periph.i2s.iter_mut().map(|p| &mut p.i2s)) }
+    fn take_audio(&mut self) -> Option<(Vec<i16>, u32, u8)> {
+        let i2s = esp_periph::i2s::take_host_audio(self.periph.i2s.iter_mut().map(|p| &mut p.i2s));
+        self.speaker.host_audio(self.cycles, i2s, &mut *self.board)
+    }
     fn flash_image(&self) -> &[u8] { &self.flash }
     fn irq_sources_of(&self, core: usize, line: u32) -> Vec<usize> { (0..src::COUNT).filter(|&s| self.periph.intmtx.map[core & 1][s] == line).collect() }
-    fn report(&self) -> String { [self.board.report(), self.periph.wifi_mac.mac.air.report(), self.pc_report()].into_iter().filter(|s| !s.is_empty()).collect::<Vec<_>>().join("\n") }
+    fn report(&self) -> String { [self.board.report(), self.speaker.report().unwrap_or_default(), self.periph.wifi_mac.mac.air.report(), self.pc_report()].into_iter().filter(|s| !s.is_empty()).collect::<Vec<_>>().join("\n") }
 }

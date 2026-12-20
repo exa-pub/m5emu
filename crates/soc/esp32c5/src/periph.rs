@@ -631,7 +631,7 @@ impl Peripherals {
             efuse: EfuseC5::new(mac, psram_cap),
             spi0: SpiMemC5(SpiMem::new(false)),
             spi1: SpiMemC5(SpiMem::new(true)),
-            gdma: AhbDma::new(), spi2: GpSpi::new(), sha: Sha::new(), ledc: Ledc::new(LedcLayout::C6), i2s: I2s::moved(CPU_HZ, None), sdio: esp_periph::sdio_slave::SdioSlave::new(esp_periph::sdio_slave::link()), modem: crate::modem::Modem::new(), ble: esp32c6::ble_bb::BleBb::new(CPU_HZ / 15 / 1_000_000), modem_lp_timer: crate::bt::ModemLpTimer::new(CPU_HZ / 15 / 100_000, esp32c6::modem_lp_timer::ARM_C5), ble_sec: esp32c6::ble_sec::BleSec::new(), wifi_mac: esp32c6::wifi::WifiMac::new(), aes: Aes::new(), rsa: Rsa::new(),
+            gdma: AhbDma::new(), spi2: GpSpi::new(), sha: Sha::new(), ledc: Ledc::new(LedcLayout::C6), i2s: { let mut i = I2s::moved(CPU_HZ, 0x44, None); i.xtal_hz = 48_000_000; i }, sdio: esp_periph::sdio_slave::SdioSlave::new(esp_periph::sdio_slave::link()), modem: crate::modem::Modem::new(), ble: esp32c6::ble_bb::BleBb::new(CPU_HZ / 15 / 1_000_000), modem_lp_timer: crate::bt::ModemLpTimer::new(CPU_HZ / 15 / 100_000, esp32c6::modem_lp_timer::ARM_C5), ble_sec: esp32c6::ble_sec::BleSec::new(), wifi_mac: esp32c6::wifi::WifiMac::new(), aes: Aes::new(), rsa: Rsa::new(),
             intmtx: IntMatrix::new(), intpri: IntPri::new(), clic: Clic::new(3), cache: Cache::new(), lpsys: LpSysC5(LpSys::new()), pcr: Pcr::new(),
             ana_mst: AnaMst::new(), i2c_ana_mst: esp32c6::periph::AnaMst::new(), assist_debug: AssistDebug::new(), rng: Rng::new(), clint: RegRam::new(),
             misc: Misc::new(), spi_exec: false, clock: Self::new_clock(), last_status: [0; 4],

@@ -34,7 +34,7 @@ impl SocBus {
         self.periph.ahb_dma.inner.gdma.out[ch] = c;
         if c.int_raw != int_before { self.irq_dirty = true; }
         let pin = self.pad_for_output(SIG_SD[port]);
-        esp_soc::audio::i2s_transmit(&mut self.periph.i2s[port], &bytes, pin, &mut *self.board);
+        esp_soc::audio::i2s_transmit(&mut self.periph.i2s[port], &bytes, pin, &mut *self.board, &mut self.speaker, self.cycles);
     }
 
     fn i2s_rx(&mut self, port: usize, cycles: u64) {
@@ -60,7 +60,7 @@ impl SocBus {
 
 #[cfg(test)]
 mod tests {
-    use esp_soc::audio::testing::{frame_bytes, start_16k_stereo, HalfVolume, Played, LEFT};
+    use esp_soc::audio::testing::{frame_bytes, start_16k_stereo, FRAMES, HalfVolume, Played};
 
     /// Frames through the AHB DMA reach the part on the pad the matrix routes I2S1's data
     /// output to, and the host hears what that part made of them.
@@ -77,8 +77,8 @@ mod tests {
         ch.running = true; ch.peri_sel = 3 + 1; ch.desc = desc;
         start_16k_stereo(&mut bus.periph.i2s[1]);
         bus.i2s_step(crate::periph::CPU_HZ * 4 / 16_000);
-        assert_eq!(played.lock().unwrap().as_slice(), [(9, 16_000, 1, LEFT.to_vec())], "the first slot of each frame");
-        assert_eq!(esp_soc::SocBus::take_audio(&mut bus), Some((LEFT.map(|v| v / 2).to_vec(), 16_000, 1)), "the host hears the amplifier");
+        assert_eq!(played.lock().unwrap().as_slice(), [(9, 16_000, 2, FRAMES.to_vec())], "every slot of each frame");
+        assert_eq!(esp_soc::SocBus::take_audio(&mut bus), Some((FRAMES.map(|v| v / 2).to_vec(), 16_000, 2)), "the host hears the amplifier");
         assert_eq!(esp_soc::SocBus::take_audio(&mut bus), None, "once");
     }
 }

@@ -72,6 +72,9 @@ pub struct SocBus {
     pub board: esp_soc::Board,
     /// the board's chips run in emulated time and drive GPIO edges (an e-paper's BUSY): as on the C6
     board_edges: bool,
+    /// the board's speaker on a pin: the levels software drives there (this model hands the
+    /// board no PWM signals)
+    pub(crate) speaker: esp_soc::pinaudio::PinSpeaker,
     /// the pads carrying a GP-SPI chip select, as last reported to the board
     reported_cs: u64,
     /// the core whose access this is (`Bus::note_core`): the CLIC is core-local
@@ -113,7 +116,7 @@ impl SocBus {
             lp_ram: vec![0; (LP_RAM_HIGH - LP_RAM_LOW) as usize],
             flash: vec![0xff; flash_size], psram: vec![0; psram_size],
             flash_mmu: vec![0; MMU_ENTRIES], psram_mmu: vec![0; MMU_ENTRIES], flash_mmu_ctrl: FLASH_MMU_CTRL_RESET, psram_mmu_ctrl: 0, flash_mmu_index: 0, psram_mmu_index: 0,
-            periph: Peripherals::new(mac), board: Box::new(esp_soc::NoBoard), board_edges: false, reported_cs: 0, core: 0,
+            periph: Peripherals::new(mac), board: Box::new(esp_soc::NoBoard), board_edges: false, speaker: esp_soc::pinaudio::PinSpeaker::new(crate::periph::CPU_HZ), reported_cs: 0, core: 0,
             cycles: 0, last_fault: None, irq_dirty: true, gpio_events: None, debug: Default::default(), pc_hist: None,
             pages: PageMap::new(&[0; 5]), dtime: Default::default(),
         }.with_pages()
@@ -185,6 +188,7 @@ impl SocBus {
 
     pub fn attach_board_devices(&mut self) {
         self.board_edges = self.board.uses_gpio_edges();
+        self.speaker.attach(&*self.board);
         for (bus, address, device) in self.board.i2c_devices() { match bus { 0 => self.periph.i2c.attach(address, device), 1 => self.periph.i2c1.attach(address, device), _ => {} } }
         for (pin, level) in self.board.input_levels() { self.irq_dirty |= self.periph.gpio_s31.g.set_input(pin, level); }
     }
@@ -339,6 +343,7 @@ impl SocBus {
         while moved != 0 { let pin = moved.trailing_zeros() as u8; g.changes.push((pin, out & (1u64 << pin) != 0)); moved &= moved - 1; }
         self.reported_cs = cs;
         if let Some(ev) = &mut self.gpio_events { for &(pin, level) in &g.changes { ev.push((self.cycles, pin, level)); } }
+        self.speaker.gpio(self.cycles, &g.changes);
         self.board.gpio_output_at(self.cycles, &g.changes, g.enable, out);
         g.changes.clear();
     }

@@ -156,13 +156,14 @@ pub trait BoardModel: emu_snap::Snap {
     /// (several slots in each word-select period): a SoC without a TDM receiver takes such a frame
     /// as wider words. `None` for a standard frame or nothing on the pin.
     fn i2s_input_tdm_bits(&self, _pin: u8) -> Option<u8> { None }
-    /// Samples the SoC sends on its I2S data output `pin` (interleaved, `channels` a frame):
-    /// whatever is on the pin turns them into what reaches the speaker, in place. Untouched when
-    /// nothing modelled is there.
+    /// Samples the SoC sends on its audio output `pin` (interleaved, `channels` a frame): an I2S
+    /// data output's slots, the PCM a PDM output carries, or the sound the SoC makes on the
+    /// board's speaker pin (`speaker_pin`). Whatever is on the pin turns them into what reaches
+    /// the speaker, in place. Untouched when nothing modelled is there.
     fn i2s_output(&mut self, _pin: u8, _rate: u32, _channels: u8, _samples: &mut [i16]) {}
-    /// The pin a speaker or buzzer hangs on, when the board makes sound from a pin (PWM or the
-    /// DAC) rather than from a digital audio interface. The chip model turns what it drives
-    /// there into audio samples.
+    /// The pin a speaker or buzzer hangs on, when the board makes sound from a pin (PWM, the
+    /// level software drives, or the ESP32's DAC) rather than from a digital audio interface.
+    /// The SoC turns what it drives there into audio samples (`pinaudio::PinSpeaker`).
     fn speaker_pin(&self) -> Option<u8> { None }
     /// Board state for the host: the members of a JSON object, without the braces.
     fn host_state(&self) -> String { String::new() }
@@ -269,25 +270,29 @@ emu_snap::snap_dyn!(dyn BoardModel, dyn BoardModel + Send);
 
 /// The PWM signals a SoC's pins carry, as last told to the board: each SoC asks its LEDC and
 /// MCPWM models (`Soc::pwm_output`) after something that can change them, and the board hears
-/// of every pin whose signal changed through `BoardModel::pwm_changed`.
+/// of every pin whose signal changed through `BoardModel::pwm_changed`; so does the board's
+/// speaker on a pin (`speaker`, which the SoC also tells of software's levels on the pin).
 #[derive(emu_snap::Snap)]
-pub struct PwmPins { last: Vec<Option<(f64, u32)>>, latched: u64 }
+pub struct PwmPins { last: Vec<Option<(f64, u32)>>, latched: u64, pub speaker: crate::pinaudio::PinSpeaker }
 impl PwmPins {
-    pub fn new(pins: u8) -> Self { PwmPins { last: vec![None; pins as usize], latched: 0 } }
+    /// `pins` pins, on a SoC whose cycles count `cpu_hz` a second.
+    pub fn new(pins: u8, cpu_hz: u64) -> Self { PwmPins { last: vec![None; pins as usize], latched: 0, speaker: crate::pinaudio::PinSpeaker::new(cpu_hz) } }
     /// Ask `output` (frequency, high time scaled to 0..65535) for every pin and tell the board
-    /// of the changes, the high time as a fraction.
-    pub fn deliver(&mut self, board: &mut dyn BoardModel, output: impl Fn(u8) -> Option<(f64, u32)>) {
+    /// of the changes at cycle `now`, the high time as a fraction.
+    pub fn deliver(&mut self, now: u64, board: &mut dyn BoardModel, output: impl Fn(u8) -> Option<(f64, u32)>) {
         for (pin, last) in self.last.iter_mut().enumerate() {
             let signal = output(pin as u8);
             if signal != *last {
                 *last = signal;
-                board.pwm_changed(pin as u8, signal.map(|(hz, duty)| (hz, duty as f64 / 65535.0)));
+                let signal = signal.map(|(hz, duty)| (hz, duty as f64 / 65535.0));
+                self.speaker.pwm(now, pin as u8, signal);
+                board.pwm_changed(pin as u8, signal);
             }
         }
     }
     /// `deliver` when a PWM unit's counter of latched duty updates moved since the last call.
-    pub fn deliver_if_latched(&mut self, latched: u64, board: &mut dyn BoardModel, output: impl Fn(u8) -> Option<(f64, u32)>) {
-        if latched != self.latched { self.latched = latched; self.deliver(board, output); }
+    pub fn deliver_if_latched(&mut self, latched: u64, now: u64, board: &mut dyn BoardModel, output: impl Fn(u8) -> Option<(f64, u32)>) {
+        if latched != self.latched { self.latched = latched; self.deliver(now, board, output); }
     }
 }
 

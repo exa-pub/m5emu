@@ -257,6 +257,20 @@ impl I2s {
         }
         out
     }
+    /// The mean level of the data line over each frame of `data`, -1 (low throughout) to 1: what
+    /// a buzzer straight on the line hears of it (`PinSpeaker::line`). The top TX_BITS_MOD bits
+    /// of each word in memory count; in PDM the line's density is the sample.
+    pub fn line_levels(&self, data: &[u8]) -> Vec<f64> {
+        let (word, channels) = self.tx_layout();
+        if self.pdm_conf() & PDM_TX_EN != 0 {
+            return self.samples_of(data).chunks_exact(channels as usize).map(|f| f.iter().map(|&v| v as f64).sum::<f64>() / f.len() as f64 / 32768.0).collect();
+        }
+        let bits = ((self.ram.read(0xb0) >> 12) & 0x3f).clamp(8, 8 * word);
+        data.chunks_exact((word * channels) as usize).map(|f| {
+            let ones: u32 = f.chunks_exact(word as usize).map(|w| (w.iter().rev().fold(0u64, |v, &b| v << 8 | b as u64) >> (8 * word - bits)).count_ones()).sum();
+            2.0 * ones as f64 / (channels * bits) as f64 - 1.0
+        }).collect()
+    }
     /// The data output carries serial frames: neither PDM transmit nor LCD mode (CONF2 LCD_EN,
     /// on which the built-in DAC also depends) sends them.
     pub fn serial_out(&self) -> bool { self.pdm_conf() & PDM_TX_EN == 0 && self.ram.read(0xa8) & CONF2_LCD_EN == 0 }

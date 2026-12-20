@@ -27,10 +27,10 @@ psram = "quad"
 # at 0x11 with command 04h; the ST7789 driver, swap and both mirrors, gap 34) and the board's
 # README (8 MB PSRAM switched to quad, keys on IO0 and IO46, the RGB LED on IO16, the buzzer on
 # IO21, the sensors and the camera on I2C). The amplifier has no enable. Not modelled: the camera,
-# the sensors and the touch keys (their parts are not named), the buzzer, the sound trigger, the
-# STM8's motors and battery reading; the STM8's reset of the LCD (the panel is out of reset from
-# power-on).
+# the sensors and the touch keys (their parts are not named), the sound trigger, the STM8's motors
+# and battery reading; the STM8's reset of the LCD (the panel is out of reset from power-on).
 [device.wiring]
+speaker = 21
 load = { base_ma = 120, terms = [{ of = "backlight", ma = 40 }] }
 bus = [
   { id = "i2c", kind = "i2c", sda = 44, scl = 43 },

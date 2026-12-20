@@ -17,7 +17,8 @@ The tables of a family's `wiring` besides its buses and parts ([wiring-parts.md]
 - `load`: `base_ma` and `terms`, each `ma` × the value of `of` (`backlight`, an output, a line or
   a source, SoC pins included), `ceil`ed if asked; with `on_ma` the term is `on_ma + ma × value`
   while the value is above 0. Without it, 70 + 85 × backlight mA.
-- `speaker`: a SoC pin that drives a buzzer or speaker directly.
+- `speaker`: a SoC pin that drives a buzzer or speaker directly: the SoC turns the PWM or the
+  level it puts there into sound, which a part on that pin (`dout`) plays to the host.
 - `expander_line`: `line` (64 or more), a number a bus pin or a select names, that follows `from`
   (`io.pN`: an expander's output, high while it is an input), as `Board::with_expander_lines`.
 - `coprocessor`: a second chip with firmware of its own, `soc` (`esp32c6`), `enable` (a SoC pin

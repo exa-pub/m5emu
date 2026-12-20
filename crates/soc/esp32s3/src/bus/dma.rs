@@ -381,13 +381,14 @@ impl SocBus {
         self.irq_dirty = true;
     }
 
-    /// Move I2S TX data for controller `which` (0 = I2S0 on GDMA trigger 3, 1 = I2S1 on trigger 4).
+    /// Move I2S TX data for controller `which` (0 = I2S0 on GDMA trigger 3, 1 = I2S1 on trigger 4)
+    /// and send it (`esp_soc::audio::i2s_transmit`).
     fn dma_i2s_one(&mut self, cycles: u64, which: usize) {
-        let (frames, bpf, sample_bytes) = { let i2s = if which == 0 { &mut self.periph.i2s0 } else { &mut self.periph.i2s1 }; (i2s.frames_due(cycles), i2s.bytes_per_frame as usize, i2s.sample_bytes()) };
+        let (frames, bpf) = { let i2s = if which == 0 { &mut self.periph.i2s0 } else { &mut self.periph.i2s1 }; (i2s.frames_due(cycles), i2s.bytes_per_frame as usize) };
         if frames == 0 || bpf == 0 { return; }
         let Some(ch) = self.periph.gdma.out_channel_for(if which == 0 { 3 } else { 4 }) else { return };
         let mut need = frames as usize * bpf;
-        let mut samples: Vec<i16> = Vec::new();
+        let mut bytes: Vec<u8> = Vec::with_capacity(need);
         let mut walk = DescriptorWalk::new(GDMA_DESCRIPTOR_STEP_BUDGET);
         'transfer: while need > 0 {
             let c = self.periph.gdma.out[ch];
@@ -408,31 +409,19 @@ impl SocBus {
             }
             let take = remaining.min(need);
             let start = d.buf.wrapping_add(c.buf_pos);
-            // Keep the first DMA channel, scaling its signed PCM sample to the 16-bit host sink.
-            let mut i = 0usize;
-            while i + bpf <= take {
-                let addr = start.wrapping_add(i as u32);
-                let sample = if sample_bytes == 1 {
-                    self.read8_unpriced(addr).map(|v| (v as i8 as i16) << 8)
-                } else {
-                    self.read16_unpriced(addr.wrapping_add((sample_bytes - 2) as u32)).map(|v| v as i16)
-                };
-                let Ok(sample) = sample else { self.fail_dma_out(ch); break 'transfer };
-                samples.push(sample);
-                i += bpf;
+            for i in 0..take as u32 {
+                let Ok(v) = self.read8_unpriced(start.wrapping_add(i)) else { self.fail_dma_out(ch); break 'transfer };
+                bytes.push(v);
             }
             self.periph.gdma.out[ch].buf_pos += take as u32;
             need -= take;
         }
-        if !samples.is_empty() {
-            // what is on the data output (I2SnO_SD_OUT, 25 and 30) makes the sound of it
-            if let Some(pin) = self.periph.gpio.pin_for_signal(if which == 0 { 25 } else { 30 }) {
-                let rate = if which == 0 { self.periph.i2s0.sample_rate } else { self.periph.i2s1.sample_rate };
-                self.board.i2s_output(pin, rate, 1, &mut samples);
-            }
-            // the host takes it as it plays (`take_audio`)
-            if which == 0 { self.periph.i2s0.sent(&samples) } else { self.periph.i2s1.sent(&samples) }
-        }
+        // whole frames: what is on the data output (I2SnO_SD_OUT, 25 and 30) makes the sound of
+        // them, and the host takes that as it plays (`take_audio`)
+        bytes.truncate(bytes.len() / bpf * bpf);
+        let pin = self.periph.gpio.pin_for_signal(if which == 0 { 25 } else { 30 });
+        let i2s = if which == 0 { &mut self.periph.i2s0 } else { &mut self.periph.i2s1 };
+        esp_soc::audio::i2s_transmit(i2s, &bytes, pin, &mut *self.board, &mut self.pwm.speaker, self.cycles);
     }
 
     /// One DMA descriptor as the engines see it, with its first word, or the fault reading it.

@@ -77,6 +77,9 @@ pub struct SocBus {
     coproc_board_enable: bool,
     /// the board's chips run in emulated time (`BoardModel::uses_gpio_edges`)
     board_edges: bool,
+    /// the board's speaker on a pin: the levels software drives there (this model hands the
+    /// board no PWM signals)
+    pub(crate) speaker: esp_soc::pinaudio::PinSpeaker,
     /// when the board's parts last caught up
     board_at: u64,
     /// the software TLB and write versions of the memories (`emu_core::pagemap`): whatever changes
@@ -130,7 +133,7 @@ impl SocBus {
             flash: vec![0xff; flash_size], psram: vec![0; psram_size],
             flash_mmu: vec![0; MMU_ENTRIES], psram_mmu: vec![0; MMU_ENTRIES], flash_mmu_index: 0, psram_mmu_index: 0,
             periph: Peripherals::new(mac, rev), board: Box::new(esp_soc::NoBoard), core: 0,
-            cycles: 0, last_fault: None, irq_dirty: true, lines_stale: true, gpio_events: None, debug: Default::default(), pc_hist: None, rev, coproc: None, coproc_next_ns: 0, coproc_board_enable: true, board_edges: false, board_at: 0,
+            cycles: 0, last_fault: None, irq_dirty: true, lines_stale: true, gpio_events: None, debug: Default::default(), pc_hist: None, rev, coproc: None, coproc_next_ns: 0, coproc_board_enable: true, board_edges: false, speaker: esp_soc::pinaudio::PinSpeaker::new(crate::periph::CPU_HZ), board_at: 0,
             pages: PageMap::new(&[0; 7]), dtime: Default::default(),
         }.with_pages()
     }
@@ -191,6 +194,7 @@ impl SocBus {
 
     pub fn attach_board_devices(&mut self) {
         self.board_edges = self.board.uses_gpio_edges();
+        self.speaker.attach(&*self.board);
         self.periph.sdmmc.board_cards = self.board.sd_cards();
         for (bus, address, device) in self.board.i2c_devices() { match bus { 0 => self.periph.i2c.attach(address, device), 1 => self.periph.i2c1.attach(address, device), _ => {} } }
         // the LP I2C controller reaches the same chips, where its pads are theirs: a third
@@ -371,6 +375,7 @@ impl SocBus {
     fn deliver_gpio_output(&mut self) {
         let g = &mut self.periph.gpio;
         if let Some(ev) = &mut self.gpio_events { for &(pin, level) in &g.changes { ev.push((self.cycles, pin, level)); } }
+        self.speaker.gpio(self.cycles, &g.changes);
         self.board.gpio_output_at(self.cycles, &g.changes, g.enable, g.out);
         // the co-processor's enable: pulled up on the board, so high unless driven low
         if let Some((cp, pin)) = &mut self.coproc {
