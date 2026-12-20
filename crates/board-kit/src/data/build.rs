@@ -56,7 +56,7 @@ pub fn build(info: &'static DeviceInfo, hooks: &[HookDef]) -> Result<Board, Stri
         hook_of.push(None);
         if p.chip.is_empty() || p.chip == "microphone" || p.chip == "sdcard" || spi_panel(spec, p) { made.push(None); continue; }
         let panel = if ["ssd1306", "sh1106"].contains(&p.chip.as_str()) { Some(panel_of(info, p)?) } else { None };
-        made.push(Some(registry::make(p, panel).map_err(|e| format!("{}: {e}", p.id))?));
+        made.push(Some(registry::make(p, panel, p.size.or(info.look.touch)).map_err(|e| format!("{}: {e}", p.id))?));
     }
     let parts = Parts {
         ids: spec.part.iter().map(|p| p.id.as_str()).collect(),
@@ -174,7 +174,7 @@ pub fn build(info: &'static DeviceInfo, hooks: &[HookDef]) -> Result<Board, Stri
         if let Some(m) = &made[i] {
             if let Some(put) = &m.i2c {
                 let b = bus_of(p, "i2c")?;
-                let addr = p.address.ok_or_else(|| format!("{}: no address", p.id))?;
+                let addr = p.address.or(p.addresses.first().copied()).ok_or_else(|| format!("{}: no address", p.id))?;
                 let slot = i2c.iter_mut().find(|x| x.0 == b).unwrap();
                 slot.1 = put(std::mem::replace(&mut slot.1, I2cBus::new(0, 0)), addr);
             }
