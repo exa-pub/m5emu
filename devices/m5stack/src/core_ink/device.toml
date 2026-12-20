@@ -1,4 +1,4 @@
-# M5Stack Core Ink. The schema is described at the top of crates/board-kit/src/info.rs; the page
+# M5Stack Core Ink. The schema is described at the top of crates/board-kit/src/info.rs and, for `wiring`, in docs/wiring.md; the page
 # draws the device from `look`.
 
 [family]
@@ -26,6 +26,36 @@ soc = "esp32"
 package = "ESP32-PICO-D4"
 flash_mb = 4
 psram_mb = 0
+
+# Pins from M5Core-Ink `src/utility/config.h`, M5GFX's Core Ink autodetect (M5GFX.cpp 0.2.10
+# L780-822: the bus in 3-wire mode on 18 / 23 / 34, D/C 15, CS 9, reset 0, BUSY 4, the hold on
+# GPIO12) and M5Unified (`Power_Class.inl`: the battery on GPIO35 with the ratio 25.1 / 5.1, the
+# RTC interrupt on GPIO19; the LED inverted): e-paper reset 0 (low = reset), SCK 18, data 23,
+# CS 9, D/C 15, BUSY_N 4 (low = busy); I2C SDA 21, SCL 22 with the BM8563 (0x51); the buzzer on
+# 2; the EXT key on 5, the power key on 27, the switch's up, press and down on 37, 38, 39 (low =
+# pressed); the green LED on 10 (low = lit); the power hold on 12. The board runs as with USB
+# connected, which keeps it powered whatever GPIO12 says (M5Unified `Power_Class.hpp`: "CoreInk
+# ... can't be turned off while connected to USB"): powering down from the battery is not
+# modelled.
+[device.wiring]
+outputs = ["led"]
+load = { base_ma = 40 }
+speaker = 2
+bus = [
+  { id = "i2c", kind = "i2c", sda = 21, scl = 22 },
+  { id = "spi", kind = "spi", sclk = 18, mosi = 23 },
+]
+part = [
+  { id = "rtc", chip = "bm8563", bus = "i2c", address = 0x51 },
+  # e-paper: no backlight
+  { id = "epd", chip = "jd79653a", bus = "spi", cs = 9, dc = 15, busy = 4, reset = { from = "gpio0", active = "low" }, backlight = "low" },
+]
+key = [{ id = "ext", pin = 5 }, { id = "pwr", pin = 27 }, { id = "up", pin = 37 }, { id = "mid", pin = 38 }, { id = "down", pin = 39 }]
+# what GPIO35 reads: a 3.9 V cell behind the 25.1 k / 5.1 k divider (3.9 × 5.1 / 25.1)
+ladder = [{ pin = 35, idle_v = 0.7924302220344543, guess = "the cell reads 3.9 V" }]
+
+[device.wiring.lines]
+led = { from = "gpio10", active = "low", pull = "up" }
 
 [device.look]
 width = 40.0

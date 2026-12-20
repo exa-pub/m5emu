@@ -1,5 +1,5 @@
 # M5Stack AtomS3R on the Echo Pyramid. The schema is described at the top of
-# crates/board-kit/src/info.rs; the page draws the device from `look`.
+# crates/board-kit/src/info.rs and, for `wiring`, in docs/wiring.md; the page draws the device from `look`.
 
 [family]
 vendor = "M5Stack"
@@ -27,6 +27,53 @@ package = "ESP32-S3"
 module = "ESP32-S3-PICO-1-N8R8"
 flash_mb = 8
 psram_mb = 8
+
+# Pins and addresses from xiaozhi-esp32 `main/boards/m5stack/atoms3r-echo-pyramid` (config.h and
+# `atoms3r_echo_pyramid.cc`: it waits for all five Pyramid parts to answer, sets the Si5351's
+# CLK1 to 256 × the sample rate, lights both LED strings, enables the AW87559; the panel told
+# apart by its ID, the ST7735S with a gap of 2, 3) and the Echo Pyramid schematic
+# (`sche_ECHOPyramid.pdf`, as the README summarises it); the touch pads' registers are ESPHome's
+# (`components/pyramidtouch`). The AtomS3R as on the Atomic Echo Base: the system I2C on SDA 45,
+# SCL 0 (BMI270 0x68, LP5562 0x30), LCD SCLK 15, MOSI 21, CS 14, D/C 42, reset 48 (low), the
+# screen key on 41, IR 47. The Pyramid's I2C on SDA 38, SCL 39 (ES8311 0x18, ES7210 0x40, Si5351
+# 0x60, STM32 0x1A, AW87559 0x5B); I2S LRCK 8, BCLK 6, data to the ES8311 7, from the ES7210 5.
+# Not modelled: the Si5351's clock reaching the codecs (they need none here), the CH213K.
+[device.wiring]
+outputs = ["speaker", "red", "green", "blue", "ir"]
+bus = [
+  { id = "sys", kind = "i2c", sda = 45, scl = 0 },
+  { id = "pyramid", kind = "i2c", sda = 38, scl = 39 },
+  { id = "spi", kind = "spi", sclk = 15, mosi = 21 },
+  { id = "i2s", kind = "i2s", bclk = 6, ws = 8, dout = 7, din = 5 },
+]
+part = [
+  { id = "imu", chip = "bmi270", bus = "sys", address = 0x68 },
+  { id = "led", chip = "lp5562", bus = "sys", address = 0x30 },
+  { id = "codec", chip = "es8311", bus = "pyramid", address = 0x18, i2s = "i2s", dout = 7 },
+  # echo reference: the ES8311's DAC_P through the AEC divider (R6 2.2k, C41 0.47 µF, R8 10k /
+  # R10 20k, C51 0.22 µF) into AEC_P, C25, MIC3P (sche_ECHOPyramid sheet 2, blocks "CODEC" and
+  # "AEC")
+  { id = "adc", chip = "es7210", bus = "pyramid", address = 0x40, i2s = "i2s", din = 5, echo_of = "codec", echo_inputs = [3] },
+  { id = "clock", chip = "si5351", bus = "pyramid", address = 0x60 },
+  # the STM32 co-processor: four touch pads and two strings of 14 RGB LEDs
+  { id = "ctrl", chip = "stm32g030", bus = "pyramid", address = 0x1a, strip = "ring" },
+  { id = "amp", chip = "aw87559", bus = "pyramid", address = 0x5b, after = "codec" },
+  { id = "lcd", chip = "st7735s", bus = "spi", cs = 14, dc = 42, reset = { from = "gpio48", active = "low" }, backlight = "led.w" },
+]
+key = [
+  { id = "screen", pin = 41 },
+  { id = "touch1", expander = "ctrl", input = 0 },
+  { id = "touch2", expander = "ctrl", input = 1 },
+  { id = "touch3", expander = "ctrl", input = 2 },
+  { id = "touch4", expander = "ctrl", input = 3 },
+]
+
+[device.wiring.lines]
+speaker = "amp.on"
+red = "led.r"
+green = "led.g"
+blue = "led.b"
+ir = "gpio47"
 
 [device.look]
 width = 83.6

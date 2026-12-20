@@ -1,5 +1,5 @@
 # M5Stack AtomS3, AtomS3 Lite and AtomS3R on their own. The schema is described at the top of
-# crates/board-kit/src/info.rs; the page draws the device from `look`.
+# crates/board-kit/src/info.rs and, for `wiring`, in docs/wiring.md; the page draws the device from `look`.
 
 [family]
 vendor = "M5Stack"
@@ -44,6 +44,25 @@ summary = "ESP32-S3FN8, GC9107 128 x 128, MPU6886, IR LED"
 components = ["gc9107", "mpu6886"]
 passive = ["IR LED"]
 
+# Pins from M5GFX (`board_detect/m5/esp32s3.inl`, AtomS3) and the schematic `Sch_M5_AtomS3_v1.0`:
+# LCD SCLK 17, MOSI 21, CS 15, D/C 33, reset 34 (active low), backlight 16 (PWM, high = on); the
+# key on GPIO41; I2C SDA 38, SCL 39 with the MPU6886 at 0x68 (M5Unified `_pin_table_i2c_ex_in`,
+# the row for the AtomS3 family); IR 4.
+[device.wiring]
+outputs = ["ir"]
+bus = [
+  { id = "i2c", kind = "i2c", sda = 38, scl = 39 },
+  { id = "spi", kind = "spi", sclk = 17, mosi = 21 },
+]
+part = [
+  { id = "imu", chip = "mpu6886", bus = "i2c", address = 0x68 },
+  { id = "lcd", chip = "gc9107", bus = "spi", cs = 15, dc = 33, reset = { from = "gpio34", active = "low" }, backlight = "gpio16" },
+]
+key = [{ id = "screen", pin = 41 }]
+
+[device.wiring.lines]
+ir = "gpio4"
+
 # The Lite has no glass: a large key cap with the WS2812C under it in the middle (GPIO35, the
 # key on GPIO41).
 [[device]]
@@ -55,6 +74,12 @@ parts = ["wifi", "leds"]
 panels = []
 components = ["sk6812"]
 passive = ["IR LED"]
+# the key on GPIO41 with a WS2812C under its cap on GPIO35 (M5Unified `_pin_table_other0`),
+# IR 4
+wiring.outputs = ["ir"]
+wiring.key = [{ id = "screen", pin = 41 }]
+wiring.strip = [{ id = "led", pin = 35, leds = 1 }]
+wiring.lines.ir = "gpio4"
 [device.look]
 color = "#e7e7e4"
 screen = [0.0, 0.0, 0.0, 0.0]
@@ -77,6 +102,20 @@ panels = ["ST7735S-128x128", "GC9107-128x128"]
 expansion = [[2, "Port A SDA"], [1, "Port A SCL"], [5, "G5"], [6, "G6"], [7, "G7"], [8, "G8"], [38, "G38"], [39, "G39"]]
 components = ["st7735s", "gc9107", "bmi270", "bmm150", "lp5562", "PMS150G-U6"]
 passive = ["MHS153IRCT IR LED"]
+# The panel on LCD SCLK 15, MOSI 21, CS 14, D/C 42, reset 48; the system I2C on SDA 45, SCL 0
+# (M5Unified's AtomS3R row) with a BMI270 (0x68) whose auxiliary interface reaches a BMM150
+# (0x10), and an LP5562 (0x30) whose W channel drives the backlight and R, G, B an RGB LED; the
+# key on GPIO41; IR 47 (schematic `Sch_M5_AtomS3R_v0.4.1`, M5GFX's AtomS3R data).
+wiring.outputs = ["red", "green", "blue", "ir"]
+wiring.bus = [{ id = "sys", kind = "i2c", sda = 45, scl = 0 }, { id = "spi", kind = "spi", sclk = 15, mosi = 21 }]
+wiring.part = [
+  { id = "imu", chip = "bmi270", bus = "sys", address = 0x68 },
+  { id = "led", chip = "lp5562", bus = "sys", address = 0x30 },
+  { id = "mag", chip = "bmm150", behind = "imu", address = 0x10 },
+  { id = "lcd", chip = "st7735s", bus = "spi", cs = 14, dc = 42, reset = { from = "gpio48", active = "low" }, backlight = "led.w" },
+]
+wiring.key = [{ id = "screen", pin = 41 }]
+wiring.lines = { red = "led.r", green = "led.g", blue = "led.b", ir = "gpio47" }
 [device.chip]
 package = "ESP32-S3"
 module = "ESP32-S3-PICO-1-N8R8"

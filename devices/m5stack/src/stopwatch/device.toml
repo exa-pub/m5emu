@@ -1,4 +1,4 @@
-# M5Stack StopWatch. The schema is described at the top of crates/board-kit/src/info.rs; the page
+# M5Stack StopWatch. The schema is described at the top of crates/board-kit/src/info.rs and, for `wiring`, in docs/wiring.md; the page
 # draws the device from `look`.
 
 [family]
@@ -24,6 +24,45 @@ soc = "esp32s3"
 package = "ESP32-S3R8"
 flash_mb = 16
 psram_mb = 8
+
+# Pins from xiaozhi-esp32 `main/boards/m5stack/stopwatch` (config.h and `m5stack_stopwatch.cc`:
+# the M5IOE1 pins are driven push-pull, the CO5300 starts with a column gap of 6 and its
+# brightness in WRDISBV) and the schematic `C152-SCH_Stopwatch_PRJ_Main_VA_20251201` as the
+# README summarises it (the parts on the I2C bus): I2C SDA 47, SCL 48; the touch interrupt 13;
+# the AMOLED's quad SPI CS 39, SCLK 40, data 41, 42, 46, 45, TE 38; I2S MCLK 18, BCLK 17, LRCK
+# 15, data to the ES8311 21, from it 16; KEY A 2, KEY B 1 (low = pressed).
+#
+# M5IOE1 (0x4F; IO1 is p0): IO3 codec power, IO4 touch reset, IO5 AMOLED reset, IO8 AMOLED
+# power, IO9 vibration motor, IO10 AW8737A enable (all high = on, resets low = asserted). M5PM1
+# (0x6E): G2 the charger's status (low = charging). An AMOLED makes its own light: the
+# brightness is its WRDISBV register. The CH442E switch on the expansion port is not modelled.
+[device.wiring]
+outputs = ["speaker", "vibration"]
+load = { base_ma = 90, terms = [{ of = "lcd_power", ma = 60 }] }
+bus = [
+  { id = "i2c", kind = "i2c", sda = 47, scl = 48 },
+  { id = "qspi", kind = "spi", sclk = 40, mosi = 41 },
+  { id = "i2s", kind = "i2s", mclk = 18, bclk = 17, ws = 15, dout = 21, din = 16 },
+]
+part = [
+  { id = "codec", chip = "es8311", bus = "i2c", address = 0x18, i2s = "i2s", din = 16, dout = 21, supply = "codec_power" },
+  { id = "touch", chip = "cst820", bus = "i2c", address = 0x15, int = 13, reset = { from = "ioe.p3", active = "low" } },
+  { id = "ioe", chip = "m5ioe1", bus = "i2c", address = 0x4f },
+  { id = "pm", chip = "m5pm1", bus = "i2c", address = 0x6e },
+  { id = "imu", chip = "bmi270", bus = "i2c", address = 0x68, guess = "the BMI270's address is the part's default, not read off the schematic" },
+  { id = "rtc", chip = "rx8130ce", bus = "i2c", address = 0x32, guess = "the RX8130CE's address is the part's default, not read off the schematic" },
+  { id = "amp", chip = "aw8737a", after = "codec", enable = "speaker" },
+  { id = "lcd", chip = "co5300", bus = "qspi", panel = "CO5300-466x466", cs = 39, te = 38, supply = "lcd_power", reset = { from = "ioe.p4", active = "low" } },
+]
+key = [{ id = "a", pin = 2 }, { id = "b", pin = 1 }]
+# the charger reports "not charging" on the PM1's G2
+input = [{ to = "pm.p2", from = "high" }]
+
+[device.wiring.lines]
+codec_power = "ioe.p2"
+lcd_power = { from = "ioe.p7", guess = "the AMOLED is only lit while the M5IOE1's IO8 drives its supply high" }
+speaker = { all = ["codec_power", "ioe.p9"] }
+vibration = "ioe.p8"
 
 [device.look]
 width = 52.0
