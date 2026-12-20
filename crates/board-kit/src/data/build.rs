@@ -238,7 +238,7 @@ pub fn build(info: &'static DeviceInfo, hooks: &[HookDef]) -> Result<Board, Stri
             };
         }
         if let Some(dout) = p.dout {
-            let after: Vec<Shared<dyn chips::audio::AudioChip + Send>> = spec.part.iter().enumerate().filter(|(_, q)| q.after.as_deref() == Some(p.id.as_str()))
+            let after: Vec<Shared<dyn chips::audio::AudioChip + Send>> = spec.part.iter().enumerate().filter(|(_, q)| q.after.as_deref() == Some(p.id.as_str()) && !q.chip.is_empty())
                 .map(|(j, q)| made[j].as_ref().and_then(|m| m.analog.clone()).ok_or_else(|| format!("{}: {} is no analog stage", q.id, q.chip))).collect::<Result<_, _>>()?;
             board = match &made[i] {
                 Some(m) if m.audio_out.is_some() && after.is_empty() => board.with_audio_out_shared(dout, m.audio_out.clone().unwrap(), m.type_name),
