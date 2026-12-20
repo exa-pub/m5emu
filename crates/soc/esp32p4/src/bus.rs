@@ -193,6 +193,7 @@ impl SocBus {
     }
 
     pub fn attach_board_devices(&mut self) {
+        self.board.set_time_base(crate::periph::CPU_HZ);    // the board counts time in this bus's cycles
         self.board_edges = self.board.uses_gpio_edges();
         self.speaker.attach(&*self.board);
         self.periph.sdmmc.board_cards = self.board.sd_cards();

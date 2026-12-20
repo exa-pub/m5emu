@@ -405,6 +405,7 @@ impl SocBus {
 
     /// Attach fresh peripheral-side devices and restore the levels driven by the persistent board.
     pub fn attach_board_devices(&mut self) {
+        self.board.set_time_base(crate::periph::CPU_HZ);    // the board counts time in this bus's cycles
         self.uart_pins = self.board.uses_uart_pins();
         self.periph.sdmmc.board_cards = self.board.sd_cards();
         self.periph.usb_otg.device = self.board.usb_device();

@@ -76,6 +76,7 @@ pub struct SocBus {
 impl SocBus {
     /// Attach controller devices and restore inputs driven by the persistent board.
     pub fn attach_board_devices(&mut self) {
+        self.board.set_time_base(crate::periph::CPU_HZ);    // the board counts time in this bus's cycles
         self.uart_pins = self.board.uses_uart_pins();
         self.board_edges = self.board.uses_gpio_edges();
         self.pwm.speaker.attach(&*self.board);

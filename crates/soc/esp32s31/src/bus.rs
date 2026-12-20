@@ -187,6 +187,7 @@ impl SocBus {
     }
 
     pub fn attach_board_devices(&mut self) {
+        self.board.set_time_base(crate::periph::CPU_HZ);    // the board counts time in this bus's cycles
         self.board_edges = self.board.uses_gpio_edges();
         self.speaker.attach(&*self.board);
         for (bus, address, device) in self.board.i2c_devices() { match bus { 0 => self.periph.i2c.attach(address, device), 1 => self.periph.i2c1.attach(address, device), _ => {} } }

@@ -91,6 +91,10 @@ pub use esp_periph::i2s::{I2sClock, I2sClockKind, I2sPins, I2sSide};
 /// What a board does with the SoC's pin-level activity.
 pub trait BoardModel: emu_snap::Snap {
     fn name(&self) -> &'static str;
+    /// The rate the SoC's time (every `VirtualCycle` it passes) counts at, cycles a second: its
+    /// `Soc::CPU_HZ`, whatever clock the firmware gives its CPU. The SoC says so when it takes
+    /// the board (`attach_board_devices`), before any time passes.
+    fn set_time_base(&mut self, _cycles_per_second: u64) {}
     /// GPIO output level changes, in order.
     fn gpio_changes(&mut self, _changes: &[(u8, bool)]) {}
     /// Output changes at the SoC bus cycle. The drive masks also expose output-enable

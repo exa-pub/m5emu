@@ -11,7 +11,7 @@
 //! and records what changed of what the board shows: rails, input levels the SoC sees, edges,
 //! analog pads, load, camera and bus lines, selects and the host state. A board that loses its
 //! supply is built again. Each chip's registers are read out at the start and end.
-use crate::{Board, CYCLES_PER_SECOND};
+use crate::Board;
 use esp_periph::i2c::I2cDevice;
 use esp_soc::board::BoardModel;
 use serde_json::{json, Map, Value};
@@ -193,7 +193,7 @@ fn observe(b: &mut Board, soc: &mut SocView) -> BTreeMap<String, Value> {
 /// What one step does, described for the record.
 fn step(b: &mut Board, rng: &mut Rng, weights: &[u64; 7], pins: u8, eps: &mut [(String, Box<dyn I2cDevice>)], keys: &[String],
         drive: &mut (u64, u64), cycle: &mut u64, errors: &mut u64) -> String {
-    let ms = CYCLES_PER_SECOND / 1000;
+    let ms = b.cycles_per_second() / 1000;
     let what = match rng.pick(weights) {
         0 => {
             let pin = rng.below(pins as u64) as u8;
@@ -305,7 +305,7 @@ fn episode(build: &dyn Fn() -> Board, seed: u64, plan: &Plan) -> Value {
                 let (name, ep) = &mut eps[i];
                 let (old, ack) = flip(&mut **ep, reg, bit);
                 let what = format!("{name} [{reg:#04x}] bit {bit} of {old:#04x}{}", if ack { "" } else { " nack" });
-                cycle += CYCLES_PER_SECOND / 1000;
+                cycle += b.cycles_per_second() / 1000;
                 b.advance_to(cycle);
                 what
             }

@@ -64,11 +64,11 @@ impl esp_periph::sdmmc::SdCard for SdHostCard {
     }
 }
 
-/// CPU cycles per second of the clock board time is counted in.
-pub const CYCLES_PER_SECOND: u64 = 240_000_000;
+/// The rate a board counts the SoC's cycles at until the SoC that takes it says its own
+/// (`BoardModel::set_time_base`): only a board no SoC runs, as in a board's tests, keeps it.
+pub const UNTOLD_CYCLES_PER_SECOND: u64 = 240_000_000;
 /// How often the parts that keep time are advanced.
 const SLOW_PARTS_STEP_NS: u64 = 1_000_000;
-fn ns(cycle: u64) -> u64 { (cycle as u128 * 1_000_000_000 / CYCLES_PER_SECOND as u128) as u64 }
 
 /// The SoC's pins as the board sees them: which are driven as plain outputs and to what, and
 /// which carry a PWM signal.
@@ -289,6 +289,8 @@ pub struct Board {
     released: Vec<u8>,
     extra_inputs: Vec<(u8, bool)>,
     cycle: u64,
+    /// the SoC's cycles a second: what turns its cycles into board time (ns)
+    cycles_per_second: u64,
     /// bumped when something the UI shows besides the pixels changed
     state_version: u64,
     gpio_events: u64,
@@ -390,12 +392,18 @@ fn vec3(j: &Json, key: &str) -> Option<[f32; 3]> {
 }
 
 impl Board {
+    /// The SoC's cycles a second, which board time counts in.
+    pub fn cycles_per_second(&self) -> u64 { self.cycles_per_second }
+    /// Board time (ns) at the SoC's `cycle`.
+    fn ns(&self, cycle: u64) -> u64 { (cycle as u128 * 1_000_000_000 / self.cycles_per_second as u128) as u64 }
+    /// The first SoC cycle at or after board time `ns`.
+    fn cycle_at_ns(&self, ns: u64) -> u64 { (ns as u128 * self.cycles_per_second as u128).div_ceil(1_000_000_000) as u64 }
     pub fn new(info: &'static DeviceInfo, wiring: impl Wiring + 'static) -> Self { Self::with_wiring(info, Box::new(wiring)) }
     /// `new` with the wiring boxed.
     pub fn with_wiring(info: &'static DeviceInfo, wiring: Box<dyn Wiring>) -> Self {
         Board { info, i2c: Vec::new(), spi: Vec::new(), pmic: None, rtc: None, imu: None, env: None, light: None, mag: None, touch: None, display_chip: None, keys: Vec::new(), ladder_keys: Vec::new(), ladders: Vec::new(), battery_pads: Vec::new(), touch_keys: Vec::new(), strips: Vec::new(), led_chips: Vec::new(), encoders: Vec::new(), pulls: Vec::new(), speaker_pin: None, audio_in: Vec::new(), audio_out: Vec::new(), references: Vec::new(), chip_sides: Vec::new(), air: Air::default(), i2s_pins: None, camera: None, expander_lines: Vec::new(), i2c_controllers: 2,
                 wiring, lines: Lines::default(), rails: Rails::default(), edges: Vec::new(), released: Vec::new(), extra_inputs: Vec::new(),
-                cycle: 0, state_version: 0, gpio_events: 0, spi_transfers: 0, watched: u64::MAX, advanced_ns: 0, ext_levels: Vec::new(), display_turns: 0, coprocessor: None,
+                cycle: 0, cycles_per_second: UNTOLD_CYCLES_PER_SECOND, state_version: 0, gpio_events: 0, spi_transfers: 0, watched: u64::MAX, advanced_ns: 0, ext_levels: Vec::new(), display_turns: 0, coprocessor: None,
                 sd_host: Vec::new(), card_power: Arc::new(std::sync::atomic::AtomicBool::new(true)), uarts: Vec::new(), uart_powered: true, usb: None, hub75: None, part_types: Vec::new() }
     }
     /// Remember the model type of a part the board holds as a trait object.
@@ -514,7 +522,7 @@ impl Board {
     /// Turn encoder `id` by `steps` detents, clockwise when positive: its transitions are played
     /// as time passes.
     pub fn turn_encoder(&mut self, id: &str, steps: i64) -> bool {
-        let now = ns(self.cycle);
+        let now = self.ns(self.cycle);
         let Some(e) = self.encoders.iter_mut().find(|e| e.id.eq_ignore_ascii_case(id)) else { return false };
         if e.pending.is_empty() { e.next_ns = now.max(e.next_ns); }
         for _ in 0..steps.unsigned_abs().min(1000) {
@@ -576,7 +584,7 @@ impl Board {
             if !u.lines.iter().any(|l| l.2) { continue; }
             for (name, level, at) in u.part.lock().unwrap().lines_out(now_us) {
                 if let Some(&(pin, _, _)) = u.lines.iter().find(|l| l.2 && l.1 == name) {
-                    edges.push(BoardEdge { cycle: (at as u128 * CYCLES_PER_SECOND as u128 / 1_000_000) as u64, pin, level });
+                    edges.push(BoardEdge { cycle: self.cycle_at_ns(at * 1000), pin, level });
                 }
             }
         }
@@ -752,7 +760,7 @@ impl Board {
         let uart = self.rails.powered && self.wiring.uart_power(&self.rails);
         if uart != self.uart_powered {
             self.uart_powered = uart;
-            let now = ns(self.cycle) / 1000;
+            let now = self.ns(self.cycle) / 1000;
             for u in &self.uarts { u.part.lock().unwrap().set_powered(uart, now); }
         }
         self.follow_expander_lines();
@@ -834,6 +842,7 @@ pub const BOARD_COMMANDS: &[&str] = &["power", "battery", "key", "encoder", "imu
 
 impl BoardModel for Board {
     fn name(&self) -> &'static str { &self.info.id }
+    fn set_time_base(&mut self, cycles_per_second: u64) { if cycles_per_second != 0 { self.cycles_per_second = cycles_per_second; } }
 
     fn gpio_changes(&mut self, changes: &[(u8, bool)]) {
         self.gpio_events += changes.len() as u64;
@@ -846,7 +855,7 @@ impl BoardModel for Board {
             }
         }
         if self.uarts.iter().any(|u| !u.lines.is_empty()) {
-            let now = ns(self.cycle) / 1000;
+            let now = self.ns(self.cycle) / 1000;
             for &(pin, level) in changes {
                 for u in &self.uarts {
                     for &(p, name, part_drives) in &u.lines { if p == pin && !part_drives { u.part.lock().unwrap().line_in(name, level, now); } }
@@ -994,10 +1003,10 @@ impl BoardModel for Board {
         // a line no data signal reaches keeps the level its pin has as a GPIO
         let rest = port.levels & !from.iter().fold(0, |m, &(_, bit)| m | bit);
         let lines: Vec<u16> = words.iter().map(|&w| from.iter().fold(rest, |v, &(k, bit)| if w >> k & 1 != 0 { v | bit } else { v })).collect();
-        port.panel.lock().unwrap().stream(ns(cycle), &lines);
+        port.panel.lock().unwrap().stream(self.ns(cycle), &lines);
     }
     fn lcd_stream_wanted(&mut self, cycle: VirtualCycle) -> bool {
-        self.alive().panel && self.hub75.as_ref().is_some_and(|p| p.panel.lock().unwrap().wants_stream(ns(cycle)))
+        self.alive().panel && self.hub75.as_ref().is_some_and(|p| p.panel.lock().unwrap().wants_stream(self.ns(cycle)))
     }
 
     fn display(&self) -> Option<(u32, u32, Vec<u16>, u64)> {
@@ -1086,7 +1095,7 @@ impl BoardModel for Board {
 
     fn advance_to(&mut self, cycle: u64) {
         self.cycle = self.cycle.max(cycle);
-        let now = ns(self.cycle);
+        let now = self.ns(self.cycle);
         // batteries, clocks and sensors do not need more than a millisecond of resolution, and this
         // is called every time the SoC model catches its devices up
         // ... but what a chip drives after firmware talked to it (a rail, a reset line, an interrupt) follows at once
@@ -1118,11 +1127,11 @@ impl BoardModel for Board {
     fn powered(&self) -> bool { self.pmic.as_ref().is_none_or(|p| p.lock().unwrap().powered()) }
     /// The next edge of a panel's TE line, so that the SoC sees every pulse.
     fn next_deadline(&self) -> Option<u64> {
-        let now = ns(self.cycle);
+        let now = self.ns(self.cycle);
         let alive = self.alive();
         let turning = self.encoders.iter().filter(|e| !e.pending.is_empty()).map(|e| e.next_ns.max(now + 1));
         let next = self.spi.iter().filter_map(|b| b.next_te_edge(now, alive)).chain(turning).min()?;
-        Some((next as u128 * CYCLES_PER_SECOND as u128).div_ceil(1_000_000_000) as u64)
+        Some(self.cycle_at_ns(next))
     }
 
     fn host_info(&self) -> String { self.info.to_json() }
@@ -1394,14 +1403,14 @@ impl BoardModel for Board {
     fn uses_uart_pins(&self) -> bool { !self.uarts.is_empty() }
     fn uart_tx(&mut self, cycle: VirtualCycle, route: esp_soc::uart::UartRoute, byte: u8) {
         self.cycle = self.cycle.max(cycle);
-        let now = ns(cycle) / 1000;
+        let now = self.ns(cycle) / 1000;
         for u in &mut self.uarts {
             if route.transmits_on(u.soc_tx) { u.heard += 1; u.part.lock().unwrap().receive(byte, route.baud, now); }
         }
         self.follow_uart_lines(now);
     }
     fn uart_rx(&mut self, cycle: VirtualCycle) -> Vec<esp_soc::uart::UartInput> {
-        let now = ns(cycle) / 1000;
+        let now = self.ns(cycle) / 1000;
         let mut out = Vec::new();
         for u in &mut self.uarts {
             if let Some((baud, data)) = u.part.lock().unwrap().transmit(now) {
@@ -1444,6 +1453,21 @@ mod tests {
         for (x, y) in [(0, 0), (319, 239), (10, 200)] { let (px, py) = t.panel_point(x, y); assert!(px < 240 && py < 320); assert_eq!(t.display_point(px, py), (x as u16, y as u16)); }
     }
 
+
+    /// Board time counts in the cycles of the SoC that runs the board: an encoder's next
+    /// transition is the same nanoseconds away on a 160, 240 and 360 MHz SoC.
+    #[test]
+    fn board_time_counts_in_the_socs_cycles() {
+        let family: &'static Family = Box::leak(Box::new(Family::parse(TOML).unwrap()));
+        for hz in [160_000_000u64, 240_000_000, 360_000_000] {
+            let mut b = Board::new(&family.devices[0], AlwaysOn).with_encoder("knob", 1, 2).ready();
+            b.set_time_base(hz);
+            assert_eq!(b.cycles_per_second(), hz);
+            assert!(b.turn_encoder("knob", 1));
+            b.advance_to(0);
+            assert_eq!(b.next_deadline(), Some(ENCODER_PHASE_NS * hz / 1_000_000_000), "{hz}");
+        }
+    }
 
     /// Every listed board command reaches its handler: a board without the part says so, none
     /// is refused as unknown or unhandled.
@@ -1547,7 +1571,7 @@ look = { width = 10.0, height = 10.0, corner = 1.0, color = "#000", screen = [0.
         let mut b = Board::new(&family.devices[0], AlwaysOn).with_i2c(I2cBus::new(1, 2).chip(0x55, &chip)).with_touch(&chip, Some(23), 720, 1280).ready();
         let mut devices = b.i2c_devices();
         let (_, _, dev) = devices.iter_mut().find(|d| d.1 == 0x55).unwrap();
-        let ms = CYCLES_PER_SECOND / 1000;
+        let ms = b.cycles_per_second() / 1000;
         b.touch(100, 100, true);
         b.advance_to(2 * ms);
         assert_eq!(b.take_edges().into_iter().filter(|e| e.pin == 23).map(|e| e.level).collect::<Vec<_>>(), [false], "the first report");

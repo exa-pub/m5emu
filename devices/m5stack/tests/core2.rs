@@ -45,7 +45,7 @@ fn touch_pulls_int_low_and_the_power_key_switches_the_board_off() {
     assert!(b.take_edges().iter().any(|e| e.pin == PIN_TOUCH_INT && !e.level));
     assert_eq!(i2c_read(&mut b, 0x38, 0x02) & 0x0f, 1, "one finger");
     command(&mut b, r#"{"t":"key","name":"power","down":true}"#);
-    b.advance_to(7 * board_kit::CYCLES_PER_SECOND);
+    b.advance_to(7 * b.cycles_per_second());
     assert!(!b.powered());
     command(&mut b, r#"{"t":"key","name":"power","down":false}"#);
     command(&mut b, r#"{"t":"key","name":"power","down":true}"#);
@@ -69,7 +69,7 @@ fn v1_1_has_the_other_power_chip_and_its_rails() {
 #[test]
 fn v1_1_s_monitor_follows_the_cell() {
     let mut b = board("core2-v1.1");
-    b.advance_to(2 * board_kit::CYCLES_PER_SECOND / 1000);
+    b.advance_to(2 * b.cycles_per_second() / 1000);
     let mut d = endpoint(&mut b, 0x40);
     d.start(false); d.write(0x02); d.start(true);
     let raw = (d.read() as u16) << 8 | d.read() as u16;
