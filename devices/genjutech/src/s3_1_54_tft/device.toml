@@ -1,5 +1,5 @@
-# GenjuTech ESP32-S3 1.54" TFT. The schema is described at the top of
-# crates/board-kit/src/info.rs; the page draws the device from `look`.
+# GenjuTech ESP32-S3 1.54" TFT. The schema is described at the top of crates/board-kit/src/info.rs
+# and, for `wiring`, in docs/wiring.md; the page draws the device from `look`.
 
 [family]
 vendor = "GenjuTech"
@@ -21,6 +21,42 @@ soc = "esp32s3"
 package = "ESP32-S3"
 flash_mb = 16
 psram_mb = 8
+
+# Pins and parts from xiaozhi-esp32 `main/boards/genjutech-s3-1.54tft/config.h` and the board's
+# `.cc` (ST7789 in SPI mode 3, RGB order, inverted; the codec's output is never disabled because
+# "the display io and PA io conflict"); `power_manager.h` reads GPIO 16 as the charge status. Not
+# modelled: the battery's ADC (ADC1 channel 4, which is GPIO 5, the LCD's D/C line in this
+# configuration). The amplifier and the microphone are not named.
+[device.wiring]
+load = { base_ma = 100, terms = [{ of = "backlight", ma = 60 }] }
+bus = [
+  { id = "i2c", kind = "i2c", sda = 9, scl = 8 },
+  { id = "spi", kind = "spi", sclk = 4, mosi = 3 },
+  { id = "i2s", kind = "i2s", mclk = 14, bclk = 13, ws = 11, dout = 10, din = 12 },
+]
+key = [{ id = "boot", pin = 0 }, { id = "vol+", pin = 42 }, { id = "vol-", pin = 41 }]
+strip = [{ id = "led", pin = 1, leds = 1 }]
+input = [{ to = "gpio16", from = "high", guess = "the board is taken to be on USB with the charger charging" }]
+
+# GPIO 21 enables the amplifier; as the codec's supply it also holds the codec in reset while low
+[[device.wiring.part]]
+id = "codec"
+chip = "es8311"
+bus = "i2c"
+address = 0x18
+i2s = "i2s"
+dout = 10
+din = 12
+supply = 21
+
+[[device.wiring.part]]
+id = "lcd"
+chip = "st7789"
+bus = "spi"
+cs = 6
+dc = 5
+reset = { from = "gpio7", active = "low" }
+backlight = 2
 
 # Nothing about the hardware is published but the board code: drawn as a dark board the size of
 # its 1.54" module, the three keys along the bottom edge, the WS2812 beside them. Sizes and

@@ -1,5 +1,5 @@
-# LC-S3-WIFI-1.54TFT (unbranded). The schema is described at the top of
-# crates/board-kit/src/info.rs; the page draws the device from `look`.
+# LC-S3-WIFI-1.54TFT (unbranded). The schema is described at the top of crates/board-kit/src/info.rs
+# and, for `wiring`, in docs/wiring.md; the page draws the device from `look`.
 
 [family]
 vendor = "Unbranded"
@@ -21,6 +21,42 @@ soc = "esp32s3"
 package = "ESP32-S3"
 flash_mb = 16
 psram_mb = 8
+
+# Pins and parts from xiaozhi-esp32 `main/boards/lc-s3-wifi-1.54tft/config.h`, its README (ST7789
+# in SPI mode 0 at 40 MHz, PA on GPIO 8, LED on GPIO 46, charge detect on GPIO 38) and the board's
+# `.cc` (RGB order, inverted; a `SingleLed`, which is a WS2812, on GPIO 46: a guess, the LED is
+# taken to be the WS2812 xiaozhi drives). Not modelled: the battery's ADC (ADC1 channel 8) and the
+# relay LED on GPIO 17. The amplifier and the microphone are not named.
+[device.wiring]
+load = { base_ma = 100, terms = [{ of = "backlight", ma = 60 }] }
+bus = [
+  { id = "i2c", kind = "i2c", sda = 7, scl = 6 },
+  { id = "spi", kind = "spi", sclk = 14, mosi = 15 },
+  { id = "i2s", kind = "i2s", mclk = 5, bclk = 4, ws = 2, dout = 1, din = 3 },
+]
+key = [{ id = "boot", pin = 0 }, { id = "vol+", pin = 40 }, { id = "vol-", pin = 39 }]
+strip = [{ id = "led", pin = 46, leds = 1 }]
+input = [{ to = "gpio38", from = "high", guess = "the board is taken to be on USB with the charger charging" }]
+
+# GPIO 8 enables the amplifier; as the codec's supply it also holds the codec in reset while low
+[[device.wiring.part]]
+id = "codec"
+chip = "es8311"
+bus = "i2c"
+address = 0x18
+i2s = "i2s"
+dout = 1
+din = 3
+supply = 8
+
+[[device.wiring.part]]
+id = "lcd"
+chip = "st7789"
+bus = "spi"
+cs = 13
+dc = 10
+reset = { from = "gpio16", active = "low" }
+backlight = 21
 
 # Nothing about the hardware is published but the board code and its README: drawn as a dark board the size of
 # its 1.54" module, the three keys along the bottom edge, the LED beside them. Sizes and

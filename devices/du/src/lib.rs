@@ -1,12 +1,11 @@
-//! Du's devices, one module per family. Each family's directory holds its code (the parts
-//! on pins and the wiring) and its README; some directories here only document a board.
+//! Du's devices, one directory per family: its `device.toml`
+//! (the parts on pins and the wiring, built by `board_kit::data_family!`) and its README;
+//! some directories here only document a board.
 use board_kit::Device;
-
-pub mod chatx;
 
 /// Every Du device the emulator knows.
 pub fn devices() -> Vec<Device> {
     let mut v = Vec::new();
-    v.extend(chatx::devices());
+    v.extend(board_kit::data_family!("chatx"));
     v
 }
