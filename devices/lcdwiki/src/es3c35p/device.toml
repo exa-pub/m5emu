@@ -1,5 +1,6 @@
 # LCDWIKI ES3C35P 3.5" ESP32-S3 display module. The schema is described at the top of
-# crates/board-kit/src/info.rs; the page draws the device from `look`.
+# crates/board-kit/src/info.rs and, for `wiring`, in docs/wiring.md; the page draws the device from
+# `look`.
 
 [family]
 vendor = "LCDWIKI"
@@ -24,6 +25,54 @@ soc = "esp32s3"
 package = "ESP32-S3"
 flash_mb = 16
 psram_mb = 8
+
+# Pins from xiaozhi-esp32 v2.6.0 `main/boards/lcdwiki-es3c35p` (config.h L10-52; the `.cc` L21-70,
+# L228-320: the ST77922 on QSPI (data 0..3 on GPIO 11, 13, 14, 9) with LCDWIKI's initialisation,
+# BGR, not inverted, no rotation; the touch side at 0x55 reset on GPIO48; the amplifier's enable
+# inverted, `pa_inverted`). Not modelled: the battery divider and the microSD card; the touch
+# controller's interrupt line is not read by the image.
+[device.wiring]
+load = { base_ma = 120, terms = [{ of = "backlight", ma = 140 }] }
+bus = [
+  { id = "i2c", kind = "i2c", sda = 38, scl = 39 },
+  { id = "qspi", kind = "spi", sclk = 12, mosi = 11 },
+  { id = "i2s", kind = "i2s", mclk = 17, bclk = 18, ws = 21, dout = 15, din = 16 },
+]
+key = [{ id = "boot", pin = 0 }]
+strip = [{ id = "led", pin = 40, leds = 1 }]
+
+[[device.wiring.part]]
+id = "codec"
+chip = "es8311"
+bus = "i2c"
+address = 0x18
+i2s = "i2s"
+dout = 15
+din = 16
+
+# the SC8002B has no model: GPIO 1 low takes it out of shutdown, which gates the codec's playback
+# (and, as in the Rust wiring, holds the codec in reset while off)
+[[device.wiring.part]]
+id = "amp"
+after = "codec"
+enable = { from = "gpio1", active = "low" }
+
+[[device.wiring.part]]
+id = "touch"
+chip = "st77922"
+bus = "i2c"
+address = 0x55
+int = 47
+reset = { from = "gpio48", active = "low" }
+
+# the 3.5" glass behind the ST77922: LCDWIKI's image draws it BGR and not inverted
+[[device.wiring.part]]
+id = "lcd"
+chip = "st77922"
+bus = "qspi"
+cs = 10
+backlight = 41
+glass = { base = "ST77922", name = "ST77922-ES3C35P", width = 320, height = 480, bgr_glass = true }
 
 [device.look]
 width = 54.5

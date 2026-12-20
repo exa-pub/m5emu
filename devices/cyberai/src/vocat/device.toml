@@ -1,5 +1,6 @@
 # CyberAI Cyber VoCat v2.0 and v2.1. The schema is described at the top of
-# crates/board-kit/src/info.rs; the page draws the device from `look`.
+# crates/board-kit/src/info.rs and, for `wiring`, in docs/wiring.md; the page draws the device from
+# `look`.
 
 [family]
 vendor = "CyberAI"
@@ -17,6 +18,60 @@ package = "ESP32-S3"
 flash_mb = 16
 psram_mb = 8
 psram = "octal"
+
+# Pins from xiaozhi-esp32 v2.6.0 `main/boards/cyberai/cyber-vocat-v2.0` and `-v2.1` (config.h;
+# `cyber_vocat.cc`: the QMI8658 probed at 0x6A then 0x6B and checked for ID 05h, the QMA6100P at
+# 0x12 for ID 90h, the fuel gauge at 0x55, a touch released toggling the chat, the latch preset to
+# its running level). The LCD's reset also resets the touch panel. Not modelled: the power
+# latch's cut of the supply (it is shown only), the microSD slot (v2.0) and the ML307 modem
+# footprint.
+[common.wiring]
+outputs = ["speaker", "speaking", "power latch"]
+load = { base_ma = 120, terms = [{ of = "backlight", ma = 100 }] }
+
+# the amplifier's enable (PA, high = on)
+[common.wiring.lines]
+speaker = { all = [4] }
+
+[[common.wiring.part]]
+id = "codec"
+chip = "es8311"
+bus = "i2c"
+address = 0x18
+i2s = "i2s"
+
+# xiaozhi's config.h sets AUDIO_INPUT_REFERENCE: BoxAudioCodec takes the reference from TDM slot
+# 1, MIC3
+[[common.wiring.part]]
+id = "adc"
+chip = "es7210"
+bus = "i2c"
+address = 0x40
+i2s = "i2s"
+echo_of = "codec"
+echo_inputs = [3]
+guess = "the echo reference: no schematic is published"
+
+[[common.wiring.part]]
+id = "touch"
+chip = "cst816"
+variant = "cst816s"
+bus = "i2c"
+address = 0x15
+int = 11
+
+[[common.wiring.part]]
+id = "gauge"
+chip = "bq27220"
+bus = "i2c"
+address = 0x55
+cell_mah = 1000
+
+[[common.wiring.part]]
+id = "amp"
+after = "codec"
+enable = "speaker"
+guess = "the amplifier is unnamed and taken as switched by the PA line"
 
 # The cat's face seen from the front: the round glass (about 46 mm across) in a 64 mm shell; the
 # power key on the edge, the head touch on top, the speaking LED under the glass. No drawing is
@@ -52,6 +107,54 @@ keys = [
   { id = "head", label = "head", kind = "push", at = [22.0, -1.0, 20.0, 1.0] },
 ]
 
+[device.wiring]
+bus = [
+  { id = "i2c", kind = "i2c", sda = 2, scl = 1 },
+  { id = "qspi", kind = "spi", sclk = 14, mosi = 13 },
+  { id = "i2s", kind = "i2s", mclk = 42, bclk = 40, ws = 39, dout = 41, din = 38 },
+]
+# the head sensor drives its line high while touched
+key = [{ id = "boot", pin = 0 }, { id = "head", pin = 8, active = "high" }, { id = "power", hook = "power_key" }]
+# the power key drives GPIO 16 high while released, low while pressed
+input = [{ to = "gpio16", from = "power_key.level" }]
+
+# the "speaking" LED, lit low; the power latch, high to keep running
+[device.wiring.lines]
+speaking = { from = "gpio18", active = "low", pull = "up" }
+"power latch" = { all = [7] }
+
+[[device.wiring.part]]
+id = "codec"
+dout = 41
+
+[[device.wiring.part]]
+id = "adc"
+din = 38
+
+[[device.wiring.part]]
+id = "touch"
+reset = { from = "gpio21", active = "low" }
+
+[[device.wiring.part]]
+id = "lcd"
+chip = "st77916"
+bus = "qspi"
+cs = 10
+te = 17
+reset = { from = "gpio21", active = "low" }
+backlight = 3
+
+[[device.wiring.part]]
+id = "power_key"
+hook = "power_key"
+
+[[device.wiring.part]]
+id = "imu"
+chip = "qmi8658"
+bus = "i2c"
+address = 0x6b
+guess = "the address, the second the driver tries"
+
 [[device]]
 id = "cyber-vocat-v2.1"
 aliases = ["cyberai-cyber-vocat-v2.1"]
@@ -63,3 +166,44 @@ keys = [
   { id = "power", label = "PWR", kind = "push", at = [64.0, 34.0, 1.0, 4.0] },
   { id = "head", label = "head", kind = "push", at = [22.0, -1.0, 20.0, 1.0] },
 ]
+
+[device.wiring]
+bus = [
+  { id = "i2c", kind = "i2c", sda = 2, scl = 1 },
+  { id = "qspi", kind = "spi", sclk = 21, mosi = 14 },
+  { id = "i2s", kind = "i2s", mclk = 5, bclk = 15, ws = 7, dout = 6, din = 16 },
+]
+# the head sensor drives its line high while touched
+key = [{ id = "head", pin = 20, active = "high" }, { id = "power", pin = 40, active = "high" }]
+
+# the "speaking" LED, lit low; the power latch, low to keep running
+[device.wiring.lines]
+speaking = { from = "gpio19", active = "low", pull = "up" }
+"power latch" = { all = [{ from = "gpio38", active = "low" }] }
+
+[[device.wiring.part]]
+id = "codec"
+dout = 6
+
+[[device.wiring.part]]
+id = "adc"
+din = 16
+
+[[device.wiring.part]]
+id = "touch"
+reset = { from = "gpio47", active = "low" }
+
+[[device.wiring.part]]
+id = "lcd"
+chip = "st77916"
+bus = "qspi"
+cs = 10
+te = 12
+reset = { from = "gpio47", active = "low" }
+backlight = 3
+
+[[device.wiring.part]]
+id = "imu"
+chip = "qma6100p"
+bus = "i2c"
+address = 0x12
