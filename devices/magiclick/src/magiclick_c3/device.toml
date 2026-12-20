@@ -15,6 +15,33 @@ package = "ESP32-C3"
 flash_mb = 16
 psram_mb = 0
 
+# Pins from xiaozhi-esp32 `main/boards/magiclick/c3/config.h` and `c3-v2/config.h` (the
+# `DISPLAY_SDA_PIN`/`SCL_PIN` swapped between them; the C3 mirrors Y, the V2 does not; neither
+# inverts) and their `.cc` (the NV3023 through `esp_lcd_nv3023`, the GC9107 through the GC9A01
+# driver with a GC9107 init table; the codec probed at 0x18). The C3's NV3023 is the 0.85" glass
+# of the MagiClick 2.4 (xiaozhi mirrors Y and sets BGR on both), the V2's GC9107 the 2.5A's. Not
+# modelled: the battery's divider (GPIO 1).
+[common.wiring]
+outputs = ["speaker"]
+load = { base_ma = 70, terms = [{ of = "backlight", ma = 40 }] }
+bus = [
+  { id = "i2c", kind = "i2c", sda = 3, scl = 4 },
+  { id = "i2s", kind = "i2s", mclk = 5, bclk = 6, ws = 8, dout = 10, din = 7 },
+]
+part = [
+  { id = "codec", chip = "es8311", bus = "i2c", address = 0x18, i2s = "i2s", din = 7, dout = 10 },
+  # the amplifier has no model: the PA line switches it on, which gates the codec's playback (and,
+  # as in the Rust wiring, holds the codec in reset while off)
+  { id = "amp", after = "codec", enable = "speaker", guess = "no schematic or vendor page of a C3 MagiClick exists: the amplifier is taken as switched by the PA line" },
+  # no reset line; GPIO 9 lights the panel while low
+  { id = "lcd", bus = "spi", cs = 20, dc = 21, backlight = { from = "gpio9", active = "low", pull = "up" } },
+]
+key = [{ id = "key", pin = 2 }]
+strip = [{ id = "led", pin = 0, leds = 1 }]
+
+[common.wiring.lines]
+speaker = { all = [11] }
+
 # No drawing of a C3 MagiClick exists: drawn as the S3 MagiClick 2.5's keycap shell (38 mm,
 # the glass under the cap, which is the key), USB-C at the bottom, the LED at a corner. An
 # estimate throughout.
@@ -45,6 +72,11 @@ summary = "ESP32-C3, NV3023 128x128 under the key cap, ES8311, WS2812, one key"
 panels = ["NV3023-0.85"]
 components = ["nv3023", "es8311"]
 
+# MOSI on GPIO 12, SCLK on 13; the 0.85" glass: gate lines bottom to top, a BGR filter
+[device.wiring]
+bus = [{ id = "spi", kind = "spi", sclk = 13, mosi = 12 }]
+part = [{ id = "lcd", chip = "nv3023", glass = { base = "NV3023", name = "NV3023-0.85", width = 128, height = 128, rows_reversed = true, bgr_glass = true } }]
+
 [[device]]
 id = "magiclick-c3-v2"
 aliases = ["magiclick-c3-gc9107"]
@@ -52,3 +84,8 @@ title = "MagiClick C3 V2"
 summary = "ESP32-C3, GC9107 128x128 under the key cap, ES8311, WS2812, one key"
 panels = ["GC9107-128x128-0.85"]
 components = ["gc9107", "es8311"]
+
+# SCLK on GPIO 12, MOSI on 13; the glass: 128 x 128 at the top of the GC9107's 128 x 160 RAM
+[device.wiring]
+bus = [{ id = "spi", kind = "spi", sclk = 12, mosi = 13 }]
+part = [{ id = "lcd", chip = "gc9107", glass = { base = "GC9107", name = "GC9107-128x128-0.85", width = 128, height = 128 } }]

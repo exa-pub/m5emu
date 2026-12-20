@@ -5,9 +5,9 @@ are read).
 
 - `bus`: `id`, `kind` and its pins by name: `i2c` `sda`, `scl`; `spi` `sclk`, `mosi`, `miso`;
   `i2s` `mclk`, `bclk`, `ws`, `dout` (data from the SoC), `din` (into it); `uart` `tx`, `rx`
-  (the SoC's); `sdmmc` `clk`, `cmd`, `data` (DAT0..3); `i80` (an Intel 8080 parallel display
-  bus) `wr`, `data` (D0..D7); `hub75` `data` (R1 G1 B1 R2 G2 B2, A..E, LAT, OE, CLK; 255 for
-  one left open); `rgb`, `dsi` (a display the SoC's LCD or DSI controller drives) none. An `spi`
+  (the SoC's); `sdmmc` `clk`, `cmd`, `data` (DAT0..3, 255 for one not wired); `i80` (an Intel
+  8080 parallel display bus) `wr`, `data` (D0..D7); `hub75` `data` (R1 G1 B1 R2 G2 B2, A..E,
+  LAT, OE, CLK; 255 for one left open); `rgb`, `dsi` (a display the SoC's LCD or DSI controller drives) none. An `spi`
   bus's `lines` names pins something else drives (`sclk = "io.p2"`: an expander's outputs as a
   3-wire SPI), set after the selects, data before clock.
 - `part`, in the order the chips go on their buses: `id`; `chip`, the model by its directory in

@@ -16,6 +16,37 @@ package = "ESP32-P4NRW32"
 flash_mb = 16
 psram_mb = 32
 
+# Modelled: the SoC, the key, the panel (DCS packets and the video stream from the DSI host), the
+# GT911 of the LCD sub-board on the board's I2C bus without its INT and RST (ESP-BSP
+# `esp32_p4_function_ev_board.h`: `BSP_I2C_SDA` 7, `BSP_I2C_SCL` 8, `BSP_LCD_TOUCH_INT`/`_RST` not
+# connected; the firmware polls it), the ES8311 (I2C 0x18; I2S DOUT 9, DIN 11), the microSD
+# socket on SD slot 0's IO MUX pins (ESP-BSP `BSP_SD_*`) and the ESP32-C6 on SD slot 1 with its
+# enable on GPIO 54 (ESP-Hosted's defaults for this board: `CONFIG_ESP_HOSTED_SDIO_GPIO_RESET_SLAVE`
+# 54, slot 1 on CLK 18, CMD 19, D0..D3 14..17), running the firmware given with `--coprocessor`.
+# The camera is the kit's SC2336 module on the MIPI-CSI connector, its SCCB on the same I2C bus
+# (0x30; ESP-IDF's `mipi_isp_dsi` example: `EXAMPLE_MIPI_CSI_CAM_SCCB_SDA_IO` 7, `_SCL_IO` 8),
+# with no reset or power-down lines (`BSP_CAMERA_RST` not connected); the module datasheet names
+# no sensor, and ESP-BSP, xiaozhi and the chatbot all try the SC2336 (and the OV5647, not
+# modelled). The backlight (GPIO 26 through the P4's LEDC, which is not modelled) is taken as on,
+# and so is the NS4150B's enable (GPIO 53).
+[common.wiring]
+load = { base_ma = 150 }
+bus = [
+  { id = "i2c", kind = "i2c", sda = 7, scl = 8 },
+  { id = "i2s", kind = "i2s", dout = 9, din = 11 },
+  { id = "dsi", kind = "dsi" },
+  { id = "sd", kind = "sdmmc", clk = 43, cmd = 44, data = [39, 40, 41, 42] },
+]
+part = [
+  { id = "lcd", chip = "ek79007", bus = "dsi", panel = "EK79007" },
+  { id = "touch", chip = "gt911", bus = "i2c", addresses = [0x5d, 0x14] },
+  { id = "codec", chip = "es8311", bus = "i2c", address = 0x18, i2s = "i2s", din = 11, dout = 9 },
+  { id = "camera", chip = "sc2336", bus = "i2c", address = 0x30 },
+  { id = "card", chip = "sdcard", bus = "sd" },
+]
+key = [{ id = "boot", pin = 35 }]
+coprocessor = { soc = "esp32c6", enable = 54, sdio_slot = 1, flash_mb = 4 }
+
 # The board under its 7" 1024 x 600 EK79007 panel on MIPI-DSI. Sizes approximate.
 [common.look]
 width = 165.0

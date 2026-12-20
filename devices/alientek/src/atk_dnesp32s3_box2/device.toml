@@ -25,6 +25,53 @@ package = "ESP32-S3"
 flash_mb = 16
 psram_mb = 8
 
+# Pins from xiaozhi-esp32 v2.6.0 `main/boards/alientek/atk-dnesp32s3-box2-wifi` (config.h L14-69;
+# the `.cc` L150-428: the expander's outputs set with mask 0x3F18, the panel on the i80 bus
+# inverted in RGB order, its MADCTL left at 00h by the driver's mirror and swap calls, the ES8389
+# with MCLK) and the `-4g` build, which shares them and puts the ML307 on GPIO 43 (the SoC's TX)
+# and 44 (its RX), its supply switched by P1.4 (`atk-dnesp32s3-box2-4g/config.h` L43, L77-78:
+# `XIO_EN_4G`, `Module_4G_TX_PIN`, `Module_4G_RX_PIN`; the `.cc` L169 sets P1.4 high). XL9555
+# (0x20, its INT on GPIO 2; P1.n is pN with N = 8 + n): P0.5 key L (low = pressed), P0.6 key Q
+# and P0.7 key M (high = pressed: a hook, `high_keys`, in mod.rs), P1.1 the speaker's enable,
+# P1.2 SYS_POW (the supply latch), P1.4 the modem's enable, P1.5 the 3.3 V A rail, P1.0 USB_SEL,
+# P1.3 VBUS_EN, P1.6 CHG_CTRL (outputs), P1.7 CHRG (low = on USB). The LCD's RD is GPIO 10 (held
+# high). The SC7A20 the unit carries is not used by the image and not modelled; the battery is
+# not modelled.
+[device.wiring]
+outputs = ["speaker", "power latch"]
+load = { base_ma = 120, terms = [{ of = "backlight", ma = 80 }] }
+bus = [
+  { id = "i2c", kind = "i2c", sda = 48, scl = 47 },
+  { id = "lcd", kind = "i80", wr = 11, data = [13, 9, 8, 7, 6, 5, 4, 3] },
+  { id = "i2s", kind = "i2s", mclk = 38, bclk = 40, ws = 42, dout = 41, din = 39 },
+  { id = "modem", kind = "uart", tx = 43, rx = 44 },
+]
+part = [
+  { id = "codec", chip = "es8389", bus = "i2c", address = 0x10, i2s = "i2s", din = 39, dout = 41 },
+  { id = "io", chip = "xl9555", bus = "i2c", address = 0x20 },
+  { id = "keys", hook = "high_keys" },
+  { id = "amp", after = "codec", enable = "speaker", guess = "the amplifier behind P1.1 is not named and is modelled as the speaker's enable" },
+  # the backlight: GPIO 21's PWM, high = lit
+  { id = "lcd", chip = "st7789", bus = "lcd", cs = 14, dc = 12, backlight = 21 },
+  { id = "4g", chip = "ml307", bus = "modem", supply = "io.p12", guess = "the modem is fitted (the 4G edition), and the Wi-Fi build leaves it switched off" },
+]
+key = [
+  { id = "r", pin = 0 },
+  { id = "l", expander = "io", input = 5 },
+  { id = "q", hook = "keys" },
+  { id = "m", hook = "keys" },
+]
+# the charger reports USB (CHRG low)
+input = [
+  { to = "io.p6", from = "keys.q" },
+  { to = "io.p7", from = "keys.m" },
+  { to = "io.p15", from = "low" },
+]
+
+[device.wiring.lines]
+speaker = "io.p9"
+"power latch" = "io.p10"
+
 [device.look]
 width = 50.0
 height = 66.0

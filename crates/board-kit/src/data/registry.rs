@@ -146,7 +146,13 @@ pub fn make(p: &PartSpec, panel: Option<PanelSpec>, touch: Option<[u16; 2]>) -> 
     let size = || touch.ok_or("a touch panel needs its `size` (or the look's `touch`)");
     let cell = || p.cell_mah.map(|mah| chips::power::Cell::new(mah, 0.8)).ok_or("a fuel gauge needs `cell_mah`");
     let m = match p.chip.as_str() {
-        "axp192" => { let c = shared(chips::power::axp192::Axp192::new()); Made::of(&c).i2c(&c).power(c.clone()) }
+        "axp192" => {
+            let mut a = chips::power::axp192::Axp192::new();
+            // a cell of its own size, 80 % charged (as `cell`)
+            if let Some(mah) = p.cell_mah { a.capacity_mah = mah; a.set_level(0.8); }
+            let c = shared(a);
+            Made::of(&c).i2c(&c).power(c.clone())
+        }
         "axp2101" => {
             // the factory programming outlives every board built from this data: leaked once
             let otp: &'static [(u8, u8)] = if p.otp.is_empty() { &[] } else { Box::leak(p.otp.iter().map(|[r, v]| (*r, *v)).collect::<Vec<_>>().into_boxed_slice()) };
@@ -228,7 +234,14 @@ pub fn make(p: &PartSpec, panel: Option<PanelSpec>, touch: Option<[u16; 2]>) -> 
             m.enable = Some(Box::new(move |on| h.lock().unwrap().set_shutdown_pin(on)));
             m
         }
-        "aw87559" => { let c = shared(au::aw87559::Aw87559::new()); Made::of(&c).i2c(&c).audio(&c) }
+        "aw87559" => {
+            let c = shared(au::aw87559::Aw87559::new());
+            let h = c.clone();
+            let mut m = Made::of(&c).i2c(&c).audio(&c);
+            // `on` while its registers have the amplifier enabled
+            m.outs = Some((Box::new(move |n| (n == "on").then(|| Out::Level(Some(h.lock().unwrap().enabled())))), &["on"]));
+            m
+        }
         "es7243e" => { let c = shared(au::es7243e::Es7243e::new()); Made::of(&c).i2c(&c).audio(&c) }
         "es8156" => { let c = shared(au::es8156::Es8156::new()); Made::of(&c).i2c(&c).audio(&c) }
         "es8374" => { let c = shared(au::es8374::Es8374::new()); Made::of(&c).i2c(&c).audio(&c) }
@@ -255,7 +268,10 @@ pub fn make(p: &PartSpec, panel: Option<PanelSpec>, touch: Option<[u16; 2]>) -> 
             use au::i2s_amp::Variant as V;
             let v = variant(p, &[("generic", V::Generic), ("max98357a", V::Max98357a), ("ns4168", V::Ns4168), ("pcm5100a", V::Pcm5100a), ("pcm5101a", V::Pcm5101a), ("pcm5102a", V::Pcm5102a)])?;
             let c = shared(au::i2s_amp::I2sAmp::new(v, slot()?));
-            Made::of(&c).audio(&c)
+            let h = c.clone();
+            let mut m = Made::of(&c).audio(&c);
+            m.enable = Some(Box::new(move |on| h.lock().unwrap().set_enable(on)));
+            m
         }
         "pcm5100a" => { let c = shared(au::pcm5100a::new()); Made::of(&c).audio(&c) }
         "pcm5101a" => { let c = shared(au::pcm5101a::new()); Made::of(&c).audio(&c) }
@@ -310,7 +326,14 @@ pub fn make(p: &PartSpec, panel: Option<PanelSpec>, touch: Option<[u16; 2]>) -> 
         "ch32v006" => { let c = shared(chips::io_expander::ch32v006::new()); Made::of(&c).i2c(&c).expander(c.clone()) }
         "m5ioe1" => {
             let c = shared(match p.leds { Some(n) => chips::io_expander::m5ioe1::M5ioe1::with_leds(n), None => chips::io_expander::m5ioe1::M5ioe1::new() });
-            Made::of(&c).i2c(&c).expander(c.clone()).leds(c.clone())
+            let h = c.clone();
+            let mut m = Made::of(&c).i2c(&c).expander(c.clone()).leds(c.clone());
+            // its PWM channels CH1..CH4, valued by their duty (0 while one is off)
+            m.outs = Some((Box::new(move |n| {
+                let ch = ["pwm1", "pwm2", "pwm3", "pwm4"].iter().position(|x| *x == n)?;
+                Some(Out::Duty(h.lock().unwrap().pwm(ch).unwrap_or(0.0)))
+            }), &["pwm1", "pwm2", "pwm3", "pwm4"]));
+            m
         }
         "stm32g030" => { let c = shared(chips::io_expander::stm32g030::EchoPyramidCtrl::new()); Made::of(&c).i2c(&c).expander(c.clone()).leds(c.clone()) }
         "xl9535" => { let c = shared(chips::io_expander::xl9535::new()); Made::of(&c).i2c(&c).expander(c.clone()) }

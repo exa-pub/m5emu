@@ -56,3 +56,40 @@ aliases = ["s3-eye", "eye"]
 title = "ESP32-S3-EYE"
 summary = "ESP32-S3, ST7789 240 x 240, OV2640 camera, I2S microphone, keys on an ADC ladder"
 components = ["st7789", "ov2640", "msm261s4030h0r", "QMA7981", "ME4054B"]
+
+# Pins from esp-bsp `bsp/esp32_s3_eye/include/bsp/esp32_s3_eye.h` L74-L144 and its `src/`
+# (pinned in the README). The LCD's CS and D/C are the UART0 pads; it has no reset pin. The
+# camera's DVP port: XCLK 15, PCLK 13, VSYNC 6, HREF 7, D0-D7 11, 9, 8, 10, 12, 18, 17, 16; it
+# has no PWDN or reset pin (`bsp_camera.c`). The microSD's CMD, CLK, D0 are GPIO 38, 39, 40.
+# Not modelled: the QMA7981 (no model yet: it does not answer), the microSD slot (SDMMC).
+[device.wiring]
+outputs = ["led"]
+bus = [
+  { id = "i2c", kind = "i2c", sda = 4, scl = 5 },
+  { id = "spi", kind = "spi", sclk = 21, mosi = 47 },
+  { id = "i2s", kind = "i2s", bclk = 41, ws = 42, din = 2 },
+]
+part = [
+  { id = "camera", chip = "ov2640", bus = "i2c", address = 0x30 },
+  # the backlight is lit by a low level (esp-bsp `bsp_display.c` writes a duty of 100 % -
+  # brightness)
+  { id = "lcd", chip = "st7789", bus = "spi", cs = 44, dc = 43, backlight = { from = "gpio48", active = "low", pull = "up" } },
+  { id = "mic", chip = "msm261s4030h0r", i2s = "i2s", din = 2 },
+]
+# The keys pull GPIO1 to 2.41, 1.98, 0.82 and 0.38 V, the middles of esp-bsp's windows
+# (`bsp_button.c`), in the order MENU, PLAY, UP+, DN- as ESP-WHO names them (guess from the order
+# of the silkscreen).
+ladder = [{ pin = 1, idle_v = 3.3, guess = "the ladder rests at 3.3 V" }]
+key = [
+  { id = "boot", pin = 0 },
+  { id = "menu", ladder = 1, volts = 2.41 },
+  { id = "play", ladder = 1, volts = 1.98 },
+  { id = "up", ladder = 1, volts = 0.82 },
+  { id = "down", ladder = 1, volts = 0.38 },
+]
+
+# The guide says the module power LED lights with USB power, goes out once the default firmware
+# has loaded, and that GPIO3 must be open drain because pulling it up may burn the LED: the LED is
+# fed from the 3.3 V rail and GPIO3 shorts it when low.
+[device.wiring.lines]
+led = { any = [{ from = "gpio3", pull = "up" }] }

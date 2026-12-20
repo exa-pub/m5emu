@@ -27,6 +27,30 @@ module = "ESP32-S3-WROOM-1-N16R8"
 flash_mb = 16
 psram_mb = 8
 
+# Pins from xiaozhi-esp32 `main/boards/espressif/esp-sparkbot` (config.h and
+# `esp_sparkbot_board.cc`: the camera's SCCB on the codec's I2C bus, the ST7789 inverted with no
+# offset, the chassis commands on UART1 at 115200 baud). The BMI270's address is the README's. The
+# panel has no reset line. The camera's DVP port: XCLK 15 (16 MHz), PCLK 13, VSYNC 6, HREF 7,
+# D0..D7 11, 9, 8, 10, 12, 18, 17, 16; the chassis UART TX 38, RX 48. xiaozhi names GPIO 46 both
+# the backlight's PWM and the codec's PA line; the board's speaker stage is not documented, so the
+# ES8311's output is taken to reach the speaker directly. Not modelled: the chassis, the touch
+# pads on the head (no driver in xiaozhi), the battery.
+[device.wiring]
+load = { base_ma = 140, terms = [{ of = "backlight", ma = 80 }] }
+bus = [
+  { id = "i2c", kind = "i2c", sda = 4, scl = 5 },
+  { id = "spi", kind = "spi", sclk = 21, mosi = 47 },
+  { id = "i2s", kind = "i2s", mclk = 45, bclk = 39, ws = 41, dout = 42, din = 40 },
+]
+part = [
+  { id = "codec", chip = "es8311", bus = "i2c", address = 0x18, i2s = "i2s", din = 40, dout = 42 },
+  { id = "camera", chip = "ov2640", bus = "i2c", address = 0x30 },
+  { id = "imu", chip = "bmi270", bus = "i2c", address = 0x68 },
+  # the backlight: GPIO 46's PWM, high = lit
+  { id = "lcd", chip = "st7789", bus = "spi", cs = 44, dc = 43, backlight = 46 },
+]
+key = [{ id = "boot", pin = 0 }]
+
 [device.look]
 width = 50.0
 height = 54.0

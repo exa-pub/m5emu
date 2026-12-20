@@ -39,6 +39,25 @@ parts = ["speaker", "mic", "wifi"]
 panels = ["GC9A01-ball"]
 components = ["gc9a01", "i2s_mic", "i2s_amp"]
 
+# Pins from RealDeco's `ball_v1_hw.yaml` (github.com/RealDeco/xiaozhi-esphome); the vendor image is
+# xiaozhi's `bread-compact-wifi` build with a GC9A01 (its config: mirrored in X, BGR, inverted,
+# the backlight not inverted).
+[device.wiring]
+load = { base_ma = 100, terms = [{ of = "backlight", ma = 40 }] }
+bus = [
+  { id = "spi", kind = "spi", sclk = 14, mosi = 17 },
+  { id = "mic", kind = "i2s", bclk = 5, ws = 4, din = 6 },
+  { id = "amp", kind = "i2s", bclk = 15, ws = 16, dout = 7 },
+]
+part = [
+  # the round glass, its sources the other way than the GC9A01's columns: the image mirrors X
+  # (MADCTL 48h) for an upright picture, as on the driver board's 1.28" Box
+  { id = "lcd", chip = "gc9a01", bus = "spi", cs = 13, dc = 10, reset = { from = "gpio18", active = "low" }, backlight = 3, glass = { base = "GC9A01", name = "GC9A01-ball", width = 240, height = 240, cols_reversed = true } },
+  { id = "mic", chip = "i2s_mic", i2s = "mic", din = 6, guess = "the microphone's and the amplifier's parts: generic I2S parts" },
+  { id = "amp", chip = "i2s_amp", i2s = "amp", dout = 7 },
+]
+key = [{ id = "boot", pin = 0 }]
+
 # v3, the "AI-legs-Bat CAM" board: the same half sphere with a camera above the glass; its
 # schematic (ESP32S3-1.28inch-AI-CAM.pdf) has an ESP32-S3R8 chip and a W25Q256 (32 MB flash).
 [[device]]
@@ -52,6 +71,35 @@ passive = ["MP2636", "AOS3729A-T42 x2"]
 chip = { package = "ESP32-S3R8", flash_mb = 32, flash_id = "ef4019" }
 look = { holes = [{ kind = "camera", at = [20.5, 1.2, 3.0, 3.0], label = "camera" }] }
 
+# Pins from Spotpear's xiaozhi 2.1.0 source (`main/boards/sp-esp32-s3-1.28-cam{,-low}/config.h`,
+# the same file for both SKUs; the archive linked from the v3 wiki) and, for the microSD, the
+# schematic (`ESP32S3-1.28inch-AI-CAM.pdf` nets SD_CS GPIO 13, SD_CLK 17, SD_MOSI 18, SD_MISO
+# 21): the slot's CD/DAT3, CLK, CMD and DAT0, which Spotpear's build drives as a one-bit SD bus
+# through SD host slot 2. DAT1 and DAT2 are not wired (255: no pin). The backlight's NPN lights
+# the panel with GPIO 42 low (`DISPLAY_BACKLIGHT_OUTPUT_INVERT`); the panel resets from an RC on
+# its RST line, not a GPIO. GPIO 41 senses USB through a 20k / 30k divider from the USB rail.
+[device.wiring]
+load = { base_ma = 150, terms = [{ of = "backlight", ma = 40 }] }
+bus = [
+  { id = "spi", kind = "spi", sclk = 4, mosi = 2 },
+  { id = "i2c", kind = "i2c", sda = 15, scl = 14 },
+  { id = "i2s", kind = "i2s", dout = 8, din = 10 },
+  { id = "sd", kind = "sdmmc", clk = 17, cmd = 18, data = [21, 255, 255, 13] },
+]
+key = [{ id = "boot", pin = 0 }]
+battery = { pin = 1, ratio = 0.5 }
+input = [{ to = "gpio41", from = "high", guess = "on USB, so the USB sense divider reads high" }]
+part = [
+  { id = "codec", chip = "es8311", bus = "i2c", address = 0x18, i2s = "i2s", dout = 8 },
+  # echo reference: the ES8311's OUTP/OUTN into the ES7210's MIC3 through R36 / R74 (0 ohm,
+  # schematic); the firmware sets AUDIO_INPUT_REFERENCE
+  { id = "adc", chip = "es7210", bus = "i2c", address = 0x40, i2s = "i2s", din = 10, echo_of = "codec", echo_inputs = [3] },
+  { id = "camera", chip = "ov5640", bus = "i2c", address = 0x3c },
+  { id = "amp", chip = "ns4150b", after = "codec" },
+  { id = "lcd", chip = "gc9a01", bus = "spi", cs = 5, dc = 47, backlight = { from = "gpio42", active = "low", pull = "up" }, glass = { base = "GC9A01", name = "GC9A01-ball", width = 240, height = 240, cols_reversed = true } },
+  { id = "card", chip = "sdcard", bus = "sd" },
+]
+
 [[device]]
 id = "spotpear-ball-v3-low"
 aliases = ["spotpear-esp32-s3-1.28-cam-low", "sp-esp32-s3-1.28-cam-low"]
@@ -62,3 +110,30 @@ components = ["gc9a01", "es8311", "ns4150b", "gc0308", "sdcard"]
 passive = ["MP2636", "AOS3729A-T42"]
 chip = { package = "ESP32-S3R8", flash_mb = 32, flash_id = "ef4019" }
 look = { holes = [{ kind = "camera", at = [20.5, 1.2, 3.0, 3.0], label = "camera" }] }
+
+# Pins from Spotpear's xiaozhi 2.1.0 source (`main/boards/sp-esp32-s3-1.28-cam{,-low}/config.h`,
+# the same file for both SKUs; the archive linked from the v3 wiki) and, for the microSD, the
+# schematic (`ESP32S3-1.28inch-AI-CAM.pdf` nets SD_CS GPIO 13, SD_CLK 17, SD_MOSI 18, SD_MISO
+# 21): the slot's CD/DAT3, CLK, CMD and DAT0, which Spotpear's build drives as a one-bit SD bus
+# through SD host slot 2. DAT1 and DAT2 are not wired (255: no pin). The backlight's NPN lights
+# the panel with GPIO 42 low (`DISPLAY_BACKLIGHT_OUTPUT_INVERT`); the panel resets from an RC on
+# its RST line, not a GPIO. GPIO 41 senses USB through a 20k / 30k divider from the USB rail.
+[device.wiring]
+load = { base_ma = 150, terms = [{ of = "backlight", ma = 40 }] }
+bus = [
+  { id = "spi", kind = "spi", sclk = 4, mosi = 2 },
+  { id = "i2c", kind = "i2c", sda = 15, scl = 14 },
+  { id = "i2s", kind = "i2s", dout = 8, din = 10 },
+  { id = "sd", kind = "sdmmc", clk = 17, cmd = 18, data = [21, 255, 255, 13] },
+]
+key = [{ id = "boot", pin = 0 }]
+battery = { pin = 1, ratio = 0.5 }
+input = [{ to = "gpio41", from = "high", guess = "on USB, so the USB sense divider reads high" }]
+# the 0.3 MP SKU's build uses the ES8311 alone, both ways
+part = [
+  { id = "codec", chip = "es8311", bus = "i2c", address = 0x18, i2s = "i2s", din = 10, dout = 8 },
+  { id = "camera", chip = "gc0308", bus = "i2c", address = 0x21 },
+  { id = "amp", chip = "ns4150b", after = "codec" },
+  { id = "lcd", chip = "gc9a01", bus = "spi", cs = 5, dc = 47, backlight = { from = "gpio42", active = "low", pull = "up" }, glass = { base = "GC9A01", name = "GC9A01-ball", width = 240, height = 240, cols_reversed = true } },
+  { id = "card", chip = "sdcard", bus = "sd" },
+]

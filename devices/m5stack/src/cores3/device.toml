@@ -1,4 +1,4 @@
-# M5Stack CoreS3. The schema is described at the top of crates/board-kit/src/info.rs; the page
+# M5Stack CoreS3. The schema is described at the top of crates/board-kit/src/info.rs and, for `wiring`, in docs/wiring.md; the page
 # draws the device from `look`.
 
 [family]
@@ -17,6 +17,55 @@ soc = "esp32s3"
 package = "ESP32-S3"
 flash_mb = 16
 psram_mb = 8
+
+# Pins from M5Stack's CoreS3 schematic (Sch_M5_CoreS3_v1.0), M5Unified and M5GFX, as the README
+# summarises them: LCD CS 3, microSD CS 4, SPI SCK 36, MOSI 37 (3-wire: the LCD answers on it),
+# MISO 35, which is also the LCD's D/C while LCD CS is low; the internal I2C on SDA 12, SCL 11;
+# the AW9523B's interrupt on 21 (active low); I2S MCLK 0, LRCK 33, BCLK 34, data out 13 to the
+# AW88298, in 14 from the ES7210; Port A SDA 2, SCL 1.
+#
+# AXP2101: DLDO1 = backlight (its voltage is the brightness), ALDO1 = AW88298, ALDO2 = ES7210,
+# ALDO3 = camera, ALDO4 = microSD; the display hangs on the 3.3 V system rail (DCDC1), which is up
+# while the board is. AW9523B (P0_n = n, P1_n = 8 + n): P0_0 = touch reset, P0_1 = 5 V out
+# (BUS_OUT_EN), P0_2 = amplifier reset, P1_1 = LCD reset, P1_2 = touch interrupt in, P1_7 = boost
+# enable; all low = asserted. The touch controller's interrupt reaches the SoC through the
+# expander. The GC0308 answers on SCCB at 0x21 on the internal bus (M5GFX takes a board without
+# it for a CoreS3 SE); its PWDN and RESET are not on SoC pins. The BMM150 is reached through the
+# BMI270's auxiliary interface only.
+[common.wiring]
+outputs = ["speaker"]
+load = { base_ma = 110, terms = [{ of = "backlight", on_ma = 15, ma = 70 }] }
+bus = [
+  { id = "i2c", kind = "i2c", sda = 12, scl = 11 },
+  { id = "spi", kind = "spi", sclk = 36, mosi = 37, miso = 35 },
+  { id = "i2s", kind = "i2s", mclk = 0, bclk = 34, ws = 33, dout = 13, din = 14 },
+]
+part = [
+  { id = "pmic", chip = "axp2101", bus = "i2c", address = 0x34 },
+  { id = "io", chip = "aw9523b", bus = "i2c", address = 0x58 },
+  { id = "touch", chip = "ft6336u", bus = "i2c", address = 0x38, reset = { from = "io.p0", active = "low" } },
+  { id = "rtc", chip = "bm8563", bus = "i2c", address = 0x51 },
+  # echo reference: the AW88298's SPK_VOP through C102 (1 µF) and R40 (150k) into AEC_P, the
+  # ES7210's MIC3P (Sch_M5_CoreS3_v1.0 sheet 5)
+  { id = "adc", chip = "es7210", bus = "i2c", address = 0x40, i2s = "i2s", din = 14, supply = "pmic.aldo2", echo_of = "amp", echo_inputs = [3] },
+  # supplied by ALDO1 and held in reset by the expander's P0_2 unless it drives it high
+  { id = "amp", chip = "aw88298", bus = "i2c", address = 0x36, i2s = "i2s", dout = 13, supply = "pmic.aldo1", reset = { from = "io.p2", active = "low", pull = "down" } },
+  { id = "imu", chip = "bmi270", bus = "i2c", address = 0x69 },
+  { id = "camera", chip = "gc0308", bus = "i2c", address = 0x21 },
+  { id = "light", chip = "ltr553", bus = "i2c", address = 0x23 },
+  { id = "mag", chip = "bmm150", behind = "imu", address = 0x10 },
+  { id = "lcd", chip = "ili9342c", bus = "spi", cs = 3, dc = 35, reset = { from = "io.p9", active = "low" }, backlight = "backlight" },
+  { id = "sd", chip = "sdcard", bus = "spi", cs = 4, supply = { from = "pmic.aldo4", min_mv = 2500 } },
+]
+input = [
+  { to = "io.p10", from = "touch.int" },
+  { to = "gpio21", from = { from = "io.int", pull = "up" } },
+]
+
+[common.wiring.lines]
+# as on the Core2, the LED driver conducts a little under 2.5 V and is full on at 3.3 V
+backlight = { from = "pmic.dldo1", curve = { name = "knee", from_mv = 2400, to_mv = 3300, floor = 0.08 }, guess = "the backlight's curve is the Core2's" }
+speaker = { all = ["pmic.aldo1", { from = "io.p2", pull = "down" }] }
 
 [common.look]
 width = 54.0
@@ -63,3 +112,5 @@ look.holes = [
   { kind = "mic", at = [43.2, 3.0, 0.8, 0.8], label = "microphone" },
 ]
 look.label = "M5STACK · CORES3 SE"
+# the SE leaves out the camera, the IMU with its magnetometer and the light sensor
+wiring.part = [{ id = "imu", omit = true }, { id = "camera", omit = true }, { id = "light", omit = true }, { id = "mag", omit = true }]

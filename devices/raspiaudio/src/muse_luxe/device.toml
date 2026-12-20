@@ -50,3 +50,27 @@ aliases = ["raspiaudio-muse-luxe", "esp-muse-luxe"]
 title = "RaspiAudio Muse Luxe"
 summary = "ESP32-WROVER, ES8388, IP5306, WS2812, three keys, stereo speakers"
 components = ["es8388", "ip5306"]
+
+# Pins from RaspiAudio's ESPHome configuration `luxe.yaml` (github.com/RASPIAUDIO/esphomeLuxe):
+# its `dac_mute` output on GPIO 21 is inverted and turned off at boot, so the pin high lets the
+# amplifier play. No schematic is published. The IP5306 supplies the board. Not modelled: the
+# headphone jack's insertion detect, the microSD slot and the battery ADC (GPIO 33).
+[device.wiring]
+outputs = ["speaker"]
+load = { base_ma = 120, terms = [{ of = "speaker", ma = 0, on_ma = 150 }] }
+bus = [
+  { id = "i2c", kind = "i2c", sda = 18, scl = 23 },
+  { id = "i2s", kind = "i2s", mclk = 0, bclk = 5, ws = 25, dout = 26, din = 35 },
+]
+part = [
+  { id = "codec", chip = "es8388", variant = "out1", bus = "i2c", address = 0x10, i2s = "i2s", din = 35, dout = 26, guess = "the microphone is on the codec's first input pair" },
+  { id = "pmic", chip = "ip5306", bus = "i2c", address = 0x75, guess = "the IP5306 is the I2C variant the firmware reads" },
+  # the amplifier has no model: GPIO 21 high lets it play, which gates the codec's playback (and,
+  # as in the Rust wiring, holds the codec in reset while off)
+  { id = "amp", after = "codec", enable = "speaker", guess = "the amplifier follows the ES8388's OUT1 (LOUT1 / ROUT1); its part is not named" },
+]
+key = [{ id = "play", pin = 12 }, { id = "vol+", pin = 19 }, { id = "vol-", pin = 32 }]
+strip = [{ id = "led", pin = 22, leds = 1 }]
+
+[device.wiring.lines]
+speaker = { all = [21] }

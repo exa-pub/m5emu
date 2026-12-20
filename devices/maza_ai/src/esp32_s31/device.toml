@@ -23,6 +23,27 @@ flash_mb = 16
 # not published: the 16 MB of the S31 Function CoreBoard, a guess
 psram_mb = 16
 
+# Pins from xiaozhi-esp32 (commit 2aadcea) `main/boards/maza-ai/esp32-s31/config.h` (`EPD_SPI_NUM`
+# is `SPI3_HOST`); the e-paper is driven by the shared `EpdDisplay`, as on the S3 board, so the
+# glass is mounted a quarter turn from the controller's scan there too. Not modelled: the battery,
+# the supply GPIO 6 switches (what it switches is not published).
+[device.wiring]
+load = { base_ma = 80 }
+bus = [
+  { id = "i2c", kind = "i2c", sda = 3, scl = 0 },
+  { id = "spi", kind = "spi", sclk = 34, mosi = 33 },
+  { id = "i2s", kind = "i2s", mclk = 7, bclk = 11, ws = 9, dout = 8, din = 10 },
+]
+part = [
+  { id = "codec", chip = "es8311", bus = "i2c", address = 0x18, i2s = "i2s", din = 10, dout = 8 },
+  # GPIO 2 is the NS4150B's CTRL
+  { id = "amp", chip = "ns4150b", after = "codec", enable = 2 },
+  # an e-paper: no backlight
+  { id = "epd", chip = "ssd16xx", bus = "spi", cs = 17, dc = 35, busy = 13, reset = { from = "gpio14", active = "low" }, backlight = "low", turns = 1, guess = "which SSD16xx the panel carries is not published: the SSD16xx command set at 128 x 296" },
+]
+key = [{ id = "key", pin = 1 }, { id = "touch", pin = 12 }, { id = "vol+", pin = 4 }, { id = "vol-", pin = 61 }]
+strip = [{ id = "led", pin = 5, leds = 1 }]
+
 # Drawn as the S3 board is (the vendor gives no sizes): a white body around the 2.9" panel,
 # landscape as xiaozhi draws on it. Sizes and places are estimates.
 [device.look]

@@ -1,5 +1,5 @@
 # Seeed Studio reTerminal Sticky. The schema is described at the top of
-# crates/board-kit/src/info.rs; the page draws the device from `look`.
+# crates/board-kit/src/info.rs and, for `wiring`, in docs/wiring.md; the page draws the device from `look`.
 
 [family]
 vendor = "Seeed Studio"
@@ -27,6 +27,38 @@ psram_mb = 8
 # a 32 MB part with 32-bit addressing: the factory image keeps data above 16 MB. Which part Seeed
 # fits is not known; a W25Q256JV's ID, which ESP-IDF drives above 16 MB (a guess)
 flash_id = "ef4019"
+
+# Pins from Seeed's `examples/esp-idf/dashboard/main/pin_config.h`: OK (the power key) on 4, UP
+# on 5, DOWN on 6 (low = pressed); HOLD 45, LOCK 46, the charger's enable on 39 (active low),
+# external power on 9 (high while USB is in); the sensor I2C on SDA 1, SCL 0 with the BQ27220
+# (0x55), the PCF8563 (0x51), the SHT40 (0x44) and the LSM6DS3TR-C (0x6A); the touch I2C on SDA
+# 3, SCL 2 with the GT911 (interrupt 21, reset 41, supply enable 42); the e-paper's SPI on CLK 13,
+# MOSI 14, MISO 12 with CS 15, D/C 16, reset 17, BUSY 18, supply enable 47; the microSD on the
+# same bus with CS 8, detect 11, supply enable 10; the microphone's clock on 19 and data on 20,
+# its enable 38; the buzzer on 48. This device is a unit with the SSD1677 (v1).
+[device.wiring]
+speaker = 48
+bus = [
+  { id = "sensors", kind = "i2c", sda = 1, scl = 0 },
+  { id = "touch", kind = "i2c", sda = 3, scl = 2 },
+  { id = "spi", kind = "spi", sclk = 13, mosi = 14, miso = 12 },
+  { id = "pdm", kind = "i2s", ws = 19, din = 20 },
+]
+part = [
+  { id = "gauge", chip = "bq27220", bus = "sensors", address = 0x55, cell_mah = 750 },
+  { id = "rtc", chip = "pcf8563", bus = "sensors", address = 0x51 },
+  { id = "env", chip = "sht40", bus = "sensors", address = 0x44 },
+  { id = "imu", chip = "lsm6ds3tr_c", bus = "sensors", address = 0x6a },
+  { id = "tp", chip = "gt911", bus = "touch", address = 0x5d, int = 21, reset = { any = [{ from = "gpio41", active = "low" }, { from = "gpio42", active = "low", pull = "down" }] } },
+  { id = "epd", chip = "ssd1677", bus = "spi", cs = 15, dc = 16, busy = 18, supply = "gpio47", reset = { from = "gpio17", active = "low" } },
+  { id = "sd", chip = "sdcard", bus = "spi", cs = 8, supply = "gpio10" },
+  { id = "mic", chip = "pdm_mic", i2s = "pdm", din = 20, supply = "gpio38" },
+]
+key = [{ id = "ok", pin = 4 }, { id = "up", pin = 5 }, { id = "down", pin = 6 }]
+input = [
+  { to = "gpio9", from = "high", guess = "USB is in (GPIO9 high)" },
+  { to = "gpio11", from = "low", guess = "the card detect reads low with a card in" },
+]
 
 [device.look]
 width = 98.0
