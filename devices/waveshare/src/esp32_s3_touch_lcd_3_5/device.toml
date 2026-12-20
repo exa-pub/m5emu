@@ -44,9 +44,9 @@ ports = [
 # rows and columns exchanged, the FT6336 through the FT5x06 driver, the 3.5B's AXS15231B and its
 # touch side) and Waveshare's wiki (both revisions). TCA9554 (0x20): EXIO1 the panel's reset (low =
 # reset), EXIO7 the NS4150B's CTRL (high = on); EXIO0 is pulsed with EXIO1, its use not
-# documented. The PWR key is the AXP2101's PWRON. The camera connector (the -C kit's camera) is
-# listed for its pins. Not modelled: the camera and the microSD card (SDMMC): this is the bare
-# board.
+# documented. The PWR key is the AXP2101's PWRON. The camera connector (the -C kit's camera) and
+# the microSD (1-bit SDMMC; the schematics' D3 / CS goes to EXIO3 or nowhere, by revision) are
+# listed for their pins. Not modelled: the camera and the microSD card: this is the bare board.
 [common.wiring]
 outputs = ["speaker"]
 load = { base_ma = 120, terms = [{ of = "backlight", ma = 100 }] }
@@ -54,6 +54,9 @@ bus = [
   { id = "i2c", kind = "i2c", sda = 8, scl = 7 },
   # https://github.com/78/xiaozhi-esp32/blob/2aadcead61dca64a8b8d18e8831cb45d7593c2f6/main/boards/waveshare/esp32-s3-touch-lcd-3.5/config.h#L51-L66
   { id = "dvp", kind = "dvp", xclk = 38, pclk = 41, vsync = 17, href = 18, data = [45, 47, 48, 46, 42, 40, 39, 21] },
+  # https://github.com/waveshareteam/ESP32-S3-Touch-LCD-3.5/blob/c7dc9f7877ae7533a2a2d71d1ad37fb1d87d01e6/examples/esp-idf/01_factory/components/esp_port/esp_sdcard_port.cpp#L15-L17,
+  # https://github.com/waveshareteam/ESP32-S3-Touch-LCD-3.5B/blob/3698bcafe6f6b331e45cd8a0d9d350ccc4e4f749/examples/esp-idf/01_factory/components/esp_bsp/bsp_sdcard.c#L15-L17
+  { id = "sd", kind = "sdmmc", clk = 11, cmd = 10, data = [9, 255, 255, 255] },
 ]
 key = [{ id = "boot", pin = 0 }]
 
@@ -107,6 +110,11 @@ enable = "speaker"
 id = "camera"
 part = "camera connector"
 dvp = "dvp"
+
+[[common.wiring.part]]
+id = "sd"
+part = "microSD"
+bus = "sd"
 
 [[device]]
 id = "esp32-s3-touch-lcd-3.5"

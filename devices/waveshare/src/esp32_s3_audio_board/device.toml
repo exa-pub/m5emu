@@ -30,8 +30,9 @@ psram_mb = 8
 # EXIO0/EXIO1 the add-on LCD's and touch panel's resets, EXIO2 its touch INT, EXIO5/EXIO6 the
 # add-on camera's PWDN and reset, EXIO7 the USB/UART switch, EXIO8 the NS4150B's CTRL (high =
 # on), EXIO9..11 KEY1..KEY3 (low = pressed). The add-on camera's connector is listed for its pins
-# (XCLK and PCLK are the UART0 pads). Not modelled: the add-on LCD and camera (taken as not
-# fitted), the microSD card (SDMMC).
+# (XCLK and PCLK are the UART0 pads), the microSD's too (1-bit SDMMC, its D3 the expander's
+# EXIO3, which the demos drive high). Not modelled: the add-on LCD and camera (taken as not
+# fitted), the microSD card.
 [device.wiring]
 outputs = ["speaker"]
 load = { base_ma = 90 }
@@ -40,6 +41,8 @@ bus = [
   { id = "i2s", kind = "i2s", mclk = 12, bclk = 13, ws = 14, dout = 16, din = 15 },
   # https://github.com/78/xiaozhi-esp32/blob/2aadcead61dca64a8b8d18e8831cb45d7593c2f6/main/boards/waveshare/esp32-s3-audio-board/config.h#L42-L58
   { id = "dvp", kind = "dvp", xclk = 43, pclk = 44, vsync = 21, href = 1, data = [2, 17, 18, 39, 45, 46, 47, 48] },
+  # https://github.com/waveshareteam/ESP32-S3-AUDIO-Board/blob/c9307caaa05b5f9cfe42471e4936facbb93d23d4/examples/factory/main/hardeware_driver/bsp_board.h#L36-L44
+  { id = "sd", kind = "sdmmc", clk = 40, cmd = 42, data = [41, 255, 255, 255] },
 ]
 key = [
   { id = "boot", pin = 0 },
@@ -89,6 +92,11 @@ id = "amp"
 chip = "ns4150b"
 after = "codec"
 enable = "speaker"
+
+[[device.wiring.part]]
+id = "sd"
+part = "microSD"
+bus = "sd"
 
 [[device.wiring.part]]
 id = "camera"

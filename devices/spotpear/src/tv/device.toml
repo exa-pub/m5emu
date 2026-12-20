@@ -54,10 +54,11 @@ components = ["st7796", "gt911", "es8311", "es7210", "ov5640"]
 # `spotpear-tv_hw.yaml`, which matches it. The panel's and the camera's reset lines are RC /
 # pull-ups, not SoC pins; the touch panel's INT and RST reach only its connector (INT with the
 # pull-up R25), so nothing on the SoC side selects the GT911's address; the camera's PWDN is
-# pulled low. The power key goes to a SAM8108 load switch, not to the SoC. The factory firmware drives
-# the microSD through the SDMMC host (the SoC's SD host is a stub with an empty slot), so no card
-# is modelled; its SPI-mode wiring (SD_CS GP13, SD_MISO GP21, SCLK and MOSI through 0R options) is
-# not put on the bus either. The WS2812B's data pin is not known and the LED is not modelled.
+# pulled low. The power key goes to a SAM8108 load switch, not to the SoC. The microSD is not in
+# the data: its SD_CS (D3) and SD_MISO (D0) reach GPIO 13 and 21, but SD_CLK and SD_MOSI (CMD)
+# reach GPIO 43 and 44 only through 0R options (R65, R66) beside those of the 4G header and of
+# PA_CTRL on 43, which the factory firmware uses as the amplifier's enable: those options are not
+# the fitted ones. The WS2812B's data pin is not known and the LED is not modelled.
 [device.wiring]
 load = { base_ma = 140, terms = [{ of = "backlight", ma = 120 }] }
 bus = [

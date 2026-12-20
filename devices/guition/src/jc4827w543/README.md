@@ -110,7 +110,6 @@ Pins with more than one use, by the class of `scripts/pinshare.py` that explains
 Guesses marked in the data:
 
 - the NS4168 is taken to play the left slot
-- the card's MOSI is taken to be 11 and its MISO 13
 - the resistive panel's range is the vendor's stock R image's: each panel has its own
 
 ## Correctness
@@ -119,4 +118,4 @@ Guesses marked in the data:
 
 - E4: 5 proofs on 3 of 3 devices ([firmware.toml](firmware.toml)), 2 with console checks, 5 with a golden (recorded here); they reached 3 of 4 modelled parts, not sdcard ([coverage](../../../../docs/coverage.json)).
 - E3: no unit tests.
-- E1: 3 guesses marked in the code.
+- E1: 2 guesses marked in the code.

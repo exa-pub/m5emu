@@ -30,7 +30,8 @@ psram_mb = 8
 # the panel's reset, P1 following the codec's output, P2 low to power the camera; the ST7789 in SPI
 # mode 2, RGB order, inverted, drawn landscape with X and Y swapped and X mirrored; the touch read
 # through esp_lcd_touch_ft5x06 with X and Y swapped and X mirrored; the ES7210 at 0x82 >> 1), and
-# the vendor's wiki. Not modelled: the microSD slot (1-bit SDMMC), the USB hub and UART bridge.
+# the vendor's wiki. The microSD slot (1-bit SDMMC) is listed for its pins. Not modelled: its card,
+# the USB hub and UART bridge.
 [device.wiring]
 outputs = ["speaker"]
 load = { base_ma = 130, terms = [{ of = "backlight", ma = 80 }] }
@@ -40,6 +41,9 @@ bus = [
   { id = "i2s", kind = "i2s", mclk = 38, bclk = 14, ws = 13, dout = 45, din = 12 },
   # https://github.com/78/xiaozhi-esp32/blob/2aadcead61dca64a8b8d18e8831cb45d7593c2f6/main/boards/lckfb/szpi-esp32s3/config.h#L41-L57
   { id = "dvp", kind = "dvp", xclk = 5, pclk = 7, vsync = 3, href = 46, data = [16, 18, 8, 17, 15, 6, 4, 9] },
+  # https://wiki.lckfb.com/zh-hans/szpi-esp32s3/beginner/sd-card.html (the wiki's example),
+  # https://github.com/maker-community/lcsc-shizhanpi-esp32s3-examples/blob/ca86635f7e063a1dd64e9511d669e1cf288c5ef9/03-micro_sd/main/main.c#L7-L9
+  { id = "sd", kind = "sdmmc", clk = 47, cmd = 48, data = [21, 255, 255, 255] },
 ]
 key = [{ id = "boot", pin = 0 }]
 
@@ -87,6 +91,11 @@ chip = "qmi8658"
 bus = "i2c"
 address = 0x6a
 guess = "the address (SA0 low) is not in the board code"
+
+[[device.wiring.part]]
+id = "sd"
+part = "microSD"
+bus = "sd"
 
 # PWDN is the expander's P2, high while it is an input (its pull-up)
 [[device.wiring.part]]

@@ -87,7 +87,7 @@ Pins with more than one use, by the class of `scripts/pinshare.py` that explains
 | 0 | strap-key | key boot; strap |
 | 3 | strap-jtag | `vibration`; strap |
 | 45 | strap-key | key vol+; strap |
-| 46 | strap-output | `gpio46` (sd.cs); strap |
+| 46 | strap-sd | `gpio46` (sd.cs); strap |
 
 | Part | Chip | Bus | Address, select | Lines |
 | --- | --- | --- | --- | --- |

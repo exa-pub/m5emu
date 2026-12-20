@@ -54,6 +54,10 @@ CLASSES = {
     "strap-camera": ("benign", "a camera's output (pixel clock, syncs, data) on a strapping pin: a DVP sensor drives "
                      "its port only while it runs, clocked, powered up and out of reset, which firmware "
                      "starts after the straps are latched"),
+    "strap-sd": ("benign", "an SD card's line on a strapping pin: the boards leave the lines' pull-ups to the SoC's "
+                 "internal ones, which the SD driver turns on after boot, so at reset only a card's own pull-up "
+                 "on DAT3 (its select) can lift the strap; check the schematic where the strap picks the flash "
+                 "voltage (S3 GPIO45, ESP32 GPIO12)"),
     "strap-jtag": ("benign", "a strap that selects the JTAG source, which the chip ignores while its eFuses are at "
                    "their default"),
     "strap-held": ("error", "something on the board holds a strapping pin at a level at reset (a resistor, a "
@@ -105,7 +109,8 @@ REGISTRY = ROOT / "crates/board-kit/src/data/registry.rs"
 # the PDM microphones, whose clock is their bus's WS pin: the board kit's list
 PDM = set(re.findall(r'"([^"]+)"', re.search(r"PDM_MICROPHONES: &\[&str\] = &\[([^\]]*)\]", REGISTRY.read_text()).group(1)))
 
-Use = collections.namedtuple("Use", "kind who role drive takers", defaults=((),))
+# `card`: a line of an SD card (an SD bus, a card's select, an SPI bus only cards are on)
+Use = collections.namedtuple("Use", "kind who role drive takers card", defaults=((), False))
 
 
 def taker(part, clock):
@@ -155,28 +160,30 @@ def uses(dev):
             out[pin].append(use)
 
     parts = {p["id"]: p for p in w.get("part", [])}
+    cards = {p["id"] for p in w.get("part", []) if p.get("chip") == "sdcard" or p.get("part") == "microSD"}
     for b in w.get("bus", []):
         members = [p for p in w.get("part", []) if b["id"] in (p.get("bus"), p.get("i2s"), p.get("spi"))]
+        card = b["kind"] == "sdmmc" or (bool(members) and all(p["id"] in cards for p in members))
         named = {n: b[n] for n in BUS_DIR if n in b}
         for name, pin in named.items():
             takers = ()
             if b["kind"] == "i2s" and name in ("ws", "bclk", "mclk"):
                 takers = tuple(t for t in (taker(p, name) for p in members) if t)
-            put(pin, Use("bus", b["id"], f"{b['kind']}.{name}", BUS_DIR[name], takers))
+            put(pin, Use("bus", b["id"], f"{b['kind']}.{name}", BUS_DIR[name], takers, card))
         for name, line in b.get("lines", {}).items():
             for pin in gpio_pins(line, lines):
-                put(pin, Use("bus", b["id"], f"{b['kind']}.{name}", BUS_DIR.get(name, "out")))
+                put(pin, Use("bus", b["id"], f"{b['kind']}.{name}", BUS_DIR.get(name, "out"), (), card))
         names = {"i80": [f"d{i}" for i in range(8)], "dvp": [f"d{i}" for i in range(8)],
                  "hub75": "r1 g1 b1 r2 g2 b2 a b c d e lat oe clk".split()}.get(b["kind"])
         for i, pin in enumerate(b.get("data", [])):
             put(pin, Use("bus", b["id"], f"{b['kind']}.{names[i] if names and i < len(names) else f'dat{i}'}",
-                         {"dvp": "in", "sdmmc": "io"}.get(b["kind"], "out")))
+                         {"dvp": "in", "sdmmc": "io"}.get(b["kind"], "out"), (), card))
     for p in w.get("part", []):
         for key in ("cs", "reset", "supply", "enable", "backlight", "pwdn", "bus_power"):
             if key in p:
                 name = net_name(p[key], lines)
                 for pin in gpio_pins(p[key], lines):
-                    put(pin, Use("net", name or f"gpio{pin}", f"{p['id']}.{key}", "out"))
+                    put(pin, Use("net", name or f"gpio{pin}", f"{p['id']}.{key}", "out", (), key == "cs" and p["id"] in cards))
         for key, line in p.get("chip_inputs", {}).items():
             for pin in gpio_pins(line, lines):
                 put(pin, Use("net", net_name(line, lines) or f"gpio{pin}", f"{p['id']}.{key}", "out"))
@@ -300,6 +307,8 @@ def classify(us):
             classes.append("strap-held")
         elif others and all(u.kind == "bus" and u.role.startswith("dvp.") and u.drive == "in" for u in others):
             classes.append("strap-camera")
+        elif others and all(u.card for u in others):
+            classes.append("strap-sd")
         elif any(u.drive == "in" for u in others):
             classes.append("strap-released")
         else:

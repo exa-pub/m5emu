@@ -91,7 +91,7 @@ Pins with more than one use, by the class of `scripts/pinshare.py` that explains
 | 2 | strap-output | i2s.bclk of `i2s`; strap |
 | 5 | strap-output | `gpio5` (lcd.cs); strap |
 | 12 | strap-output | i2s.dout of `i2s`; strap |
-| 15 | strap-output | `gpio15` (sd.cs); strap |
+| 15 | strap-sd | `gpio15` (sd.cs); strap |
 | 21 | header-bus | i2c.sda of `i2c`; header I2C SDA |
 | 22 | header-bus | i2c.scl of `i2c`; header I2C SCL |
 

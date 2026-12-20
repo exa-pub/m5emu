@@ -317,6 +317,17 @@ class SharedPins(unittest.TestCase):
         self.assertEqual((got[45], got[3], got[46]), (["strap-camera"], ["strap-jtag"], ["strap-output"]))
         self.assertNotIn(7, got)
 
+    def test_an_sd_cards_lines_on_strapping_pins(self):
+        dev = {"chip": {"soc": "esp32s3"}, "wiring": {
+            "bus": [{"id": "sd", "kind": "sdmmc", "clk": 48, "cmd": 45, "data": [47, 255, 255, 255]},
+                    {"id": "spi", "kind": "spi", "sclk": 12, "mosi": 11, "miso": 13}],
+            "part": [{"id": "sd", "part": "microSD", "bus": "sd"},
+                     {"id": "card", "chip": "sdcard", "bus": "spi", "cs": 46},
+                     {"id": "lcd", "chip": "st7789", "bus": "spi", "cs": 10, "dc": 0}]}}
+        got = self.classes(dev)
+        self.assertEqual((got[45], got[46]), (["strap-sd"], ["strap-sd"]))
+        self.assertEqual(got[0], ["strap-output"], "a display's D/C is no card line")
+
     def test_the_tree_has_no_unexplained_shared_pin(self):
         self.assertEqual(pinshare.check(), [])
 

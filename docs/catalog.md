@@ -679,7 +679,7 @@ them: `benign` (built so), `modelled` (each part hears what the clocks on its pi
 | Class | Verdict | Pins | Devices | Why | For example |
 | --- | --- | --- | --- | --- | --- |
 | header-bus | benign | 127 | 61 | a bus brought out to a connector: what is plugged in joins the bus | `atoms3`, `core-basic`, `core-gray` |
-| header-line | benign | 13 | 12 | the connector brings out a pin the board also uses: the vendor documents it as shared | `esp32-c6-lcd-1.54`, `esp32-c6-touch-lcd-1.54`, `esp32-s3-epaper-1.54-v1` |
+| header-line | benign | 16 | 13 | the connector brings out a pin the board also uses: the vendor documents it as shared | `esp32-c6-lcd-1.54`, `esp32-c6-touch-lcd-1.54`, `esp32-s3-epaper-1.54-v1` |
 | pull-up | benign | 6 | 5 | a resistor on an open-drain line (I2C, an interrupt) or a key | `otto-robot-cam`, `tab5`, `tab5-p4x` |
 | one-net | benign | 21 | 20 | one SoC output drives the same control line of several parts (a common reset or enable) | `atoms3r-cam-echo-base`, `atoms3r-m12-echo-base`, `cyber-vocat-v2.0` |
 | line-sense | benign | 5 | 5 | a level on a line the SoC also drives, which firmware reads back to tell the board (a panel's pull-up on its reset, an LED driver's pull-down) | `cardputer`, `core-basic`, `core-gray` |
@@ -688,9 +688,11 @@ them: `benign` (built so), `modelled` (each part hears what the clocks on its pi
 | pdm-on-ws | modelled | 5 | 5 | a PDM microphone's clock is the I2S LRCK of a part that plays: the microphone runs only while the pin carries a PDM clock, the amplifier only while it carries a word clock | `atom-echo`, `cardputer`, `core2-v1.0` |
 | dc-on-miso | benign | 3 | 3 | a write-only display's D/C is the SPI MISO of another part: the SoC drives it while the display is selected and reads it while the other part is | `cores3`, `cores3-se`, `stackchan` |
 | strap-key | benign | 215 | 204 | a key on a strapping pin: holding it at reset selects the boot mode, as on the real board | `aicoders3`, `assistantcore-1.83-2mic`, `assistantcore-2.0-touch` |
-| strap-output | benign | 297 | 155 | a strapping pin the SoC drives once it runs: nothing on the board holds it at reset | `ai-passport`, `aipi-lite`, `atk-dnesp32s3` |
+| strap-output | benign | 298 | 158 | a strapping pin the SoC drives once it runs: nothing on the board holds it at reset | `ai-passport`, `aipi-lite`, `atk-dnesp32s3` |
 | strap-released | benign | 17 | 16 | a part's output on a strapping pin that drives nothing at reset: an open-drain interrupt, a data output that is high impedance until clocked or selected | `cardputer`, `cardputer-adv`, `esp32-c5-touch-lcd-1.69` |
-| strap-jtag | benign | 97 | 97 | a strap that selects the JTAG source, which the chip ignores while its eFuses are at their default | `aipi-lite`, `atk-dnesp32s3`, `atk-dnesp32s3-box0` |
+| strap-camera | benign | 30 | 19 | a camera's output (pixel clock, syncs, data) on a strapping pin: a DVP sensor drives its port only while it runs, clocked, powered up and out of reset, which firmware starts after the straps are latched | `atk-dnesp32s3`, `atk-dnesp32s3-box3`, `atoms3r-cam-echo-base` |
+| strap-sd | benign | 12 | 10 | an SD card's line on a strapping pin: the boards leave the lines' pull-ups to the SoC's internal ones, which the SD driver turns on after boot, so at reset only a card's own pull-up on DAT3 (its select) can lift the strap; check the schematic where the strap picks the flash voltage (S3 GPIO45, ESP32 GPIO12) | `cyber-vocat-v2.0`, `cyber-vocat-v2.1`, `esp32-korvo` |
+| strap-jtag | benign | 112 | 112 | a strap that selects the JTAG source, which the chip ignores while its eFuses are at their default | `aipi-lite`, `atk-dnesp32s3`, `atk-dnesp32s3-box0` |
 | flash-dual | benign | 15 | 9 | the flash's WP or HD line, free while the flash runs in dual mode, as the board's firmware sets it | `core-ink`, `kevin-c3`, `magiclick-c3` |
 
 ## Firmware

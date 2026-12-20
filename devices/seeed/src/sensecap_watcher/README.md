@@ -107,7 +107,7 @@ Pins with more than one use, by the class of `scripts/pinshare.py` that explains
 | 11 | i2s-duplex | i2s.bclk of `i2s` |
 | 12 | i2s-duplex | i2s.WS of `i2s` |
 | 45 | strap-output | `gpio45` (lcd.cs); strap |
-| 46 | strap-output | `gpio46` (card.cs); strap |
+| 46 | strap-sd | `gpio46` (card.cs); strap |
 
 | Part | Chip | Bus | Address, select | Lines |
 | --- | --- | --- | --- | --- |
