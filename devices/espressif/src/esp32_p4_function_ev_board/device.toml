@@ -27,8 +27,9 @@ psram_mb = 32
 # (0x30; ESP-IDF's `mipi_isp_dsi` example: `EXAMPLE_MIPI_CSI_CAM_SCCB_SDA_IO` 7, `_SCL_IO` 8),
 # with no reset or power-down lines (`BSP_CAMERA_RST` not connected); the module datasheet names
 # no sensor, and ESP-BSP, xiaozhi and the chatbot all try the SC2336 (and the OV5647, not
-# modelled). The backlight (GPIO 26 through the P4's LEDC) is not wired here: it is taken as on,
-# and so is the NS4150B's enable (GPIO 53).
+# modelled). The backlight is the LEDC's PWM on GPIO 26, high = lit (ESP-BSP
+# `BSP_LCD_BACKLIGHT` and `bsp_display_brightness_init` without `output_invert`; xiaozhi's
+# `DISPLAY_BACKLIGHT_OUTPUT_INVERT false`). The NS4150B's enable (GPIO 53) is taken as on.
 [common.wiring]
 load = { base_ma = 150 }
 bus = [
@@ -38,7 +39,10 @@ bus = [
   { id = "sd", kind = "sdmmc", clk = 43, cmd = 44, data = [39, 40, 41, 42] },
 ]
 part = [
-  { id = "lcd", chip = "ek79007", bus = "dsi", panel = "EK79007" },
+  # https://github.com/espressif/esp-bsp/blob/850ee485e9b03c32bc2a2bbc433dbfe98c132a6d/bsp/esp32_p4_function_ev_board/include/bsp/esp32_p4_function_ev_board.h#L99-L100,
+  # https://github.com/espressif/esp-bsp/blob/850ee485e9b03c32bc2a2bbc433dbfe98c132a6d/bsp/esp32_p4_function_ev_board/esp32_p4_function_ev_board.c#L474-L496,
+  # https://github.com/78/xiaozhi-esp32/blob/2aadcead61dca64a8b8d18e8831cb45d7593c2f6/main/boards/espressif/esp32-p4-function-ev-board/config.h#L30-L31
+  { id = "lcd", chip = "ek79007", bus = "dsi", panel = "EK79007", backlight = 26 },
   { id = "touch", chip = "gt911", bus = "i2c", addresses = [0x5d, 0x14] },
   { id = "codec", chip = "es8311", bus = "i2c", address = 0x18, i2s = "i2s", din = 11, dout = 9 },
   { id = "camera", chip = "sc2336", bus = "i2c", address = 0x30 },

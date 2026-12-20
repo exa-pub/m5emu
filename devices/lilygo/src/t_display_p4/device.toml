@@ -31,7 +31,8 @@ psram_mb = 32
 # 39..42 (lilygo_device_driver a47cf73e, `src/device/t_display_p4/t_display_p4_config.h`
 # L141-170; xiaozhi 8b51b123 `t_display_p4_config.h` L100-127); its supply is the XL9535's IO15,
 # active low (`kSdPowerEn`, config.h L49; driver.cpp L1568-1571), taken as on like the expander's
-# other lines. Not modelled: the backlight's PWM (GPIO 51; taken as on), the ICM-20948, the
+# other lines. The HI8561's backlight is a PT4103 LED driver whose EN takes the LEDC's PWM on GPIO
+# 51, high = lit. Not modelled: the ICM-20948, the
 # AW86224 haptics, the SX1262, the GPS and the camera. The BQ27220 only gauges the cell: the
 # charger is an LGS4056HDA without I2C and nothing on the board is switched by the gauge
 # (lilygo_device_driver 82e87b0c `src/device/t_display_p4/v1/config.h` L231-L232,
@@ -52,7 +53,13 @@ part = [
   { id = "rtc", chip = "pcf8563", bus = "i2c1", address = 0x51 },
   { id = "gauge", chip = "bq27220", bus = "i2c1", address = 0x55, cell_mah = 1500, power_chip = false, guess = "a 1500 mAh cell at 80 %: no battery is specified" },
   { id = "codec", chip = "es8311", bus = "i2c2", address = 0x18, i2s = "i2s", din = 11, dout = 10 },
-  { id = "lcd", chip = "hi8561", bus = "dsi", panel = "HI8561" },
+  # the backlight: the PT4103's EN on GPIO 51, dimmed by PWM on it (lilygo_device_driver
+  # `v1/config.h` L137-L139, L295-L298); xiaozhi drives it through cpp_bus_driver's `create_pwm`,
+  # which sets no `output_invert`, its duty the brightness:
+  # https://github.com/Xinyuan-LilyGO/lilygo_device_driver/blob/82e87b0cab7269b6bda6073e7a9f055a753a4d07/src/device/t_display_p4/v1/config.h#L137-L139,
+  # https://github.com/78/xiaozhi-esp32/blob/2aadcead61dca64a8b8d18e8831cb45d7593c2f6/main/boards/lilygo/t-display-p4/lilygo-t-display-p4.cc#L236,
+  # https://github.com/Xinyuan-LilyGO/T-Halow-P4/blob/2bb0d61a91ef288ac237afa481d6dabf11087031/examples/camera_display/components/cpp_bus_driver/src/tool.cpp#L405-L440
+  { id = "lcd", chip = "hi8561", bus = "dsi", panel = "HI8561", backlight = 51 },
   { id = "card", chip = "sdcard", bus = "sd" },
 ]
 key = [{ id = "boot", pin = 35 }]

@@ -32,8 +32,9 @@ psram_mb = 32
 # GT911's reset 22 and interrupt 21, neither wired here). The TF socket is on SD slot 0's IO MUX
 # pins, four data lines (P4 pins 80-84 and 86, guitionofficial/P4-series c2dfeca9,
 # `JC1060P470C_I_W/.../5-Schematic/3_ESP32-P4.png`), supplied straight from ESP_LDO_VO4 without a
-# switch (`4_CONN.png`), no card detect. The backlight is LEDC's PWM on GPIO 23, not wired here:
-# it is taken as on. Not modelled: the RX8025T, the IP5306, the
+# switch (`4_CONN.png`), no card detect. The backlight is LEDC's PWM on GPIO 23, high = lit (the
+# vendor's board description configures it without `output_invert`). Not modelled: the RX8025T,
+# the IP5306, the
 # WS2812; the amplifier is taken to be on (its CTRL is GPIO 20 in both of Guition's images, GPIO
 # 11 in a community configuration).
 [device.wiring]
@@ -47,7 +48,8 @@ bus = [
 ]
 part = [
   # the glass is the JD9165's 1024 x 600 as the driver scans it
-  { id = "lcd", chip = "jd9165", bus = "dsi", reset = { from = "gpio5", active = "low" } },
+  # the backlight: https://github.com/Guition-JC/Guition/blob/df479feaa903231bcdd60217b66647a6c8fce183/components/board/guition_boards/jc1060p470/board_peripherals.yaml#L63-L71
+  { id = "lcd", chip = "jd9165", bus = "dsi", reset = { from = "gpio5", active = "low" }, backlight = 23 },
   # the vendor's firmware maps its points onto the 1024 x 600 glass as if they were 800 x 480:
   # with the glass's own size a tap lands 1.28 times too far right and down
   { id = "touch", chip = "gt911", bus = "i2c", addresses = [0x5d, 0x14], factory_size = [800, 480], guess = "the GT911's factory configuration is taken to report 800 x 480" },

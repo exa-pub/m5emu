@@ -50,7 +50,8 @@ passive = ["NS4150B", "AXP2101"]
 # GPIO 54; the microSD socket on slot 0's IO MUX pins (Waveshare-ESP32-components f4968653,
 # `bsp/esp32_p4_wifi6_touch_lcd_3_5/include/bsp/esp32_p4_wifi6_touch_lcd_3_5.h` L60-65), its
 # supply switch on by default as on the 4B (the board's schematic: Q1, R27 to GND). The backlight
-# is taken as on.
+# is the LEDC's PWM on GPIO 28, high = lit (the BSP's `BSP_LCD_BACKLIGHT` without `output_invert`;
+# xiaozhi's `DISPLAY_BACKLIGHT_OUTPUT_INVERT false`).
 [device.wiring]
 load = { base_ma = 220 }
 bus = [
@@ -64,7 +65,9 @@ part = [
   { id = "touch", chip = "ft6336u", bus = "i2c", address = 0x38, int = 50 },
   # the IPS glass in front of the ST7796: the firmware inverts it, sets BGR and mirrors X for an
   # upright, true-coloured picture
-  { id = "lcd", chip = "st7796", bus = "spi", cs = 23, dc = 26, glass = { base = "ST7796", name = "ST7796-P4-3.5", width = 320, height = 480, ips = true, bgr_glass = true, cols_reversed = true } },
+  # https://github.com/waveshareteam/Waveshare-ESP32-components/blob/f4968653c836e58f2487278ef16748ab205c9ba7/bsp/esp32_p4_wifi6_touch_lcd_3_5/esp32_p4_wifi6_touch_lcd_3_5.c#L353-L361,
+  # https://github.com/78/xiaozhi-esp32/blob/2aadcead61dca64a8b8d18e8831cb45d7593c2f6/main/boards/waveshare/esp32-p4-wifi6-touch-lcd-3.5/config.h#L28-L29
+  { id = "lcd", chip = "st7796", bus = "spi", cs = 23, dc = 26, backlight = 28, glass = { base = "ST7796", name = "ST7796-P4-3.5", width = 320, height = 480, ips = true, bgr_glass = true, cols_reversed = true } },
   { id = "sd", chip = "sdcard", bus = "sd" },
 ]
 key = [{ id = "boot", pin = 35 }]

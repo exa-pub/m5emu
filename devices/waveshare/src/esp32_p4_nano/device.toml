@@ -45,7 +45,9 @@ ports = [
 # four data lines: CLK 43, CMD 44, D0..D3 39..42, no card detect (Waveshare-ESP32-components
 # f4968653, `bsp/esp32_p4_wifi6_touch_lcd_4b/include/bsp/esp32_p4_wifi6_touch_lcd_4b.h` L53-58);
 # its supply switch (an AO3401 whose gate GPIO 45 a 10K resistor holds low) is taken as on. Not
-# modelled: the NS4150B amplifier's enable (GPIO 53); the backlight (LEDC on GPIO 26) is taken as on.
+# modelled: the NS4150B amplifier's enable (GPIO 53). The 10.1" display's backlight is its own
+# microcontroller's, not a P4 pin (Waveshare's BSP: `BSP_LCD_BACKLIGHT` `GPIO_NUM_NC`, `esp32_p4_nano.h`
+# L46; xiaozhi's `DISPLAY_BACKLIGHT_PIN GPIO_NUM_NC`).
 # The ESP32-P4-Nano with the 10.1" DSI display: the ESP32-P4-WIFI6-Touch-LCD's core board (its
 # family) without the ES7210.
 [common.wiring]
