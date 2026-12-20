@@ -1,5 +1,6 @@
 # LCEDA course example EDA-Robot-Pro. The schema is described at the top of
-# crates/board-kit/src/info.rs; the page draws the device from `look`.
+# crates/board-kit/src/info.rs and, for `wiring`, in docs/wiring.md; the page draws the device from
+# `look`.
 
 [family]
 vendor = "LCEDA"
@@ -23,6 +24,40 @@ package = "ESP32-S3"
 module = "ESP32-S3-WROOM-1-N16R8"
 flash_mb = 16
 psram_mb = 8
+
+# Pins and parts from xiaozhi-esp32 `main/boards/lceda-course-examples/eda-robot-pro/config.h` and
+# `eda_robot_pro.cc` (the SSD1306 at 0x3C, not mirrored; the touch key starts listening while
+# pressed and stops on release; the servos driven by `oscillator.cc`), the module from the research
+# README (the course's part list). Nothing is switched: the modules are on while the board is. Not
+# modelled: the servos (GPIO 47, 21, 9, 10: LF, LR, RF, RR; their PWM goes nowhere) and the
+# battery.
+[device.wiring]
+bus = [
+  { id = "i2c", kind = "i2c", sda = 12, scl = 13 },
+  { id = "i2s_mic", kind = "i2s", bclk = 16, ws = 17, din = 18 },
+  { id = "i2s_spk", kind = "i2s", bclk = 39, ws = 38, dout = 40 },
+]
+key = [{ id = "boot", pin = 0 }, { id = "touch", pin = 14, guess = "the touch key's chip pulls its output low while touched" }]
+
+[[device.wiring.part]]
+id = "amp"
+chip = "max98357a"
+i2s = "i2s_spk"
+dout = 40
+guess = "the module plays the left slot, as xiaozhi configures it"
+
+[[device.wiring.part]]
+id = "mic"
+chip = "inmp441"
+i2s = "i2s_mic"
+din = 18
+guess = "the module answers in the left slot, as xiaozhi configures it"
+
+[[device.wiring.part]]
+id = "oled"
+chip = "ssd1306"
+bus = "i2c"
+address = 0x3c
 
 # The dog's head seen from the front: the 0.96" OLED as its face, the touch key on the top of the
 # head, BOOT on the back. The course's 3D files are on its page but no dimensions are quoted:

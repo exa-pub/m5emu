@@ -1,5 +1,6 @@
 # LCKFB SZPI ESP32-C3 (立创·实战派 C3). The schema is described at the top of
-# crates/board-kit/src/info.rs; the page draws the device from `look`.
+# crates/board-kit/src/info.rs and, for `wiring`, in docs/wiring.md; the page draws the device from
+# `look`.
 
 [family]
 vendor = "LCKFB"
@@ -20,6 +21,47 @@ soc = "esp32c3"
 package = "ESP32-C3"
 flash_mb = 8
 psram_mb = 0
+
+# Pins from xiaozhi-esp32 `main/boards/lckfb/szpi-esp32c3/config.h` and its `.cc` (the ST7789 in SPI
+# mode 2, RGB order, inverted, drawn landscape with X and Y swapped and X mirrored, as on the SZPI
+# S3); the parts from the research README (LCKFB's wiki). Not modelled: the FT6336, QMI8658C and
+# QMC5883L (not initialised by the board code, their addresses not in it).
+[device.wiring]
+load = { base_ma = 90, terms = [{ of = "backlight", ma = 80 }] }
+bus = [
+  { id = "i2c", kind = "i2c", sda = 0, scl = 1 },
+  { id = "spi", kind = "spi", sclk = 3, mosi = 5 },
+  { id = "i2s", kind = "i2s", mclk = 10, bclk = 8, ws = 12, dout = 11, din = 7 },
+]
+key = [{ id = "boot", pin = 9 }]
+
+[[device.wiring.part]]
+id = "codec"
+chip = "es8311"
+bus = "i2c"
+address = 0x18
+i2s = "i2s"
+dout = 11
+din = 7
+
+# GPIO 13 is the NS4150B's CTRL (high = on)
+[[device.wiring.part]]
+id = "amp"
+chip = "ns4150b"
+after = "codec"
+enable = 13
+
+# the SZPI S3's 2.0" glass: the ST7789's 240 x 320, mounted landscape; no reset line; GPIO 2 low
+# lights it
+[[device.wiring.part]]
+id = "lcd"
+chip = "st7789"
+bus = "spi"
+cs = 4
+dc = 6
+backlight = { from = "gpio2", active = "low", pull = "up" }
+glass = { base = "ST7789", name = "ST7789-320x240-SZPI", width = 240, height = 320, swap_xy = true, rows_reversed = true }
+guess = "the glass's mounting is the SZPI S3's, which the same swap and mirror need"
 
 # The C3 board in the SZPI shell, taken to look like the S3's (docs/v1/lichuang-s3.jpg): the 2.0"
 # landscape glass under a black cover on the right, the speaker grille on the left, USB-C on the
