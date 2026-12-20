@@ -17,6 +17,36 @@ package = "ESP32-S3"
 flash_mb = 16
 psram_mb = 8
 
+# Pins from xiaozhi-esp32 `main/boards/spotpear/sp-esp32-s3-1.28-box/config.h` and
+# `sp-esp32-s3-1.54-muma/config.h` (identical but for the panel's mirroring and the MUMA's charge
+# LED on GPIO 3); the panels' set-up (GC9A01 with BGR order and inversion, ST7789 with RGB order
+# and inversion) from the two boards' `.cc` files. GPIO 1 is the battery's voltage (ADC1_CH0), 41
+# the charger's status (high = charging); neither is modelled.
+[common.wiring]
+load = { base_ma = 100, terms = [{ of = "backlight", ma = 60 }] }
+bus = [
+  { id = "i2c", kind = "i2c", sda = 15, scl = 14 },
+  { id = "tp", kind = "i2c", sda = 11, scl = 7 },
+  { id = "spi", kind = "spi", sclk = 4, mosi = 2 },
+  { id = "i2s", kind = "i2s", mclk = 16, bclk = 9, ws = 45, dout = 8, din = 10 },
+  # The microSD slot's pins are not published (the wiki only shows the socket); Spotpear's own SD
+  # video demo (`ESP32-S3-1.28-BOX-Touch-SDvideo-250813.bin`) routes the SD host's CLK, CMD and
+  # DAT0 to GPIO 17, 18 and 21 and uses one data line.
+  { id = "sd", kind = "sdmmc", clk = 17, cmd = 18, data = [21], guess = "the microSD's pins are those of the vendor's SD video demo" },
+]
+part = [
+  { id = "codec", chip = "es8311", bus = "i2c", address = 0x18, i2s = "i2s", din = 10, dout = 8 },
+  # the touch SKUs
+  { id = "touch", chip = "cst816", variant = "cst816d", bus = "tp", address = 0x15, int = 12, reset = { from = "gpio6", active = "low" } },
+  # the amplifier is not named; GPIO 46 enables it (high = on)
+  { id = "amp", after = "codec", enable = 46 },
+  # GPIO 42 low lights the panel (xiaozhi's DISPLAY_BACKLIGHT_OUTPUT_INVERT)
+  { id = "lcd", chip = "gc9a01", bus = "spi", cs = 5, dc = 47, reset = { from = "gpio38", active = "low" }, backlight = { from = "gpio42", active = "low", pull = "up" } },
+  { id = "card", chip = "sdcard", bus = "sd" },
+]
+key = [{ id = "boot", pin = 0 }]
+strip = [{ id = "led", pin = 48, leds = 1 }]
+
 [[device]]
 id = "sp-esp32-s3-1.28-box"
 aliases = ["spotpear-1.28-box", "spotpear-sp-esp32-s3-1.28-box"]
@@ -27,6 +57,12 @@ components = ["gc9a01", "cst816", "es8311"]
 
 # The black puck of the BOX-THIN seen from above: the round glass in its lid; power, USB, BOOT and
 # the microSD slot on the side that faces down here (Spotpear's detail photo). Sizes estimated.
+# the Box's GC9A01 glass has its source lines reversed: xiaozhi mirrors X for it
+# (`DISPLAY_MIRROR_X` true, MADCTL 48h with BGR)
+[[device.wiring.part]]
+id = "lcd"
+glass = { base = "GC9A01", name = "GC9A01", width = 240, height = 240, cols_reversed = true }
+
 [device.look]
 width = 44.0
 height = 44.0
@@ -57,6 +93,11 @@ components = ["st7789", "cst816", "es8311"]
 # The grey "wooden horse" seen from the front: its head is the 1.54" glass in a rounded frame; the
 # keys, USB-C, microSD and speaker are on its back, the two indicator LEDs under its belly
 # (Spotpear's labelled photo). Sizes estimated.
+# the MUMA's ST7789, not mirrored
+[[device.wiring.part]]
+id = "lcd"
+chip = "st7789"
+
 [device.look]
 width = 40.0
 height = 40.0

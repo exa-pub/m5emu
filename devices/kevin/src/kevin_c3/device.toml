@@ -22,6 +22,23 @@ psram_mb = 0
 
 # A round speaker puck seen from above: the ring of eight LEDs around the grille, BOOT on the
 # rim. Nothing about the enclosure is published: size and places are guesses.
+# Pins from xiaozhi-esp32 `main/boards/kevin/c3/config.h` and `kevin_c3_board.cc` (a
+# `CircularStrip` of 8 LEDs on GPIO 5; BOOT starts listening while held; the board burns the
+# VDD_SPI_AS_GPIO eFuse at start). The microphone is analog, into the ES8311.
+[device.wiring]
+load = { base_ma = 80 }
+bus = [
+  { id = "i2c", kind = "i2c", sda = 0, scl = 1 },
+  { id = "i2s", kind = "i2s", mclk = 10, bclk = 8, ws = 12, dout = 11, din = 7 },
+]
+part = [
+  { id = "codec", chip = "es8311", bus = "i2c", address = 0x18, i2s = "i2s", din = 7, dout = 11 },
+  # GPIO 13 enables the amplifier (high = on)
+  { id = "amp", after = "codec", enable = 13, guess = "the amplifier is not named" },
+]
+key = [{ id = "boot", pin = 6 }]
+strip = [{ id = "ring", pin = 5, leds = 8 }]
+
 [device.look]
 width = 56.0
 height = 56.0

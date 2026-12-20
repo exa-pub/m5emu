@@ -2,7 +2,6 @@
 //! on pins and the wiring) and its README; some directories here only document a board.
 use board_kit::Device;
 
-pub mod atk_dnesp32s3;
 pub mod atk_dnesp32s3_box;
 pub mod atk_dnesp32s3_box2;
 pub mod atk_dnesp32s3m;
@@ -14,7 +13,7 @@ pub fn devices() -> Vec<Device> {
     v.extend(board_kit::data_family!("atk_dnesp32s3_box0"));
     v.extend(atk_dnesp32s3_box2::devices());
     v.extend(board_kit::data_family!("atk_dnesp32s3_box3"));
-    v.extend(atk_dnesp32s3::devices());
+    v.extend(board_kit::data_family!("atk_dnesp32s3"));
     v.extend(atk_dnesp32s3m::devices());
     v
 }

@@ -2,10 +2,8 @@
 //! on pins and the wiring) and its README; some directories here only document a board.
 use board_kit::Device;
 
-pub mod kevin_c3;
 pub mod box_1;
 pub mod box_2;
-pub mod yuying_313lcd;
 
 /// Every Kevin device the emulator knows.
 pub fn devices() -> Vec<Device> {
@@ -13,7 +11,7 @@ pub fn devices() -> Vec<Device> {
     v.extend(box_1::devices());
     v.extend(box_2::devices());
     v.extend(board_kit::data_family!("sp_dev"));
-    v.extend(kevin_c3::devices());
-    v.extend(yuying_313lcd::devices());
+    v.extend(board_kit::data_family!("kevin_c3"));
+    v.extend(board_kit::data_family!("yuying_313lcd"));
     v
 }
