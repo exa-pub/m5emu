@@ -1,5 +1,5 @@
 # LILYGO T-Display-S3 AMOLED (1.91", RM67162), without and with touch. The schema is described
-# at the top of crates/board-kit/src/info.rs; the page draws the device from `look`.
+# at the top of crates/board-kit/src/info.rs and, for `wiring`, in docs/wiring.md; the page draws the device from `look`.
 
 [family]
 vendor = "LILYGO"
@@ -17,6 +17,23 @@ soc = "esp32s3"
 package = "ESP32-S3R8"
 flash_mb = 16
 psram_mb = 8
+
+# Pins from LilyGO's factory example (`examples/factory/pins_config.h`), its pinout picture and
+# the LilyGo-AMOLED-Series board table (`LilyGo_AMOLED.h`, `RM67162_AMOLED`,
+# `AMOLED_191_TOUCH_PINS`): QSPI CS 6 (driven as a GPIO by the factory example), SCK 47, D0 18,
+# D1 7, D2 48, D3 5, reset 17, TE 9; keys IO0 and IO21 (low = pressed); the LED on IO38, which
+# the library calls the PMIC enable; the CST816T at 0x15 on SDA 3, SCL 2 with its interrupt on
+# IO21. The AMOLED's supply does not follow IO38 (the factory example drives it as an LED).
+[common.wiring]
+outputs = ["led"]
+bus = [{ id = "qspi", kind = "spi", sclk = 47, mosi = 18 }]
+part = [{ id = "lcd", chip = "rm67162", bus = "qspi", panel = "RM67162", cs = 6, te = 9, reset = { from = "gpio17", active = "low" } }]
+key = [{ id = "boot", pin = 0 }]
+# the battery reads a charged cell through a 1:2 divider
+ladder = [{ pin = 4, idle_v = 1.95, guess = "the battery reads a charged cell through a 1:2 divider" }]
+
+[common.wiring.lines]
+led = { from = "gpio38", guess = "the LED lights while IO38 is high" }
 
 # The board seen from the front, held as its firmware draws (landscape, MADCTL MX|MV): LilyGO's
 # pinout picture (`image/T-Display-S3-AMOLED.jpg`) turned a quarter counter-clockwise. The 1.91"
@@ -47,6 +64,7 @@ ports = [
 id = "t-display-s3-amoled"
 title = "LILYGO T-Display-S3 AMOLED 1.91\""
 summary = "ESP32-S3R8, RM67162 240 x 536 AMOLED on QSPI, two keys"
+wiring.key = [{ id = "key", pin = 21 }]
 
 # The touch version: a CST816T over the glass on I2C SDA 3, SCL 2, its interrupt on IO21 (no
 # IO21 key).
@@ -57,6 +75,8 @@ summary = "ESP32-S3R8, RM67162 240 x 536 AMOLED on QSPI, CST816T touch"
 parts = ["touch", "wifi"]
 components = ["rm67162", "cst816"]
 expansion = [[1, "IO1"], [10, "IO10"], [11, "IO11"], [12, "IO12"], [13, "IO13"], [14, "IO14"], [15, "IO15"], [16, "IO16"], [39, "IO39"], [40, "IO40"], [41, "IO41"], [42, "IO42"], [43, "IO43"], [44, "IO44"], [45, "IO45"], [46, "IO46"]]
+wiring.bus = [{ id = "i2c", kind = "i2c", sda = 3, scl = 2 }]
+wiring.part = [{ id = "touch", chip = "cst816", variant = "cst816t", bus = "i2c", address = 0x15, int = 21 }]
 [device.look]
 touch = [240, 536]
 keys = [{ id = "boot", label = "BOOT", kind = "push", at = [54.0, -1.2, 4.0, 1.2] }]
