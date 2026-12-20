@@ -1,5 +1,6 @@
 # WDMomo ESP32-CGC and ESP32-CGC-144. The schema is described at the top of
-# crates/board-kit/src/info.rs; the page draws the device from `look`.
+# crates/board-kit/src/info.rs and, for `wiring`, in docs/wiring.md; the page draws the device
+# from `look`.
 
 [family]
 vendor = "WDMomo"
@@ -11,6 +12,27 @@ docs = ["https://oshwhub.com/wdmomo/esp32-xiaozhi-kidpcb",
 parts = ["speaker", "mic", "wifi"]
 panels = ["ST7735S-128x128-CGC"]
 components = ["st7735s", "inmp441", "max98357a"]
+
+# Pins from xiaozhi-esp32 `main/boards/wdmomo/esp32-cgc/config.h` (with `config.json`'s
+# `CONFIG_LCD_ST7735_128X128`) and `esp32-cgc-144/config.h` (its default `LCD_128X128`): the
+# panel driven by the ST7789 driver in SPI mode 0, BGR order, not inverted, mirrored in X and Y,
+# at offsets (2, 3); `esp32_cgc_144_board.cc`'s `PowerManager` on GPIO 36. Not modelled: the lamp
+# (GPIO 12), the ASR-PRO module and the battery's ADC.
+[common.wiring]
+load = { base_ma = 110, terms = [{ of = "backlight", ma = 40 }] }
+bus = [
+  { id = "spi", kind = "spi", sclk = 18, mosi = 23 },
+  { id = "i2s_mic", kind = "i2s", bclk = 26, ws = 25, din = 32 },
+  { id = "i2s_spk", kind = "i2s", bclk = 14, ws = 27, dout = 33 },
+]
+part = [
+  { id = "amp", chip = "max98357a", i2s = "i2s_spk", dout = 33, guess = "the module plays the left slot" },
+  { id = "mic", chip = "inmp441", i2s = "i2s_mic", din = 32, guess = "the module answers in the left slot" },
+  # an ST7735S with 132 x 132 of RAM whose 128 x 128 glass sits at (2, 1), turned half round, as on
+  # the other ST7735S 128 x 128 modules, but not IPS (xiaozhi does not invert it); no reset line
+  { id = "lcd", chip = "st7735s", bus = "spi", cs = 5, dc = 2, backlight = 4, glass = { base = "ST7735S-128x128", name = "ST7735S-128x128-CGC", width = 128, height = 128, x = 2, y = 1, ips = false }, guess = "the panel is taken to be an ST7735S whose glass sits at (2, 1): xiaozhi's mirrors with offsets (2, 3) then put the picture two rows low" },
+]
+key = [{ id = "boot", pin = 0 }, { id = "asr", pin = 13 }]
 
 [common.chip]
 soc = "esp32"
@@ -50,6 +72,11 @@ id = "esp32-cgc-144"
 aliases = ["wdmomo-esp32-cgc-144"]
 title = "WDMomo ESP32-CGC-144"
 summary = "Classic ESP32 dev board on a carrier: 1.44\" ST7735 128x128, I2S microphone and amplifier, BOOT and ASR keys"
+
+# GPIO 4 lights the 1.44" panel while low (xiaozhi's DISPLAY_BACKLIGHT_OUTPUT_INVERT)
+[device.wiring]
+part = [{ id = "lcd", backlight = { from = "gpio4", active = "low", pull = "up" } }]
+input = [{ to = "gpio36", from = "high", guess = "on USB, its charger's status output saying charging" }]
 
 [device.look]
 width = 50.0
