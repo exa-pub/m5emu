@@ -1,5 +1,5 @@
 # M5Stack AtomS3 on the Atomic Echo Base. The schema is described at the top of
-# crates/board-kit/src/info.rs; the page draws the device from `look`.
+# crates/board-kit/src/info.rs and, for `wiring`, in docs/wiring.md; the page draws the device from `look`.
 
 [family]
 vendor = "M5Stack"
@@ -16,6 +16,34 @@ soc = "esp32s3"
 package = "ESP32-S3FN8"
 flash_mb = 8
 psram_mb = 0
+
+# The AtomS3's pins from M5GFX (`board_detect/m5/generated/esp32s3_board_data.hpp`, atoms3) and
+# its schematic: LCD SCLK 17, MOSI 21, CS 15, D/C 33, reset 34 (active low), backlight 16 (PWM,
+# high = on); the screen key on GPIO41; I2C SDA 38, SCL 39 with the MPU6886 at 0x68. The Echo
+# Base from its schematic (`Sch_ECHO_Base_v1.0`) and xiaozhi `atoms3-echo-base/config.h`: I2S
+# LRCK 6, SCLK 8, ASDOUT (to the SoC) 7, DSDIN (from it) 5, no MCLK (the ES8311 takes BCLK);
+# ES8311 at 0x18 (CE low); the PI4IOE5V6408 at 0x43; the NS4150B's CTRL is the expander's P0,
+# pulled up to 3.3 V by R10 (so on while P0 is an input), the microphone an analog
+# MSM381A3729H9BPC on the ES8311's MIC1.
+[common.wiring]
+outputs = ["speaker"]
+bus = [
+  { id = "i2c", kind = "i2c", sda = 38, scl = 39 },
+  { id = "spi", kind = "spi", sclk = 17, mosi = 21 },
+  { id = "i2s", kind = "i2s", bclk = 8, ws = 6, dout = 5, din = 7 },
+]
+part = [
+  { id = "imu", chip = "mpu6886", bus = "i2c", address = 0x68 },
+  { id = "codec", chip = "es8311", bus = "i2c", address = 0x18, i2s = "i2s", din = 7, dout = 5 },
+  { id = "io", chip = "pi4ioe5v6408", bus = "i2c", address = 0x43 },
+  { id = "amp", chip = "ns4150b", after = "codec", enable = "speaker" },
+  { id = "lcd", chip = "gc9107", bus = "spi", cs = 15, dc = 33, reset = { from = "gpio34", active = "low" }, backlight = "gpio16" },
+]
+key = [{ id = "screen", pin = 41 }]
+
+[common.wiring.lines]
+# R10 pulls CTRL up while P0 is not driven
+speaker = { from = "io.p0", pull = "up" }
 
 # The AtomS3 seen from the top (24 x 24 mm, docs): the 0.85" glass, which is pressed as a whole
 # (GPIO41), the USB-C on the side and the Grove port at the bottom; the Echo Base under it adds

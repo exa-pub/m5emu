@@ -1,5 +1,6 @@
 # Onju Voice (Nest Mini drop-in PCB). The schema is described at the top of
-# crates/board-kit/src/info.rs; the page draws the device from `look`.
+# crates/board-kit/src/info.rs and, for `wiring`, in docs/wiring.md; the page draws the device
+# from `look`.
 
 [family]
 vendor = "Onju"
@@ -20,6 +21,29 @@ soc = "esp32s3"
 package = "ESP32-S3R8"
 flash_mb = 16
 psram_mb = 8
+
+# Pins from the schematic (justLV's `onju-voice/images/Schematic.pdf`) and tetele's ESPHome
+# configuration (`esphome/onju-voice.yaml`: the shared I2S bus, `mute_pin` GPIO 21 inverted, the
+# microphone on GPIO 17 in standard I2S, six SK6812 in GRB order; the switch's binary sensor, with
+# a pull-up and not inverted, is on, "Disable wake word", while GPIO 38 is high). Not modelled:
+# the touch pads on GPIO 2, 3, 4 (m5emu's ESP32-S3 has no touch sensor).
+[device.wiring]
+outputs = ["speaker"]
+load = { base_ma = 120 }
+bus = [{ id = "i2s", kind = "i2s", bclk = 18, ws = 13, dout = 12, din = 17 }]
+part = [
+  # GPIO 21 is the MAX98357A's SD_MODE: low shuts it down
+  { id = "amp", chip = "max98357a", i2s = "i2s", dout = 12, enable = "speaker", guess = "the gain of the MAX98357A is not looked at" },
+  { id = "mic", chip = "sph0645lm4h_b", i2s = "i2s", din = 17, guess = "the second microphone (SELECT high) hears what the first does" },
+  # the mute slide switch (`mod.rs`)
+  { id = "switch", hook = "mute_switch", guess = "it pulls GPIO 38 low in its microphone-on position and lets it rise in the muted one" },
+]
+input = [{ to = "gpio38", from = "switch.level" }]
+key = [{ id = "boot", pin = 0 }, { id = "mute", hook = "switch" }]
+strip = [{ id = "leds", pin = 11, leds = 6 }]
+
+[device.wiring.lines]
+speaker = { all = [21] }
 
 # The Nest Mini seen from above: a 98 mm disc (Google's dimensions), the LEDs shining through the
 # fabric in a row, the mute switch at the back edge. No display. Places are estimates.

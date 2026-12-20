@@ -1,5 +1,5 @@
-# M5Stack StampS3. The schema is described at the top of crates/board-kit/src/info.rs; the page
-# draws the device from `look`.
+# M5Stack StampS3. The schema is described at the top of crates/board-kit/src/info.rs and, for
+# `wiring`, in docs/wiring.md; the page draws the device from `look`.
 
 [family]
 vendor = "M5Stack"
@@ -21,6 +21,12 @@ package = "ESP32-S3FN8"
 module = "M5StampS3"
 flash_mb = 8
 psram_mb = 0
+
+# The key on G0 and the WS2812B-2020 on G21, from the schematic `Sch_M5StampS3_v0.2` and
+# M5Unified's `_pin_table_other0`.
+[device.wiring]
+key = [{ id = "G0", pin = 0 }]
+strip = [{ id = "led", pin = 21, leds = 1 }]
 
 # 24.0 x 18.0 x 4.7 mm (docs), the module seen from the front in its orange cover: the key and
 # the RGB LED beside it, the pads round the edges. Positions approximate, from the product

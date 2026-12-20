@@ -2,7 +2,5 @@
 //! (the parts on pins and the wiring) and its README.
 use board_kit::Device;
 
-pub mod xiaoche;
-
 /// Every qebabe device the emulator knows.
-pub fn devices() -> Vec<Device> { xiaoche::devices() }
+pub fn devices() -> Vec<Device> { board_kit::data_family!("xiaoche") }

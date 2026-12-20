@@ -2,11 +2,9 @@
 //! parts on pins and the wiring) and its README.
 use board_kit::Device;
 
-pub mod esp32_s3_dev;
-
 /// Every WK device the emulator knows.
 pub fn devices() -> Vec<Device> {
     let mut v = Vec::new();
-    v.extend(esp32_s3_dev::devices());
+    v.extend(board_kit::data_family!("esp32_s3_dev"));
     v
 }

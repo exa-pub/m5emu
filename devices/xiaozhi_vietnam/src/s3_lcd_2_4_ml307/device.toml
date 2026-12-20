@@ -1,5 +1,6 @@
 # Xiaozhi AI-IoT Vietnam S3 LCD 2.4 ML307. The schema is described at the top of
-# crates/board-kit/src/info.rs; the page draws the device from `look`.
+# crates/board-kit/src/info.rs and, for `wiring`, in docs/wiring.md; the page draws the device
+# from `look`.
 
 [family]
 vendor = "Xiaozhi AI-IoT Vietnam"
@@ -21,6 +22,55 @@ soc = "esp32s3"
 package = "ESP32-S3"
 flash_mb = 16
 psram_mb = 8
+
+# Pins from the fork's `main/boards/xiaozhi-ai-iot-vietnam-s3-lcd-2.4-ml307/config.h` (the
+# ES7210 at 82h, 8-bit) and its board code (the ILI9341 driver in SPI mode 0 at 40 MHz, RGB
+# order, not inverted; landscape by default: X and Y swapped, both mirrored; no amplifier
+# enable). Despite its name the board's code is a Wi-Fi board: no modem is driven.
+[device.wiring]
+load = { base_ma = 130, terms = [{ of = "backlight", ma = 80 }] }
+bus = [
+  { id = "i2c", kind = "i2c", sda = 1, scl = 2 },
+  { id = "spi", kind = "spi", sclk = 5, mosi = 8 },
+  { id = "i2s", kind = "i2s", mclk = 38, bclk = 14, ws = 13, dout = 45, din = 12 },
+]
+key = [{ id = "boot", pin = 0 }, { id = "vol+", pin = 3 }, { id = "vol-", pin = 46 }]
+strip = [{ id = "led", pin = 48, leds = 1 }]
+
+[[device.wiring.part]]
+id = "codec"
+chip = "es8311"
+bus = "i2c"
+address = 0x18
+i2s = "i2s"
+dout = 45
+guess = "the amplifier, if any, is always on"
+
+# xiaozhi's config.h (TienHuyIoT fork) sets AUDIO_INPUT_REFERENCE: BoxAudioCodec takes the
+# reference from TDM slot 1, the ES7210's MIC3
+[[device.wiring.part]]
+id = "adc"
+chip = "es7210"
+bus = "i2c"
+address = 0x41
+i2s = "i2s"
+din = 12
+echo_of = "codec"
+echo_inputs = [3]
+guess = "the echo reference: no schematic is published"
+
+# the 2.4" glass: the ILI9341's 240 x 320 mounted landscape and half a turn (xiaozhi mirrors both
+# axes as well as swapping them)
+[[device.wiring.part]]
+id = "lcd"
+chip = "ili9341"
+bus = "spi"
+cs = 7
+dc = 6
+reset = { from = "gpio4", active = "low" }
+backlight = 42
+glass = { base = "ILI9341", name = "ILI9341-320x240", width = 240, height = 320, swap_xy = true, upside_down = true }
+guess = "the glass's mounting is what xiaozhi's swap and mirrors imply"
 
 # No photo or drawing of the board was found (its README is another board's): a board around the
 # 2.4" glass (48.96 x 36.72 mm active), the keys below it; sizes and places are estimates.

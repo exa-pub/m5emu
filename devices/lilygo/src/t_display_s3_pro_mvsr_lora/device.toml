@@ -1,5 +1,5 @@
-# LILYGO T-Display-S3-Pro MVSR LoRa. The schema is described at the top of crates/board-kit/src/info.rs;
-# the page draws the device from `look`.
+# LILYGO T-Display-S3-Pro MVSR LoRa. The schema is described at the top of crates/board-kit/src/info.rs and, for
+# `wiring`, in docs/wiring.md; the page draws the device from `look`.
 
 [family]
 vendor = "LILYGO"
@@ -17,6 +17,42 @@ soc = "esp32s3"
 package = "ESP32-S3R8"
 flash_mb = 16
 psram_mb = 8
+
+# Pins from xiaozhi-esp32 `main/boards/lilygo/t-display-s3-pro-mvsrlora/pin_config.h` (its
+# audio enables in `tdisplays3promvsrlora_audio_codec.cc`: the microphone's driven low to
+# listen, the amplifier's high to play); the keys and the LTR-553 from LilyGO's T-Display-S3-Pro
+# README. SPI SCLK 18, MOSI 17, MISO 8, shared by the LCD (CS 39, D/C 9, reset 47), the microSD
+# (CS 14) and the LR1121 (CS 7, not modelled); I2C SDA 5, SCL 6 with the CST226SE 0x5A (reset
+# 13), SY6970 0x6A, PCF85063A 0x51, LTR-553 0x23, their interrupts on 21; backlight 48 (PWM,
+# high = lit); MAX98357A BCLK 4, LRCLK 15, data 11, enable 41 (high = on); the microphone's
+# clock 1, data 2, enable 3 (low = on); the vibration motor on 45 (PWM); BOOT 0 and the keys 12
+# and 16. The SY6970 supplies the board.
+[common.wiring]
+outputs = ["vibration"]
+load = { base_ma = 120, terms = [{ of = "backlight", ma = 90 }] }
+bus = [
+  { id = "i2c", kind = "i2c", sda = 5, scl = 6 },
+  { id = "spi", kind = "spi", sclk = 18, mosi = 17, miso = 8 },
+  { id = "i2s", kind = "i2s", bclk = 4, ws = 15, dout = 11 },
+  { id = "pdm", kind = "i2s", ws = 1, din = 2 },
+]
+part = [
+  { id = "touch", chip = "cst226se", bus = "i2c", address = 0x5a, size = [222, 480], int = 21, reset = { from = "gpio13", active = "low" } },
+  { id = "pmic", chip = "sy6970", bus = "i2c", address = 0x6a },
+  { id = "rtc", chip = "pcf85063a", bus = "i2c", address = 0x51 },
+  { id = "light", chip = "ltr553", bus = "i2c", address = 0x23 },
+  # the glass shows the sources mirrored: LilyGO's factory test (Arduino_GFX, B6h with SS set,
+  # MADCTL.MX clear) and xiaozhi (esp_lcd, SS clear, MX set) draw the same picture, and both are
+  # upright only on a glass whose first column is the controller's last source
+  { id = "lcd", chip = "st7796", bus = "spi", cs = 39, dc = 9, reset = { from = "gpio47", active = "low" }, backlight = "gpio48", glass = { base = "ST7796U-222x480", name = "ST7796U-222x480", width = 222, height = 480, x = 49, cols_reversed = true } },
+  { id = "sd", chip = "sdcard", bus = "spi", cs = 14 },
+  { id = "amp", chip = "max98357a", channel = "mix", i2s = "i2s", dout = 11, supply = "gpio41" },
+  { id = "mic", chip = "mp34dt05_a", i2s = "pdm", din = 2, supply = { from = "gpio3", active = "low" } },
+]
+key = [{ id = "boot", pin = 0 }, { id = "key1", pin = 12 }, { id = "key2", pin = 16 }]
+
+[common.wiring.lines]
+vibration = "gpio45"
 
 # The front, portrait: the 2.33" glass (about 24.9 x 53.7 mm for 222 x 480 pixels) on a black
 # board; BOOT at the lower left edge, the keys on GPIO 12 and 16 at the upper and lower right,
