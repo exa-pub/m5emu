@@ -26,6 +26,32 @@ module = "Seeed XIAO ESP32-S3"
 flash_mb = 8
 psram_mb = 8
 
+# Pins from formatBCE's ESPHome package (`packages/respeaker-lite/hardware.yaml` and
+# `packages/lite/device.yaml`, Seeed-endorsed) and Seeed's pinout picture: the I2C on SDA 5,
+# SCL 6 (XIAO D4/D5) with the AIC3204 (0x18) and the XU316 (0x42); the XU316's reset on GPIO2
+# (high holds it); one full-duplex I2S link whose clocks the XMOS drives (LRCLK 7, BCLK 8,
+# MCLK 9), the microphones in on GPIO44, the speaker out on GPIO43 through the XMOS to the DAC;
+# the USR button on GPIO3 (low = pressed); GPIO4 pulsed low toggles the XMOS's microphone mute
+# (formatBCE's `mute_toggle`), as the Mute button does (the `mute_toggle` hook, `mod.rs`); the LED
+# on GPIO1.
+[device.wiring]
+bus = [
+  { id = "i2c", kind = "i2c", sda = 5, scl = 6 },
+  { id = "i2s", kind = "i2s", mclk = 9, bclk = 8, ws = 7, dout = 43, din = 44 },
+]
+part = [
+  { id = "dac", chip = "tlv320aic3204", variant = "line_out", bus = "i2c", address = 0x18, after = "xmos" },
+  { id = "xmos", chip = "xu316", version = [1, 1, 0], bus = "i2c", address = 0x42, i2s = "i2s", din = 44, dout = 43, loopback = false, chip_inputs = { reset = 2, mic_mute = "toggle.muted" }, guess = "the XU316 reports firmware 1.1.0, the version formatBCE's package expects" },
+  { id = "toggle", hook = "mute_toggle", chip_inputs = { pulse = { from = "gpio4", active = "low" } }, guess = "the XMOS takes the falling edge of the GPIO4 pulse" },
+]
+key = [
+  { id = "user", pin = 3 },
+  { id = "mute", hook = "toggle" },
+]
+strip = [{ id = "led", pin = 1, leds = 1 }]
+lines = { mute = "toggle.muted" }
+outputs = ["mute"]
+
 [device.look]
 width = 40.0
 height = 40.0

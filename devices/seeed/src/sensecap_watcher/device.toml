@@ -32,6 +32,57 @@ psram_mb = 8
 # (components/spi_flash/spi_flash_chip_winbond.c, `spi_flash_chip_winbond_get_caps`).
 flash_id = "ef4019"
 
+# Pins from Seeed's BSP (`components/sensecap-watcher/include/sensecap-watcher.h`) as xiaozhi
+# carries it (`boards/sensecap-watcher/config.h`): the general I2C on SDA 47, SCL 48 with the
+# TCA9555 (0x21), the ES8311 (0x18), the ES7243E (0x14) and the PCF8563 (0x51); the touch I2C on
+# SDA 39, SCL 38 with the SPD2010's touch (0x53); the LCD's QSPI on PCLK 7, D0 9, D1 1, D2 14,
+# D3 13, CS 45, no reset line, the backlight on GPIO8; SPI2 on SCLK 4, MOSI 5, MISO 6 with the
+# microSD (CS 46) and the HX6538 (CS 21); I2S MCLK 10, BCLK 11, WS 12, DIN 15, DOUT 16; the
+# wheel's encoder on GPIO41 (A) and 42 (B); the LED on GPIO40; the cell through a 62k / 20k
+# divider on GPIO3 (ADC1 channel 2; BSP_BAT_VOL_RATIO, BSP_BAT_ADC_CHAN). The TCA9555: inputs P0.0
+# charging, P0.1 standby, P0.2 VBUS, P0.3 the wheel's button, P0.4 the card detect, P0.5 the touch
+# interrupt, P0.6 the HX6538's SYNC (high while it has data for the host); outputs P1.0 the card's
+# supply, P1.1 the LCD's, P1.2 the system's, P1.3 the HX6538's, P1.4 the amplifier's enable, P1.6
+# Grove, P1.7 the battery ADC; P0.7 the HX6538's reset (active low, `sscma_client`
+# `reset_active_high = false`). The cell's divider reads whatever P1.7 does (its switch is not
+# modelled) and the charger has no model.
+[device.wiring]
+bus = [
+  { id = "i2c", kind = "i2c", sda = 47, scl = 48 },
+  { id = "touch", kind = "i2c", sda = 39, scl = 38 },
+  { id = "lcd", kind = "spi", sclk = 7, mosi = 9 },
+  { id = "spi2", kind = "spi", sclk = 4, mosi = 5, miso = 6 },
+  { id = "i2s", kind = "i2s", mclk = 10, bclk = 11, ws = 12, dout = 16, din = 15 },
+]
+part = [
+  { id = "io", chip = "tca9555", bus = "i2c", address = 0x21 },
+  { id = "codec", chip = "es8311", bus = "i2c", address = 0x18, i2s = "i2s", dout = 16 },
+  { id = "adc", chip = "es7243e", bus = "i2c", address = 0x14, i2s = "i2s", din = 15 },
+  { id = "rtc", chip = "pcf8563", bus = "i2c", address = 0x51 },
+  { id = "tp", chip = "spd2010", bus = "touch", address = 0x53 },
+  { id = "lcd", chip = "spd2010", bus = "lcd", cs = 45, supply = "io.p9", backlight = { from = "gpio8", gate = "io.p9" } },
+  { id = "card", chip = "sdcard", bus = "spi2", cs = 46, supply = "io.p8" },
+  { id = "ai", chip = "hx6538", bus = "spi2", cs = 21, chip_inputs = { supply = "io.p11", reset = { from = "io.p7", active = "low" } } },
+  # an NS4150-type amplifier
+  { id = "amp", chip = "ns4150b", after = "codec", enable = "io.p12" },
+]
+input = [
+  { to = "io.p5", from = { from = "tp.int", pull = "up" } },
+  { to = "io.p6", from = "ai.sync" },
+  { to = "io.p4", from = "low", guess = "the card detect reads low with a card in" },
+  { to = "io.p0", from = "high", guess = "the charging line reads high" },
+  { to = "io.p1", from = "high", guess = "the standby line reads high" },
+  { to = "io.p2", from = "high", guess = "the VBUS line reads high" },
+]
+key = [
+  { id = "press", expander = "io", input = 3, guess = "the wheel's button reads low while pressed" },
+  { id = "wheel", encoder = [41, 42], guess = "which way A leads when turned clockwise" },
+]
+strip = [{ id = "led", pin = 40, leds = 1 }]
+battery = { pin = 3, ratio = 0.243902439 }
+lines = { speaker = "io.p12" }
+outputs = ["speaker"]
+
 [device.look]
 width = 45.0
 height = 54.0

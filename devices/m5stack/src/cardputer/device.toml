@@ -21,6 +21,25 @@ psram_mb = 0
 # 84 x 54 mm (docs): the 1.14" glass in the upper half with the G0 key beside it, the 56 keys of
 # the keyboard in four rows of fourteen below; USB-C, the microSD slot and the Grove port on the
 # edges. Key pitch and positions approximate (taken as 5.6 x 5.4 mm).
+# Pins from xiaozhi `m5stack/cardputer/config.h` and M5GFX's Cardputer data (pinned in the
+# README): LCD MOSI 35, SCLK 36, CS 37, D/C 34, reset 33 (active low), backlight 38 (PWM, high =
+# on); microSD SCLK 40, MOSI 14, MISO 39, CS 12; the G0 key; the IR LED on 44; the LED on 21.
+# The ST7789V2's RAM is portrait (135 x 240 at offset 52, 40): the glass is mounted a quarter
+# turn round in the landscape case.
+[common.wiring]
+bus = [
+  { id = "lcd", kind = "spi", sclk = 36, mosi = 35 },
+  { id = "sd", kind = "spi", sclk = 40, mosi = 14, miso = 39 },
+]
+part = [
+  { id = "lcd", chip = "st7789", bus = "lcd", cs = 37, dc = 34, reset = { from = "gpio33", active = "low" }, backlight = 38, turns = 3 },
+  { id = "card", chip = "sdcard", bus = "sd", cs = 12 },
+]
+key = [{ id = "g0", pin = 0 }]
+strip = [{ id = "led", pin = 21, leds = 1 }]
+lines = { ir = 44 }
+outputs = ["ir"]
+
 [common.look]
 width = 84.0
 height = 54.0
@@ -108,6 +127,92 @@ title = "M5Stack Cardputer"
 summary = "M5Stamp-S3 (ESP32-S3FN8), ST7789V2 240 x 135, 56-key keyboard on a 74HC138, NS4168, SPM1423, microSD"
 components = ["st7789", "ns4168", "spm1423", "sdcard", "sk6812", "74HC138", "TP4057"]
 passive = ["IR LED"]
+# I2S BCLK 41, LRCK 43, data 42 to the NS4168; the SPM1423's clock on 43 (shared with LRCK, as
+# the schematic's net shows) and its data on 46. The keyboard: GPIO8, 9 and 11 drive the
+# 74HC138's A0-A2, whose output Yn (active low) is the selected scan line; seven inputs with
+# pull-ups (13, 15, 3, 4, 5, 6, 7) read the keys on it (the `matrix` hook, `mod.rs`). An input is
+# pulled low while a held key joins it to the selected line; otherwise nothing on the board
+# drives it (the firmware turns the pad's pull-up on, M5Cardputer's `IOMatrix.cpp`), and M5GFX's
+# board detection reads it floating.
+wiring.bus = [
+  { id = "i2s", kind = "i2s", bclk = 41, ws = 43, dout = 42 },
+  { id = "pdm", kind = "i2s", ws = 43, din = 46 },
+]
+wiring.part = [
+  { id = "amp", chip = "ns4168", i2s = "i2s", dout = 42 },
+  { id = "mic", chip = "spm1423", i2s = "pdm", din = 46 },
+  { id = "keyboard", hook = "matrix", chip_inputs = { a0 = 8, a1 = 9, a2 = 11 } },
+]
+wiring.input = [
+  { to = "gpio13", from = "keyboard.in0" },
+  { to = "gpio15", from = "keyboard.in1" },
+  { to = "gpio3", from = "keyboard.in2" },
+  { to = "gpio4", from = "keyboard.in3" },
+  { to = "gpio5", from = "keyboard.in4" },
+  { to = "gpio6", from = "keyboard.in5" },
+  { to = "gpio7", from = "keyboard.in6" },
+]
+# the IR LED's driver holds G44 low even against the pad's pull-up, which M5GFX reads to tell
+# the Cardputer from the VAMeter (M5GFX 0.1.17 `M5GFX.cpp` L1474-1486)
+wiring.pull = [{ pin = 44, level = "low" }]
+wiring.key = [
+  { id = "grave", hook = "keyboard" },
+  { id = "1", hook = "keyboard" },
+  { id = "2", hook = "keyboard" },
+  { id = "3", hook = "keyboard" },
+  { id = "4", hook = "keyboard" },
+  { id = "5", hook = "keyboard" },
+  { id = "6", hook = "keyboard" },
+  { id = "7", hook = "keyboard" },
+  { id = "8", hook = "keyboard" },
+  { id = "9", hook = "keyboard" },
+  { id = "0", hook = "keyboard" },
+  { id = "minus", hook = "keyboard" },
+  { id = "equal", hook = "keyboard" },
+  { id = "del", hook = "keyboard" },
+  { id = "tab", hook = "keyboard" },
+  { id = "q", hook = "keyboard" },
+  { id = "w", hook = "keyboard" },
+  { id = "e", hook = "keyboard" },
+  { id = "r", hook = "keyboard" },
+  { id = "t", hook = "keyboard" },
+  { id = "y", hook = "keyboard" },
+  { id = "u", hook = "keyboard" },
+  { id = "i", hook = "keyboard" },
+  { id = "o", hook = "keyboard" },
+  { id = "p", hook = "keyboard" },
+  { id = "lbracket", hook = "keyboard" },
+  { id = "rbracket", hook = "keyboard" },
+  { id = "backslash", hook = "keyboard" },
+  { id = "shift", hook = "keyboard" },
+  { id = "caps", hook = "keyboard" },
+  { id = "a", hook = "keyboard" },
+  { id = "s", hook = "keyboard" },
+  { id = "d", hook = "keyboard" },
+  { id = "f", hook = "keyboard" },
+  { id = "g", hook = "keyboard" },
+  { id = "h", hook = "keyboard" },
+  { id = "j", hook = "keyboard" },
+  { id = "k", hook = "keyboard" },
+  { id = "l", hook = "keyboard" },
+  { id = "semicolon", hook = "keyboard" },
+  { id = "quote", hook = "keyboard" },
+  { id = "enter", hook = "keyboard" },
+  { id = "ctrl", hook = "keyboard" },
+  { id = "opt", hook = "keyboard" },
+  { id = "alt", hook = "keyboard" },
+  { id = "z", hook = "keyboard" },
+  { id = "x", hook = "keyboard" },
+  { id = "c", hook = "keyboard" },
+  { id = "v", hook = "keyboard" },
+  { id = "b", hook = "keyboard" },
+  { id = "n", hook = "keyboard" },
+  { id = "m", hook = "keyboard" },
+  { id = "comma", hook = "keyboard" },
+  { id = "dot", hook = "keyboard" },
+  { id = "slash", hook = "keyboard" },
+  { id = "space", hook = "keyboard" },
+]
 
 # The Cardputer-Adv: the same body and keyboard on a Stamp-S3A, the keys on a TCA8418, an ES8311
 # with an NS4150B, a BMI270.
@@ -119,5 +224,81 @@ summary = "M5Stamp-S3A (ESP32-S3FN8), ST7789V2 240 x 135, 56-key keyboard on a T
 parts = ["imu", "sd", "speaker", "mic", "leds", "wifi"]
 components = ["st7789", "tca8418", "es8311", "ns4150b", "bmi270", "sdcard", "sk6812"]
 passive = ["IR LED", "analog MEMS microphone"]
+# xiaozhi `m5stack/cardputer-adv/config.h`, M5Unified's CardputerADV row: an I2C bus on SDA 8,
+# SCL 9 with a TCA8418 keypad controller (0x34, interrupt on G11), an ES8311 codec (0x18) and a
+# BMI270 (0x68); I2S BCLK 41, LRCK 43, data 42 to the ES8311 and 46 from it, no MCLK; an NS4150B
+# that is always on (xiaozhi: "NS4150B is always on"); an analog microphone on the ES8311. The
+# keyboard is a 7 x 8 matrix on the TCA8418 (rows R0-R6, columns C0-C7): the key in row `r`,
+# column `c` of the 4 x 14 layout sits on raw row `c / 2`, raw column `r + 4 x (c % 2)` (the
+# inverse of M5Cardputer's `TCA8418KeyboardReader::remap`, which xiaozhi copies).
+wiring.bus = [
+  { id = "i2c", kind = "i2c", sda = 8, scl = 9 },
+  { id = "i2s", kind = "i2s", bclk = 41, ws = 43, dout = 42, din = 46 },
+]
+wiring.part = [
+  { id = "keypad", chip = "tca8418", bus = "i2c", address = 0x34 },
+  { id = "codec", chip = "es8311", bus = "i2c", address = 0x18, i2s = "i2s", din = 46, dout = 42 },
+  { id = "imu", chip = "bmi270", bus = "i2c", address = 0x68 },
+  { id = "amp", chip = "ns4150b", after = "codec", enable = "high" },
+]
+wiring.input = [{ to = "gpio11", from = { from = "keypad.int", pull = "up" } }]
+wiring.key = [
+  { id = "grave", keypad = "keypad", cell = [0, 0] },
+  { id = "1", keypad = "keypad", cell = [0, 4] },
+  { id = "2", keypad = "keypad", cell = [1, 0] },
+  { id = "3", keypad = "keypad", cell = [1, 4] },
+  { id = "4", keypad = "keypad", cell = [2, 0] },
+  { id = "5", keypad = "keypad", cell = [2, 4] },
+  { id = "6", keypad = "keypad", cell = [3, 0] },
+  { id = "7", keypad = "keypad", cell = [3, 4] },
+  { id = "8", keypad = "keypad", cell = [4, 0] },
+  { id = "9", keypad = "keypad", cell = [4, 4] },
+  { id = "0", keypad = "keypad", cell = [5, 0] },
+  { id = "minus", keypad = "keypad", cell = [5, 4] },
+  { id = "equal", keypad = "keypad", cell = [6, 0] },
+  { id = "del", keypad = "keypad", cell = [6, 4] },
+  { id = "tab", keypad = "keypad", cell = [0, 1] },
+  { id = "q", keypad = "keypad", cell = [0, 5] },
+  { id = "w", keypad = "keypad", cell = [1, 1] },
+  { id = "e", keypad = "keypad", cell = [1, 5] },
+  { id = "r", keypad = "keypad", cell = [2, 1] },
+  { id = "t", keypad = "keypad", cell = [2, 5] },
+  { id = "y", keypad = "keypad", cell = [3, 1] },
+  { id = "u", keypad = "keypad", cell = [3, 5] },
+  { id = "i", keypad = "keypad", cell = [4, 1] },
+  { id = "o", keypad = "keypad", cell = [4, 5] },
+  { id = "p", keypad = "keypad", cell = [5, 1] },
+  { id = "lbracket", keypad = "keypad", cell = [5, 5] },
+  { id = "rbracket", keypad = "keypad", cell = [6, 1] },
+  { id = "backslash", keypad = "keypad", cell = [6, 5] },
+  { id = "shift", keypad = "keypad", cell = [0, 2] },
+  { id = "caps", keypad = "keypad", cell = [0, 6] },
+  { id = "a", keypad = "keypad", cell = [1, 2] },
+  { id = "s", keypad = "keypad", cell = [1, 6] },
+  { id = "d", keypad = "keypad", cell = [2, 2] },
+  { id = "f", keypad = "keypad", cell = [2, 6] },
+  { id = "g", keypad = "keypad", cell = [3, 2] },
+  { id = "h", keypad = "keypad", cell = [3, 6] },
+  { id = "j", keypad = "keypad", cell = [4, 2] },
+  { id = "k", keypad = "keypad", cell = [4, 6] },
+  { id = "l", keypad = "keypad", cell = [5, 2] },
+  { id = "semicolon", keypad = "keypad", cell = [5, 6] },
+  { id = "quote", keypad = "keypad", cell = [6, 2] },
+  { id = "enter", keypad = "keypad", cell = [6, 6] },
+  { id = "ctrl", keypad = "keypad", cell = [0, 3] },
+  { id = "opt", keypad = "keypad", cell = [0, 7] },
+  { id = "alt", keypad = "keypad", cell = [1, 3] },
+  { id = "z", keypad = "keypad", cell = [1, 7] },
+  { id = "x", keypad = "keypad", cell = [2, 3] },
+  { id = "c", keypad = "keypad", cell = [2, 7] },
+  { id = "v", keypad = "keypad", cell = [3, 3] },
+  { id = "b", keypad = "keypad", cell = [3, 7] },
+  { id = "n", keypad = "keypad", cell = [4, 3] },
+  { id = "m", keypad = "keypad", cell = [4, 7] },
+  { id = "comma", keypad = "keypad", cell = [5, 3] },
+  { id = "dot", keypad = "keypad", cell = [5, 7] },
+  { id = "slash", keypad = "keypad", cell = [6, 3] },
+  { id = "space", keypad = "keypad", cell = [6, 7] },
+]
 [device.chip]
 module = "M5Stamp-S3A"

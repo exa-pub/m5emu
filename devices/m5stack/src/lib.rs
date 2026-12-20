@@ -2,9 +2,7 @@
 //! on pins and the wiring) and its README.
 use board_kit::Device;
 
-pub mod basic;
 pub mod cardputer;
-pub mod paper;
 pub mod tab5;
 
 /// Every M5Stack device the emulator knows.
@@ -12,11 +10,11 @@ pub fn devices() -> Vec<Device> {
     let mut v = Vec::new();
     v.extend(board_kit::data_family!("core2"));
     v.extend(board_kit::data_family!("cores3"));
-    v.extend(basic::devices());
+    v.extend(board_kit::data_family!("basic"));
     v.extend(board_kit::data_family!("stickc"));
     v.extend(board_kit::data_family!("atoms3_echo_base"));
     v.extend(board_kit::data_family!("atom_echos3r"));
-    v.extend(cardputer::devices());
+    v.extend(board_kit::data_family!("cardputer", cardputer::HOOKS));
     v.extend(board_kit::data_family!("sticks3"));
     v.extend(board_kit::data_family!("atom_echo"));
     v.extend(board_kit::data_family!("atoms3r_echo_base"));
@@ -25,7 +23,7 @@ pub fn devices() -> Vec<Device> {
     v.extend(board_kit::data_family!("dial"));
     v.extend(board_kit::data_family!("stamps3"));
     v.extend(board_kit::data_family!("core_ink"));
-    v.extend(paper::devices());
+    v.extend(board_kit::data_family!("paper"));
     v.extend(board_kit::data_family!("corep4x"));
     v.extend(tab5::devices());
     v.extend(board_kit::data_family!("atoms3r_cam_m12_echo_base"));
