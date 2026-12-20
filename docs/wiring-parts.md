@@ -40,7 +40,7 @@ are read).
   `address`; `measures` (`pmic.battery`, `pmic.input`) and `shunt_mohm` of a current monitor.
 - What a chip's constructor takes, on its part: `variant` (`registry::make` lists each model's,
   the first being the default: `es8388` `out1`/`out2`, `gt911` `gt911`/`gt1151`, ...); `channel`
-  `mix` of an amplifier that plays both slots; `cell_mah` of a fuel gauge's cell; `otp` of an
+  `mix` of an amplifier that plays both slots; `cell_mah` of a fuel gauge's cell (or an AXP192's, 80 % charged); `otp` of an
   AXP2101 (`[register, value]` pairs its factory programming sets); `key_points` of a CST816
   (`[x, y]` it reports for its key areas); `factory_size` of a GT911 (the resolution its factory
   configuration reports); `addresses` of a chip that latches one of several at reset (a GT911,
