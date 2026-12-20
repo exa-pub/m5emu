@@ -901,7 +901,7 @@ Espressif ESP32-S31-Korvo-1: [firmware.toml](../devices/espressif/src/esp32_s31_
 
 | Firmware | Kind | Version | Chip | Format | Size | SHA-256 | Source | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| [xiaozhi v2.6.0 (espressif-esp32-s31-korvo-1)](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_espressif-esp32-s31-korvo-1.zip) | xiaozhi | 2.6.0 | esp32s31 | zip | 3.0 MB | `4e4bbd646f46…` | [GitHub 78/xiaozhi-esp32 release v2.6.0](https://github.com/78/xiaozhi-esp32/releases/tag/v2.6.0) | **proven**: `xiaozhi` screen, wifi-setup, 6 s |
+| [xiaozhi v2.6.0 (espressif-esp32-s31-korvo-1)](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_espressif-esp32-s31-korvo-1.zip) | xiaozhi | 2.6.0 | esp32s31 | zip | 3.0 MB | `4e4bbd646f46…` | [GitHub 78/xiaozhi-esp32 release v2.6.0](https://github.com/78/xiaozhi-esp32/releases/tag/v2.6.0) | **proven**: `xiaozhi` screen, audio, wifi-setup, 6 s |
 
 #### espressif/esp32_s3_box
 
@@ -1810,7 +1810,7 @@ M5Stack CoreP4X: [firmware.toml](../devices/m5stack/src/corep4x/firmware.toml), 
 
 | Firmware | Kind | Version | Chip | Format | Size | SHA-256 | Source | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| [xiaozhi v2.6.0 (m5stack-corep4x)](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_m5stack-corep4x.zip) | xiaozhi | 2.6.0 | esp32p4 | zip | 3.1 MB | `e37751ab220c…` | [GitHub 78/xiaozhi-esp32 release v2.6.0](https://github.com/78/xiaozhi-esp32/releases/tag/v2.6.0) | **proven**: `xiaozhi` screen, wifi-setup, 8 s; `coprocessor` coprocessor, console, 5 s |
+| [xiaozhi v2.6.0 (m5stack-corep4x)](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_m5stack-corep4x.zip) | xiaozhi | 2.6.0 | esp32p4 | zip | 3.1 MB | `e37751ab220c…` | [GitHub 78/xiaozhi-esp32 release v2.6.0](https://github.com/78/xiaozhi-esp32/releases/tag/v2.6.0) | **proven**: `xiaozhi` screen, audio, wifi-setup, 8 s; `coprocessor` coprocessor, console, 5 s |
 | ESP32-C6 co-processor: ESP-Hosted 2.13.1 slave (xiaozhi) | coprocessor | 2.13.1 | esp32c6 | merged-bin |  |  | built by [scripts/esp-hosted/build.sh](../scripts/esp-hosted/build.sh) `2.13.1 esp32c6`: espressif/esp_hosted 2.13.1 from the ESP Component Registry (its slave/ directory), built with the Docker image espressif/idf:v5.5 | **proven**: `coprocessor` (as co-processor of xiaozhi v2.6.0 (m5stack-corep4x)) console, 5 s |
 
 #### m5stack/cores3
@@ -1971,7 +1971,7 @@ M5Stack Tab5: [firmware.toml](../devices/m5stack/src/tab5/firmware.toml), [READM
 | Firmware | Kind | Version | Chip | Format | Size | SHA-256 | Source | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | [xiaozhi v2.6.0 (m5stack-tab5)](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_m5stack-tab5.zip) | xiaozhi | 2.6.0 | esp32p4 | zip | 3.2 MB | `8e229886acdd…` | [GitHub 78/xiaozhi-esp32 release v2.6.0](https://github.com/78/xiaozhi-esp32/releases/tag/v2.6.0) | **proven**: `xiaozhi` screen, console, 8 s |
-| [ESPHome HMI (ST7123 panel)](https://github.com/m5stack/esphome-yaml/releases/download/2026.11.0/tab5-hmi-st7123.factory.bin) | esphome | 2026.11.0 | esp32p4 | merged-bin | 5.4 MB | `852e853570ee…` | [GitHub m5stack/esphome-yaml release 2026.11.0](https://github.com/m5stack/esphome-yaml/releases/tag/2026.11.0) | **proven**: `esphome` screen, touch, 10 s |
+| [ESPHome HMI (ST7123 panel)](https://github.com/m5stack/esphome-yaml/releases/download/2026.11.0/tab5-hmi-st7123.factory.bin) | esphome | 2026.11.0 | esp32p4 | merged-bin | 5.4 MB | `852e853570ee…` | [GitHub m5stack/esphome-yaml release 2026.11.0](https://github.com/m5stack/esphome-yaml/releases/tag/2026.11.0) | **proven**: `esphome` screen, touch, 11 s |
 | ESP32-C6 co-processor: ESP-Hosted 2.13.1 slave | coprocessor | 2.13.1 | esp32c6 | merged-bin |  |  | built by [scripts/esp-hosted/build.sh](../scripts/esp-hosted/build.sh) `2.13.1 esp32c6`: espressif/esp_hosted 2.13.1 from the ESP Component Registry (its slave/ directory), built with the Docker image espressif/idf:v5.5 | **not run** |
 
 ##### `tab5-st7121` M5Stack Tab5 (v1.x chip, ST7121 panel) (esp32p4)

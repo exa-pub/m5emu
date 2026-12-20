@@ -679,39 +679,27 @@
 500c5070 reserved-written in-model I2C1.COMD6 bits=7fffc000 got=7fffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 500c5074 reserved-written in-model I2C1.COMD7 bits=7fffc000 got=7fffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 500c6014 reserved-written in-model I2S0.INT_ENA bits=fffffff0 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
-500c6020 reset in-model I2S0.RX_CONF bits=00c0b600 got=00000000
 500c6020 reserved-written in-model I2S0.RX_CONF bits=f8004000 got=fffffefc  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
-500c6024 reset in-model I2S0.TX_CONF bits=00c0f210 got=00000000
 500c6024 reserved-written in-model I2S0.TX_CONF bits=80000000 got=fffffefc  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
-500c6028 reset in-model I2S0.RX_CONF1 bits=57478100 got=2f3c6300
-500c6028 reserved in-model I2S0.RX_CONF1 bits=00002200 got=2f3c6300
-500c6028 reserved-written in-model I2S0.RX_CONF1 bits=00001c00 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
+500c6028 reserved-written in-model I2S0.RX_CONF1 bits=00003e00 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 500c602c reserved-written fallback I2S0.TX_CONF1 bits=00003e00 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 500c6050 reserved-written in-model I2S0.RX_TDM_CTRL bits=fff00000 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 500c6054 reserved-written in-model I2S0.TX_TDM_CTRL bits=ffe00000 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 500c6080 reset fallback I2S0.DATE bits=00300230 got=02003070  # not read by any proof (census.json of scripts/census.py)
 500c6080 rw-lost fallback I2S0.DATE bits=0fffffff got=00000000  # not read by any proof (census.json of scripts/census.py)
 500c7014 reserved-written in-model I2S1.INT_ENA bits=fffffff0 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
-500c7020 reset in-model I2S1.RX_CONF bits=00c0b600 got=00000000
 500c7020 reserved-written in-model I2S1.RX_CONF bits=f8004000 got=fffffefc  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
-500c7024 reset in-model I2S1.TX_CONF bits=00c0f210 got=00000000
 500c7024 reserved-written in-model I2S1.TX_CONF bits=80000000 got=fffffefc  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
-500c7028 reset in-model I2S1.RX_CONF1 bits=57478100 got=2f3c6300
-500c7028 reserved in-model I2S1.RX_CONF1 bits=00002200 got=2f3c6300
-500c7028 reserved-written in-model I2S1.RX_CONF1 bits=00001c00 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
+500c7028 reserved-written in-model I2S1.RX_CONF1 bits=00003e00 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 500c702c reserved-written fallback I2S1.TX_CONF1 bits=00003e00 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 500c7050 reserved-written in-model I2S1.RX_TDM_CTRL bits=fff00000 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 500c7054 reserved-written in-model I2S1.TX_TDM_CTRL bits=ffe00000 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 500c7080 reset fallback I2S1.DATE bits=00300230 got=02003070  # not read by any proof (census.json of scripts/census.py)
 500c7080 rw-lost fallback I2S1.DATE bits=0fffffff got=00000000  # not read by any proof (census.json of scripts/census.py)
 500c8014 reserved-written in-model I2S2.INT_ENA bits=fffffff0 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
-500c8020 reset in-model I2S2.RX_CONF bits=00c0b600 got=00000000  # not read by any proof (census.json of scripts/census.py)
 500c8020 reserved-written in-model I2S2.RX_CONF bits=f8004000 got=fffffefc  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
-500c8024 reset in-model I2S2.TX_CONF bits=00c0f210 got=00000000  # not read by any proof (census.json of scripts/census.py)
 500c8024 reserved-written in-model I2S2.TX_CONF bits=80000000 got=fffffefc  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
-500c8028 reset in-model I2S2.RX_CONF1 bits=57478100 got=2f3c6300  # not read by any proof (census.json of scripts/census.py)
-500c8028 reserved in-model I2S2.RX_CONF1 bits=00002200 got=2f3c6300  # not read by any proof (census.json of scripts/census.py)
-500c8028 reserved-written in-model I2S2.RX_CONF1 bits=00001c00 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
+500c8028 reserved-written in-model I2S2.RX_CONF1 bits=00003e00 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 500c802c reserved-written fallback I2S2.TX_CONF1 bits=00003e00 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 500c8050 reserved-written in-model I2S2.RX_TDM_CTRL bits=fff00000 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 500c8054 reserved-written in-model I2S2.TX_TDM_CTRL bits=ffe00000 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it

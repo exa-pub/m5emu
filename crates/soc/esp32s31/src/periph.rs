@@ -272,11 +272,12 @@ impl Device for S31Gpio {
 /// configuration, FIFO-reset and update bits sit at the same offsets (RX_CONF 0x20, TX_CONF 0x24,
 /// `TX_UPDATE`/`RX_UPDATE` bit 8, ...). The S31 has its RX recombination registers at 0x30..0x40,
 /// where the S3 keeps its clock dividers: those read back as written and do not reach the model.
-/// The clocks themselves live in HP_SYS_CLKRST and are not mirrored in yet, and no DMA moves the
-/// frames: the driver's register handshakes complete, audio does not flow.
+/// The clocks live in HP_SYS_CLKRST and are mirrored in (`Peripherals::write32`); the frames move
+/// through the AHB DMA (`i2s.rs`). The frame geometry is in the moved layout (`I2sLayout::Moved`,
+/// RX_PDM2PCM_CONF at 0x4C).
 #[derive(emu_snap::Snap)]
 pub struct S31I2s { pub i2s: esp_periph::I2s, recomb: RegRam }
-impl S31I2s { pub fn new() -> Self { S31I2s { i2s: esp_periph::I2s::new(CPU_HZ), recomb: RegRam::new() } } }
+impl S31I2s { pub fn new() -> Self { S31I2s { i2s: esp_periph::I2s::moved(CPU_HZ, Some(0x4c)), recomb: RegRam::new() } } }
 impl Default for S31I2s { fn default() -> Self { Self::new() } }
 impl Device for S31I2s {
     fn read(&mut self, off: u32) -> u32 { if (0x30..=0x40).contains(&off) { self.recomb.fallback_read(off) } else { Device::read(&mut self.i2s, off) } }
