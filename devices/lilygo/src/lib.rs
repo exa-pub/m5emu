@@ -2,15 +2,13 @@
 //! on pins and the wiring) and its README; most directories here only document a board.
 use board_kit::Device;
 
-pub mod t_display_p4;
-
 /// Every LilyGO device the emulator knows.
 pub fn devices() -> Vec<Device> {
     let mut v = Vec::new();
     v.extend(board_kit::data_family!("t_cameraplus_s3"));
     v.extend(board_kit::data_family!("t_circle_s3"));
     v.extend(board_kit::data_family!("t_deck"));
-    v.extend(t_display_p4::devices());
+    v.extend(board_kit::data_family!("t_display_p4"));
     v.extend(board_kit::data_family!("t_display_s3"));
     v.extend(board_kit::data_family!("t_display_s3_amoled"));
     v.extend(board_kit::data_family!("t_display_s3_pro_mvsr_lora"));

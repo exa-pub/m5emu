@@ -16,6 +16,56 @@ package = "ESP32-P4NRW32"
 flash_mb = 16
 psram_mb = 32
 
+# Two I2C buses (xiaozhi's `boards/lilygo/t-display-p4`, `t_display_p4_config.h`): on SDA 7 /
+# SCL 8 the XL9535 expander (0x20) that switches the 3.3 V and 5 V rails, the screen's reset
+# (IO2), the touch reset (IO3) and the ESP32-C6's enable (IO14), with the HI8561's touch half
+# (0x68), the PCF8563 (0x51) and the BQ27220 (0x55); on SDA 20 / SCL 21 the ES8311 (0x18; I2S
+# MCLK 13, BCLK 12, WS 9, DOUT 10, DIN 11). The XL9535's interrupt output (ALL_INT) on GPIO 5, and
+# its pins the model follows (lilygo_device_driver at the commit LilygoBox v1.2.4 pins,
+# `src/device/t_display_p4/v1/config.h` L33-L56,
+# https://github.com/Xinyuan-LilyGO/lilygo_device_driver/blob/82e87b0cab7269b6bda6073e7a9f055a753a4d07/src/device/t_display_p4/v1/config.h#L33-L56):
+# the touch reset (TP_RSTN, active low, L244-L245), the touch interrupt (TP_INT, an input, p4) and
+# the ESP32-C6's enable (C6_ESP_EN, p14); the rails it switches and the screen's reset are taken
+# as on. The ESP32-C6-MINI-1U (4 MB) on SD slot 1 (config.h L160-L189: CLK 18, CMD 19, D0..D3
+# 14..17). The microSD socket on SD slot 0's IO MUX pins, four data lines: CLK 43, CMD 44, D0..D3
+# 39..42 (lilygo_device_driver a47cf73e, `src/device/t_display_p4/t_display_p4_config.h`
+# L141-170; xiaozhi 8b51b123 `t_display_p4_config.h` L100-127); its supply is the XL9535's IO15,
+# active low (`kSdPowerEn`, config.h L49; driver.cpp L1568-1571), taken as on like the expander's
+# other lines. Not modelled: the backlight's PWM (GPIO 51; taken as on), the ICM-20948, the
+# AW86224 haptics, the SX1262, the GPS and the camera. The BQ27220 only gauges the cell: the
+# charger is an LGS4056HDA without I2C and nothing on the board is switched by the gauge
+# (lilygo_device_driver 82e87b0c `src/device/t_display_p4/v1/config.h` L231-L232,
+# https://github.com/Xinyuan-LilyGO/lilygo_device_driver/blob/82e87b0cab7269b6bda6073e7a9f055a753a4d07/src/device/t_display_p4/v1/config.h#L231-L232),
+# so it is not the board's power chip.
+[common.wiring]
+load = { base_ma = 300 }
+bus = [
+  { id = "i2c1", kind = "i2c", sda = 7, scl = 8 },
+  { id = "i2c2", kind = "i2c", sda = 20, scl = 21 },
+  { id = "dsi", kind = "dsi" },
+  { id = "i2s", kind = "i2s", mclk = 13, bclk = 12, ws = 9, dout = 10, din = 11 },
+  { id = "sd", kind = "sdmmc", clk = 43, cmd = 44, data = [39, 40, 41, 42] },
+]
+part = [
+  { id = "io", chip = "xl9535", bus = "i2c1", address = 0x20 },
+  { id = "touch", chip = "hi8561", bus = "i2c1", address = 0x68, reset = { from = "io.p3", active = "low" } },
+  { id = "rtc", chip = "pcf8563", bus = "i2c1", address = 0x51 },
+  { id = "gauge", chip = "bq27220", bus = "i2c1", address = 0x55, cell_mah = 1500, power_chip = false, guess = "a 1500 mAh cell at 80 %: no battery is specified" },
+  { id = "codec", chip = "es8311", bus = "i2c2", address = 0x18, i2s = "i2s", din = 11, dout = 10 },
+  { id = "lcd", chip = "hi8561", bus = "dsi", panel = "HI8561" },
+  { id = "card", chip = "sdcard", bus = "sd" },
+]
+key = [{ id = "boot", pin = 35 }]
+input = [
+  { to = "io.p4", from = "touch.int" },
+  { to = "gpio5", from = { from = "io.int", pull = "up" } },
+]
+# C6_ESP_EN has a 10 kΩ resistor and 1 µF beside it (R26, C59 on the V1.0 schematic,
+# `project/T-Display-P4_V1.0(H0405S002T002-V0)_202601061148.pdf` in Xinyuan-LilyGO/T-Display-P4
+# 56d80c29), taken as the pull-up an ESP32-C6 module's EN wants: enabled while the expander's
+# pin is an input, and while it drives it high
+coprocessor = { soc = "esp32c6", enable = { from = "io.p14", pull = "up" }, sdio_slot = 1, flash_mb = 4, guess = "C6_ESP_EN is pulled up (read from the text of the schematic PDF)" }
+
 # A tall slab with the 4.05" screen. Sizes approximate.
 [common.look]
 width = 60.0
