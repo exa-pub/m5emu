@@ -7,6 +7,8 @@ names the chips a proof reached.
 """
 import json
 import pathlib
+import shutil
+import subprocess
 import sys
 import tempfile
 import types
@@ -35,6 +37,38 @@ def picture(w, h, background, marks=()):
 # a white screen with a black block of 20 x 10 of 96 x 54 pixels (3.9 % of them)
 TEXT = picture(96, 54, WHITE, [(10, 10, 30, 20, BLACK)])
 END = "[emu] 10.000 s emulated, 123 instructions, 0 resets\n"
+
+
+class FetchFirmware(unittest.TestCase):
+    """scripts/fetch-firmware.sh on a tree of one family whose image is built with an ELF."""
+
+    def fetch(self, tree):
+        return subprocess.run(["sh", str(tree / "scripts/fetch-firmware.sh")], capture_output=True, text=True,
+                              env={"PATH": "/usr/bin:/bin", "M5EMU_FIRMWARE_DIR": str(tree / "firmware")})
+
+    def test_the_elf_a_proof_names_comes_with_the_built_image(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tree = pathlib.Path(tmp)
+            family, built = tree / "devices/v/src/f", tree / "firmware/v/f"
+            family.mkdir(parents=True), (tree / "scripts").mkdir()
+            shutil.copy(regress.ROOT / "scripts/fetch-firmware.sh", tree / "scripts")
+            (family / "device.toml").write_text('[[device]]\nid = "d"\n')
+            (family / "firmware.toml").write_text('[[firmware]]\nname = "x"\nformat = "merged-bin"\nfile = "x.bin"\n'
+                                                  'build = "scripts/build.sh"\n[[firmware.proof]]\nname = "p"\nelf = "x.elf"\n')
+            build = tree / "scripts/build.sh"
+            build.write_text('echo image > "$1"\necho symbols > "${1%.bin}.elf"\n')
+            # a clean cache
+            self.assertIn("building", self.fetch(tree).stdout)
+            self.assertEqual(sorted(f.name for f in built.iterdir()), ["x.bin", "x.elf"])
+            self.assertIn("have", self.fetch(tree).stdout)
+            # a cache from before the proof named the ELF
+            (built / "x.elf").unlink()
+            self.assertIn("building", self.fetch(tree).stdout)
+            self.assertTrue((built / "x.elf").exists())
+            # a build that leaves none is an error, not a proof that is missing later
+            (built / "x.elf").unlink()
+            build.write_text('echo image > "$1"\n')
+            self.assertNotEqual(self.fetch(tree).returncode, 0)
 
 
 class Pictures(unittest.TestCase):
