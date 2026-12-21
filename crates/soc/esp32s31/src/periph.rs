@@ -262,7 +262,7 @@ impl Device for S31Gpio {
     fn write(&mut self, off: u32, v: u32) -> WriteEffect {
         match off {
             0x1b8..=0x1ec => self.g.set_pin_config(((off - 0xf4) / 4) as u8, v),
-            0xbb8..=0xbec => { if let Some(s) = self.g.func_out_sel.get_mut(((off - 0xaf4) / 4) as usize) { *s = v; } }
+            0xbb8..=0xbec => self.g.set_out_sel(((off - 0xaf4) / 4) as u8, v),
             _ => match Self::map(off) { Some(o) => self.g.write(o, v), None => self.ram.fallback_write(off, v) },
         }
         WriteEffect::NONE
