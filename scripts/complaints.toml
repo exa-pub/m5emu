@@ -201,3 +201,8 @@ why = "Parts of the ReSpeaker XVF3800, Satellite1 and StackChan that only answer
 class = "environment"
 match = ["^Failed init CST328 Device", "^qmi8658_example: Data not ready", "^bsp_extra_board: bsp_extra_codec_volume_set", "^SD_MMC\\.cpp|\\[SD_MMC\\.cpp:\\d+\\] begin", "^lcd_panel\\.rgb|^lcd\\.rgb"]
 why = "The firmware tries a part of the sibling board, asks before the first sample or before the codec is open, or finds no card."
+
+[[complaint]]
+class = "gap"
+match = ["^SensorLib: No response\\.", "^qmi: Gyroscope self-test failed"]
+why = "SensorLib's selfTestGyro() waits for the ready flag the wrong way round, so it passes only when the flag is still up at the first read after gST is cleared (src/SensorQMI8658.hpp v0.3.1 L1820). How long the chip keeps it up is not documented; ours drops it after 1 ms."
