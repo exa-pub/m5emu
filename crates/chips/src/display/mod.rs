@@ -180,6 +180,12 @@ pub struct PanelSpec {
     /// `vendor_specific_init_default`, which writes 11h, 29h and others on pages 01h..0Dh and
     /// returns with `30 00` before its SLPOUT and DISPON).
     pub jd_pages: bool,
+    /// Ilitek ILI9881C pages: `FF 98 81 xx` selects page xx; registers of a page other than 00h
+    /// shadow the DCS commands until page 00h is selected again (esp-bsp's `esp_lcd_ili9881c.c`,
+    /// `panel_ili9881c_init`, which looks for MADCTL and COLMOD on page 00h only).
+    pub ili_pages: bool,
+    /// Jadard JD9365 pages: `E0 xx` selects page xx, as `ili_pages`.
+    pub e0_pages: bool,
 }
 
 impl PanelSpec {
@@ -187,7 +193,7 @@ impl PanelSpec {
     pub const fn dcs(name: &'static str, width: usize, height: usize, id: [u8; 3]) -> PanelSpec {
         PanelSpec { name, controller: Controller::Dcs, interface: Interface::Spi4, mem_width: width, mem_height: height, x_offset: 0, y_offset: 0, width, height,
                     id, id4: None, bgr_glass: false, ips: false, ext_readback: false, upside_down: false, rows_reversed: false, cols_reversed: false, swap_xy: false, dfc_scan: false, emissive: false,
-                    brightness_reset: 0, ramctrl_endian: false, colmod_nv: false, colmod_01_16: false, command2_banks: false, on_at_reset: false, awake_at_reset: false, spd_pages: false, jd_pages: false }
+                    brightness_reset: 0, ramctrl_endian: false, colmod_nv: false, colmod_01_16: false, command2_banks: false, on_at_reset: false, awake_at_reset: false, spd_pages: false, jd_pages: false, ili_pages: false, e0_pages: false }
     }
     /// The picture's size on the glass, columns × rows: the window's, turned when `swap_xy`.
     pub const fn shown(&self) -> (usize, usize) { if self.swap_xy { (self.height, self.width) } else { (self.width, self.height) } }
