@@ -11,10 +11,13 @@
 //! 0x16/0x17 (two bits a pin); VBAT 0x22, VIN 0x24, 5VOUT 0x26 (16-bit little-endian mV); PWM
 //! 0x30-0x35; IRQ status 0x40-0x42, masks 0x43-0x45.
 //!
-//! Guesses (in the README): the reset values (DCDC and LDO on, the GPIOs inputs, the source
-//! USB, VBAT 4.1 V, VIN 5.0 V); GPIO_IN reads an output as driven and an input as the board puts
+//! Reset values, access and the registers above 0x45 are the [user manual]'s.
+//!
+//! Guesses (in the README): the source USB, VBAT 4.1 V, VIN 5.0 V; GPIO_IN reads an output as driven and an input as the board puts
 //! it (high when nothing does); an open-drain output driven high is released; registers
 //! auto-increment.
+//!
+//! [user manual]: https://m5stack-doc.oss-cn-shenzhen.aliyuncs.com/1207/M5PM1_Datasheet_EN.pdf
 use crate::RegPtr;
 use crate::io_expander::IoExpander;
 use esp_periph::i2c::I2cDevice;
@@ -27,7 +30,7 @@ const GPIO_DRV: u8 = 0x13;
 
 #[derive(emu_snap::Snap)]
 pub struct M5pm1 {
-    pub regs: [u8; 0x50],
+    pub regs: [u8; 0x100],
     p: RegPtr,
     /// the levels the board puts on the GPIOs
     inputs: u8,
@@ -37,10 +40,13 @@ impl Default for M5pm1 { fn default() -> Self { Self::new() } }
 
 impl M5pm1 {
     pub fn new() -> Self {
-        let mut m = M5pm1 { regs: [0; 0x50], p: RegPtr::default(), inputs: 0x1f };
+        let mut m = M5pm1 { regs: [0; 0x100], p: RegPtr::default(), inputs: 0x1f };
         m.regs[0x00] = 0x50; m.regs[0x01] = 0x20;                    // device ID 0x2050
         m.regs[0x04] = 0x01;                                          // powered from USB (guess)
-        m.regs[0x06] = 0x06;                                          // DCDC and LDO on (guess)
+        // the user manual's register table: hardware and firmware revision; charge, DCDC, LDO and
+        // LED control on; low-battery threshold 2.5 V; the GPIOs' outputs open drain; PWM 500 Hz;
+        // button times
+        for (r, v) in [(0x02, 0x05), (0x03, 0x06), (0x06, 0x17), (0x08, 0x40), (0x13, 0x1f), (0x34, 0xf4), (0x35, 0x01), (0x49, 0x2a)] { m.regs[r] = v; }
         m.set_mv(0x22, 4100); m.set_mv(0x24, 5000);
         m
     }
@@ -60,7 +66,7 @@ impl M5pm1 {
     }
     fn set_reg(&mut self, r: u8, v: u8) {
         match r {
-            0x00..=0x03 | GPIO_IN | 0x22..=0x27 => {}                // read only
+            0x00..=0x04 | GPIO_IN | 0x20..=0x29 | 0x48 => {}         // read only
             0x05 => self.regs[0x05] &= v,                             // the bits written 0 are cleared
             _ => if let Some(x) = self.regs.get_mut(r as usize) { *x = v },
         }

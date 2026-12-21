@@ -50,8 +50,6 @@ Other parts: WS2812 RGB LED (status, GPIO 48); SD card slot (no card included)
 
 ## Known discrepancies
 
-- The Box's GC9A01 glass is taken to have its source lines reversed (xiaozhi mirrors X for it
-  only).
 - The microSD socket's pins (CLK 17, CMD 18, DAT0 21, one data line) are taken from Spotpear's SD
   video demo, as no pinout is published.
 - The battery ADC and the charge status are not modelled.

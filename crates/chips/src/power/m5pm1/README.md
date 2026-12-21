@@ -16,7 +16,7 @@ and input voltages).
 
 ## Known discrepancies
 
-- Reset values (DCDC and LDO on, GPIOs inputs, USB source, VBAT 4.1 V, VIN 5.0 V) are guesses; the
+- The USB source, VBAT 4.1 V and VIN 5.0 V are guesses (reset values are the user manual's); the
   power key, sleep, watchdog, PWM and interrupts are registers only.
 
 ## Correctness

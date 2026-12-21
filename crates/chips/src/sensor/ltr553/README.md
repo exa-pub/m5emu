@@ -16,8 +16,7 @@ Modelled in m5emu: [mod.rs](mod.rs) (ALS and PS), with the LTR-303ALS/LTR-329ALS
 ## Known discrepancies
 
 - PART_ID reads 0x92 (guess).
-- Counts: CH0 = lux × gain × integration / 100 ms, CH1 = CH0 × the infrared share, PS = proximity ×
-  2047 (a model of the optics, guess).
+- PS = proximity × 2047 (guess).
 - New-data bits clear when a channel's last data byte is read; a new ALS_MEAS_RATE restarts the
   integration (guess).
 - INT, thresholds, persistence, PS offset and LED settings do not change what is reported.
@@ -31,6 +30,8 @@ Modelled in m5emu: [mod.rs](mod.rs) (ALS and PS), with the LTR-303ALS/LTR-329ALS
 - E3 (robustness): `tests/fuzz.rs` sends it any I2C transaction without a panic.
 - E2: the facts under *For the model* cite pinned drivers or datasheets.
 - E1: 4 entries under [Known discrepancies](#known-discrepancies).
+- E5 ([driver oracle](../../../../../tests/driver-oracle/README.md), nightly): SensorLib reads the
+  counts, which the drivers' lux formula turns back into the world's lux.
 
 ## Datasheets
 

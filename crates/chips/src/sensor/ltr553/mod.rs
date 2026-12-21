@@ -14,9 +14,10 @@
 //!   L224-L230]). PART_ID: LTR-303 / LTR-329 read A0h ([Adafruit .cpp L60-L63]; Linux compares
 //!   the high nibble, [ltr501.c L1234-L1257]).
 //!
-//! The host's `Light` becomes counts: CH0 = lux × gain × integration / 100 ms (SensorLib's gain
-//! table spans 1..64k lux at 1×, which is about one count per lux), CH1 = CH0 × the infrared
-//! share, both saturating at 65535; PS = proximity × 2047. A measurement completes every repeat
+//! The host's `Light` becomes the counts for which the lux formula the drivers use gives it back
+//! (1.7743 CH0 + 1.1059 CH1 while CH1 / (CH0 + CH1) < 0.45, two more pieces above, per gain and
+//! 100 ms of integration, [ltr_als_ps.cpp L463-L481]), with CH1 = CH0 × the infrared share, both
+//! saturating at 65535; PS = proximity × 2047. A measurement completes every repeat
 //! period (at least the integration time) while the channel is active.
 //!
 //! Guesses: LTR-553 PART_ID reads 92h; the new-data bits clear when the last data byte of the
@@ -32,6 +33,7 @@
 //! [Adafruit_LTR329_LTR303.cpp L224-L230]: https://github.com/adafruit/Adafruit_LTR329_LTR303/blob/5c001574c5699a9e42775682e3a1766433ea2923/Adafruit_LTR329_LTR303.cpp#L224-L230
 //! [Adafruit .cpp L60-L63]: https://github.com/adafruit/Adafruit_LTR329_LTR303/blob/5c001574c5699a9e42775682e3a1766433ea2923/Adafruit_LTR329_LTR303.cpp#L60-L63
 //! [ltr501.c L1234-L1257]: https://github.com/torvalds/linux/blob/0c2bc7e77f8a46125d6da37a048612fe7dd4be24/drivers/iio/light/ltr501.c#L1234-L1257
+//! [ltr_als_ps.cpp L463-L481]: https://github.com/esphome/esphome/blob/e7756d910d1228a6e7b5d4227cc49322ab385fee/esphome/components/ltr_als_ps/ltr_als_ps.cpp#L463-L481
 use super::{Light, LightSensor};
 use crate::RegPtr;
 use esp_periph::i2c::I2cDevice;
@@ -87,8 +89,11 @@ impl Ltr553 {
     fn ps_period_ns(&self) -> u64 { PS_REPEAT_MS[(self.regs[0x04] & 0x0f) as usize] * 1_000_000 }
     /// The counts the channels would read for the current light: (CH1, CH0).
     pub fn counts(&self) -> (u16, u16) {
-        let ch0 = self.light.lux.max(0.0) as f64 * GAIN[self.gain_code()] * self.integration_ms() as f64 / 100.0;
-        let ch1 = ch0 * self.light.infrared.clamp(0.0, 1.0) as f64;
+        let share = self.light.infrared.clamp(0.0, 1.0) as f64;
+        let ratio = share / (1.0 + share);
+        let lux_per_count = if ratio < 0.45 { 1.7743 + 1.1059 * share } else { 4.2785 - 1.9548 * share };   // a share of 1 is a ratio of 0.5
+        let ch0 = self.light.lux.max(0.0) as f64 / lux_per_count * GAIN[self.gain_code()] * self.integration_ms() as f64 / 100.0;
+        let ch1 = ch0 * share;
         (ch1.round().min(65535.0) as u16, ch0.round().min(65535.0) as u16)
     }
     fn measure(&mut self) {
@@ -188,7 +193,8 @@ mod tests {
         assert_eq!(s & 0x84, 0x04, "ALS new data, valid");
         let d = rd(&mut c, 0x88, 4);
         let (ch1, ch0) = (u16::from_le_bytes([d[0], d[1]]), u16::from_le_bytes([d[2], d[3]]));
-        assert_eq!((ch0, ch1), (500, 125), "250 lux × 1× × 200/100 ms; a quarter infrared");
+        // ltr_als_ps.cpp's formula at 200 ms and gain 1×
+        assert!(((1.7743 * ch0 as f64 + 1.1059 * ch1 as f64) / 2.0 - 250.0).abs() < 2.0, "{ch0} {ch1}");
         let p = rd(&mut c, 0x8d, 2);
         assert_eq!(u16::from_le_bytes([p[0], p[1]]), 1024);
         assert_eq!(rd(&mut c, 0x8c, 1)[0] & 0x05, 0, "both read");
@@ -213,7 +219,8 @@ mod tests {
         // readBothChannels: four bytes from CH1, little end first
         let d = rd(&mut c, 0x88, 4);
         let both = u32::from_le_bytes([d[0], d[1], d[2], d[3]]);
-        assert_eq!(((both >> 16) as u16, both as u16), (80, 40), "ch0 = 10 lux × 8× at 100 ms, ch1 half of it");
+        let (ch0, ch1) = ((both >> 16) as f64, (both & 0xffff) as f64);
+        assert!(((1.7743 * ch0 + 1.1059 * ch1) / 8.0 - 10.0).abs() < 0.3, "{ch0} {ch1}: 10 lux at 8×, 100 ms");
         assert_eq!(rd(&mut c, 0x8c, 1)[0] & 0x80, 0, "valid");
     }
 }

@@ -73,13 +73,19 @@ const TSENS_25C: u32 = 104;
 
 /// The temperature sensor as the P4 and the S31 have it, a block of its own (LP_TSENSOR):
 /// TSENS_CTRL (0x0) carries TSENS_OUT [7:0] and TSENS_READY (bit 8), which ESP-IDF converts as the
-/// other chips' (`hal/esp32p4/include/hal/temperature_sensor_ll.h` L36-38, L123). A conversion is
-/// done as soon as it is asked for; the alarm and its interrupt are not modelled.
-#[derive(Default, emu_snap::Snap)]
+/// other chips' (`hal/esp32p4/include/hal/temperature_sensor_ll.h` L36-38, L123). It measures while
+/// TSENS_POWER_UP (bit 22) is set, a conversion being done at once; without power OUT and READY
+/// read 0 (a guess). The alarm and its interrupt are not modelled.
+#[derive(emu_snap::Snap)]
 pub struct Tsens { ram: RegRam }
+impl Default for Tsens { fn default() -> Self { let mut ram = RegRam::new(); ram.write(0, 0x0001_9400); Tsens { ram } } }
 impl Device for Tsens {
-    fn read(&mut self, off: u32) -> u32 { if off == 0 { (self.ram.read(0) & !0x1ff) | 1 << 8 | TSENS_25C } else { self.ram.fallback_read(off) } }
-    fn write(&mut self, off: u32, value: u32) -> WriteEffect { if off == 0 { self.ram.write(0, value) } else { self.ram.fallback_write(off, value) } WriteEffect::NONE }
+    fn read(&mut self, off: u32) -> u32 {
+        if off != 0 { return self.ram.fallback_read(off); }
+        let ctrl = self.ram.read(0);
+        ctrl | if ctrl & 1 << 22 != 0 { 1 << 8 | TSENS_25C } else { 0 }
+    }
+    fn write(&mut self, off: u32, value: u32) -> WriteEffect { if off == 0 { self.ram.write(0, value & 0x00ff_f600) } else { self.ram.fallback_write(off, value) } WriteEffect::NONE }
 }
 
 #[derive(emu_snap::Snap)]

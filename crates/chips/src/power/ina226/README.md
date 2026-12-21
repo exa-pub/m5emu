@@ -24,6 +24,8 @@ Modelled in m5emu: [mod.rs](mod.rs); the board says what is measured.
 - E3 (robustness): `tests/fuzz.rs` sends it any I2C transaction without a panic.
 - E2: the facts under *For the model* cite pinned drivers or datasheets.
 - E1: 1 entry under [Known discrepancies](#known-discrepancies).
+- E5 ([driver oracle](../../../../../tests/driver-oracle/README.md), nightly): M5Unified reads bus
+  voltage, current both ways and power.
 
 ## Datasheets
 

@@ -28,6 +28,8 @@ Everest Semiconductor four-channel audio ADC, I2C + I2S/TDM. I2C address 0x40-0x
 - E3 (robustness): `tests/fuzz.rs` sends it any I2C transaction without a panic.
 - E2: the facts under *For the model* cite pinned drivers or datasheets.
 - E1: 1 entry under [Known discrepancies](#known-discrepancies).
+- E5 ([driver oracle](../../../../../tests/driver-oracle/README.md), nightly): esp_codec_dev
+  selects microphones, their gains in decibels and the TDM frame.
 
 ## Datasheets
 

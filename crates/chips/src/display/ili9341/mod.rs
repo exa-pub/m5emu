@@ -3,10 +3,12 @@
 //! after its dummy byte (datasheet V1.11 §8.3.23); RDDID is the module's and reads 00h, which is
 //! what LovyanGFX's autodetect expects of an ILI9341 before it checks that RDDST is not zero
 //! (LGFX_AutoDetect_ESP32_all.hpp L782-786, L1606). The glass of the common modules is BGR (a
-//! guess per module: esp-bsp's examples select BGR order).
+//! guess per module: esp-bsp's examples select BGR order). Display Function Control (B6h) turns the
+//! scan directions (SS, GS; datasheet §8.3.7): LovyanGFX's table sets GS, TFT_eSPI's and esp-bsp's
+//! do not.
 use super::PanelSpec;
 
-pub const ILI9341: PanelSpec = PanelSpec { id4: Some([0x00, 0x93, 0x41]), bgr_glass: true, ..PanelSpec::dcs("ILI9341", 240, 320, [0x00, 0x00, 0x00]) };
+pub const ILI9341: PanelSpec = PanelSpec { id4: Some([0x00, 0x93, 0x41]), bgr_glass: true, dfc_scan: true, ..PanelSpec::dcs("ILI9341", 240, 320, [0x00, 0x00, 0x00]) };
 /// IPS modules (ILI9341V on the LCDWIKI boards) need INVON.
 pub const ILI9341_IPS: PanelSpec = PanelSpec { name: "ILI9341V", ips: true, ..ILI9341 };
 

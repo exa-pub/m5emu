@@ -26,6 +26,8 @@ Guesses of the model:
 - E3 (robustness): `tests/fuzz.rs` sends it any command and data stream without a panic.
 - E2: the facts under *For the model* cite pinned drivers or datasheets.
 - E1: 2 entries under [Known discrepancies](#known-discrepancies).
+- E5 ([driver oracle](../../../../../tests/driver-oracle/README.md), nightly): LovyanGFX with
+  M5GFX's board data draws and reads back in eight rotations; esp_lcd draws in eight orientations.
 
 ## Datasheets
 

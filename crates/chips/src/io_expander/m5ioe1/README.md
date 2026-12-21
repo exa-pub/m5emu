@@ -23,6 +23,8 @@ M5Stack (firmware on Puya PY32L020) IO expander, I2C.
 - E3 (robustness): `tests/fuzz.rs` sends it any I2C transaction without a panic.
 - E2: the facts under *For the model* cite pinned drivers or datasheets.
 - E1: 1 guess marked in the code; none listed under Known discrepancies yet.
+- E5 ([driver oracle](../../../../../tests/driver-oracle/README.md), nightly): M5Unified drives and
+  reads its first eight pins.
 
 ## Datasheets
 

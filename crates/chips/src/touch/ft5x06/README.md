@@ -20,6 +20,8 @@ FocalTech touch controller, I2C. Modelled by the [FT6336U model](../ft6336u/mod.
 - E3: 5 unit tests of the shared model ([ft6336u](../ft6336u)); none for this variant.
 - E3 (robustness): `tests/fuzz.rs` sends the shared model ([ft6336u](../ft6336u)) any I2C transaction without a panic.
 - E2: the facts under *For the model* cite pinned drivers or datasheets.
+- E5 ([driver oracle](../../../../../tests/driver-oracle/README.md), nightly): LovyanGFX and
+  esp_lcd_touch find fingers in the corners.
 
 ## Datasheets
 

@@ -8,7 +8,7 @@
 use super::PanelSpec;
 
 /// The whole 240 × 320 RAM behind the glass, normally-black IPS (drivers send INVON).
-pub const ST7789: PanelSpec = PanelSpec { ips: true, ramctrl_endian: true, ..PanelSpec::dcs("ST7789", 240, 320, [0x85, 0x85, 0x52]) };
+pub const ST7789: PanelSpec = PanelSpec { ips: true, ramctrl_endian: true, ramrd_dummy: 16, ..PanelSpec::dcs("ST7789", 240, 320, [0x85, 0x85, 0x52]) };
 /// 240 × 240 at the top of the RAM (xiaozhi espressif/esp-sparkbot/config.h L26: no offset).
 pub const ST7789_240X240: PanelSpec = ST7789.glass("ST7789-240x240", 240, 240, 0, 0);
 /// 240 × 280, 20 rows down (xiaozhi kevin/sp-v3-dev/config.h L30-33).

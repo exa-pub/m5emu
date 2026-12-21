@@ -18,6 +18,8 @@ Jadard display controller, SPI.
 - E3: 1 unit test here; not reviewed whether their expected values come from the datasheet or from the model.
 - E3 (robustness): `tests/fuzz.rs` sends it any command and data stream without a panic.
 - E2: the facts under *For the model* cite pinned drivers or datasheets.
+- E5 ([driver oracle](../../../../../tests/driver-oracle/README.md), nightly): LovyanGFX with
+  M5GFX's board data draws and reads back in eight rotations.
 
 ## Datasheets
 

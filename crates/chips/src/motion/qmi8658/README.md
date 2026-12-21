@@ -19,23 +19,25 @@ handshake).
 
 ## Known discrepancies
 
-- Not modelled: FIFO (reads empty), the motion engine (tap, pedometer, any/no/significant motion),
-  calibration results, the INT pins, the NACK while resetting.
-- CTRL1 resets to 0x20 (BE set, no address auto-increment) (guess); BE does not change the byte
-  order on I2C, as every driver decodes little-endian with it set (guess).
-- The self-test always passes, with made-up results; how long STATUSINT holds after it is a guess.
+- Not modelled: the motion engine (tap, pedometer, any/no/significant motion), wake on motion,
+  calibration on demand, the INT pins, the sensors' turn-on times, the NACK while resetting.
+- STATUSINT bit 0 shows new data where the datasheet has the level of INT2 (guess).
+- BE (set at reset) does not change the byte order on I2C, against the datasheet: every driver
+  decodes little-endian with it set (guess).
 - The data-ready bits clear when the data registers are read (guess).
-- REVISION reads 0x7C, and the firmware version and USID after COPY_USID are made up (guess).
+- The firmware version and USID after COPY_USID are made up (guess).
 
 ## Correctness
 
 [Evidence](../../../../../CONTRIBUTING.md#evidence-levels) counted by `scripts/catalog.py` (other bullets are kept):
 
-- E4: 35 proofs reached it (32 with console checks, 33 with a golden picture) on 26 devices, of 94 on devices that carry it ([coverage](../../../../../docs/coverage.json)).
-- E3: 4 unit tests here; not reviewed whether their expected values come from the datasheet or from the model.
+- E4: 35 proofs reached it (13 with console checks, 33 with a golden picture) on 26 devices, of 94 on devices that carry it ([coverage](../../../../../docs/coverage.json)).
+- E3: 5 unit tests here; not reviewed whether their expected values come from the datasheet or from the model.
 - E3 (robustness): `tests/fuzz.rs` sends it any I2C transaction without a panic.
 - E2: the facts under *For the model* cite pinned drivers or datasheets.
 - E1: 5 entries under [Known discrepancies](#known-discrepancies).
+- E5 ([driver oracle](../../../../../tests/driver-oracle/README.md), nightly): SensorLib reads
+  every range, the output rate, the FIFO and the self-tests.
 
 ## Datasheets
 

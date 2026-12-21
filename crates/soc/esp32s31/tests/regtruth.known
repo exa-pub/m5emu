@@ -1202,3 +1202,4 @@
 20815004 reserved-written in-model ADC.CTRL1 bits=f03c3ff0 got=fffffffd  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 20815004 wo-echo in-model ADC.CTRL1 bits=00400001 got=fffffffd  # class: a write-only (write-trigger) bit reads back what was written; ESP-IDF's HAL never reads *_CLR, *_W1TS/W1TC or trigger registers back
 20815064 reserved-written in-model ADC.INT_ENA bits=01ffffff got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
+20818000 ro-written in-model LP_TSENS.CTRL bits=00000168 got=00fff768  # writing all ones sets TSENS_POWER_UP, and the powered sensor shows READY and its reading

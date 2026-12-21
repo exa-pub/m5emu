@@ -2,12 +2,13 @@
 //! `dcs::Panel`). RDDID answers 00h 91h 07h: LovyanGFX's autodetect and M5GFX's probe expect
 //! 0x079100 under mask 0xFFFFFF (LGFX_AutoDetect_ESP32_all.hpp L1081, M5GFX
 //! esp32s3_board_data.hpp L711-715). The AtomS3's 128 × 128 glass shows rows 32..159 of the RAM
-//! and needs no inversion (M5GFX esp32s3_board_data.hpp L693-703). Its filter is BGR: M5GFX
-//! (`rgb_order` false) and xiaozhi (atoms3_echo_base.cc L295) set MADCTL.BGR for it, while the 0.85"
-//! glass of the MagiClick is driven in RGB order (magiclick_c3_v2_board.cc L182).
+//! and needs no inversion (M5GFX esp32s3_board_data.hpp L693-703); its colour filter is BGR: M5GFX
+//! sets MADCTL.BGR for it, and M5Stack's AtomS3 demo then shows its images in their own colours
+//! (M5AtomS3-UserDemo `src/img_res.c`: the cyan "WiFi SCAN" title). The 0.85" glass of the MagiClick
+//! is driven in RGB order (xiaozhi's magiclick_c3_v2_board.cc L182).
 use super::PanelSpec;
 
-pub const GC9107: PanelSpec = PanelSpec::dcs("GC9107", 128, 160, [0x00, 0x91, 0x07]);
+pub const GC9107: PanelSpec = PanelSpec { ramrd_dummy: 16, ..PanelSpec::dcs("GC9107", 128, 160, [0x00, 0x91, 0x07]) };
 pub const GC9107_128X128: PanelSpec = PanelSpec { bgr_glass: true, ..GC9107.glass("GC9107-128x128", 128, 128, 0, 32) };
 
 pub const SPECS: &[PanelSpec] = &[GC9107, GC9107_128X128];

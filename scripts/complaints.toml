@@ -35,7 +35,7 @@ why = "I2C driver notices about how the application sets the bus up: internal pu
 
 [[complaint]]
 class = "silicon"
-match = ["The (3A|36)h command has been used and will be overwritten", "(swap_xy|disp_on_off) is not supported by this panel", "^DEV_DISPLAY_LCD: Failed to swap LCD panel XY: ESP_ERR_NOT_SUPPORTED", "^lcd_panel\\.io\\.(3wire_spi: Delete but keep CS|spi: Callback on_color_trans_done)", "^dsi_hal: DPI clock adjusted", "^LcdDisplay: SetupUI\\(\\) called multiple times", "^esp_lvgl:touch: LV_USE_GESTURE", "^GT911: Unable to initialize the I2C address"]
+match = ["The [0-9A-F]{2}h command has been used and will be overwritten", "(swap_xy|disp_on_off) is not supported by this panel", "^DEV_DISPLAY_LCD: Failed to swap LCD panel XY: ESP_ERR_NOT_SUPPORTED", "^lcd_panel\\.io\\.(3wire_spi: Delete but keep CS|spi: Callback on_color_trans_done)", "^dsi_hal: DPI clock adjusted", "^LcdDisplay: SetupUI\\(\\) called multiple times", "^esp_lvgl:touch: LV_USE_GESTURE", "^GT911: Unable to initialize the I2C address"]
 why = "The panel driver on its own init table and on calls the controller has no command for, no hardware read. https://github.com/espressif/esp-vision/issues/26, https://github.com/78/xiaozhi-esp32/issues/1788"
 
 [[complaint]]
@@ -107,7 +107,7 @@ why = "The Tab5 has this sensor and we do not model it (devices/m5stack/src/tab5
 
 [[complaint]]
 class = "environment"
-match = ["^(camera|Esp32Camera|EspVideo|esp_video_init|sccb|sccb_i2c|Camera|app_video|Chd-Esp32s3-Box-Board|bsp_\\w+): .*([Cc]am(era)?|sensor|video|transmit|SCCB|addr phase)", "^(ov\\d+|sc\\d+\\w*|bf3901|gc\\w+): .*([Gg]et sensor ID|read pid_h|sensor_id|Mismatch)", "Camera init(:| failed)", "init failed with error 0x105", "^EspMosaico: read left expansion EEPROM"]
+match = ["^(camera|Esp32Camera|EspVideo|esp_video_init|sccb|sccb_i2c|Camera|app_video|Chd-Esp32s3-Box-Board|bsp_\\w+): .*([Cc]am(era)?|sensor|video|transmit|SCCB|addr phase)", "^(ov\\d+|sc\\d+\\w*|bf3901|gc\\w+): .*([Gg]et sensor ID|read pid_h|sensor_id|Mismatch)", "Camera init(:| failed)", "^e?t sensor ID failed", "init failed with error 0x105", "^EspMosaico: read left expansion EEPROM"]
 why = "The firmware probes every camera it knows in turn, and the board is modelled with one of them or none. https://github.com/espressif/esp-gmf/pull/48, https://github.com/espressif/arduino-esp32/issues/13140"
 
 [[complaint]]
@@ -169,7 +169,7 @@ why = "ESPHome prints its network settings before it has joined one. https://git
 
 [[complaint]]
 class = "gap"
-match = ["^(cpp_bus_driver|lilygo_|usp_)?.*(cpp_bus_driver|lilygo_device_driver|lilygo_box|t_display_p4)", "^\\[?(lilygo|cpp_bus)", "Init(Sgm38121|Aw86224|Bus) failed", "driver\\.cpp\\]\\[\\d+ line\\]: Init\\w+ failed", "^Warning: minimal initialization failed", "isplayP4Driver init", "^8658 failed"]
+match = ["^(cpp_bus_driver|lilygo_|usp_)?.*(cpp_bus_driver|lilygo_device_driver|lilygo_box|t_display_p4)", "^\\[?(lilygo|cpp_bus)", "Init(Sgm38121|Aw86224|Bus) failed", "driver\\.cpp\\]\\[\\d+ line\\]: Init\\w+ failed", "^Warning: minimal initialization failed", "isplayP4Driver init", "^(86)?58 failed"]
 why = "The T-Display-P4's camera supply (SGM38121), haptic driver (AW86224), IMU, radio and GPS are not modelled (devices/lilygo/src/t_display_p4)."
 
 [[complaint]]
@@ -204,5 +204,5 @@ why = "The firmware tries a part of the sibling board, asks before the first sam
 
 [[complaint]]
 class = "gap"
-match = ["^SensorLib: No response\\.", "^qmi: Gyroscope self-test failed"]
-why = "SensorLib's selfTestGyro() waits for the ready flag the wrong way round, so it passes only when the flag is still up at the first read after gST is cleared (src/SensorQMI8658.hpp v0.3.1 L1820). How long the chip keeps it up is not documented; ours drops it after 1 ms."
+match = ["^SensorLib: No response\\.", "Gyroscope self-test failed"]
+why = "SensorLib's selfTestGyro() waits for the ready flag the wrong way round, so it passes only when the flag is still up at the first read after gST is cleared (src/SensorQMI8658.hpp v0.3.1 L1820). How long the chip keeps it up is not documented; ours drops it at once."
