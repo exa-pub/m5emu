@@ -21443,7 +21443,7 @@
      "log": [],
      "absent": [],
      "golden": "tests/golden/sp-esp32-s3-1.28-box/sd-video.png",
-     "notes": "The demo mounts the card on the SD host (one data line) and looks for /video1.mjpeg on it; the blank card has none, and the demo says so on the panel."
+     "notes": "The demo mounts the card on the SD host (one data line) and looks for /video1.mjpeg on it; the blank card has none, and the demo says so on the panel, mirrored: it leaves SS (B6h) clear and sets MADCTL A8h, a pair that mirrors on the glass the clock and xiaozhi show upright."
     }
    ]
   },

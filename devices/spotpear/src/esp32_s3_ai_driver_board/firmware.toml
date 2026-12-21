@@ -52,7 +52,7 @@ notes = "plays MJPEG from the SD card"
 name = "sd-video"
 seconds = 6
 console = ["Failed to open /video1.mjpeg file for reading"]
-notes = "The demo mounts the card on the SD host (one data line) and looks for /video1.mjpeg on it; the blank card has none, and the demo says so on the panel."
+notes = "The demo mounts the card on the SD host (one data line) and looks for /video1.mjpeg on it; the blank card has none, and the demo says so on the panel, mirrored: it leaves SS (B6h) clear and sets MADCTL A8h, a pair that mirrors on the glass the clock and xiaozhi show upright."
 
 [[firmware]]
 name = "1.28 Box touch clock"
