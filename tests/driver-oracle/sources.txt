@@ -1,0 +1,2 @@
+# Drivers fetched by scripts/driver-oracle.sh: directory, repository, commit, paths (sparse checkout)
+XPowersLib https://github.com/lewisxhe/XPowersLib 17132a58605034281a47c4015f0d4fe08de5ac57 /src/

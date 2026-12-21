@@ -19,6 +19,7 @@ members = [
     "crates/chips",
     "crates/board-kit",
     "crates/m5emu",
+    "tests/driver-oracle",
     "devices/m5stack",
     "devices/waveshare",
     "devices/espressif",
