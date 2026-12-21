@@ -16,6 +16,8 @@ INA3221_Class.hpp](https://github.com/m5stack/M5Unified/blob/fb20bf98cf73416bf15
 - E3: 1 unit test here; not reviewed whether their expected values come from the datasheet or from the model.
 - E3 (robustness): `tests/fuzz.rs` sends it any I2C transaction without a panic.
 - E2: the facts under *For the model* cite pinned drivers or datasheets.
+- E5 ([driver oracle](../../../../../tests/driver-oracle/README.md), nightly): M5Unified reads the
+  three channels.
 
 ## Datasheets
 

@@ -31,6 +31,8 @@ FT6236, FT5336/FT5x06, FT3267, FT3068, FT3168 and FT6146 as a `Variant`.
 - E3 (robustness): `tests/fuzz.rs` sends it any I2C transaction without a panic.
 - E2: the facts under *For the model* cite pinned drivers or datasheets.
 - E1: 3 entries under [Known discrepancies](#known-discrepancies).
+- E5 ([driver oracle](../../../../../tests/driver-oracle/README.md), nightly): LovyanGFX and
+  esp_lcd_touch find fingers in the corners.
 
 ## Datasheets
 

@@ -18,6 +18,9 @@ AXP192Constants.h](https://github.com/lewisxhe/XPowersLib/blob/17132a58605034281
 - E3: 6 unit tests here; not reviewed whether their expected values come from the datasheet or from the model.
 - E3 (robustness): `tests/fuzz.rs` sends it any I2C transaction without a panic.
 - E2: the facts under *For the model* cite pinned drivers or datasheets.
+- E5 ([driver oracle](../../../../../tests/driver-oracle/README.md), nightly): XPowersLib and
+  M5Unified set and read every rail, the charger, the cell, the coulomb counter, the key and the
+  interrupts.
 
 ## Datasheets
 

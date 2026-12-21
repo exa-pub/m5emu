@@ -17,10 +17,12 @@ Goodix touch controller, I2C. Modelled in [mod.rs](mod.rs), with the GT1151 as a
 [Evidence](../../../../../CONTRIBUTING.md#evidence-levels) counted by `scripts/catalog.py` (other bullets are kept):
 
 - E4: 52 proofs reached it (39 with console checks, 52 with a golden picture) on 27 devices, of 57 on devices that carry it ([coverage](../../../../../docs/coverage.json)).
-- E3: 6 unit tests here; not reviewed whether their expected values come from the datasheet or from the model.
+- E3: 7 unit tests here; not reviewed whether their expected values come from the datasheet or from the model.
 - E3 (robustness): `tests/fuzz.rs` sends it any I2C transaction without a panic.
 - E2: the facts under *For the model* cite pinned drivers or datasheets.
 - E1: 7 entries under [Known discrepancies](#known-discrepancies).
+- E5 ([driver oracle](../../../../../tests/driver-oracle/README.md), nightly): LovyanGFX and
+  esp_lcd_touch find fingers in the corners.
 
 ## Datasheets
 

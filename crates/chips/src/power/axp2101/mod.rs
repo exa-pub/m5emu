@@ -24,6 +24,25 @@ use esp_periph::i2c::I2cDevice;
 #[derive(Clone, Copy, PartialEq, Eq, Debug, emu_snap::Snap)]
 pub enum Ldo { Aldo1 = 0, Aldo2 = 1, Aldo3 = 2, Aldo4 = 3, Bldo1 = 4, Bldo2 = 5, Cpusldo = 6, Dldo1 = 7 }
 
+/// The bits of register `r` a write changes: the RW bits of the datasheet's register tables
+/// (V1.4 §6.13.2); registers it does not describe take every bit (a guess).
+fn writable(r: u8) -> u8 {
+    match r {
+        0x20 | 0x21 | 0x5d => 0,
+        0x12 | 0x91 | 0x58 | 0x68 => if r == 0x12 { 0x08 } else { 0x01 },
+        0x13 | 0x16 | 0x22 | 0x24 | 0x64 | 0x6a => 0x07,
+        0x14 => 0x70,
+        0x15 | 0x18 | 0x61 => 0x0f,
+        0x17 => 0x04, 0x19 => 0x37,
+        0x23 | 0x27 | 0x30 | 0x5c | 0x86 => 0x3f,
+        0x25 | 0x26 | 0x50 | 0x62 | 0x63 | 0x82 | 0x92..=0x9a => 0x1f,
+        0x2b => 0xcf, 0x36 => 0xc0, 0x42 => 0xdf, 0x59 => 0x5f, 0x65 => 0x03, 0x67 => 0xf7, 0x69 => 0x37,
+        0x80 | 0x85 => 0x7f,
+        0xa2 => 0x31,
+        _ => 0xff,
+    }
+}
+
 #[derive(emu_snap::Snap)]
 pub struct Axp2101 {
     pub regs: [u8; 256],
@@ -37,6 +56,7 @@ pub struct Axp2101 {
     pub shutdowns: u64,
     key_down: bool, key_since: u64, key_long_sent: bool,
     now: u64,
+    was_charging: bool,
     /// power-on values a board's factory programming (OTP) sets differently
     otp: &'static [(u8, u8)],
 }
@@ -45,7 +65,7 @@ impl Default for Axp2101 { fn default() -> Self { Self::new() } }
 impl Axp2101 {
     pub fn new() -> Self {
         let mut a = Axp2101 { regs: [0; 256], p: RegPtr::default(), cell: Cell::new(500.0, 0.8), usb: true, bus5v: false, temperature: 32.0, load_ma: 80.0,
-                              powered: true, shutdowns: 0, key_down: false, key_since: 0, key_long_sent: false, now: 0, otp: &[] };
+                              powered: true, shutdowns: 0, key_down: false, key_since: 0, key_long_sent: false, now: 0, was_charging: false, otp: &[] };
         a.load_defaults();
         a
     }
@@ -63,8 +83,12 @@ impl Axp2101 {
     /// are left for firmware to switch on.
     fn load_defaults(&mut self) {
         self.regs = [0; 256];
-        for &(r, v) in &[(0x03u8, 0x4au8), (0x10, 0x30), (0x12, 0x00), (0x18, 0x0f), (0x22, 0x06), (0x24, 0x06), (0x25, 0x03), (0x27, 0x10), (0x30, 0x03), (0x50, 0x14),
-                         (0x61, 0x05), (0x62, 0x0a), (0x63, 0x15), (0x64, 0x03), (0x69, 0x01), (0x80, 0x01), (0x82, 0x12), (0x83, 0x14), (0x84, 0x6a), (0x85, 0x1c),
+        // the datasheet's reset defaults (V1.4 §6.13.2); what it marks EFUSE is a generic part's
+        // guess: DCDC1 on at 3.3 V, the LDO codes at 3.3 V
+        for &(r, v) in &[(0x03u8, 0x4au8), (0x10, 0x30), (0x13, 0x03), (0x14, 0x60), (0x15, 0x06), (0x16, 0x04), (0x18, 0x0a), (0x19, 0x06), (0x1a, 0xa1), (0x22, 0x06), (0x23, 0x3f),
+                         (0x24, 0x06), (0x25, 0x1b), (0x26, 0x08), (0x27, 0x14), (0x30, 0x03), (0x40, 0xff), (0x41, 0xfc), (0x42, 0x5f), (0x50, 0x12), (0x52, 0x02), (0x53, 0x01),
+                         (0x54, 0x29), (0x55, 0x58), (0x56, 0x3e), (0x57, 0x4c), (0x59, 0x14), (0x5a, 0x37), (0x5b, 0x1e), (0x5c, 0x02), (0x5d, 0x58), (0x61, 0x05), (0x62, 0x0a),
+                         (0x63, 0x15), (0x64, 0x03), (0x65, 0x02), (0x67, 0xe6), (0x68, 0x01), (0x69, 0x01), (0x6a, 0x03), (0x80, 0x01), (0x82, 0x12), (0x83, 0x14), (0x84, 0x6a), (0x85, 0x1c),
                          (0x92, 0x0d), (0x93, 0x1c), (0x94, 0x1c), (0x95, 0x1c), (0x96, 0x1c), (0x97, 0x1c), (0x98, 0x0e), (0x99, 0x1c), (0x9a, 0x0e)] {
             self.regs[r as usize] = v;
         }
@@ -76,9 +100,9 @@ impl Axp2101 {
     fn external(&self) -> bool { self.usb || self.bus5v }
     pub fn has_supply(&self) -> bool { self.external() || self.cell.usable() }
     fn charge_enabled(&self) -> bool { self.regs[0x18] & 0x02 != 0 }
-    fn charge_target_mv(&self) -> f64 { match self.regs[0x64] & 7 { 1 => 4000.0, 2 => 4100.0, 4 => 4350.0, 5 => 4400.0, _ => 4200.0 } }
-    /// REG 62h: 25 mA steps to 200 mA, 100 mA steps above.
-    fn charge_set_ma(&self) -> f64 { let n = (self.regs[0x62] & 0x1f) as f64; if n <= 8.0 { n * 25.0 } else { 200.0 + (n - 8.0) * 100.0 } }
+    fn charge_target_mv(&self) -> f64 { match self.regs[0x64] & 7 { 0 => 5000.0, 1 => 4000.0, 2 => 4100.0, 4 => 4350.0, 5 => 4400.0, _ => 4200.0 } }
+    /// REG 62h: 25 mA steps to 200 mA, 100 mA steps above up to 1 A (codes beyond are reserved).
+    fn charge_set_ma(&self) -> f64 { let n = (self.regs[0x62] & 0x1f).min(16) as f64; if n <= 8.0 { n * 25.0 } else { 200.0 + (n - 8.0) * 100.0 } }
     pub fn charging(&self) -> bool { self.external() && self.cell.present && self.charge_enabled() && self.cell.level() < 0.999 }
     pub fn charge_ma(&self) -> f64 { if self.charging() { self.cell.taper(self.charge_set_ma()) } else { 0.0 } }
     pub fn discharge_ma(&self) -> f64 { if self.powered && !self.external() && self.cell.present { self.load_ma } else { 0.0 } }
@@ -123,7 +147,10 @@ impl Axp2101 {
     /// [getDLDO2Voltage]: https://github.com/lewisxhe/XPowersLib/blob/17132a58605034281a47c4015f0d4fe08de5ac57/src/XPowersAXP2101.hpp#L2118-L2156
     pub fn dldo2_mv(&self) -> u32 { if !self.powered || self.regs[0x91] & 1 == 0 { 0 } else { 500 + 100 * (self.regs[0x9a] & 0x1f) as u32 } }
 
-    fn raise(&mut self, reg: usize, bit: u8) { self.regs[reg] |= bit; }
+    /// The open-drain IRQ pin is pulled low: an enabled interrupt (40h..42h) is latched (48h..4Ah).
+    pub fn irq_low(&self) -> bool { self.powered && (0x40..=0x42).any(|r| self.regs[r] & self.regs[r + 8] != 0) }
+    /// Latch an interrupt; what ends its condition clears the latch of the opposite one (`ends`).
+    fn raise(&mut self, reg: usize, bit: u8, ends: u8) { self.regs[reg] = (self.regs[reg] & !ends) | bit; }
 
     pub fn reg(&self, r: u8) -> u8 {
         let w14 = |mv: f64| (mv.clamp(0.0, 16383.0)) as u16;
@@ -132,7 +159,8 @@ impl Axp2101 {
             0x01 => {
                 let direction = if self.charging() { 1 } else if self.discharge_ma() > 0.0 { 2 } else { 0 };
                 let phase = if !self.charging() { if self.external() && self.cell.level() >= 0.999 { 4 } else { 5 } } else if self.cell.level() > 0.9 { 3 } else { 2 };
-                (direction << 5) | phase | 0x08 | (if self.powered { 0x10 } else { 0 })
+                // bit 3 is set only while the input-voltage limit holds the charger back (VINDPM)
+                (direction << 5) | phase | (if self.powered { 0x10 } else { 0 })
             }
             0x34 => (w14(self.battery_mv()) >> 8) as u8, 0x35 => w14(self.battery_mv()) as u8,
             0x38 => (w14(if self.external() { 5000.0 } else { 0.0 }) >> 8) as u8, 0x39 => w14(if self.external() { 5000.0 } else { 0.0 }) as u8,
@@ -149,21 +177,23 @@ impl Axp2101 {
     pub fn set_reg(&mut self, r: u8, v: u8) {
         match r {
             0x00 | 0x01 | 0x03 | 0x34..=0x3d | 0xa4 => {}
-            0x10 => { self.regs[0x10] = v & !0x01; if v & 0x01 != 0 { self.shutdown(); } }
+            // the software restart (bit 1) is not modelled
+            0x10 => { self.regs[0x10] = v & !0x03; if v & 0x01 != 0 { self.shutdown(); } }
             0x48..=0x4a => self.regs[r as usize] &= !v,
-            _ => self.regs[r as usize] = v,
+            _ => { let w = writable(r); self.regs[r as usize] = (self.regs[r as usize] & !w) | (v & w); }
         }
     }
 }
 
 impl PowerChip for Axp2101 {
     /// The rails by their datasheet names (`dcdc1`..`dcdc5`, `aldo1`..`aldo4`, `bldo1`, `bldo2`,
-    /// `cpusldo`, `dldo1`, `dldo2`), in mV; `pwron`, the key's pin.
+    /// `cpusldo`, `dldo1`, `dldo2`), in mV; `pwron`, the key's pin; `irq`, the open-drain IRQ pin.
     fn out(&self, name: &str) -> Option<super::Out> {
         if let Some(n) = name.strip_prefix("dcdc").and_then(|n| n.parse::<usize>().ok()).filter(|n| (1..=5).contains(n)) { return Some(super::Out::Mv(self.dcdc_mv(n))); }
         if name == "dldo2" { return Some(super::Out::Mv(self.dldo2_mv())); }
         // PWRON: the key's input, pulled up inside, low while the key to ground is held
         if name == "pwron" { return Some(super::Out::Level(Some(!self.key_down))); }
+        if name == "irq" { return Some(super::Out::Level(if self.irq_low() { Some(false) } else { None })); }
         let ldo = match name {
             "aldo1" => Ldo::Aldo1, "aldo2" => Ldo::Aldo2, "aldo3" => Ldo::Aldo3, "aldo4" => Ldo::Aldo4,
             "bldo1" => Ldo::Bldo1, "bldo2" => Ldo::Bldo2, "cpusldo" => Ldo::Cpusldo, "dldo1" => Ldo::Dldo1,
@@ -171,7 +201,7 @@ impl PowerChip for Axp2101 {
         };
         Some(super::Out::Mv(self.ldo_mv(ldo)))
     }
-    fn out_names(&self) -> &'static [&'static str] { &["dcdc1", "dcdc2", "dcdc3", "dcdc4", "dcdc5", "aldo1", "aldo2", "aldo3", "aldo4", "bldo1", "bldo2", "cpusldo", "dldo1", "dldo2", "pwron"] }
+    fn out_names(&self) -> &'static [&'static str] { &["dcdc1", "dcdc2", "dcdc3", "dcdc4", "dcdc5", "aldo1", "aldo2", "aldo3", "aldo4", "bldo1", "bldo2", "cpusldo", "dldo1", "dldo2", "pwron", "irq"] }
     fn powered(&self) -> bool { self.powered }
     fn advance(&mut self, now: u64, load_ma: f64) {
         self.load_ma = load_ma;
@@ -179,30 +209,38 @@ impl PowerChip for Axp2101 {
         self.now = now;
         let net = self.charge_ma() - self.discharge_ma();
         self.cell.flow(net, hours);
+        // REG 4Ah bit 3: a charge started; bit 4: it ended with a full cell
+        if self.charging() != self.was_charging {
+            self.was_charging = !self.was_charging;
+            if self.was_charging { self.raise(0x4a, 0x08, 0x18); }
+            else if self.external() && self.cell.level() >= 0.999 { self.raise(0x4a, 0x10, 0x18); }
+        }
         if self.powered && (!self.has_supply() || (!self.external() && self.battery_mv() < 2600.0 + 100.0 * (self.regs[0x24] & 7) as f64)) { self.shutdown(); }
         if self.key_down && self.powered {
             let held_ms = (now.saturating_sub(self.key_since) / 1_000_000) as u32;
             let t = self.regs[0x27];
             let long_ms = [1000, 1500, 2000, 2500][((t >> 4) & 3) as usize];
             let off_ms = [4000, 6000, 8000, 10000][((t >> 2) & 3) as usize];
-            if !self.key_long_sent && held_ms >= long_ms { self.key_long_sent = true; self.raise(0x49, 0x04); }
+            if !self.key_long_sent && held_ms >= long_ms { self.key_long_sent = true; self.raise(0x49, 0x04, 0); }
             if self.regs[0x22] & 0x02 != 0 && held_ms >= off_ms { self.shutdown(); self.key_down = false; }
         }
     }
     fn key(&mut self, down: bool) {
         if down == self.key_down { return; }
         self.key_down = down;
+        // the pin's edges: 49h bit 1 for the press (it falls), bit 0 for the release
+        if self.powered { self.raise(0x49, if down { 0x02 } else { 0x01 }, 0); }
         if down {
             self.key_since = self.now; self.key_long_sent = false;
             if !self.powered && self.has_supply() { self.power_up(); }
         } else if self.powered && !self.key_long_sent {
-            self.raise(0x49, 0x08);
+            self.raise(0x49, 0x08, 0);
         }
     }
     fn set_usb(&mut self, present: bool) {
         if present == self.usb { return; }
         self.usb = present;
-        self.raise(0x49, if present { 0x80 } else { 0x40 });
+        self.raise(0x49, if present { 0x80 } else { 0x40 }, 0xc0);
         if present && !self.powered { self.power_up(); }
     }
     fn set_bus5v(&mut self, present: bool) {
@@ -213,7 +251,7 @@ impl PowerChip for Axp2101 {
     fn set_battery_present(&mut self, present: bool) {
         if present == self.cell.present { return; }
         self.cell.present = present;
-        self.raise(0x49, if present { 0x20 } else { 0x10 });
+        self.raise(0x49, if present { 0x20 } else { 0x10 }, 0x30);
     }
     fn set_battery_level(&mut self, fraction: f64) { self.cell.set_level(fraction); }
     fn set_temperature(&mut self, celsius: f64) { self.temperature = celsius; }
@@ -254,6 +292,30 @@ mod tests {
         assert_eq!(a.ldo_mv(Ldo::Cpusldo), 550);
         write(&mut a, 0x98, 0x12);
         assert_eq!(a.ldo_mv(Ldo::Cpusldo), 1400);
+    }
+
+    /// XPowersLib's isVbusIn is `REG 01h bit 3 == 0 && VBUS good`; the interrupts of the key's
+    /// edges and of the charger, and what clears them, are the datasheet's §6.13.2.44/45.
+    #[test]
+    fn vbus_is_seen_and_the_irq_pin_follows_the_latches() {
+        use crate::power::Out;
+        let mut a = Axp2101::new();
+        assert_eq!(read(&mut a, 0x01) & 0x08, 0, "not in VINDPM");
+        for r in 0x40..=0x42 { write(&mut a, r, 0); }
+        write(&mut a, 0x41, 0x83);
+        assert_eq!(a.out("irq"), Some(Out::Level(None)));
+        a.key(true);
+        assert_eq!((read(&mut a, 0x49) & 0x0f, a.out("irq")), (0x02, Some(Out::Level(Some(false)))));
+        a.key(false);
+        assert_eq!(read(&mut a, 0x49) & 0x0f, 0x0b, "both edges and a short press");
+        write(&mut a, 0x49, 0xff);
+        assert_eq!(a.out("irq"), Some(Out::Level(None)));
+        a.set_usb(false);
+        assert_eq!(read(&mut a, 0x49) & 0xc0, 0x40);
+        a.set_usb(true);
+        assert_eq!(read(&mut a, 0x49) & 0xc0, 0x80, "insertion clears removal");
+        write(&mut a, 0x64, 0xff);
+        assert_eq!(read(&mut a, 0x64), 0x07, "reserved bits read 0");
     }
 
     #[test]

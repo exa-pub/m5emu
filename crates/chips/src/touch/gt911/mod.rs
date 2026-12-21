@@ -239,7 +239,10 @@ impl Gt911 {
         self.irq.now = now;
         if now >= self.next_scan {
             self.next_scan = now + self.period();
-            if self.fingers.any() || self.pending || self.key_pending { self.report(); }
+            // "When touched, GT911 sends a pulse via INT pin in every scanning cycle to notify the
+            // host to read coordinates" (datasheet §8.2): also while a report waits to be collected
+            if self.fingers.any() && self.ready() && !self.screen_off && !self.in_reset && self.trigger() < 2 { self.irq.pulse(PULSE_NS); }
+            else if self.fingers.any() || self.pending || self.key_pending { self.report(); }
         }
     }
 
@@ -295,6 +298,16 @@ impl I2cDevice for Gt911At {
 
 #[cfg(test)]
 mod tests {
+    /// The datasheet's §8.2; found with LovyanGFX's driver, which looks at INT before it reads.
+    #[test]
+    fn a_report_nobody_collects_keeps_pulsing_while_touched() {
+        let mut t = super::Gt911::new(super::Variant::Gt911, 480, 800);
+        t.touch(0, 10, 20, true);
+        let mut pulses = 0;
+        let mut low = t.int_low();
+        for us in 0..100_000u64 { t.advance(us * 1000); if t.int_low() && !low { pulses += 1; } low = t.int_low(); }
+        assert!((8..=10).contains(&pulses), "{pulses} in 100 ms at 10 ms a scan");
+    }
     use super::*;
     use crate::touch::test_bus::{read, write};
     const MS: u64 = 1_000_000;

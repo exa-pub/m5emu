@@ -46,7 +46,8 @@ usage: m5emu [options] [FIRMWARE | OFFSET:FILE ...]
   OFFSET:FILE           raw data for the flash at OFFSET, e.g. 0x1000:bootloader.bin
 
 options:
-  --device NAME         which device to emulate (default core2-v1.3); --list-devices prints them all
+  --device NAME         which device to emulate (default core2-v1.3); --list-devices prints them all;
+                        FILE.toml or FILE.toml:ID: a board described by a file in the schema of a device.toml
   --rom PATH            mask ROM ELF (esp32_rev300_rom.elf, esp32s3_rev0_rom.elf, ...) or the directory holding them
   --port N              web UI port (default 8080); --listen ADDR to bind elsewhere than 127.0.0.1
   --no-web              run without the web UI
@@ -132,7 +133,8 @@ script lines (--script): SECONDS COMMAND [ARGS], e.g. `5.0 touch 108 212 1`
   world COMMAND                                  the world around the device: positions, walls,
                                                  interference, access points, BLE peers
   ble COMMAND                                    the packet-level BLE peer (needs --ble)
-  waituart0 TIMEOUT TEXT                         wait up to TIMEOUT seconds for TEXT on UART0
+  waituart0 TIMEOUT TEXT [|| TEXT ...]           wait up to TIMEOUT seconds for TEXT, or one of several,
+                                                 on UART0
   stop                                           end the run
   bt inquire [S] | connect [ADDR] | pin DIGITS | spp | send TEXT | a2dp | play tone HZ SECONDS | stop | disconnect
                                                  the world's Bluetooth phone
@@ -400,7 +402,7 @@ fn save_flash<S: Soc>(m: &Machine<S>, path: &str) {
 fn run() -> Result<(), String> {
     let o = parse_args()?;
     if let Some(areas) = &o.debug { std::env::set_var("ESP_EMU_DEBUG", areas); }
-    let device = devices::find(&o.board).ok_or_else(|| format!("unknown device {} (--list-devices)", o.board))?;
+    let device = devices::find(&o.board)?;
     match device.info.chip.soc.as_str() {
         soc if soc != "esp32p4" && o.chip_rev.is_some() => Err(format!("--chip-rev: {} is not an ESP32-P4 board", device.id())),
         "esp32" => run_on::<esp32::Esp32>(o, device),
@@ -479,7 +481,7 @@ fn drive<C: Chip>(m: &mut Machine<C>, o: &Options, boot: &mut Boot, limit: u64, 
                 },
             }
         }
-        if m.bus.cycles() >= limit || m.bus.cycles() >= m.pause_at { break; }
+        if m.bus.cycles() >= limit || m.bus.cycles() >= m.pause_at || m.script_ended() { break; }
         // with nobody to resume it, a stopped machine is the end of the run
         if !o.web && (m.host.paused || !m.host.powered) { break; }
         if let Some(path) = &o.flash_file { if saved_at.elapsed() > Duration::from_secs(5) { save_flash(m, path); *saved_at = std::time::Instant::now(); } }
@@ -763,7 +765,7 @@ fn run_on<C: Chip>(mut o: Options, device: board_kit::Device) -> Result<(), Stri
     if let Some(path) = &o.coverage { write_coverage(path, device.id(), C::NAME, m.bus.board_ref().coverage()).map_err(|e| format!("{path}: {e}"))?; }
     // a headless run that stopped before its end (an unimplemented instruction, a fault, no
     // firmware to run) did not do what it was asked: whoever runs it must not take it for a pass
-    if !o.web && limit != u64::MAX && m.bus.cycles() < limit {
+    if !o.web && limit != u64::MAX && m.bus.cycles() < limit && !m.script_ended() {
         return Err(format!("the run stopped at {:.3} s, before its end at {:.3} s ({})", m.seconds(), limit as f64 / C::CPU_HZ as f64,
                            m.host.log.last().and_then(|l| l.lines().next()).unwrap_or("no reason logged")));
     }

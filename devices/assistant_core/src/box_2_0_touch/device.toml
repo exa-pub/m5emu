@@ -93,7 +93,7 @@ cs = 14
 dc = 8
 reset = { from = "gpio18", active = "low" }
 backlight = 13
-glass = { base = "NV3030B", name = "NV3030B-296x240", width = 240, height = 296, swap_xy = true, upside_down = true }
+glass = { base = "NV3030B", name = "NV3030B-296x240", width = 240, height = 296, bgr_glass = true, swap_xy = true, upside_down = true }
 
 # The box's front. No drawing or photo with dimensions was found: a box around the 2.0" glass
 # (about 39.5 x 32 mm active at 296:240, rounded corners), the keys on its top edge; all estimates.

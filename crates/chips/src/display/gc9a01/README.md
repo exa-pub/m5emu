@@ -11,6 +11,10 @@ GalaxyCore display controller, SPI. Modelled in [mod.rs](mod.rs) with the shared
 - 240x240 round panels ([LovyanGFX](https://github.com/lovyan03/LovyanGFX/blob/6b09d5c3bec906ad1b4b736ef5bb0060f097cdf9/src/lgfx/v1/panel/Panel_GC9A01.hpp#L78)); the M5Dial runs it inverted ([M5GFX](https://github.com/m5stack/M5GFX/blob/504242a08f9f0518455596316cd83e92c66aeb10/src/board_detect/m5/generated/esp32s3_board_data.hpp#L780)).
 - RDDID values from M5GFX board detection (first byte read in the low byte): 0x019A00 under mask
   0xFFFFFF on the M5Dial ([M5GFX](https://github.com/m5stack/M5GFX/blob/504242a08f9f0518455596316cd83e92c66aeb10/src/board_detect/m5/generated/esp32s3_board_data.hpp#L792)).
+- The round glass is BGR and its source lines run against the controller's: LovyanGFX's table sets
+  SS in Display Function Control (B6h `00 20`,
+  [LovyanGFX](https://github.com/lovyan03/LovyanGFX/blob/6b09d5c3bec906ad1b4b736ef5bb0060f097cdf9/src/lgfx/v1/panel/Panel_GC9A01.hpp#L114),
+  datasheet §6.3.3), firmware on esp-bsp's driver mirrors X in MADCTL instead.
 - m5emu: modelled.
 
 ## Known discrepancies
@@ -24,10 +28,12 @@ Guesses of the model:
 [Evidence](../../../../../CONTRIBUTING.md#evidence-levels) counted by `scripts/catalog.py` (other bullets are kept):
 
 - E4: 11 proofs reached it (7 with console checks, 11 with a golden picture) on 8 devices, of 11 on devices that carry it ([coverage](../../../../../docs/coverage.json)).
-- E3: 2 unit tests here; not reviewed whether their expected values come from the datasheet or from the model.
+- E3: 1 unit test here; not reviewed whether their expected values come from the datasheet or from the model.
 - E3 (robustness): `tests/fuzz.rs` sends it any command and data stream without a panic.
 - E2: the facts under *For the model* cite pinned drivers or datasheets.
 - E1: 1 entry under [Known discrepancies](#known-discrepancies).
+- E5 ([driver oracle](../../../../../tests/driver-oracle/README.md), nightly): LovyanGFX with
+  M5GFX's board data draws and reads back in eight rotations; esp_lcd draws in eight orientations.
 
 ## Datasheets
 

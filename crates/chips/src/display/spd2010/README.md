@@ -22,6 +22,8 @@ modelled in [touch.rs](touch.rs), compiled as `chips::touch::spd2010`; the displ
 - E3 (robustness): `tests/fuzz.rs` sends it any I2C transaction without a panic.
 - E2: the facts under *For the model* cite pinned drivers or datasheets.
 - E1: 3 entries under [Known discrepancies](#known-discrepancies).
+- E5 ([driver oracle](../../../../../tests/driver-oracle/README.md), nightly): esp_lcd draws in
+  eight orientations.
 
 ## Datasheets
 

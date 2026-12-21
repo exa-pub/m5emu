@@ -7,7 +7,7 @@ use super::PanelSpec;
 
 /// Its Display Function Control (B6h) mirrors the scan: Arduino_GFX's init sends 80h 22h 3Bh
 /// (SS set) and draws with MADCTL.MX clear, esp_lcd's sends 80h 02h 3Bh and mirrors with MX.
-pub const ST7796: PanelSpec = PanelSpec { dfc_scan: true, ..PanelSpec::dcs("ST7796", 320, 480, [0x00, 0x00, 0x00]) };
+pub const ST7796: PanelSpec = PanelSpec { dfc_scan: true, ramrd_16: true, ..PanelSpec::dcs("ST7796", 320, 480, [0x00, 0x00, 0x00]) };
 /// 222 × 480 of the RAM from column 49, BGR IPS glass: the LILYGO T-Display-S3-Pro's driver
 /// sets that gap, mirrors X and inverts (xiaozhi lilygo/t-display-s3-pro-mvsrlora/
 /// lilygo-t-display-s3-pro-mvsrlora.cc L195-203); mirrored, columns 49..270 are still the ones shown.

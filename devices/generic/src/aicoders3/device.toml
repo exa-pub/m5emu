@@ -68,7 +68,7 @@ cs = 21
 dc = 16
 reset = { from = "gpio15", active = "low" }
 backlight = 13
-glass = { base = "ST7789", name = "ST7789V-240x296", width = 240, height = 296, ips = false }
+glass = { base = "ST7789", name = "ST7789V-240x296", width = 240, height = 296, ips = false, bgr_glass = true }
 
 # No photo or drawing: a board around a 240 x 296 glass (about 1.9", 28 x 34.6 mm active), BOOT and
 # the LED below it; sizes and places are estimates.

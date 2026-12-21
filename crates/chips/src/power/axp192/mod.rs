@@ -186,9 +186,16 @@ impl Axp192 {
 
     // ---------------------------------------------------------------- what the board reads off the pins
     pub fn dcdc1_mv(&self) -> u32 { if self.powered && self.regs[0x12] & 0x01 != 0 { 700 + 25 * (self.regs[0x26] & 0x7f) as u32 } else { 0 } }
+    /// DCDC2: REG 12h bit 4, REG 23h[5:0], 0.7 V + 25 mV a step.
+    pub fn dcdc2_mv(&self) -> u32 { if self.powered && self.regs[0x12] & 0x10 != 0 { 700 + 25 * (self.regs[0x23] & 0x3f) as u32 } else { 0 } }
     pub fn dcdc3_mv(&self) -> u32 { if self.powered && self.regs[0x12] & 0x02 != 0 { 700 + 25 * (self.regs[0x27] & 0x7f) as u32 } else { 0 } }
     pub fn ldo2_mv(&self) -> u32 { if self.powered && self.regs[0x12] & 0x04 != 0 { 1800 + 100 * (self.regs[0x28] >> 4) as u32 } else { 0 } }
     pub fn ldo3_mv(&self) -> u32 { if self.powered && self.regs[0x12] & 0x08 != 0 { 1800 + 100 * (self.regs[0x28] & 0x0f) as u32 } else { 0 } }
+    /// GPIO0 as a low-noise LDO (REG 90h function 010): 1.8 V + 100 mV a step of REG 91h[7:4].
+    pub fn ldoio0_mv(&self) -> u32 { if self.powered && self.regs[0x90] & 7 == 2 { 1800 + 100 * (self.regs[0x91] >> 4) as u32 } else { 0 } }
+    /// The open-drain IRQ pin is pulled low: an enabled interrupt (REG 40h..43h, 4Ah) is latched
+    /// (REG 44h..47h, 4Dh).
+    pub fn irq_low(&self) -> bool { self.powered && ((0x40..=0x43).any(|r| self.regs[r] & self.regs[r + 4] != 0) || self.regs[0x4a] & self.regs[0x4d] != 0) }
     pub fn exten(&self) -> bool { self.powered && self.regs[0x12] & 0x40 != 0 }
     /// Level on GPIO0..2 as an open-drain output with a pull-up outside: `None` when the pin
     /// is not an output (input, ADC, floating, PWM).
@@ -197,6 +204,7 @@ impl Axp192 {
         if !self.powered { return None; }
         match (n, mode) {
             (0..=2, 0) => Some(self.regs[0x94] & (1 << n) != 0),
+            (0..=2, 5) => Some(false),                                   // "low output"
             _ => None,
         }
     }
@@ -205,6 +213,7 @@ impl Axp192 {
         if !self.powered || !(1..=2).contains(&n) { return 0.0; }
         let mode = self.regs[0x91 + n] & 7;
         match mode {
+            5 => 1.0,
             0 => if self.regs[0x94] & (1 << n) == 0 { 1.0 } else { 0.0 },
             2 => {
                 // PWMn: period X·Y1, high for Y2 of Y1 (REG 98h..9Ah, 9Bh..9Dh)
@@ -291,15 +300,19 @@ impl Axp192 {
 }
 
 impl PowerChip for Axp192 {
-    /// The rails, `exten` (the EXTEN pin: the 5 V boost's enable), `gpio0`..`gpio4` as
+    /// The rails (`ldoio0` is GPIO0 as an LDO), `irq` (the open-drain IRQ pin), `exten` (the
+    /// EXTEN pin: the 5 V boost's enable), `gpio0`..`gpio4` as
     /// open-drain outputs and `pwm1`, `pwm2` (GPIO1, GPIO2 as current sinks, plain or PWM).
     fn out(&self, name: &str) -> Option<super::Out> {
         use super::Out;
         Some(match name {
             "dcdc1" => Out::Mv(self.dcdc1_mv()),
             "dcdc3" => Out::Mv(self.dcdc3_mv()),
+            "dcdc2" => Out::Mv(self.dcdc2_mv()),
             "ldo2" => Out::Mv(self.ldo2_mv()),
             "ldo3" => Out::Mv(self.ldo3_mv()),
+            "ldoio0" => Out::Mv(self.ldoio0_mv()),
+            "irq" => Out::Level(if self.irq_low() { Some(false) } else { None }),
             "exten" => Out::Level(Some(self.exten())),
             "gpio0" => Out::Level(self.gpio_out(0)),
             "gpio1" => Out::Level(self.gpio_out(1)),
@@ -311,7 +324,7 @@ impl PowerChip for Axp192 {
             _ => return None,
         })
     }
-    fn out_names(&self) -> &'static [&'static str] { &["dcdc1", "dcdc3", "ldo2", "ldo3", "exten", "gpio0", "gpio1", "gpio2", "gpio3", "gpio4", "pwm1", "pwm2"] }
+    fn out_names(&self) -> &'static [&'static str] { &["dcdc1", "dcdc2", "dcdc3", "ldo2", "ldo3", "ldoio0", "irq", "exten", "gpio0", "gpio1", "gpio2", "gpio3", "gpio4", "pwm1", "pwm2"] }
     fn powered(&self) -> bool { self.powered }
     fn advance(&mut self, now: u64, load_ma: f64) { self.load_ma = load_ma; Axp192::advance(self, now); }
     fn key(&mut self, down: bool) { Axp192::key(self, down); }

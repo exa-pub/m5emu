@@ -16,6 +16,19 @@ impl Timer {
     fn enabled(&self) -> bool { self.config & (1 << 31) != 0 }
     fn increasing(&self) -> bool { self.config & (1 << 30) != 0 }
     fn alarm_enabled(&self) -> bool { self.config & (1 << 10) != 0 }
+    /// Counter steps until the alarm fires, 0 when it fires at once. An alarm enabled when the
+    /// counter has already reached (or passed) its value fires at once: "If an alarm value is set
+    /// and the timer has already reached this value, the alarm is triggered immediately" (ESP-IDF
+    /// timer documentation for this chip); esp-rtos arms a wake-up that is already due exactly so,
+    /// counter reloaded to 0, alarm 0. A counter 100000 steps before its overflow has not passed
+    /// an alarm at 100000: it wraps and reaches it (ESP-IDF's `gptimer_overflow` test). Where
+    /// "passed" ends is a guess: half the counter's range, as on the later chips (esp-periph
+    /// `timg`, whose TRMs give a table; this chip's does not).
+    fn steps_to_alarm(&self) -> u64 {
+        let (ahead, behind) = (self.alarm.wrapping_sub(self.count), self.count.wrapping_sub(self.alarm));
+        let (ahead, behind) = if self.increasing() { (ahead, behind) } else { (behind, ahead) };
+        if behind < 1 << 63 { 0 } else { ahead }
+    }
     /// Advance by `apb` ticks; true when the alarm was reached.
     fn tick(&mut self, apb: u64) -> bool {
         if !self.enabled() { return false; }
@@ -24,15 +37,10 @@ impl Timer {
         let mut steps = self.prescale_acc / div;
         self.prescale_acc %= div;
         if steps == 0 { return false; }
-        let (inc, alarm) = (self.increasing(), self.alarm);
-        // An alarm enabled when the counter has already reached (or passed) its value fires at
-        // once: "If an alarm value is set and the timer has already reached this value, the alarm
-        // is triggered immediately" (ESP-IDF timer documentation for this chip). esp-rtos arms a
-        // wake-up that is already due exactly so: counter reloaded to 0, alarm 0.
-        let gap = |c: u64| if inc { alarm.saturating_sub(c) } else { c.saturating_sub(alarm) };
+        let inc = self.increasing();
         let mut fired = false;
         if self.alarm_enabled() {
-            if let Some(d) = Some(gap(self.count)).filter(|&d| d <= steps) {
+            if let Some(d) = Some(self.steps_to_alarm()).filter(|&d| d <= steps) {
                 fired = true;
                 steps -= d;
                 // autoreload restarts from `load`; either way the remaining steps count on, and
@@ -48,7 +56,7 @@ impl Timer {
     fn until_alarm(&self) -> Option<u64> {
         if !self.enabled() || !self.alarm_enabled() { return None; }
         // reached or passed already: due at the next step of the prescaler
-        let steps = if self.increasing() { self.alarm.saturating_sub(self.count) } else { self.count.saturating_sub(self.alarm) }.max(1);
+        let steps = self.steps_to_alarm().max(1);
         Some((steps.saturating_mul(self.divider())).saturating_sub(self.prescale_acc).max(1))
     }
     fn read(&self, o: u32) -> u32 {
@@ -155,6 +163,16 @@ impl Device for TimerGroup {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_counter_near_its_end_wraps_before_it_reaches_the_alarm() {
+        // ESP-IDF's test `gptimer_overflow`: reload 100000 steps before the end, alarm at 100000
+        let mut t = Timer { config: (1 << 31) | (1 << 30) | (1 << 29) | (1 << 10) | (80 << 13), count: u64::MAX - 100_000, alarm: 100_000, load: u64::MAX - 100_000, ..Default::default() };
+        assert_eq!(t.until_alarm(), Some(200_001 * 80));
+        assert!(!t.tick(200_000 * 80));
+        assert!(t.tick(80));
+        assert_eq!(t.count, u64::MAX - 100_000);
+    }
 
     #[test]
     fn the_lac_timer_counts_latches_and_raises_its_level_interrupt() {

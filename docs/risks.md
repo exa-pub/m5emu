@@ -28,3 +28,9 @@ and code comments cite them; a risk that is closed leaves the list.
 - **R21** The wiring of about 85 devices is confirmed only by the project whose firmware proves them
   (xiaozhi's board files) and of a few by nothing but one source: `scripts/wiring_sources.py`
   counts 85 % of the wired SoC pins confirmed, 37 % by two sources.
+- **R30** A board's glass (colour order, inversion, mounting) is described from what its firmware
+  sets, and goldens are recorded here: firmware with a wrong setting of its own, or a glass only one
+  firmware was seen on, cannot be told from a wrong description. The MIPI-DSI controllers' scan bits
+  are not applied ([chips](../crates/chips/README.md#known-discrepancies)).
+- **R31** Chips the [driver oracle](../tests/driver-oracle/README.md) does not cover rest on proofs that
+  touch a few registers and on tests that replay a driver.

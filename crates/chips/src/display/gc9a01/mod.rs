@@ -3,15 +3,16 @@
 //! opened with FEh / EFh (inter register enable, esp-bsp esp_lcd_gc9a01.c L188-190) and kept.
 //! RDDID answers 00h 9Ah 01h: M5GFX's board detection expects 0x019A00 under mask 0xFFFFFF on the
 //! M5Dial, whose glass is normally black (esp32s3_board_data.hpp L780, L792).
-//! The page draws the round mask from the device description.
 //!
-//! The 240 × 240 round glass shows the RAM mirrored while SS (B6h, second parameter, bit 5; 0 after
-//! reset, GC9A01 datasheet 6.3.3) is clear: M5GFX sets it (B6h 00h 20h, Panel_GC9A01.hpp L114) and
-//! leaves MADCTL at 0, while the drivers that leave it clear set MADCTL.MX (CircuitPython's board.c
-//! of the same M5Dial, L20-21, and ESPHome's GC9A01A).
+//! The round 240 × 240 glass: its colour filter is BGR (M5GFX leaves MADCTL.BGR set for the M5Dial,
+//! and so does every board's firmware checked) and its source lines run against the controller's.
+//! The init tables of LovyanGFX, Arduino_GFX and TFT_eSPI turn them with SS in Display Function
+//! Control (B6h `00 20`, datasheet §6.3.3); esp-bsp's driver leaves B6h alone, and the boards that
+//! use it mirror X in MADCTL.
+//! The page draws the round mask from the device description.
 use super::PanelSpec;
 
-pub const GC9A01: PanelSpec = PanelSpec { ips: true, dfc_scan: true, cols_reversed: true, ..PanelSpec::dcs("GC9A01", 240, 240, [0x00, 0x9a, 0x01]) };
+pub const GC9A01: PanelSpec = PanelSpec { ips: true, bgr_glass: true, cols_reversed: true, dfc_scan: true, ramrd_dummy: 16, ..PanelSpec::dcs("GC9A01", 240, 240, [0x00, 0x9a, 0x01]) };
 
 pub const SPECS: &[PanelSpec] = &[GC9A01];
 
@@ -26,19 +27,14 @@ mod tests {
         assert_eq!(lgfx_panel_id(&mut p, 0x04) & 0xff_ffff, 0x01_9a00);
         // esp_lcd_gc9a01.c panel_gc9a01_init: SLPOUT, MADCTL, COLMOD, then the table at L188
         let table: &[(u8, &[u8])] = &[(0xfe, &[]), (0xef, &[]), (0xeb, &[0x14]), (0x84, &[0x60]), (0x85, &[0xff]), (0x86, &[0xff]), (0x87, &[0xff]), (0x8e, &[0xff]), (0x8f, &[0xff]), (0x88, &[0x0a]), (0x89, &[0x23]), (0x8a, &[0x00]), (0x8b, &[0x80]), (0x8c, &[0x01]), (0x8d, &[0x03]), (0x90, &[0x08, 0x08, 0x08, 0x08]), (0xff, &[0x60, 0x01, 0x04]), (0xc3, &[0x13]), (0xc4, &[0x13]), (0xc9, &[0x30]), (0xbe, &[0x11]), (0xe1, &[0x10, 0x0e]), (0xdf, &[0x21, 0x0c, 0x02]), (0xf0, &[0x45, 0x09, 0x08, 0x08, 0x26, 0x2a]), (0xf1, &[0x43, 0x70, 0x72, 0x36, 0x37, 0x6f]), (0xf2, &[0x45, 0x09, 0x08, 0x08, 0x26, 0x2a]), (0xf3, &[0x43, 0x70, 0x72, 0x36, 0x37, 0x6f]), (0xed, &[0x1b, 0x0b]), (0xae, &[0x77]), (0xcd, &[0x63]), (0x70, &[0x07, 0x07, 0x04, 0x0e, 0x0f, 0x09, 0x07, 0x08, 0x03]), (0xe8, &[0x34]), (0x60, &[0x38, 0x0b, 0x6d, 0x6d, 0x39, 0xf0, 0x6d, 0x6d]), (0x61, &[0x38, 0xf4, 0x6d, 0x6d, 0x38, 0xf7, 0x6d, 0x6d]), (0x62, &[0x38, 0x0d, 0x71, 0xed, 0x70, 0x70, 0x38, 0x0f, 0x71, 0xef, 0x70, 0x70]), (0x63, &[0x38, 0x11, 0x71, 0xf1, 0x70, 0x70, 0x38, 0x13, 0x71, 0xf3, 0x70, 0x70]), (0x64, &[0x28, 0x29, 0xf1, 0x01, 0xf1, 0x00, 0x07]), (0x66, &[0x3c, 0x00, 0xcd, 0x67, 0x45, 0x45, 0x10, 0x00, 0x00, 0x00]), (0x67, &[0x00, 0x3c, 0x00, 0x00, 0x00, 0x01, 0x54, 0x10, 0x32, 0x98]), (0x74, &[0x10, 0x45, 0x80, 0x00, 0x00, 0x4e, 0x00]), (0x98, &[0x3e, 0x07]), (0x99, &[0x3e, 0x07])];
-        esp_lcd_bringup(&mut p, Wire::Spi4, true, 0x08, 0x55, table, true);
-        draw_bitmap(&mut p, Wire::Spi4, (0, 0), (120, 121), (120, 121), &[0x07, 0xe0]);
-        assert_eq!(p.frame()[120 * 240 + 119], 0x07e0, "SS clear and MX clear: mirrored");
-    }
-
-    /// The same M5Dial glass, driven the two ways its firmware does: both pictures are upright.
-    #[test]
-    fn ss_and_mx_each_turn_the_mirrored_glass_upright() {
-        for (b6, madctl) in [([0x00u8, 0x20], 0x00u8), ([0x00, 0x00], 0x40)] {
-            let mut p = Panel::new(GC9A01);
-            for (c, d) in [(0xb6u8, &b6[..]), (0x11, &[]), (0x21, &[]), (0x29, &[]), (0x3a, &[0x55]), (0x36, &[madctl])] { cmd(&mut p, c, d); }
-            draw_bitmap(&mut p, Wire::Spi4, (0, 0), (1, 1), (1, 1), &[0x07, 0xe0]);
-            assert_eq!(p.frame()[0], 0x07e0, "B6h {b6:02x?}, MADCTL {madctl:02x}");
-        }
+        // the boards mirror X and select BGR: MADCTL 48h
+        esp_lcd_bringup(&mut p, Wire::Spi4, true, 0x48, 0x55, table, true);
+        draw_bitmap(&mut p, Wire::Spi4, (0, 0), (20, 21), (120, 121), &[0xf8, 0x00]);
+        assert_eq!(p.frame()[120 * 240 + 20], 0xf800);
+        // LovyanGFX's Panel_GC9A01: SS in B6h instead, MADCTL 08h
+        send(&mut p, Wire::Spi4, 0xb6, &[0x00, 0x20]);
+        send(&mut p, Wire::Spi4, 0x36, &[0x08]);
+        draw_bitmap(&mut p, Wire::Spi4, (0, 0), (30, 31), (120, 121), &[0xf8, 0x00]);
+        assert_eq!(p.frame()[120 * 240 + 30], 0xf800);
     }
 }

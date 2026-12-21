@@ -12,7 +12,6 @@ cargo build --profile fast -p m5emu           # target/fast/m5emu
 cargo test --profile fast --workspace
 python3 scripts/catalog.py --check            # catalogs, Correctness sections, links, proof rules
 python3 scripts/doclint.py                    # the size of the Markdown
-python3 scripts/wiring_sources.py --check     # the wiring against others' board definitions
 python3 -m unittest discover -s scripts -p 'test_*.py'
 ```
 
@@ -67,8 +66,8 @@ with `--update` and looked at. A new device comes with a proof.
 Every crate, SoC, chip and device family README has a `## Correctness` section: one line per
 level that applies, naming what proves it.
 
-- **E5** a differential test against an independent oracle (binutils, QEMU, the interpreter, the
-  uninterrupted run, a capture from hardware).
+- **E5** a differential test against an independent oracle (binutils, QEMU, a vendor's driver, the
+  interpreter, the uninterrupted run, a capture from hardware).
 - **E4** firmware proofs with console checks or a golden picture.
 - **E3** unit tests; say whether their expected values come from a source or from the model.
 - **E2** behaviour cited to a pinned source (datasheet, TRM, vendor driver), untested.

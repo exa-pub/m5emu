@@ -29,6 +29,8 @@ Modelled in m5emu: [mod.rs](mod.rs), with the PCF85063TP (no alarm or timer) as 
 - E3 (robustness): `tests/fuzz.rs` sends it any I2C transaction without a panic.
 - E2: the facts under *For the model* cite pinned drivers or datasheets.
 - E1: 5 entries under [Known discrepancies](#known-discrepancies).
+- E5 ([driver oracle](../../../../../tests/driver-oracle/README.md), nightly): SensorLib sets dates
+  over month and leap boundaries, alarms and the stop bit.
 
 ## Datasheets
 

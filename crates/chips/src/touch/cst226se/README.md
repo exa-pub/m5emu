@@ -19,6 +19,8 @@ README](../cst9220/README.md#known-discrepancies).
 - E3: 4 unit tests of the shared model ([cst9220](../cst9220)); none for this variant.
 - E3 (robustness): `tests/fuzz.rs` sends the shared model ([cst9220](../cst9220)) any I2C transaction without a panic.
 - E2: the facts under *For the model* cite pinned drivers or datasheets.
+- E5 ([driver oracle](../../../../../tests/driver-oracle/README.md), nightly): LovyanGFX finds
+  fingers in the corners.
 
 ## Datasheets
 

@@ -1,0 +1,4 @@
+# Tests of ESP-IDF's test apps that cannot pass on the bare board of boards.toml, each with why:
+# hardware the board does not have, or a known gap of the model (then with its place in Known
+# discrepancies). scripts/idf-tests.py fails when a test listed here passes.
+#   app, tests (their names; the second of a name is "NAME #2"), targets (all when absent), reason

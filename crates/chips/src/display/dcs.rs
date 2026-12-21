@@ -4,7 +4,7 @@
 //! RAMWRC in 16-, 18- or 24-bit pixels, MADCTL, inversion, sleep, on/off, brightness);
 //! vendor commands (B0h..FFh) are taken and kept. Reads are modelled to the bit, because
 //! firmware identifies the panel by clocking them out one edge at a time: an 8-bit read answers
-//! at once, a 24- or 32-bit read after one dummy clock, RAMRD after eight. The ILI9342's `D9h`
+//! at once, a 24- or 32-bit read after one dummy clock, RAMRD after `ramrd_dummy`. The ILI9342's `D9h`
 //! index register that selects which parameter an 8-bit read returns is there too — M5GFX tells
 //! the C from the E with it.
 //!
@@ -33,6 +33,12 @@ pub struct Panel {
     pub madctl: u8, pub colmod: u8, pub inverted: bool, pub sleeping: bool, pub on: bool,
     /// TEON (35h) .. TEOFF (34h): the tearing-effect output
     pub te_on: bool,
+    /// IDMON (39h): eight colours
+    pub idle: bool,
+    /// PTLON (12h) shows only the rows of PTLAR (30h), first and last; NORON (13h) ends it
+    partial_on: bool, partial: (u16, u16),
+    /// VSCRDEF (33h): top fixed area and scrolling area, rows, and VSCRSADD (37h), once set
+    scroll: Option<(u16, u16, u16)>,
     /// WRDISBV (51h) and WRCTRLD (53h)
     pub brightness: u8, pub ctrl_display: u8,
     /// 16-bit pixels arrive low byte first (ST7789 RAMCTRL)
@@ -55,7 +61,7 @@ pub struct Panel {
     read_index: u8,
     /// parameters last written to the extension registers (for read-back on the E)
     ext: std::collections::HashMap<u8, Vec<u8>>,
-    /// the Command2 bank selected (ST7701S), and its registers by (bank, register)
+    /// the vendor page selected (`Pages`), and the pages' registers by (page, register)
     bank: Option<u8>, banked: std::collections::HashMap<(u8, u8), Vec<u8>>,
     /// bumped whenever what `frame()` would return may have changed
     pub version: u64,
@@ -68,7 +74,7 @@ impl Panel {
     pub fn new(spec: PanelSpec) -> Self {
         let (w, h) = (spec.mem_width, spec.mem_height);
         // DCS power-on defaults: sleep in, display off, 18-bit pixels, window = whole RAM
-        Panel { spec, gram: vec![0; w * h], madctl: 0, colmod: 0x66, inverted: false, sleeping: !spec.awake_at_reset, on: spec.on_at_reset || spec.awake_at_reset, te_on: false, brightness: spec.brightness_reset, little_endian: false, ctrl_display: 0, dc: true, cmd: 0, args: [0; 16], argn: 0,
+        Panel { spec, gram: vec![0; w * h], madctl: 0, colmod: 0x66, inverted: false, sleeping: !spec.awake_at_reset, on: spec.on_at_reset || spec.awake_at_reset, te_on: false, idle: false, partial_on: false, partial: (0, h as u16 - 1), scroll: None, brightness: spec.brightness_reset, little_endian: false, ctrl_display: 0, dc: true, cmd: 0, args: [0; 16], argn: 0,
                   x0: 0, x1: w as u16 - 1, y0: 0, y1: h as u16 - 1, xc: 0, yc: 0, pix: [0; 3], pixn: 0, shift: 0, nbits: 0, hdr: [0; 4], hdrn: 0, qspi: Qspi::Header,
                   out: Vec::new(), out_pos: 0, rxc: 0, ryc: 0, read_index: 0, ext: Default::default(), bank: None, banked: Default::default(), version: 0, frames: 0, pixels_written: 0, resets: 0 }
     }
@@ -120,22 +126,19 @@ impl Panel {
         }
     }
 
-    /// The command that selects a register page: it works whatever page is selected.
-    fn selects_page(&self, c: u8) -> bool {
-        if self.spec.jd_pages && c == 0x30 { return true; }
-        if self.spec.e0_pages { c == 0xe0 } else { c == 0xff }
-    }
-
     fn command(&mut self, b: u8) {
         self.cmd = b; self.argn = 0; self.pixn = 0;
         self.out.clear(); self.out_pos = 0;
-        if self.bank.is_some() && !self.selects_page(b) { return; }       // a Command2 register: its parameters are kept
+        if self.bank.is_some() && Some(b) != self.spec.pages.select() { return; }       // a vendor page's register: its parameters are kept
         match b {
             0x01 => self.reset(),
             0x10 => { self.sleeping = true; self.version += 1; }
             0x11 => { self.sleeping = false; self.version += 1; }
             0x20 => { self.inverted = false; self.version += 1; }
             0x21 => { self.inverted = true; self.version += 1; }
+            0x12 => { self.partial_on = true; self.version += 1; }
+            0x13 => { self.partial_on = false; self.scroll = None; self.version += 1; }
+            0x38 | 0x39 => { self.idle = b == 0x39; self.version += 1; }
             0x34 => self.te_on = false,
             0x35 => self.te_on = true,
             0x28 => { self.on = false; self.version += 1; }
@@ -143,7 +146,7 @@ impl Panel {
             0x2c => { self.xc = self.x0; self.yc = self.y0; self.frames += 1; }
             // RAMWRC continues where the last write stopped
             0x3c => {}
-            0x2e => { self.rxc = self.x0; self.ryc = self.y0; self.out = vec![0]; }             // one dummy byte, then pixels on demand
+            0x2e => { self.rxc = self.x0; self.ryc = self.y0; self.out = vec![0; 2]; self.out_pos = 16 - (self.spec.ramrd_dummy as usize).min(16); }   // dummy clocks, then pixels on demand
             _ => self.load_read(b),
         }
     }
@@ -151,37 +154,36 @@ impl Panel {
     fn parameter(&mut self, b: u8) {
         if self.argn < self.args.len() { self.args[self.argn] = b; }
         self.argn += 1;
-        if let Some(bank) = self.bank.filter(|_| !self.selects_page(self.cmd)) {
+        if let Some(bank) = self.bank.filter(|_| Some(self.cmd) != self.spec.pages.select()) {
             let n = self.argn.min(self.args.len());
             self.banked.insert((bank, self.cmd), self.args[..n].to_vec());
             self.version += 1;
             return;
         }
+        if Some(self.cmd) == self.spec.pages.select() {
+            if let Some(bank) = self.argn.checked_sub(1).and_then(|i| self.args.get(..=i)).and_then(|a| self.spec.pages.selected(a)) { self.bank = bank; }
+            self.keep_ext();
+            return;
+        }
         match self.cmd {
-            0xff if self.argn == 5 && self.spec.command2_banks && self.args[..4] == [0x77, 0x01, 0x00, 0x00] => {
-                self.bank = (b & 0x10 != 0).then_some(b & 0x0f);
-                self.keep_ext();
-            }
-            0x30 if self.argn == 1 && self.spec.jd_pages => {
-                self.bank = (b != 0).then_some(b);
-                self.keep_ext();
-            }
-            0xe0 if self.argn == 1 && self.spec.e0_pages => {
-                self.bank = (b != 0).then_some(b);
-                self.keep_ext();
-            }
-            0xff if self.argn == 3 && self.spec.ili_pages && self.args[..2] == [0x98, 0x81] => {
-                self.bank = (b != 0).then_some(b);
-                self.keep_ext();
-            }
-            0xff if self.argn == 3 && self.spec.spd_pages && self.args[..2] == [0x20, 0x10] => {
-                self.bank = (b != 0).then_some(b);
-                self.keep_ext();
-            }
             0x2a | 0x2b if self.argn == 4 => {
                 let s = u16::from_be_bytes([self.args[0], self.args[1]]);
                 let e = u16::from_be_bytes([self.args[2], self.args[3]]);
                 if self.cmd == 0x2a { self.x0 = s; self.x1 = e; self.xc = s; } else { self.y0 = s; self.y1 = e; self.yc = s; }
+            }
+            0x30 if self.argn == 4 => {
+                self.partial = (u16::from_be_bytes([self.args[0], self.args[1]]), u16::from_be_bytes([self.args[2], self.args[3]]));
+                self.version += 1;
+            }
+            0x33 if self.argn == 6 => {
+                let word = |i: usize| u16::from_be_bytes([self.args[i], self.args[i + 1]]);
+                self.scroll = Some((word(0), word(2), self.scroll.map_or(word(0), |s| s.2)));
+                self.version += 1;
+            }
+            0x37 if self.argn == 2 => {
+                let (top, height) = self.scroll.map_or((0, self.spec.mem_height as u16), |s| (s.0, s.1));
+                self.scroll = Some((top, height, u16::from_be_bytes([self.args[0], self.args[1]])));
+                self.version += 1;
             }
             0x36 if self.argn == 1 => { self.madctl = b; self.version += 1; }
             0x3a if self.argn == 1 => self.colmod = b,
@@ -200,7 +202,15 @@ impl Panel {
     fn pixel_byte(&mut self, b: u8) {
         self.pix[self.pixn as usize] = b; self.pixn += 1;
         // the DBI field of COLMOD (bits 2..0): 101 = 16 bits per pixel; 110 = 18 bits and 111 =
-        // 24 bits, both in three bytes with the colour left-aligned in each
+        // 24 bits, both in three bytes with the colour left-aligned in each; 011 = two 12-bit
+        // pixels in three bytes (ST7789V datasheet §8.8.41, ILI9341 has no such mode)
+        if self.colmod & 7 == 3 && !self.spec.colmod_nv {
+            if self.pixn < 3 { return; }
+            self.pixn = 0;
+            let [a, b, c] = self.pix;
+            for (r, g, b) in [(a >> 4, a & 15, b >> 4), (b & 15, c >> 4, c & 15)] { self.put(super::rgb565(r * 17, g * 17, b * 17)); }
+            return;
+        }
         let sixteen = if self.spec.colmod_nv { self.colmod == 0x01 } else { self.colmod & 7 == 5 || (self.spec.colmod_01_16 && self.colmod == 0x01) };
         let px = if sixteen {
             if self.pixn < 2 { return; }
@@ -210,6 +220,10 @@ impl Panel {
             super::rgb565(self.pix[0], self.pix[1], self.pix[2])
         };
         self.pixn = 0;
+        self.put(px);
+    }
+    /// A pixel at the address counters, which move on.
+    fn put(&mut self, px: u16) {
         let px = self.glass_order(px);
         let (col, row) = self.map(self.xc, self.yc);
         let (w, h) = (self.spec.mem_width, self.spec.mem_height);
@@ -221,12 +235,13 @@ impl Panel {
     fn glass_order(&self, px: u16) -> u16 {
         if (self.madctl & 0x08 != 0) == self.spec.bgr_glass { px } else { (px >> 11) | (px & 0x07e0) | (px << 11) }
     }
+    fn scan_bits(&self) -> u8 { self.madctl & self.spec.madctl_mask }
     /// Address counters to RAM position under MADCTL (MV swaps, MX / MY mirror).
     fn map(&self, xc: u16, yc: u16) -> (usize, usize) {
         let (mut col, mut row) = (xc as usize, yc as usize);
-        if self.madctl & 0x20 != 0 { std::mem::swap(&mut col, &mut row); }
-        if self.madctl & 0x40 != 0 { col = (self.spec.mem_width - 1).wrapping_sub(col); }
-        if self.madctl & 0x80 != 0 { row = (self.spec.mem_height - 1).wrapping_sub(row); }
+        if self.scan_bits() & 0x20 != 0 { std::mem::swap(&mut col, &mut row); }
+        if self.scan_bits() & 0x40 != 0 { col = (self.spec.mem_width - 1).wrapping_sub(col); }
+        if self.scan_bits() & 0x80 != 0 { row = (self.spec.mem_height - 1).wrapping_sub(row); }
         (col, row)
     }
 
@@ -235,15 +250,20 @@ impl Panel {
     /// a dummy clock in front. With `D9h` armed, the selected parameter is returned as an
     /// 8-bit read whatever the command's own length.
     fn load_read(&mut self, c: u8) {
-        let power_mode: u8 = 0x08 | (if !self.sleeping { 0x10 } else { 0 }) | (if self.on { 0x04 } else { 0 });
+        // BSTON (the booster runs out of sleep), IDMON, PTLON, SLPOUT, NORON, DISON (datasheets of
+        // the ILI9341 §8.2.5 and ST7789V §9.1.5)
+        let power_mode: u8 = if !self.sleeping { 0x90 } else { 0 } | (self.idle as u8) << 6 | (self.partial_on as u8) << 5 | (!self.partial_on as u8) << 3 | (self.on as u8) << 2;
         let params: Vec<u8> = match c {
             0x04 => vec![0, self.spec.id[0], self.spec.id[1], self.spec.id[2]],
-            0x09 => vec![0, 0x00, 0x61 | (if self.colmod & 7 == 5 { 0x10 } else { 0 }), (if self.on { 0x04 } else { 0 }), 0x00],
+            // RDDST: booster and MADCTL 7:2; IFPF, idle, partial, sleep out, normal; scrolling,
+            // inversion, display on, TE (ILI9341 §8.2.4, ST7789V §9.1.4)
+            0x09 => vec![0, (!self.sleeping as u8) << 7 | (self.madctl >> 1) & 0x7e, (self.colmod & 7) << 4 | (power_mode >> 3) & 0x0c | (!self.sleeping as u8) << 1 | !self.partial_on as u8,
+                         (self.scroll.is_some() as u8) << 7 | (self.inverted as u8) << 5 | (self.on as u8) << 2 | (self.te_on as u8) << 1, 0x00],
             0x0a => vec![power_mode],
             0x0b => vec![self.madctl],
             0x0c => vec![self.colmod],
-            0x0d => vec![if self.inverted { 0x20 } else { 0 }],
-            0x0e => vec![0x00],
+            0x0d => vec![(self.scroll.is_some() as u8) << 7 | (self.inverted as u8) << 5],
+            0x0e => vec![(self.te_on as u8) << 7],
             0x0f => vec![0xc0],
             0x52 => vec![self.brightness],
             0x54 => vec![self.ctrl_display],
@@ -280,7 +300,8 @@ impl Panel {
             let (col, row) = self.map(self.rxc, self.ryc);
             let px = if col < self.spec.mem_width && row < self.spec.mem_height { self.gram[row * self.spec.mem_width + col] } else { 0 };
             let (r, g, b) = (((px >> 11) as u8) << 3, ((px >> 5) as u8 & 0x3f) << 2, (px as u8 & 0x1f) << 3);
-            self.out = if (self.madctl & 0x08 != 0) == self.spec.bgr_glass { vec![r, g, b] } else { vec![b, g, r] };
+            let (r, b) = if (self.madctl & 0x08 != 0) == self.spec.bgr_glass { (r, b) } else { (b, r) };
+            self.out = if self.spec.ramrd_16 && self.colmod & 7 == 5 { super::rgb565(r, g, b).to_be_bytes().to_vec() } else { vec![r, g, b] };
             self.out_pos = 0;
             if self.rxc >= self.x1 { self.rxc = self.x0; if self.ryc >= self.y1 { self.ryc = self.y0; } else { self.ryc += 1; } } else { self.rxc += 1; }
         }
@@ -351,18 +372,35 @@ impl Panel {
         for row in sp.y_offset..(sp.y_offset + sp.height).min(sp.mem_height) {
             let row = if gs { sp.mem_height - 1 - row } else { row };
             let n = sp.width.min(sp.mem_width - sp.x_offset);
+            // partial mode: rows from PSL to PEL, around the end of the RAM when PEL < PSL
+            let (first, last) = (self.partial.0 as usize, self.partial.1 as usize);
+            if self.partial_on && if first <= last { !(first..=last).contains(&row) } else { row < first && row > last } { out.extend(std::iter::repeat_n(0, n)); continue; }
+            let row = self.scrolled(row);
             let line: Vec<u16> = if ss {
                 (sp.x_offset..sp.x_offset + n).map(|c| self.gram[row * sp.mem_width + sp.mem_width - 1 - c]).collect()
             } else { self.gram[row * sp.mem_width + sp.x_offset..row * sp.mem_width + sp.x_offset + n].to_vec() };
             if flip { out.extend(line.iter().map(|p| !p)); } else { out.extend_from_slice(&line); }
         }
         out.resize(sp.width * sp.height, 0);
+        if self.scan_bits() & 0x02 != 0 { for line in out.chunks_mut(sp.width) { line.reverse(); } }
+        if self.scan_bits() & 0x01 != 0 { out = out.chunks(sp.width).rev().flatten().copied().collect(); }
         if sp.swap_xy { out = (0..sp.width).flat_map(|x| (0..sp.height).map(move |y| (x, y))).map(|(x, y)| out[y * sp.width + x]).collect(); }
         if sp.upside_down { out.reverse(); }
         if sp.rows_reversed { out = out.chunks(sp.shown().0).rev().flatten().copied().collect(); }
         if sp.cols_reversed { out = out.chunks(sp.shown().0).flat_map(|row| row.iter().rev()).copied().collect(); }
+        if self.idle { for p in &mut out { *p = if *p & 0x8000 != 0 { 0xf800 } else { 0 } | if *p & 0x0400 != 0 { 0x07e0 } else { 0 } | if *p & 0x0010 != 0 { 0x001f } else { 0 }; } }
         if sp.emissive && self.brightness != 0xff { dim(&mut out, self.brightness); }
         out
+    }
+}
+
+impl Panel {
+    /// The RAM row shown on display line `line`: within the scrolling area the lines start at
+    /// VSCRSADD and wrap (ST7789V datasheet §8.14, MADCTL.ML = 0).
+    fn scrolled(&self, line: usize) -> usize {
+        let Some((top, height, start)) = self.scroll.map(|(t, h, s)| (t as usize, h as usize, s as usize)) else { return line };
+        if height == 0 || top + height > self.spec.mem_height || !(top..top + height).contains(&line) || start < top { return line; }
+        top + (start - top + line - top) % height
     }
 }
 
@@ -385,6 +423,10 @@ impl Display for Panel {
         let mut s = format!("{} frames, {} pixels, {} resets; {} sleeping {} inverted {} madctl {:#04x} colmod {:#04x}", self.frames, self.pixels_written, self.resets,
                             if self.on { "on" } else { "off" }, self.sleeping, self.inverted, self.madctl, self.colmod);
         if self.spec.emissive { s += &format!(" brightness {:#04x}", self.brightness); }
+        // a board's own firmware sets the glass right: either word on all of them means the
+        // glass is described wrong
+        if self.on && self.inverted != self.spec.ips { s += " (a negative picture)"; }
+        if self.on && (self.madctl & 0x08 != 0) != self.spec.bgr_glass { s += " (red and blue exchanged)"; }
         s + &format!("; {} of {} cells of its RAM non-zero", self.gram.iter().filter(|&&px| px != 0).count(), self.gram.len())
     }
     fn reset(&mut self) { Panel::reset(self) }
@@ -413,7 +455,7 @@ impl Display for Panel {
         // ST7701S: SDIR.SS (BK0 C7h bit 2) mirrors the source direction, MADCTL.ML the gate
         // direction (esp_lcd_st7701_rgb.c panel_st7701_mirror L322-345)
         let mirror_x = self.banked.get(&(0, 0xc7)).is_some_and(|v| v.first().is_some_and(|b| b & 0x04 != 0));
-        let mirror_y = self.spec.command2_banks && self.madctl & 0x10 != 0;
+        let mirror_y = (self.spec.pages == super::Pages::Command2) && self.madctl & 0x10 != 0;
         let (cw, ch) = (w.min(mw), h.min(mh));
         for row in 0..ch {
             for col in 0..cw {
@@ -450,6 +492,37 @@ mod tests {
 
     /// A read phase right after RAMRD's command byte, before any pixel was fetched: the line
     /// reads low (once the position underflowed).
+    /// ST7789V datasheet §8.14.2 example 1 (TFA 0, VSA 320, VSCSAD 40), §9.1.24 (partial area),
+    /// §9.1.31 (idle), §8.8.41 (12-bit pixels).
+    #[test]
+    fn scrolling_partial_and_idle_modes_change_what_the_glass_shows() {
+        let mut p = Panel::new(crate::display::st7789::ST7789);
+        for (c, d) in [(0x11u8, &[][..]), (0x21, &[]), (0x3a, &[0x55]), (0x29, &[])] { tcmd(&mut p, c, d); }
+        for row in [0u16, 40, 100] {
+            tcmd(&mut p, 0x2a, &[0, 0, 0, 0]);
+            tcmd(&mut p, 0x2b, &[(row >> 8) as u8, row as u8, (row >> 8) as u8, row as u8]);
+            tcmd(&mut p, 0x2c, &(row + 0x1000).to_be_bytes());
+        }
+        let at = |p: &Panel, y: usize| p.frame()[y * 240];
+        tcmd(&mut p, 0x33, &[0, 0, 1, 0x40, 0, 0]);
+        tcmd(&mut p, 0x37, &[0, 40]);
+        assert_eq!((at(&p, 0), at(&p, 60), at(&p, 280)), (0x1028, 0x1064, 0x1000));
+        tcmd(&mut p, 0x13, &[]);
+        assert_eq!(at(&p, 0), 0x1000, "normal mode ends scrolling");
+        tcmd(&mut p, 0x30, &[0, 30, 0, 50]);
+        tcmd(&mut p, 0x12, &[]);
+        assert_eq!((at(&p, 0), at(&p, 40), at(&p, 100)), (0, 0x1028, 0));
+        tcmd(&mut p, 0x30, &[0, 90, 0, 10]);
+        assert_eq!((at(&p, 0), at(&p, 40), at(&p, 100)), (0x1000, 0, 0x1064));
+        tcmd(&mut p, 0x13, &[]);
+        tcmd(&mut p, 0x2a, &[0, 0, 0, 1]); tcmd(&mut p, 0x2b, &[0, 0, 0, 0]);
+        tcmd(&mut p, 0x3a, &[0x53]);
+        tcmd(&mut p, 0x2c, &[0xf0, 0x07, 0x9f]);              // F00 and 79F
+        assert_eq!((p.frame()[0], p.frame()[1]), (0xf800, crate::display::rgb565(0x77, 0x99, 0xff)));
+        tcmd(&mut p, 0x39, &[]);
+        assert_eq!((p.frame()[0], p.frame()[1]), (0xf800, 0x07ff), "idle: the top bit of each colour");
+    }
+
     #[test]
     fn reading_before_ramrd_fetched_a_pixel() {
         let mut p = Panel::new(ILI9342C);

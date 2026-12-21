@@ -109,6 +109,45 @@ pub enum Interface {
     Hub75,
 }
 
+/// The vendor register pages of a DCS controller. While a page other than the user's is selected,
+/// every register belongs to it: an init table writes 11h, 21h, 29h and other DCS numbers there.
+#[derive(Clone, Copy, PartialEq, Eq, Debug, emu_snap::Snap)]
+pub enum Pages {
+    None,
+    /// Sitronix ST7701S Command2: `FF 77 01 00 00 xx` with bit 4 of xx set selects bank xx & 0Fh,
+    /// until it is cleared (esp-iot-solution esp_lcd_st7701_interface.h L20-26; the driver leaves
+    /// Command2 before every DCS command, esp_lcd_st7701_rgb.c L214-223)
+    Command2,
+    /// Solomon SPD2010: `FF 20 10 xx` (esp-iot-solution esp_lcd_spd2010.c,
+    /// `vendor_specific_init_default`, which leaves with `FF 20 10 00`)
+    Spd2010,
+    /// Ilitek ILI9881C: `FF 98 81 xx` (esp-bsp esp_lcd_ili9881c.c L155-294: pages 1..4 hold
+    /// registers 10h..3Ch)
+    Ili9881,
+    /// Jadard JD9165: `30h xx` (the vendor's `esp_lcd_jd9165.c`, `vendor_specific_init_default`,
+    /// which writes 11h, 29h and others on pages 01h..0Dh and returns with `30 00`)
+    Jd9165,
+    /// Jadard JD9365: `E0h xx` (esp-iot-solution esp_lcd_jd9365.c L149-331: page 2 holds
+    /// registers 10h..2Bh, page 0 is the user's)
+    Jd9365,
+}
+impl Pages {
+    /// The command that selects a page.
+    const fn select(self) -> Option<u8> {
+        match self { Pages::None => None, Pages::Command2 | Pages::Spd2010 | Pages::Ili9881 => Some(0xff), Pages::Jd9165 => Some(0x30), Pages::Jd9365 => Some(0xe0) }
+    }
+    /// The page `args` of that command select: `None` while they are not a selection,
+    /// `Some(None)` for the user's page.
+    fn selected(self, args: &[u8]) -> Option<Option<u8>> {
+        let page = |n: u8| (n != 0).then_some(n);
+        match (self, args) {
+            (Pages::Command2, &[0x77, 0x01, 0x00, 0x00, n]) => Some((n & 0x10 != 0).then_some(n & 0x0f)),
+            (Pages::Spd2010, &[0x20, 0x10, n]) | (Pages::Ili9881, &[0x98, 0x81, n]) | (Pages::Jd9165 | Pages::Jd9365, &[n]) => Some(page(n)),
+            _ => None,
+        }
+    }
+}
+
 /// What distinguishes one controller-and-glass combination from another.
 #[derive(Clone, Copy, PartialEq, Eq, Debug, emu_snap::Snap)]
 pub struct PanelSpec {
@@ -143,8 +182,17 @@ pub struct PanelSpec {
     /// `upside_down` and `rows_reversed` apply. A portrait controller behind a landscape glass.
     pub swap_xy: bool,
     /// Display Function Control (B6h) carries the scan directions: SS (bit 5 of its second
-    /// parameter) mirrors the sources, GS (bit 6) the gates (Sitronix ST7796S).
+    /// parameter) mirrors the sources, GS (bit 6) the gates (ST7796S, ILI9341, GC9A01).
     pub dfc_scan: bool,
+    /// The MADCTL bits the controller has: FCh (MY, MX, MV, ML, BGR, MH) on most, fewer on some;
+    /// where it has bits 1 and 0 they flip the picture on the glass, columns and rows.
+    pub madctl_mask: u8,
+    /// Clocks before the first pixel of a RAMRD: 8 on the Ilitek parts, more on others
+    /// (LovyanGFX's `dummy_read_pixel` of each panel class, found on real modules).
+    pub ramrd_dummy: u8,
+    /// RAMRD answers 16-bit pixels while COLMOD selects them, where the other parts always send
+    /// three bytes (ST7796S: LovyanGFX's Panel_ST7796 reads at the depth it writes).
+    pub ramrd_16: bool,
     /// An emissive (OLED) panel: no backlight, its luminance follows the display brightness
     /// register (WRDISBV, 51h) of the DCS controllers.
     pub emissive: bool,
@@ -159,11 +207,8 @@ pub struct PanelSpec {
     /// COLMOD 01h selects 16 bits per pixel as well as the DBI field's 101b (Sitronix ST77922:
     /// LCDWIKI's initialisation writes 01h and then sends RGB565, where esp_lcd_st77922 writes 55h).
     pub colmod_01_16: bool,
-    /// Sitronix ST7701S Command2: `FF 77 01 00 00 xx` with bit 4 of xx set selects bank xx & 0Fh,
-    /// whose registers then shadow the DCS commands until it is cleared (esp-iot-solution
-    /// esp_lcd_st7701_interface.h L20-26; the driver leaves Command2 before every DCS command,
-    /// esp_lcd_st7701_rgb.c L214-223).
-    pub command2_banks: bool,
+    /// How the controller selects a page of vendor registers that shadow the DCS commands.
+    pub pages: Pages,
     /// The display is on from reset: the glass shows the picture once the controller is out of
     /// sleep, with no DISPON (29h). The EK79007: its esp-iot-solution driver never sends 29h and
     /// reports `disp_on_off` as not supported (`esp_lcd_ek79007.c`, init sequence ending in 11h).
@@ -171,29 +216,14 @@ pub struct PanelSpec {
     /// The display takes no commands: it shows its RGB stream from power-on, out of sleep and on
     /// (a source/gate driver such as the ST7262, which the boards' firmware never addresses).
     pub awake_at_reset: bool,
-    /// Solomon SPD2010 pages: `FF 20 10 xx` selects page xx; registers of a page other than 00h
-    /// shadow the DCS commands until page 00h is selected again (esp-iot-solution
-    /// esp_lcd_spd2010.c, `vendor_specific_init_default`, which leaves with `FF 20 10 00`).
-    pub spd_pages: bool,
-    /// Jadard JD9165 pages: `30h xx` selects page xx; registers of a page other than 00h shadow
-    /// the DCS commands until page 00h is selected again (the vendor's `esp_lcd_jd9165.c`,
-    /// `vendor_specific_init_default`, which writes 11h, 29h and others on pages 01h..0Dh and
-    /// returns with `30 00` before its SLPOUT and DISPON).
-    pub jd_pages: bool,
-    /// Ilitek ILI9881C pages: `FF 98 81 xx` selects page xx; registers of a page other than 00h
-    /// shadow the DCS commands until page 00h is selected again (esp-bsp's `esp_lcd_ili9881c.c`,
-    /// `panel_ili9881c_init`, which looks for MADCTL and COLMOD on page 00h only).
-    pub ili_pages: bool,
-    /// Jadard JD9365 pages: `E0 xx` selects page xx, as `ili_pages`.
-    pub e0_pages: bool,
 }
 
 impl PanelSpec {
     /// A DCS controller on a 4-line serial bus whose glass covers all of its RAM.
     pub const fn dcs(name: &'static str, width: usize, height: usize, id: [u8; 3]) -> PanelSpec {
         PanelSpec { name, controller: Controller::Dcs, interface: Interface::Spi4, mem_width: width, mem_height: height, x_offset: 0, y_offset: 0, width, height,
-                    id, id4: None, bgr_glass: false, ips: false, ext_readback: false, upside_down: false, rows_reversed: false, cols_reversed: false, swap_xy: false, dfc_scan: false, emissive: false,
-                    brightness_reset: 0, ramctrl_endian: false, colmod_nv: false, colmod_01_16: false, command2_banks: false, on_at_reset: false, awake_at_reset: false, spd_pages: false, jd_pages: false, ili_pages: false, e0_pages: false }
+                    id, id4: None, bgr_glass: false, ips: false, ext_readback: false, upside_down: false, rows_reversed: false, cols_reversed: false, swap_xy: false, dfc_scan: false, madctl_mask: 0xfc, ramrd_dummy: 8, ramrd_16: false, emissive: false,
+                    brightness_reset: 0, ramctrl_endian: false, colmod_nv: false, colmod_01_16: false, pages: Pages::None, on_at_reset: false, awake_at_reset: false }
     }
     /// The picture's size on the glass, columns × rows: the window's, turned when `swap_xy`.
     pub const fn shown(&self) -> (usize, usize) { if self.swap_xy { (self.height, self.width) } else { (self.width, self.height) } }

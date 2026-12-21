@@ -20,18 +20,20 @@ Modelled in m5emu: [mod.rs](mod.rs), standalone or behind the BMI270's auxiliary
   scale agree to 0.3 %; RHALL reads dig_xyz1.
 - Registers read 0x00 while suspended, except POWER_CONTROL (guess; the README above marks the
   suspended chip ID unverified).
-- DRDY clears when 0x42 is read; a forced measurement completes at once; interrupts, thresholds and
-  self-test are not modelled (guess).
+- DRDY clears when 0x42 is read; a forced measurement completes at once; interrupts and
+  thresholds are not modelled (guess); the advanced self-test's coil moves Z by 105 µT (guess).
 
 ## Correctness
 
 [Evidence](../../../../../CONTRIBUTING.md#evidence-levels) counted by `scripts/catalog.py` (other bullets are kept):
 
 - E4: none: 18 proofs on devices that carry it, and none reached it ([coverage](../../../../../docs/coverage.json)).
-- E3: 2 unit tests here; not reviewed whether their expected values come from the datasheet or from the model.
+- E3: 3 unit tests here; not reviewed whether their expected values come from the datasheet or from the model.
 - E3 (robustness): `tests/fuzz.rs` sends it any I2C transaction without a panic.
 - E2: the facts under *For the model* cite pinned drivers or datasheets.
 - E1: 3 entries under [Known discrepancies](#known-discrepancies).
+- E5 ([driver oracle](../../../../../tests/driver-oracle/README.md), nightly): Bosch's SensorAPI
+  and M5Unified read the field, alone and behind the BMI270, and run the self-tests.
 
 ## Datasheets
 

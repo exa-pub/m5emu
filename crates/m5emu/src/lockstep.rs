@@ -58,7 +58,7 @@ fn machine<C: Repeatable>(device: &str, image: &[u8], coproc: Option<&[u8]>, rea
 }
 
 fn build_machine<C: Repeatable>(device: &str, image: &[u8], coproc: Option<&[u8]>, realistic: bool, jit: bool) -> Result<Machine<C>, String> {
-    let device = crate::devices::find(device).ok_or_else(|| format!("no device {device}"))?;
+    let device = crate::devices::find(device)?;
     let rom = crate::find_rom(env("M5EMU_ROM").as_deref(), C::ROM_ELF)?;
     let board = (device.build)();
     let mut m = C::machine([0x24, 0x0a, 0xc4, 0x12, 0x34, 0x56], &device.info.chip, board)?;
@@ -190,7 +190,7 @@ fn jit_and_interpreter_run_firmware_identically() {
         let (device, path) = (parts.next().unwrap(), parts.next().expect("device:image[:coprocessor image]"));
         let image = std::fs::read(path).unwrap_or_else(|e| panic!("{path}: {e}"));
         let coproc = parts.next().map(|p| std::fs::read(p).unwrap_or_else(|e| panic!("{p}: {e}")));
-        let info = &crate::devices::find(device).unwrap_or_else(|| panic!("no device {device}")).info.chip;
+        let info = &crate::devices::find(device).unwrap_or_else(|e| panic!("{e}")).info.chip;
         let (soc, p4x) = (info.soc.clone(), info.package.contains("P4X"));
         // the RISC-V chips have one timing mode
         let modes: &[bool] = if soc.starts_with("esp32c") || soc == "esp32p4" || soc == "esp32s31" { &[false] } else { &[false, true] };
