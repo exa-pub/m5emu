@@ -1,6 +1,7 @@
 //! The interpreter and the blocks (compiled where the host has the JIT) against an independent
-//! oracle: Espressif's QEMU (`qemu-system-riscv32 -M esp32c3|esp32p4`) single-stepped through its
-//! GDB stub. Random instruction streams from random register state; after every instruction the
+//! oracle: Espressif's QEMU (`qemu-system-riscv32 -M esp32c3|esp32p4`, and upstream's `-M virt`
+//! with the P4's standard extensions, whose Zcmp, Zcmt and Zcb the P4 machine lacks) single-stepped
+//! through its GDB stub. Random instruction streams from random register state; after every instruction the
 //! pc and the x registers must agree with QEMU (and, after traps, CSR and FP instructions, the
 //! trap CSRs, `fcsr` and the F register written), at the end of a stream every CSR this test
 //! sets, every F register and every byte either side wrote. The same stream then runs through
@@ -8,7 +9,7 @@
 //! CSR number, whether QEMU and this model accept a read.
 //!
 //! Ignored: it needs QEMU (`sh scripts/qemu-oracle.sh setup`, then `M5EMU_QEMU=<dir>`).
-//! `QEMU_DIFF_INSNS` (per core, default 1,000,000), `QEMU_DIFF_CPUS` (`esp32c3,esp32p4`),
+//! `QEMU_DIFF_INSNS` (per core, default 1,000,000), `QEMU_DIFF_CPUS` (`esp32c3,esp32p4,virt`),
 //! `QEMU_DIFF_JOBS` (default 4), `QEMU_DIFF_SEED`. Every difference is triaged in `triage` (with
 //! its source) or fails the test. How to run it and triage:
 //! crates/core/xtensa-lx7/README.md#qemu-oracle.
@@ -23,28 +24,32 @@ use std::io;
 use std::sync::{Arc, Mutex};
 
 #[derive(Clone, Copy, PartialEq, Debug)]
-enum Cfg { C3, P4 }
+enum Cfg { C3, P4, Virt }
 
 impl Cfg {
-    fn name(self) -> &'static str { match self { Cfg::C3 => "esp32c3", Cfg::P4 => "esp32p4" } }
+    fn name(self) -> &'static str { match self { Cfg::C3 => "esp32c3", Cfg::P4 => "esp32p4", Cfg::Virt => "virt" } }
     /// Internal SRAM QEMU's machine maps as RAM (hw/riscv/esp32c3.c IRAM 0x4037c000;
     /// hw/riscv/esp32p4.c IRAM, the HP L2 memory, 0x4ff00000).
-    fn ram(self) -> u32 { match self { Cfg::C3 => 0x4038_0000, Cfg::P4 => 0x4ff0_0000 } }
-    fn has_f(self) -> bool { self == Cfg::P4 }
+    fn ram(self) -> u32 { match self { Cfg::C3 => 0x4038_0000, Cfg::P4 => 0x4ff0_0000, Cfg::Virt => 0x8000_0000 } }
+    fn has_f(self) -> bool { self != Cfg::C3 }
     /// How much of that RAM the test uses: all of the P4's 768 KiB, the C3's 384 KiB from 0x4038_0000.
-    fn ram_size(self) -> usize { match self { Cfg::C3 => 0x6_0000, Cfg::P4 => 0xc_0000 } }
+    fn ram_size(self) -> usize { match self { Cfg::C3 => 0x6_0000, Cfg::P4 | Cfg::Virt => 0xc_0000 } }
     fn cpu(self) -> Cpu {
         match self {
             Cfg::C3 => Cpu::new(),
             // the P4's HP core as crates/soc/esp32p4 builds it, without the PIE (QEMU raises
             // illegal for every Xesppie and Xesploop instruction: target/riscv/esp_cpu.h)
             Cfg::P4 => Cpu::new_rv32imafc_clic(),
+            Cfg::Virt => { let mut c = Cpu::new_rv32imafc_clic(); c.clic = false; c }
         }
     }
 }
 
 /// The largest RAM of the configurations (`Cfg::ram_size`).
 const RAM_SIZE: usize = 0xc_0000;
+/// The generic CPU of upstream QEMU's `virt` machine, cut to the P4's standard extensions.
+const VIRT_CPU: &str = "rv32,d=false,s=false,h=false,v=false,pmp=false,mmu=false,zca=true,zcb=true,zcmp=true,zcmt=true,\
+    zba=true,zbb=true,zbs=true,zbc=false,zfa=false,zawrs=false,zicbom=false,zicboz=false,zicbop=false,zacas=false,zimop=false,zcmop=false,zicond=false";
 const CODE: u32 = 0x1_0000;
 const CODE_LEN: usize = 0x100;
 const DATA: u32 = 0x2_0000;
@@ -329,7 +334,7 @@ fn classify(r: &Result<(), Trap>, ours: &State, theirs: &State, cfg: Cfg) -> Str
 
 /// A difference already explained: the instruction (its disassembly and word) and the kind of
 /// difference (`classify`) to the reason with its source.
-fn triage(cfg: Cfg, text: &str, raw: u32, p4_only: bool, kind: &str) -> Option<&'static str> {
+fn triage(cfg: Cfg, text: &str, raw: u32, p4_only: bool, edge: bool, kind: &str) -> Option<&'static str> {
     let mnemonic = text.split_whitespace().next().unwrap_or("");
     let amo = mnemonic.starts_with("amo") || mnemonic.starts_with("sc.w");
     let csr = mnemonic.starts_with("csr");
@@ -353,8 +358,14 @@ fn triage(cfg: Cfg, text: &str, raw: u32, p4_only: bool, kind: &str) -> Option<&
             Some("QEMU: its esp32c3 machine runs F and D instructions (misa 0x401411ad); the C3 has no FPU (RV32IMC), so they are illegal here"),
         (Cfg::C3, "unimp", "ours cause 2, QEMU runs it") =>
             Some("QEMU: its esp32c3 machine accepts encodings of extensions of QEMU's generic RISC-V CPU (vector, custom, Zicond, ...) the C3 (RV32IMC) does not have"),
-        (Cfg::P4, _, "differ: x") if csr && text.contains("jvt") =>
+        (Cfg::P4 | Cfg::Virt, _, "differ: x") if csr && text.contains("jvt") =>
             Some("undocumented: jvt.mode is WARL and only mode 0 is defined (Zc 1.0.4); this model keeps it 0, QEMU stores the bits written (and refuses cm.jt/cm.jalt then)"),
+        (Cfg::Virt, "cm.jt" | "cm.jalt", "QEMU cause 2, ours runs it") =>
+            Some("undocumented: after a write of jvt with a reserved mode (its low 6 bits) QEMU refuses the table jumps; this model keeps the mode 0"),
+        (Cfg::Virt, "cm.popret" | "cm.popretz", "differ: pc") =>
+            Some("QEMU: it jumps to ra as loaded (target/riscv/insn_trans/trans_rvzce.c.inc `gen_pop`); the instruction ends in `ret`, a jalr, which clears bit 0 (Zc 1.0.4, Unprivileged ISA 20191213 § 2.5)"),
+        (_, _, "differ: mtval") if edge =>
+            Some("harness: a misaligned access across the end of the RAM's last page or a mapped one: QEMU reports the address of the part that faulted, this bus the whole access's"),
         (Cfg::P4, m, _) if m.starts_with("cm.") =>
             Some("QEMU: its esp32p4 machine runs C.FSDSP for the Zcmp/Zcmt encodings (they share its space) although it turns Zcd off, so cm.push/pop/popret(z)/mva01s/mvsa01/jt/jalt store a double instead; Zcmp and Zcmt are checked against binutils (decoding) and tests/semantics.rs, tests/jit_parity.rs (behaviour) only"),
         // (QEMU runs them, or raises what running them raises: a misaligned or unmapped AMO)
@@ -396,7 +407,8 @@ struct Session { q: Qemu }
 
 impl Session {
     fn start(cfg: Cfg, mem: &[u8]) -> io::Result<Session> {
-        let mut q = Qemu::launch("qemu-system-riscv32", &["-M", cfg.name()])?;
+        let args: &[&str] = &["-M", cfg.name(), "-bios", "none", "-cpu", VIRT_CPU];
+        let mut q = Qemu::launch("qemu-system-riscv32", if cfg == Cfg::Virt { args } else { &args[..2] })?;
         q.rsp.write_mem(cfg.ram(), mem)?;
         Ok(Session { q })
     }
@@ -436,7 +448,9 @@ fn run_stream(cfg: Cfg, sess: &mut Session, ours: &mut Ram, s: &Stream, cpu: &mu
             let kind = classify(&r, &mine, &theirs, cfg);
             // what the C3's decoder refuses of what the generic one takes: the P4's extensions
             let p4_only = i.op != Op::Illegal && exec::decode_core(true, pc, ours.fetch(pc).unwrap_or([0; 4])).op == Op::Illegal;
-            let reason = triage(cfg, &disasm::format(&i), i.raw, p4_only, &kind).unwrap_or("UNTRIAGED");
+            let mtval = |s: &State| s.iter().find(|x| x.0 == "mtval").map_or(0, |x| x.1);
+            let edge = mtval(&theirs) & 0xfff == 0 && (1..4).contains(&mtval(&theirs).wrapping_sub(mtval(&mine)));
+            let reason = triage(cfg, &disasm::format(&i), i.raw, p4_only, edge, &kind).unwrap_or("UNTRIAGED");
             let both = kind.starts_with("ours cause") && !kind.contains("runs it");
             let e = local.diffs.entry((mn(&i), kind)).or_insert((0, reason, String::new()));
             e.0 += 1;
@@ -476,7 +490,11 @@ fn run_stream(cfg: Cfg, sess: &mut Session, ours: &mut Ram, s: &Stream, cpu: &mu
         had_diff = true;
     }
     // after a difference QEMU may have stored where we did not: the code and data become ours again
-    if had_diff { q.rsp.write_mem(ram + CODE, &ours.mem[CODE as usize..DATA as usize + 0x1000])?; }
+    // (and the RAM's first bytes, which on the virt machine sit at the pool's 0x8000_0000)
+    if had_diff {
+        q.rsp.write_mem(ram, &ours.mem[..0x1000])?;
+        q.rsp.write_mem(ram + CODE, &ours.mem[CODE as usize..DATA as usize + 0x1000])?;
+    }
     Ok(steps)
 }
 
@@ -593,10 +611,10 @@ fn interpreter_and_blocks_match_qemu() {
     let total = env("QEMU_DIFF_INSNS", 1_000_000);
     let jobs = env("QEMU_DIFF_JOBS", 4);
     let seed = env("QEMU_DIFF_SEED", 0x5eed_0003);
-    let cpus = std::env::var("QEMU_DIFF_CPUS").unwrap_or_else(|_| "esp32c3,esp32p4".into());
+    let cpus = std::env::var("QEMU_DIFF_CPUS").unwrap_or_else(|_| "esp32c3,esp32p4,virt".into());
     let mut untriaged = 0;
     for name in cpus.split(',') {
-        let cfg = match name { "esp32c3" => Cfg::C3, "esp32p4" => Cfg::P4, n => panic!("unknown core {n}") };
+        let cfg = match name { "esp32c3" => Cfg::C3, "esp32p4" => Cfg::P4, "virt" => Cfg::Virt, n => panic!("unknown core {n}") };
         let tally = Arc::new(Mutex::new(Tally::default()));
         let handles: Vec<_> = (0..jobs).map(|j| {
             let t = tally.clone();

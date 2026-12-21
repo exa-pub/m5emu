@@ -7,6 +7,12 @@ JIT (`jit/x64.rs`). How the JIT works and is checked: [docs/jit.md](../../../doc
 
 ## Known discrepancies
 
+- PIE (P4, S31): the ESP32-P4 TRM contradicts itself or misprints in places; `fix` in
+  `scripts/pietrm.py` lists each with what decided it (a sister instruction, esp-dl's code, or
+  Espressif's emulator). Guesses: v1 silicon (xespv2p1), which no TRM describes, keeps the low bits
+  of products and shifts where v3 saturates; `sat` and `rm` fields other than the assembler's
+  defaults do what the text says; `vxsat` stays clear for XACC's bounds. The S31's instructions
+  that the P4 has not stop the machine, and so do FFT widths outside 3..=10.
 - RISC-V: a CSR this model does not know reads back what was written instead of raising an
   illegal-instruction exception. On the C5 and P4, `mstatus` keeps every bit written but SD (on the
   C3 and C6 only those ESP-IDF's QEMU names); `mie` keeps every bit on every core.
@@ -31,10 +37,11 @@ against objdump (`RISCV_DIS_FILES` with `RISCV_PIE`, and `XTENSA_DIS_FILES`, of 
 Evidence by [level](../../../CONTRIBUTING.md#evidence-levels):
 
 - E5 (manual, nightly): the [QEMU oracle](../xtensa-lx7/README.md#qemu-oracle) against
-  `-M esp32c3` and `-M esp32p4`: RV32IMAC, F with every rounding mode and the flags, the trap
-  CSRs, and the same streams through blocks and the JIT; a census of every CSR number. Zcmp,
-  Zcmt, the PIE and the hardware loops cannot be checked there (QEMU's P4 runs C.FSDSP in Zcmp's
-  space and has neither of the others).
+  `-M esp32c3`, `-M esp32p4` and `-M virt` with the P4's standard extensions: RV32IMAFC, Zb*,
+  Zcb, Zcmp, Zcmt, the trap CSRs, and the same streams through blocks and the JIT; a census of
+  every CSR number. `qemu_fp` adds two million F operations in every rounding mode with the flags.
+- E5: `tests/pie_trm.rs`: 353 PIE instructions (all but the two of PERF) against the TRM's
+  [pseudocode](../xtensa-lx7/README.md#pie-from-the-trm), with CFG's rounding and flags.
 - E5: `tests/objdump_diff.rs` against binutils listings of the C3 and C6 ROMs and apps, and
   (manual, nightly) random words, 32-bit and compressed, with the P4's extensions; PIE against
   objdump is manual (`RISCV_PIE`); `tests/jit_parity.rs` runs 20,000 random programs with blocks
@@ -46,6 +53,6 @@ Evidence by [level](../../../CONTRIBUTING.md#evidence-levels):
 - E4: the C3, C5, C6, P4 and S31 proofs and the co-processor roles.
 - E3: `semantics` (CLIC, Zcmp, atomics, FPU), `fpu`, `core` tests.
 - E1: the [known discrepancies](#known-discrepancies).
-- Gaps: no oracle for Zcmp/Zcmt, the PIE, hardware loops and interrupts besides this
-  interpreter; the random parity raises no interrupt and does not compare MIE, MTVEC, the CLIC
-  levels, JVT, PIE state or the other CSRs.
+- Gaps: the hardware loops and the CLIC rest on the TRM and on firmware; the random parity raises
+  no interrupt and does not compare MIE, MTVEC, the CLIC levels, JVT, PIE state or the other
+  CSRs; nothing was compared with silicon.
