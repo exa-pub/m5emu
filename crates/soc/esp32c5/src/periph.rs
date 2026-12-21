@@ -7,6 +7,7 @@
 //! register by register against the C6 headers).
 
 use emu_core::{ClockDomain, ClockTree};
+use esp_periph::regi2c::AnalogRegs;
 use esp_periph::{device_set, mmio, Device, DeviceSet, Dispatch, Misc, RegRam, WriteEffect, NO_SOURCE};
 use esp_periph::{Aes, Efuse, Gpio, GpSpi, I2s, Ledc, LedcLayout, Mcpwm, Rsa, Sha, Systimer, TimerGroup, Uart, UartLayout, UsbSerialJtag, SpiMem};
 use esp32c6::periph::{AssistDebug, GdmaC6, LpSys};
@@ -276,21 +277,21 @@ impl Device for Pcr {
 
 /// The analog I2C master (`LP_I2C_ANA_MST`, 0x600B2400): CTRL (0x0) takes [7:0] the slave block,
 /// [15:8] the register, [23:16] the data and [24] write; a read's byte lands in DATA (0x8). The
-/// PLL, bias and RF trim registers behind it read back what was written.
+/// PLL, bias and RF trim registers behind it are `esp_periph::regi2c`'s.
 #[derive(emu_snap::Snap)]
-pub struct AnaMst { ram: RegRam, pub ana: std::collections::HashMap<u32, u8> }
+pub struct AnaMst { ram: RegRam, regs: AnalogRegs }
 impl Default for AnaMst { fn default() -> Self { Self::new() } }
-impl AnaMst { pub fn new() -> Self { AnaMst { ram: RegRam::new(), ana: Default::default() } } }
+impl AnaMst { pub fn new() -> Self { AnaMst { ram: RegRam::new(), regs: Default::default() } } }
 impl Device for AnaMst {
     fn read(&mut self, off: u32) -> u32 {
         match off {
             0x0 => self.ram.read(0) & !(1 << 25),                       // never busy
-            0x8 => (self.ram.read(8) & !0xff) | *self.ana.get(&(self.ram.read(0) & 0xffff)).unwrap_or(&0) as u32,
+            0x8 => (self.ram.read(8) & !0xff) | self.regs.read(self.ram.read(0), 0) as u32,
             _ => self.ram.fallback_read(off),
         }
     }
     fn write(&mut self, off: u32, v: u32) -> WriteEffect {
-        if off == 0 && v & (1 << 24) != 0 { self.ana.insert(v & 0xffff, (v >> 16) as u8); }
+        if off == 0 { self.regs.request(v); }
         if off == 0 || off == 8 { self.ram.write(off, v) } else { self.ram.fallback_write(off, v) }
         WriteEffect::NONE
     }
@@ -703,6 +704,18 @@ impl Peripherals {
             self.mcpwm.clock_enabled = conf & 3 == 1 && clock & (1 << 22) != 0 && source != 0;
             self.refresh_optional(0x14);
         }
+    }
+
+    /// Whether SPI1 samples the flash and the PSRAM outside their data eyes (`mspi_eye`), with the
+    /// delays both controllers take from SPI0's registers (DIN_MODE 0x184 and DIN_NUM 0x188 for the
+    /// flash, SPI_SMEM_DIN_MODE 0x194 and _NUM 0x198 for the PSRAM) and SPI1's own extra dummy
+    /// (TIMING_CALI 0x180, bits 4..2). Only at the clock with a known eye: an 80 MHz core (480 MHz
+    /// over MSPI_FAST_DIV_NUM + 1, PCR 0x1c, `mspi_timing_ll_set_core_clock`), not divided.
+    pub fn sampling_missed(&self) -> [bool; 2] {
+        let (spi0, spi1) = (&self.spi0.0.regs, &self.spi1.0.regs);
+        if self.pcr.read(0x1c) & 0xff != 5 || spi1.read(0x14) & (1 << 31) == 0 { return [false; 2]; }
+        let extra = (spi1.read(0x180) >> 2 & 7) as i32;
+        [(0x184, 0x188), (0x194, 0x198)].map(|(mode, num)| esp_periph::mspi_eye::C5_80M_STR.misses((spi0.read(mode) & 7) as u8, (spi0.read(num) & 3) as u8, extra))
     }
 
     /// The PWM signal on `pin`: an LEDC channel the matrix routes there (signals 0..5,

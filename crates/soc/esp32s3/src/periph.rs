@@ -354,7 +354,7 @@ impl Pcnt {
 pub struct LcdCam { pub ram: RegRam, cam_ctrl: u32, pub cam_ctrl1: u32, pub int_raw: u32, int_ena: u32, running: bool,
                     pub frame_cycles: u64, pub acc: u64, pub frames: u64, pub dropped: u64,
                     // LCD side (RGB / DPI mode): the panel is refreshed from a GDMA out-channel on trigger 5
-                    pub lcd_clock: u32, pub lcd_user: u32, pub lcd_ctrl: u32, pub lcd_ctrl1: u32, pub lcd_acc: u64, pub lcd_frames: u64, pub lcd_line: Vec<u8>, pub lcd_fifo: std::collections::VecDeque<u8>, pub lcd_log: bool,
+                    pub lcd_clock: u32, pub lcd_user: u32, pub lcd_ctrl: u32, pub lcd_ctrl1: u32, pub lcd_acc: u64, pub lcd_blank: u64, pub lcd_frames: u64, pub lcd_line: Vec<u8>, pub lcd_fifo: std::collections::VecDeque<u8>, pub lcd_log: bool,
                     cam_frame: Option<std::sync::Arc<Vec<u8>>>, cam_active: bool, cam_clock_active: bool,
                     clock_enabled: bool, pub frame_dropped: bool, pub frame_start: u64,
                     /// bytes of sensor data handed to GDMA: in all, and of the frame now on the bus
@@ -369,7 +369,7 @@ impl Default for LcdCam { fn default() -> Self { Self::new() } }
 
 impl LcdCam {
     pub fn new() -> Self { LcdCam { ram: RegRam::new(), cam_ctrl: 0, cam_ctrl1: 0, int_raw: 0, int_ena: 0, running: false, cam_active: false, cam_clock_active: false, cam_frame: None, clock_enabled: false, frame_dropped: false, frame_start: 0, delivered: 0, frame_delivered: 0, frame_cycles: CPU_HZ / 10, acc: 0, frames: 0, dropped: 0,
-                                    lcd_clock: 0, lcd_user: 0, lcd_ctrl: 0, lcd_ctrl1: 0, lcd_acc: 0, lcd_frames: 0, lcd_line: Vec::new(), lcd_fifo: std::collections::VecDeque::new(), lcd_log: false,
+                                    lcd_clock: 0, lcd_user: 0, lcd_ctrl: 0, lcd_ctrl1: 0, lcd_acc: 0, lcd_blank: 0, lcd_frames: 0, lcd_line: Vec::new(), lcd_fifo: std::collections::VecDeque::new(), lcd_log: false,
                                     i80_start: false, i80_until: None, i80_transfers: 0,
                                     i80_stream: false, stream_start: 0, stream_words: 0, stream_pins: esp_soc::board::I80Pins::default() } }
     pub fn irq(&self) -> bool { self.int_raw & self.int_ena != 0 }
@@ -407,6 +407,12 @@ impl LcdCam {
         let frame_px = (ht as u64) * (vt as u64);
         (ha, va, bpp, frame_px * CPU_HZ / pclk)
     }
+    /// The part of a frame's cycles after its last active line (VA lines of VT), when the panel
+    /// takes no pixels; the horizontal blanking is spread over the active lines.
+    pub fn lcd_blanking(&self, frame_cycles: u64) -> u64 {
+        let va = ((self.lcd_ctrl >> 11) & 0x3ff) as u64 + 1; let vt = ((self.lcd_ctrl >> 21) & 0x3ff) as u64 + 1;
+        frame_cycles * vt.saturating_sub(va) / vt
+    }
     pub fn read(&self, off: u32) -> u32 {
         match off { 0x00 => self.lcd_clock, 0x04 => self.cam_ctrl, 0x08 => self.cam_ctrl1, 0x14 => self.lcd_user & !((1 << 20) | (1 << 28)), 0x1c => self.lcd_ctrl, 0x20 => self.lcd_ctrl1,
                     0x64 => self.int_ena, 0x68 => self.int_raw, 0x6c => self.int_raw & self.int_ena, 0x18 => self.ram.read(off), _ => self.ram.fallback_read(off) }
@@ -415,16 +421,16 @@ impl LcdCam {
         match off {
             0x00 => self.lcd_clock = v,
             0x14 => { let was = self.lcd_running(); self.lcd_user = v;
-                      if v & (1 << 28) != 0 { self.lcd_line.clear(); self.lcd_fifo.clear(); self.lcd_acc = 0; self.i80_start = false; self.i80_until = None; self.i80_stream = false; self.lcd_user &= !(1 << 27); }   // LCD_RESET
+                      if v & (1 << 28) != 0 { self.lcd_line.clear(); self.lcd_fifo.clear(); self.lcd_acc = 0; self.lcd_blank = 0; self.i80_start = false; self.i80_until = None; self.i80_stream = false; self.lcd_user &= !(1 << 27); }   // LCD_RESET
                       // LCD_START cleared ends an always-out data phase (LCD_ALWAYS_OUT_EN, IDF v5.5.2
                       // soc/esp32s3/register/soc/lcd_cam_struct.h L131-134); guess: it ends as a
                       // transaction does, with LCD_TRANS_DONE
                       else if self.i80_stream && v & (1 << 27) == 0 { self.i80_stream = false; self.i80_done(); }
                       // LCD_START with RGB mode off: an i80 transaction, run by the bus (it reads GDMA)
                       if v & (1 << 27) != 0 && v & (1 << 28) == 0 && self.lcd_ctrl & (1 << 31) == 0 && !self.i80_busy() { self.i80_start = true; }
-                      if !was && self.lcd_running() { self.lcd_line.clear(); self.lcd_acc = 0; }
+                      if !was && self.lcd_running() { self.lcd_line.clear(); self.lcd_acc = 0; self.lcd_blank = 0; }
                       if self.lcd_log { eprintln!("[lcd] USER <- {:#010x} (start {} reset {} update {})", v, v >> 27 & 1, v >> 28 & 1, v >> 20 & 1); } }
-            0x18 => { if v & (1 << 27) != 0 { self.lcd_fifo.clear(); if self.lcd_log { eprintln!("[lcd] AFIFO reset"); } } self.ram.write(off, v); }   // LCD_MISC.AFIFO_RESET
+            0x18 => { if v & (1 << 27) != 0 { if !self.lcd_running() { self.lcd_fifo.clear(); } if self.lcd_log { eprintln!("[lcd] AFIFO reset"); } } self.ram.write(off, v); }   // LCD_MISC.AFIFO_RESET
             0x1c => self.lcd_ctrl = v, 0x20 => self.lcd_ctrl1 = v,
             0x04 => { self.cam_ctrl = v & !(1 << 4); self.refresh_cam_active(); }                                                                          // CAM_UPDATE (self-clearing)
             0x08 => { self.cam_ctrl1 = v & !(3 << 30); self.running = v & (1 << 29) != 0; if v & (1 << 30) != 0 { self.running = false; self.cam_ctrl1 &= !(1 << 29); } self.refresh_cam_active(); }   // CAM_START / CAM_RESET
@@ -499,32 +505,6 @@ impl Wdev {
     pub fn write(&mut self, off: u32, v: u32) { self.ram.fallback_write(off, v); }
 }
 
-// ------------------------------------------------------------------ I2C_MST: analog "regi2c" master (PLL / SAR ADC trim registers)
-#[derive(emu_snap::Snap)]
-pub struct I2cMst { pub ram: RegRam, pub ana: std::collections::HashMap<u32, u8> }
-impl Default for I2cMst { fn default() -> Self { Self::new() } }
-
-impl I2cMst {
-    pub fn new() -> Self { I2cMst { ram: RegRam::new(), ana: Default::default() } }
-    pub fn read(&mut self, off: u32) -> u32 {
-        match off {
-            0x0 => {   // I2C0_CTRL: [7:0] slave, [15:8] reg, [23:16] data, [24] write, [25] busy
-                let c = self.ram.read(0);
-                if c & (1 << 24) == 0 { let key = c & 0xffff; let d = *self.ana.get(&key).unwrap_or(&0) as u32; (c & !(0xff << 16) & !(1 << 25)) | (d << 16) } else { c & !(1 << 25) }
-            }
-            // analog-block handshakes (BBPLL cal, pkdet, txdc/rxdc comparators...): the blob writes a start bit and
-            // polls a done bit in 26:24; comparator sign bits 31:30 read as 0 — enough for its search loops to run
-            0x40..=0x5c => (self.ram.read(off) & 0x3fff_ffff) | (7 << 24),
-            _ => self.ram.fallback_read(off),
-        }
-    }
-    pub fn write(&mut self, off: u32, v: u32) {
-        if off == 0 && v & (1 << 24) != 0 { self.ana.insert(v & 0xffff, (v >> 16) as u8); }
-        if off == 0 || (0x40..=0x5c).contains(&off) { self.ram.write(off, v); } else { self.ram.fallback_write(off, v); }
-    }
-}
-
-
 // ------------------------------------------------------------------ S3-only devices as `Device`
 impl Device for IntMatrix {
     fn read(&mut self, off: u32) -> u32 { IntMatrix::read(self, off) }
@@ -559,10 +539,6 @@ impl Device for Extmem {
 impl Device for Wdev {
     fn read(&mut self, off: u32) -> u32 { Wdev::read(self, off) }
     fn write(&mut self, off: u32, v: u32) -> WriteEffect { Wdev::write(self, off, v); WriteEffect::NONE }
-}
-impl Device for I2cMst {
-    fn read(&mut self, off: u32) -> u32 { I2cMst::read(self, off) }
-    fn write(&mut self, off: u32, v: u32) -> WriteEffect { I2cMst::write(self, off, v); WriteEffect::NONE }
 }
 /// The FE (RF front end) block is otherwise unmodelled; the one bit the WiFi blob polls is the
 /// "IQ estimation done" flag at +0x174, set once a virtual AP exists (`pre_access` keeps it current).
@@ -719,7 +695,7 @@ pub struct Peripherals {
     pub rsa: Rsa,
     pub sha: Sha,
     pub wdev: Wdev,
-    pub i2c_mst: I2cMst,
+    pub i2c_mst: esp_periph::regi2c::I2cMst,
     pub gdma: Gdma,
     pub i2s0: I2s,
     pub i2s1: I2s,
@@ -780,6 +756,7 @@ impl esp_soc::ble::lc::Layout for BleLayout {
 // tried in order: a range-limited entry goes before the full-block one behind it.
 device_set! { Peripherals; clock: (clock) CPU_HZ, [(ClockDomain::Systimer, 15), (ClockDomain::Apb, 3), (ClockDomain::RtcSlow, 1600), (ClockDomain::Cpu, 1)];
     0x31 "BLE_LC" optional (ble_lc) => [SRC_RWBLE];
+    0x42 "BLE_LC" alias (ble_lc) delta 0x1000 => [];
     0x00 "UART0" (uart[0]) => [SRC_UART0];
     0x10 "UART1" (uart[1]) => [SRC_UART1];
     0x2e "UART2" (uart[2]) => [SRC_UART2];
@@ -861,6 +838,7 @@ impl DeviceSet for Peripherals {
             // clock and reset gating (SYSCON WIFI_CLK_EN / WIFI_RST_EN on the C3) is taken as
             // open on the S3 (**guess**: the controller enables them before it touches the core).
             0x31 if !self.ble_lc.enabled() => { self.ble_lc.enable_at(self.clock.cycles()); self.ble_lc.accessible = true; mmio::Dispatch::refresh_optional(self, 0x31); }
+            0x42 => self.ble_lc.lp_hz = esp_soc::ble::lc::lp_clock_hz(self.system.ram.read(0x28), self.system.ram.read(0x2c)),   // the clock a sleep is counted in
             _ => {}
         }
     }
@@ -881,7 +859,7 @@ impl Peripherals {
                 s
             }, extmem: Extmem::new(), spi0: Self::new_spi0(), spi1: SpiMem::new(true),
             i2c: [crate::i2c::I2c::new().with_bus_time(40_000_000), crate::i2c::I2c::new().with_bus_time(40_000_000)], lcd_cam: LcdCam::new(), spi2: GpSpi::new(), spi3: GpSpi::new(), pcnt: Pcnt::new(), sdmmc: esp_periph::Sdmmc::new(), wifi: WifiMac::new(), fe: FeIq { word: 0, done: false },
-            aes: Aes::new(), rsa: Rsa::new(), sha: Sha::new(), wdev: Wdev::new(), i2c_mst: I2cMst::new(), gdma: Gdma::new(), i2s0: I2s::new(CPU_HZ), i2s1: I2s::new(CPU_HZ), rmt: Rmt::new(CPU_HZ),
+            aes: Aes::new(), rsa: Rsa::new(), sha: Sha::new(), wdev: Wdev::new(), i2c_mst: Default::default(), gdma: Gdma::new(), i2s0: I2s::new(CPU_HZ), i2s1: I2s::new(CPU_HZ), rmt: Rmt::new(CPU_HZ),
             io_mux: RegRam::new(), misc: Misc::new(), fake_reads: std::env::var("ESP_EMU_FAKE_READ").ok().map(|v| v.split(',').filter_map(|e| { let mut p = e.split(':'); let a = u32::from_str_radix(p.next()?.trim_start_matches("0x"), 16).ok()?; let o = u32::from_str_radix(p.next().unwrap_or("0").trim_start_matches("0x"), 16).ok()?; let m = u32::from_str_radix(p.next().unwrap_or("ffffffff").trim_start_matches("0x"), 16).ok()?; Some((a, (o, m))) }).collect()).unwrap_or_default(),
             clock: Self::new_clock(),
             spi_exec: false, last_status: [0; 4], intmatrix_dirty: false,
@@ -1003,6 +981,23 @@ impl Peripherals {
         self.usb.connected = !to_otg;
     }
 
+    /// Whether SPI1 samples the flash and the PSRAM outside their data eyes (`mspi_eye`), with the
+    /// delays both controllers take from SPI0's registers: DIN_MODE and DIN_NUM (0xac, 0xb0) for the
+    /// flash, SPI_SMEM_DIN_MODE and _NUM (0xc0, 0xc4) for the PSRAM. Only the clocks with a known
+    /// eye: SPI_MEM_CORE_CLK_SEL (0xec) 2 is 160 MHz, 3 is 240, and SPI1's CLOCK halves it.
+    pub fn sampling_missed(&self) -> [bool; 2] {
+        use esp_periph::mspi_eye::{S3_FLASH_120M_STR, S3_PSRAM_80M_DTR};
+        let (spi0, spi1) = (&self.spi0.regs, &self.spi1.regs);
+        if spi1.read(0x14) != 0x0001_0001 { return [false; 2]; }
+        let delay = |mode, num| ((spi0.read(mode) & 7) as u8, (spi0.read(num) & 3) as u8);
+        match spi0.read(0xec) & 3 {
+            // the driver's 80 MHz test takes the extra dummy off the eye: its pattern repeats
+            2 if self.spi1.psram_mode != esp_periph::PsramMode::Quad => { let (m, n) = delay(0xc0, 0xc4); [false, S3_PSRAM_80M_DTR.misses(m, n, 0)] }
+            3 if self.spi1.flash_cr2 == 0 => { let (m, n) = delay(0xac, 0xb0); [S3_FLASH_120M_STR.misses(m, n, self.spi1.flash_extra_dummy()), false] }
+            _ => [false; 2],
+        }
+    }
+
     /// Returns the number of words applied.
     pub fn init_regs(&mut self, addr: u32, v: u32) -> bool {
         if !(PERIPH_BASE..PERIPH_END).contains(&addr) { return false; }
@@ -1014,7 +1009,7 @@ impl Peripherals {
             0x09 => self.io_mux.write(off, v),
             0x02 => { if off == 0 || (0x58..=0x94).contains(&off) { return false; } self.spi1.regs.write(off, v) }
             0x03 => { if off == 0 { return false; } self.spi0.regs.write(off, v) }
-            0x0e => self.i2c_mst.ram.write(off, v),
+            0x0e => { Device::write(&mut self.i2c_mst, off, v); },
             0x26 | 0xc1 => self.misc.generic.entry(block).or_default().write(off, v),
             _ => return false,
         }

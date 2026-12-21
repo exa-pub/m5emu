@@ -71,6 +71,17 @@ pub fn voltage_code(volts: f32, atten: u32, calibration: Calibration) -> u32 {
 /// TSENS_OUT for a die at about 25 °C (see `read`).
 const TSENS_25C: u32 = 104;
 
+/// The temperature sensor as the P4 and the S31 have it, a block of its own (LP_TSENSOR):
+/// TSENS_CTRL (0x0) carries TSENS_OUT [7:0] and TSENS_READY (bit 8), which ESP-IDF converts as the
+/// other chips' (`hal/esp32p4/include/hal/temperature_sensor_ll.h` L36-38, L123). A conversion is
+/// done as soon as it is asked for; the alarm and its interrupt are not modelled.
+#[derive(Default, emu_snap::Snap)]
+pub struct Tsens { ram: RegRam }
+impl Device for Tsens {
+    fn read(&mut self, off: u32) -> u32 { if off == 0 { (self.ram.read(0) & !0x1ff) | 1 << 8 | TSENS_25C } else { self.ram.fallback_read(off) } }
+    fn write(&mut self, off: u32, value: u32) -> WriteEffect { if off == 0 { self.ram.write(0, value) } else { self.ram.fallback_write(off, value) } WriteEffect::NONE }
+}
+
 #[derive(emu_snap::Snap)]
 pub struct SarAdc {
     pub analog: AnalogInputs,

@@ -22,8 +22,8 @@ the blocks and walks their DMA descriptors.
   taken to be 1 (what IDF sets for buses from 40 kHz up). The classic ESP32's controller still
   completes at once.
 - GP-SPI with DMA_TX_ENA and no GDMA out-link to read (IDF's full-duplex reads without a transmit
-  buffer): the transaction completes with zeros on MOSI and OUTFIFO_EMPTY_ERR raised; the TRM's note
-  on that bit says a master stops instead (guess from firmware that works on the SenseCAP Watcher).
+  buffer): the transaction completes with zeros on MOSI and OUTFIFO_EMPTY_ERR raised;
+  the TRM says a master stops instead (guess from firmware that works on the SenseCAP Watcher).
 - The S3's GP-SPI idle clock level reaches the pads only when CMD.UPDATE applies it (as LovyanGFX
   uses it to clock a read's dummy bit); that the level waits for UPDATE is a guess.
 - ESP32-S3 GP-SPI DMA: a transaction that ends inside a GDMA descriptor leaves the rest of it to the
@@ -34,15 +34,16 @@ the blocks and walks their DMA descriptors.
   it runs on.
 - USB OTG (the S3's): device mode in slave and buffer-DMA mode, host mode in scatter/gather DMA mode
   (as ESP-IDF's host stack uses it; no isochronous, split or low-speed transactions; a NAKed
-  transaction waits for the next frame, HFNUM.FrRem reads 0). The incomplete-isochronous interrupts
-  are never raised. The eFuse that selects the transceiver is taken as not burnt. While the
-  connector belongs to the OTG controller, what firmware writes to USB Serial/JTAG is dropped rather
-  than left to fill its FIFO. Several register effects are guesses, the registers being
-  undocumented (listed in [dwc2.rs](src/dwc2.rs)).
+  transaction waits for the next frame, HFNUM.FrRem reads 0). The transceiver's eFuse is taken
+  as not burnt. While the connector belongs to the OTG controller, what firmware writes to USB
+  Serial/JTAG is dropped, not left in its FIFO. Several register effects are guesses, the
+  registers being undocumented (listed in [dwc2.rs](src/dwc2.rs)).
 - SD cards on the SD/MMC host (ESP32-S3, ESP32-P4): commands, responses and data complete at once,
-  CRCs on the lines are not modelled (a width mismatch is reported as a data CRC error); a command
+  line CRCs are not modelled (a width mismatch is a data CRC error); a command
   no card answers reports its timeout at once and CMD_DONE after the response timeout at an assumed
   400 kHz card clock.
+- Analog calibrations ([regi2c.rs](src/regi2c.rs)) end at once and measure nothing. MSPI sampling
+  fails only at the clocks of [mspi_eye.rs](src/mspi_eye.rs). The die is always at 25 °C.
 - Not modelled on any SoC: RMT receive, PCNT, ULP, flash encryption and secure boot.
 
 ## Correctness

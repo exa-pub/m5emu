@@ -7,6 +7,16 @@
 //! C3 0x3ff1f518) are byte for byte the same. Only the CPU clock and where DRAM sits in SRAM
 //! differ ([`Layout`]). Fields remain inferred unless explicitly marked checked on C3 rev v0.3.
 //!
+//! Modem sleep: the core's sleep registers sit in a block of their own, 0x6004_2000, mounted here
+//! from [`SLEEP`] on. `r_rwip_sleep` (C3 ROM 0x4002eeb4) writes the low-power clock cycles to sleep
+//! into DEEPSLWKUP (+4) and leaves interrupt bit 3 alone unmasked, `r_rf_sleep` (0x4002e086) sets
+//! bits 0, 1, 2 and 6 of DEEPSLCNTL (+0), and the controller library waits for bit 15, asleep. The
+//! core wakes after that many cycles, or when `btdm_wakeup_request` sets bit 4; `r_rwip_wakeup`
+//! (0x4002ec08) then reads the cycles slept from DEEPSLSTAT (+8), and `btdm_sleep_clock_sync`
+//! polls bit 7, which here is never busy. The clock keeps counting through the sleep and the
+//! software's correction of it (+0x40, +0x44 with bit 3) is not applied: equivalent when it corrects
+//! by the time slept (inferred, as in the ESP32's core, `esp32::btdm`).
+//!
 //! Inferred, not read from the ROM (the code marks each): that the core hops 37, 38, 39 from one
 //! scan window to the next, and the active-scan flag; in a connection, that the core listens for
 //! twice the window field, inferred from what the ROM does not do (its sequence numbers in
@@ -32,6 +42,12 @@ pub trait Layout {
 
 pub const REQUEST: u32 = 1 << 31;
 pub const TIMER: u32 = 1 << 11;
+/// The interrupt of the end of a sleep.
+pub const WAKE: u32 = 1 << 3;
+/// Where the sleep registers (0x6004_2000) are mounted behind the core's.
+pub const SLEEP: u32 = 0x1000;
+const SLEEP_CNTL: u32 = SLEEP; const SLEEP_WKUP: u32 = SLEEP + 4; const SLEEP_STAT: u32 = SLEEP + 8;
+const DEEP_SLEEP_ON: u32 = 1 << 2; const SOFT_WAKEUP: u32 = 1 << 4; const ASLEEP: u32 = 1 << 15;
 const PERIOD: u64 = (1 << 28) * 625;
 
 #[derive(emu_snap::Snap)]
@@ -39,6 +55,8 @@ pub struct BleLc<L: Layout> {
     ram: RegRam,
     /// whether the core is powered, clocked and out of reset (the chip's system registers say)
     pub accessible: bool,
+    /// the low-power clock the sleep is counted in, Hz (the chip's system registers say)
+    pub lp_hz: u64,
     state: Option<Box<State>>,
     /// `--debug ble`: print what goes on the air, from when the core is enabled
     log: bool,
@@ -46,7 +64,7 @@ pub struct BleLc<L: Layout> {
 }
 
 impl<L: Layout> Default for BleLc<L> {
-    fn default() -> Self { BleLc { ram: RegRam::default(), accessible: false, state: None, log: false, layout: PhantomData } }
+    fn default() -> Self { BleLc { ram: RegRam::default(), accessible: false, lp_hz: 1_000_000, state: None, log: false, layout: PhantomData } }
 }
 
 #[derive(Default, emu_snap::Snap)]
@@ -69,6 +87,8 @@ struct State {
     rx_dropped: u64,
     /// the channel each scanning control structure listened on last
     scan_channel: std::collections::BTreeMap<u16, u8>,
+    /// asleep since this cycle
+    asleep: Option<u64>,
 }
 
 impl<L: Layout> BleLc<L> {
@@ -109,10 +129,38 @@ impl<L: Layout> BleLc<L> {
         }
     }
     pub fn enabled(&self) -> bool { self.state.is_some() }
+    /// The cycle a sleep ends by its timer.
+    fn wake_due(&self) -> Option<u64> {
+        let from = self.state.as_ref()?.asleep?;
+        Some(from + (u128::from(self.ram.read(SLEEP_WKUP)) * L::CPU_HZ as u128).div_ceil(self.lp_hz.max(1) as u128) as u64)
+    }
+    /// Low-power cycles slept so far, or in the last sleep.
+    fn slept(&self) -> u32 {
+        match self.state.as_ref().and_then(|s| Some(s.cycles - s.asleep?)) {
+            Some(cycles) => (cycles as u128 * self.lp_hz as u128 / L::CPU_HZ as u128) as u32,
+            None => self.ram.read(SLEEP_STAT),
+        }
+    }
+    fn wake(&mut self) {
+        self.ram.write(SLEEP_STAT, self.slept());
+        self.ram.write(SLEEP_CNTL, self.ram.read(SLEEP_CNTL) & !(DEEP_SLEEP_ON | SOFT_WAKEUP));
+        let s = self.state.as_mut().expect("asleep");
+        s.asleep = None;
+        s.raise(WAKE);
+    }
     /// Put a line into the observer's queue, as the link controller would (for tests and hosts).
     pub fn push_observation(&mut self, line: String, dropped: u64) {
         if let Some(s) = &mut self.state { s.packets.push_back(line); s.dropped += dropped; }
     }
+}
+
+/// The low-power clock from the SYSTEM registers BT_LPCK_DIV_INT and BT_LPCK_DIV_FRAC (ESP-IDF v5.5
+/// `soc/esp32c3/register/soc/system_reg.h` L564-L614): the source of bits 27..24 over DIV_NUM. The
+/// controller library's `btdm_lpclk_set_div` writes 40 for the 40 MHz crystal and counts 1 us a cycle
+/// (`bt.c` L1677), and 0 for the 32 kHz crystal and the RC clock (about 150 kHz here).
+pub fn lp_clock_hz(div_int: u32, div_frac: u32) -> u64 {
+    let source = if div_frac & (1 << 27) != 0 { 32_768 } else if div_frac & (1 << 26) != 0 { 40_000_000 } else if div_frac & (1 << 24) != 0 { 150_000 } else { 17_500_000 };
+    source / u64::from(div_int & 0xfff).max(1)
 }
 
 pub fn half(bytes: &[u8], offset: usize) -> u16 { u16::from_le_bytes([bytes[offset], bytes[offset + 1]]) }
@@ -790,6 +838,8 @@ impl<L: Layout> Device for BleLc<L> {
             0x018 => 0,
             // Inferred FIFO: r_rwble_isr_hack extracts count [9:5]
             // and status [30:10], then writes bit 0 to pop. r_lld_core_init resets bit 31.
+            SLEEP_CNTL => self.ram.read(off) & !(ASLEEP | 1 << 7) | if s.asleep.is_some() { ASLEEP } else { 0 },
+            SLEEP_STAT => self.slept(),
             0x2d8 => (self.ram.read(off) & 0x1e) | ((s.fifo.len() as u32) << 5) | (s.fifo.front().copied().unwrap_or(0) << 10),
             _ => self.ram.read(off),
         }
@@ -841,6 +891,12 @@ impl<L: Layout> Device for BleLc<L> {
             // RXDESCPTR: ESP-IDF's controller writes 0x1000, the first of its ten 20-byte receive
             // descriptors (`r_lld_rxdesc_check` walks them from EM 0x1000).
             0x024 => { self.ram.write(off, v); s.rx_ptr = Some(v & 0x7fff); }
+            SLEEP_CNTL => {
+                self.ram.write(off, v & !ASLEEP);
+                if v & DEEP_SLEEP_ON != 0 && s.asleep.is_none() { s.asleep = Some(s.cycles); }
+                if v & SOFT_WAKEUP != 0 && s.asleep.is_some() { self.wake(); }
+            }
+            SLEEP_STAT => {}
             0x2d8 => {
                 self.ram.write(off, v & 0x1e);
                 if v & REQUEST != 0 { s.fifo.clear(); } else if v & 1 != 0 { s.fifo.pop_front(); }
@@ -867,7 +923,7 @@ impl<L: Layout> Device for BleLc<L> {
         let s = self.state.as_ref()?;
         let half_slot = (self.ram.read(0) & 0x100 != 0 && self.ram.read(0x0c) & 1 != 0 && s.raw & 1 == 0)
             .then(|| (s.cycles / (625 * Self::HALF_US_CYCLES) + 1) * (625 * Self::HALF_US_CYCLES));
-        [s.reset, s.latch, s.alarm, half_slot, s.event.as_ref().map(|e| e.due)].into_iter().flatten().min().map(|t| t.saturating_sub(s.cycles).max(1))
+        [s.reset, s.latch, s.alarm, half_slot, s.event.as_ref().map(|e| e.due), self.wake_due()].into_iter().flatten().min().map(|t| t.saturating_sub(s.cycles).max(1))
     }
     fn irq_sources(&self) -> u64 {
         self.state.as_ref().is_some_and(|s| s.fifo.iter().fold(s.raw, |raw, entry| raw | entry) & self.ram.read(0x00c) != 0) as u64
@@ -898,6 +954,7 @@ impl<L: Layout> Device for BleLc<L> {
             s.alarm = None;
             s.raise(TIMER);
         }
+        if self.wake_due().is_some_and(|t| t <= self.state.as_ref().map_or(0, |s| s.cycles)) { self.wake(); }
     }
 }
 
@@ -1242,6 +1299,29 @@ mod tests {
         }
         assert_eq!(d.read(0x2d8), 0); assert_eq!(d.irq_sources(), 0);
         for entry in [base, base + 16] { assert_eq!((half(&ram, entry) >> 3) & 7, 3); }
+    }
+
+    /// As `r_rwip_sleep`, `r_rf_sleep` and `btdm_wakeup_request` drive it.
+    #[test]
+    fn a_sleep_lasts_the_programmed_low_power_cycles_or_until_a_soft_wakeup() {
+        let mut d = BleLc::default(); d.enable();
+        let ms = C3::CPU_HZ / 1000;
+        d.lp_hz = lp_clock_hz(40, 1 << 26);                     // bt.c: the crystal over 40
+        d.write(SLEEP + 4, 5000);                               // 5 ms of it
+        d.write(0x0c, 1 << 3);
+        d.write(SLEEP, 0x47);
+        assert_ne!(d.read(SLEEP) & 1 << 15, 0, "asleep");
+        d.tick(2 * ms);
+        assert_eq!((d.read(SLEEP + 8), d.irq_sources()), (2000, 0));
+        assert_eq!(d.next_deadline(), Some(3 * ms));
+        d.tick(3 * ms);
+        assert_eq!((d.read(SLEEP) & (1 << 15 | 1 << 2), d.read(SLEEP + 8), d.irq_sources()), (0, 5000, 1));
+        d.write(0x2d8, 1); d.write(0x18, 1 << 3);
+        assert_eq!(d.irq_sources(), 0);
+        d.write(SLEEP, 0x47);
+        d.tick(ms);
+        d.write(SLEEP, 0x47 | 1 << 4);
+        assert_eq!((d.read(SLEEP) & 1 << 15, d.read(SLEEP + 8), d.irq_sources()), (0, 1000, 1));
     }
 
     #[test]
