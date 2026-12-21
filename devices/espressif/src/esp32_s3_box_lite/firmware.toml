@@ -43,3 +43,19 @@ name = "esphome"
 seconds = 15
 console = ["[I][app:"]
 notes = "ESPHome's voice assistant, idle. Its S3BOXLITE display model, like xiaozhi's build, writes 320 columns without swapping the axes of the BSP's portrait ST7789, so its picture comes out turned and cut (the golden shows that)."
+
+[[firmware]]
+name = "CircuitPython 11.0.1 (espressif_esp32s3_box_lite)"
+kind = "circuitpython"
+format = "merged-bin"
+url = "https://downloads.circuitpython.org/bin/espressif_esp32s3_box_lite/en_US/adafruit-circuitpython-espressif_esp32s3_box_lite-en_US-11.0.1.bin"
+sha256 = "b312f86a81e4409e9169a32405c72c838d50da504598a445696340cc35078410"
+size = 2071520
+version = "11.0.1"
+source = "https://circuitpython.org/board/espressif_esp32s3_box_lite/"
+
+[[firmware.proof]]
+name = "circuitpython"
+seconds = 8
+console = ["Board ID:espressif_esp32s3_box_lite", "Hello World!"]
+notes = "CircuitPython's own drivers (displayio, FourWire) and pin map: the native USB console on TinyUSB (CDC, mass storage, HID), the ST7789."

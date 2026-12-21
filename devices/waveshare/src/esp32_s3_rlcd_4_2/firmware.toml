@@ -46,3 +46,28 @@ notes = "image inside: merged-binary.bin (merged, flash 16 MB)"
 [[firmware.proof]]
 name = "xiaozhi"
 seconds = 15
+
+[[firmware]]
+name = "ESP-Claw v0.2.0 (waveshare_ESP32_S3_RLCD_4_2)"
+kind = "esp-claw"
+format = "app-bin"
+offset = 0x20000
+url = "https://v0-2-0.versions.esp-claw.com/firmware/master/waveshare_ESP32_S3_RLCD_4_2/Serial%20JTAG/edge_agent.bin"
+file = "esp-claw-edge_agent.bin"
+sha256 = "213d9d0752f499162b2becb385874f55309a238859cb2a8ad6535aad79b0e744"
+size = 3323440
+version = "0.2.0"
+source = "https://github.com/espressif/esp-claw"
+parts = [
+    { offset = 0x0, url = "https://v0-2-0.versions.esp-claw.com/firmware/master/waveshare_ESP32_S3_RLCD_4_2/Serial%20JTAG/bootloader/bootloader.bin", file = "esp-claw-bootloader.bin", sha256 = "1df95bc0ac7f0f2f34f794d1dfa84fe22f7afd68ebc43b4447bb82417b0b6389" },
+    { offset = 0x9000, url = "https://v0-2-0.versions.esp-claw.com/firmware/master/waveshare_ESP32_S3_RLCD_4_2/Serial%20JTAG/partition_table/partition-table.bin", file = "esp-claw-partition-table.bin", sha256 = "46a6c00b7e1e00a9880e2c0dc458da5f1c33fe62d13ae838dfb8f944fa431024" },
+    { offset = 0x10000, url = "https://v0-2-0.versions.esp-claw.com/firmware/master/waveshare_ESP32_S3_RLCD_4_2/Serial%20JTAG/ota_data_initial.bin", file = "esp-claw-ota_data_initial.bin", sha256 = "7d2c7ac4888bfd75cd5f56e8d61f69595121183afc81556c876732fd3782c62f" },
+    { offset = 0xa20000, url = "https://v0-2-0.versions.esp-claw.com/firmware/master/waveshare_ESP32_S3_RLCD_4_2/Serial%20JTAG/system.bin", file = "esp-claw-system.bin", sha256 = "e374a60e50795d06fc5c8388b8d45208c4fe71c051b06535a82c6b8c3e45099a" },
+    { offset = 0xcaa000, url = "https://v0-2-0.versions.esp-claw.com/firmware/master/waveshare_ESP32_S3_RLCD_4_2/Serial%20JTAG/storage.bin", file = "esp-claw-storage.bin", sha256 = "a1fae346efa20cac65c5364337945f89704962343a217d35430cf90b7b171f1d" },
+]
+
+[[firmware.proof]]
+name = "esp-claw"
+seconds = 10
+console = ["App Claw runtime started", "URL=http://192.168.4.1/"]
+notes = "ESP-Claw's agent on esp_board_manager's own description of the board: the ST7305 reflective glass; its access point and provisioning page come up."

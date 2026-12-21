@@ -91,3 +91,21 @@ device = "atoms3r"
 name = "uiflow2"
 seconds = 10
 notes = "UIFlow2's start page."
+
+[[firmware]]
+name = "CircuitPython 11.0.1 (m5stack_atoms3)"
+kind = "circuitpython"
+devices = ["atoms3"]
+format = "merged-bin"
+url = "https://downloads.circuitpython.org/bin/m5stack_atoms3/en_US/adafruit-circuitpython-m5stack_atoms3-en_US-11.0.1.bin"
+sha256 = "562604e43799f54a5e2b6827ff9b59668f7e5de1a210b43741ae4bc4ba08ad22"
+size = 1930592
+version = "11.0.1"
+source = "https://circuitpython.org/board/m5stack_atoms3/"
+
+[[firmware.proof]]
+name = "circuitpython"
+seconds = 8
+args = ["--lcd", "ST7735S-128x128"]
+console = ["Board ID:m5stack_atoms3", "Hello World!"]
+notes = "CircuitPython's own drivers (displayio, FourWire) and pin map: the AtomS3 with its other panel, the ST7735S (M5GFX probes for both)."

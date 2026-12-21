@@ -64,3 +64,19 @@ name = "esphome"
 seconds = 15
 console = ["[I][app:"]
 notes = "ESPHome's voice assistant, idle (its waiting picture)."
+
+[[firmware]]
+name = "CircuitPython 11.0.1 (espressif_esp32s3_box)"
+kind = "circuitpython"
+format = "merged-bin"
+url = "https://downloads.circuitpython.org/bin/espressif_esp32s3_box/en_US/adafruit-circuitpython-espressif_esp32s3_box-en_US-11.0.1.bin"
+sha256 = "5ddb8972dddca83f2d292fd25ed36588e0c8d35709ced33a5793425af99d2aed"
+size = 2071488
+version = "11.0.1"
+source = "https://circuitpython.org/board/espressif_esp32s3_box/"
+
+[[firmware.proof]]
+name = "circuitpython"
+seconds = 8
+console = ["Board ID:espressif_esp32s3_box", "Hello World!"]
+notes = "CircuitPython's own drivers (displayio, FourWire) and pin map: the panel's colours without inversion, the native USB console on TinyUSB."
