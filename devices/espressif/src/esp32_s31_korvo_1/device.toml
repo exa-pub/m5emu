@@ -14,9 +14,9 @@ id = "esp32-s31-korvo-1"
 aliases = ["s31-korvo-1", "korvo-s31"]
 title = "Espressif ESP32-S31-Korvo-1"
 summary = "ESP32-S31-WROOM-3-N16R16V, 4.3\" ST7262 800 x 480 RGB LCD, GT1151 touch, ES8389 + two NS4150B, two microphones"
-parts = ["touch", "speaker", "mic", "leds", "wifi"]
+parts = ["touch", "speaker", "mic", "leds", "sd", "wifi"]
 panels = ["ST7262"]
-components = ["st7262", "gt1151", "es8389", "ns4150b", "lma3729t381_oy3s"]
+components = ["st7262", "gt1151", "es8389", "ns4150b", "lma3729t381_oy3s", "sdcard"]
 
 [device.chip]
 soc = "esp32s31"
@@ -53,7 +53,7 @@ part = [
   { id = "amp", chip = "ns4150b", after = "codec", enable = "speaker" },
   { id = "lcd", chip = "st7262", bus = "rgb" },
   { id = "camera", part = "ov3660", bus = "i2c", dvp = "dvp" },
-  { id = "sd", part = "microSD", bus = "sd" },
+  { id = "sd", chip = "sdcard", bus = "sd" },
 ]
 key = [{ id = "boot", pin = 61 }]
 strip = [{ id = "led", pin = 37, leds = 1 }]

@@ -113,7 +113,7 @@ Pins with more than one use, by the class of `scripts/pinshare.py` that explains
 | amp | ns4150b |  | after codec | enable `speaker` |
 | lcd | st7262 | rgb |  |  |
 | camera | — (ov3660) | i2c |  |  |
-| sd | — (microSD) | sd |  |  |
+| sd | sdcard | sd |  |  |
 
 Lines (asserted when the source is high, or a rail is on, unless marked):
 
@@ -123,5 +123,5 @@ Lines (asserted when the source is high, or a rail is on, unless marked):
 
 [Evidence](../../../../CONTRIBUTING.md#evidence-levels) counted by `scripts/catalog.py` (chips: their READMEs):
 
-- E4: 1 proof on 1 of 1 device ([firmware.toml](firmware.toml)), 1 with console checks, 1 with a golden (recorded here); they reached 3 of 4 modelled parts, not ns4150b ([coverage](../../../../docs/coverage.json)).
+- E4: 1 proof on 1 of 1 device ([firmware.toml](firmware.toml)), 1 with console checks, 1 with a golden (recorded here); they reached 3 of 5 modelled parts, not ns4150b, sdcard ([coverage](../../../../docs/coverage.json)).
 - E3: no unit tests.
