@@ -15,6 +15,7 @@ notes = "flash 16 MB (image header)"
 [[firmware.proof]]
 name = "factory"
 seconds = 10
+console = ["CST816S: IC id: 180"]
 
 [[firmware]]
 name = "xiaozhi v2.6.0 c5-touch-lcd-1.69"

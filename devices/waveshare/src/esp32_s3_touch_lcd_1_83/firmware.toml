@@ -16,6 +16,7 @@ notes = "flash 16 MB (image header)"
 [[firmware.proof]]
 name = "factory"
 seconds = 10
+console = ["CST816S: IC id: 182", "QMI8658: QMI8658 initialized successfully", "Adev_Codec: Open codec device OK"]
 
 [[firmware]]
 name = "xiaozhi v2.6.0 s3-touch-lcd-1.83"
@@ -30,3 +31,4 @@ notes = "image inside: merged-binary.bin (merged, flash 16 MB)"
 [[firmware.proof]]
 name = "xiaozhi"
 seconds = 15
+console = ["CST816S: IC id: 182", "BoxAudioCodec: BoxAudioDevice initialized", "WifiConfigurationAp: Access Point started with SSID Xiaozhi-3502", "WaveshareEsp32s3TouchLCD1inch83: Touch panel initialized successfully"]

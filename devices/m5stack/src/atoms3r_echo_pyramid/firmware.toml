@@ -16,6 +16,7 @@ notes = "Variant AtomS3R controller. M5Burner catalogue (https://m5burner-api.m5
 device = "atoms3r-echo-pyramid"
 name = "user-demo"
 seconds = 10
+console = ["bmi270 init ok"]
 notes = "The user demo's Wi-Fi scan page."
 
 [[firmware]]

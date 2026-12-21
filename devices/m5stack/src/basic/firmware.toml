@@ -16,6 +16,7 @@ notes = "Boots to its menu."
 device = "m5go"
 name = "uiflow2"
 seconds = 10
+qr = "https://uiflow2.m5stack.com/"
 
 [[firmware]]
 name = "UIFlow2 v2.5.5 Basic, 4 MB"
@@ -45,6 +46,7 @@ notes = "Boots to its menu."
 device = "fire"
 name = "uiflow2-release"
 seconds = 10
+qr = "https://uiflow2.m5stack.com/"
 notes = "UIFlow2's start page."
 
 [[firmware]]
@@ -63,11 +65,13 @@ notes = "M5Burner \"Core Factory Test\" (Arduino)."
 device = "core-basic"
 name = "factory"
 seconds = 15
+console = ["1 networks found"]
 
 [[firmware.proof]]
 device = "core-gray"
 name = "factory"
 seconds = 15
+console = ["1 networks found"]
 
 [[firmware]]
 name = "UIFlow1 v1.10.6.1 M5GO"
@@ -121,6 +125,7 @@ notes = "M5Burner catalogue (https://m5burner-api.m5stack.com/api/firmware)"
 device = "core-basic"
 name = "uiflow2"
 seconds = 10
+qr = "https://uiflow2.m5stack.com/"
 notes = "UIFlow2's start page."
 
 [[firmware]]
@@ -139,6 +144,7 @@ notes = "M5Burner catalogue (https://m5burner-api.m5stack.com/api/firmware)"
 device = "fire"
 name = "uiflow2"
 seconds = 10
+qr = "https://uiflow2.m5stack.com/"
 
 [[firmware]]
 name = "UIFlow v1.15.5"

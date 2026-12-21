@@ -14,6 +14,7 @@ notes = "flash 16 MB (image header)"
 [[firmware.proof]]
 name = "factory"
 seconds = 8
+console = ["axp2101: Init PMU SUCCESS!", "Adev_Codec: Open codec device OK"]
 notes = "The launcher (portrait, a quarter turn on the landscape glass), drawn in one full refresh."
 
 [[firmware]]
@@ -42,6 +43,7 @@ notes = "flash 16 MB (image header)"
 device = "esp32-s3-epaper-3.97"
 name = "xiaozhi-xs"
 seconds = 10
+console = ["Es8311AudioCodec: Es8311AudioCodec initialized", "WifiConfigurationAp: Access Point started with SSID Xiaozhi-3502", "StateMachine: State: starting -> wifi_configuring"]
 notes = "Wi-Fi setup screen of Waveshare's xs build."
 
 [[firmware]]

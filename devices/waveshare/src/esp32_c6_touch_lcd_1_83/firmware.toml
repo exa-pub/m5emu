@@ -14,6 +14,7 @@ notes = "flash 16 MB (image header)"
 [[firmware.proof]]
 name = "factory"
 seconds = 10
+console = ["CST816S: IC id: 182", "QMI8658: QMI8658 initialized successfully", "Adev_Codec: Open codec device OK"]
 notes = "esp-brookesia's launcher with its Music and Setting apps, the AXP2101's battery in the status bar."
 
 [[firmware]]

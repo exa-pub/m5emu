@@ -41,7 +41,8 @@ size = 4475264
 notes = "vendor TinyUF2 combined image; ota_0 empty, boots into the UF2 loader; bootloader at 0x0, 16 MB flash"
 
 [[firmware.proof]]
-device = "magiclick-2p5"
-name = "circuitpython"
+device = "magiclick-2p5a1"
+name = "tinyuf2"
 seconds = 10
-notes = "CircuitPython's start screen."
+console = ["App invalid", "Start DFU mode"]
+notes = "TinyUF2's drag-and-drop screen, upright and in the colours of its palette (`src/screen.c`: green title, blue middle, orange foot). It drives an inverted BGR glass with an offset (`magiclick_s3_n4r2/board.h`, `lcd.c`), as the 2.5A1's ST7735 is; the 2.5A's GC9107 is neither."

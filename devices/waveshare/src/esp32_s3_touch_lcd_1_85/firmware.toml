@@ -25,6 +25,7 @@ notes = "The Onboard tab: flash size, the cell's voltage through the divider on 
 device = "esp32-s3-touch-lcd-1.85"
 name = "music"
 seconds = 10
+console = ["CST816: IC id: 180"]
 script = """
 8.0 touch 225 22 1
 8.15 touch 225 22 0
@@ -63,6 +64,7 @@ notes = "flash 16 MB (image header)"
 [[firmware.proof]]
 name = "factory"
 seconds = 10
+console = ["CST816: IC id: 180", "Adev_Codec: Open codec device OK"]
 
 [[firmware]]
 name = "ESP32-S3-Touch-LCD-1.85C_XiaoZhi_v2.2.6"
@@ -79,6 +81,7 @@ notes = "flash 16 MB (image header)"
 device = "esp32-s3-touch-lcd-1.85c"
 name = "xiaozhi-2.2.6"
 seconds = 10
+console = ["BoxAudioCodec: BoxAudioDevice initialized", "WifiConfigurationAp: Access Point started with SSID Xiaozhi-3502", "StateMachine: State: starting -> wifi_configuring"]
 notes = "Wi-Fi setup screen of Waveshare's build."
 
 [[firmware]]
@@ -139,3 +142,4 @@ notes = "image inside: merged-binary.bin (merged, flash 16 MB)"
 [[firmware.proof]]
 name = "xiaozhi"
 seconds = 15
+console = ["BoxAudioCodec: BoxAudioDevice initialized", "WifiConfigurationAp: Access Point started with SSID Xiaozhi-3502", "StateMachine: State: starting -> wifi_configuring"]

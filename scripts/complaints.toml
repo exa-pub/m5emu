@@ -1,0 +1,203 @@
+# What firmware complains about in the proofs, and why each complaint is expected
+# (scripts/complaints.py). By message, never by device; the first entry that matches counts.
+
+# --- a real board says it too ---------------------------------------------------------------------
+
+[[complaint]]
+class = "silicon"
+match = ["^phy_init: failed to load RF calibration data", "phy_init: Saving new calibration data due to checksum", "phy_init: saving new calibration data because of checksum"]
+why = "The first start after flashing: NVS holds no PHY calibration yet, so phy_init.c runs a full one and saves it. https://github.com/espressif/esp-idf/issues/19435"
+
+[[complaint]]
+class = "silicon"
+match = ["^phy_init: load_cal_data_from_nvs_handle: calibration data MAC check failed"]
+why = "The vendor's image carries the NVS of the unit it was copied from: the MAC in it is not this chip's (phy_init.c compares them)."
+
+[[complaint]]
+class = "silicon"
+match = ["^i2s_common: the rx channel on I2S\\d is switched from master to slave", "^i2s_common: dma frame num is adjusted", "^i2s_common: GPIO \\d+ is (not usable|already reserved)", "^i2s_common: i2s_channel_disable\\(\\d+\\): the channel has not been enabled", "^i2s_tdm: the current mclk multiple", "^I2S_IF: Mode \\d conflict", "^I2S: i2s_driver_uninstall", "^i2s\\(legacy\\)", "^i2s_platform: i2s controller \\d has been occupied", "^I2S_HW: MCLK jitter ratio", "^ADEV_CODEC: ", "i2s_audio\\.speaker"]
+why = "The I2S driver on the application's own configuration, no hardware read. https://github.com/78/xiaozhi-esp32/issues/2447, https://github.com/elik745i/JC4880P443C_I_W_Remote/issues/1"
+
+[[complaint]]
+class = "silicon"
+match = ["GPIO ?\\[?\\d+\\]? is (not usable|conflict)", "^gpio: conflict found for GPIO", "^gpio: gpio_pull(up|down)_en\\(\\d+\\): GPIO number error", "^gpio: gpio_install_isr_service", "^gdma: gdma_disconnect\\(\\d+\\): no peripheral"]
+why = "ESP-IDF's pin bookkeeping (esp_gpio_reserve.c, gpio.c): the application gives one pin to two drivers, or asks an input-only pad for a pull. https://github.com/78/xiaozhi-esp32/issues/2447"
+
+[[complaint]]
+class = "silicon"
+match = ["^spi_flash: Detected size\\(\\d+k\\) larger than", "^spi_flash: Detected flash size > 16 MB", "^spi_flash: CPU frequency is set to 240MHz", "^spi_flash: Octal flash chip is using", "^flash HPM: ", "^(FLASH|PSRAM): DO NOT USE FOR MASS PRODUCTION", "^esp_psram: (Due to hardware issue|Please avoid)", "^cache: Flash wrap with different", "^flash_hal: Flash clock frequency round down"]
+why = "The build's flash and PSRAM options against the chip fitted, at every start. https://github.com/espressif/esp-hosted-mcu/issues/67"
+
+[[complaint]]
+class = "silicon"
+match = ["^i2c\\.master: Please check pull-up", "^i2c\\.master: this port has not been initialized", "^i2c: This driver is an old driver", "\\[Wire\\.cpp:\\d+\\] begin\\(\\): Bus already started"]
+why = "I2C driver notices about how the application sets the bus up: internal pull-ups, an old driver, a second start. https://github.com/espressif/esp-idf/issues/19683"
+
+[[complaint]]
+class = "silicon"
+match = ["The (3A|36)h command has been used and will be overwritten", "(swap_xy|disp_on_off) is not supported by this panel", "^DEV_DISPLAY_LCD: Failed to swap LCD panel XY: ESP_ERR_NOT_SUPPORTED", "^lcd_panel\\.io\\.(3wire_spi: Delete but keep CS|spi: Callback on_color_trans_done)", "^dsi_hal: DPI clock adjusted", "^LcdDisplay: SetupUI\\(\\) called multiple times", "^esp_lvgl:touch: LV_USE_GESTURE", "^GT911: Unable to initialize the I2C address"]
+why = "The panel driver on its own init table and on calls the controller has no command for, no hardware read. https://github.com/espressif/esp-vision/issues/26, https://github.com/78/xiaozhi-esp32/issues/1788"
+
+[[complaint]]
+class = "silicon"
+match = ["^wifi:(\\(|<|ACK_TAB|CTS_TAB|WDEV|MODEM_SYSCON|Haven't to connect|Password length matches|11ax/11ac mode|sta_scan: STA is connecting)", "^slave_wifi_std: ", "^ehcp_(wifi_rpc|event_client): ", "^slave_rpc:( +| set band)", "^H_SDIO_DRV: Reset slave", "^eh_sdio: Reset co-processor", "^wifi station: connect to the AP fail", "^BLE_INIT: BLE modem sleep is enabled"]
+why = "The Wi-Fi library and ESP-Hosted report settings at the warning level. https://github.com/espressif/esp-idf/issues/19168, https://github.com/78/xiaozhi-esp32/issues/2446"
+
+[[complaint]]
+class = "silicon"
+match = ["^(H_API|H_SDIO_DRV|transport|sdio_wrapper): .*(link not yet up|Version mismatch|Upgrade co-proc)", "^transport: Version mismatch", "^eh_init_evt: major version mismatch", "^eh_init_evt: Missing SDIO_MODE", "^rpc_rsp: Hosted RPC_Resp", "^slave_ctrl: req_wifi_sta_get_ap_info", "^slave_rpc: No SSID configured", "Read Wireless firmware version failed"]
+why = "The host's and the co-processor's ESP-Hosted releases differ, or the host asks before the link is up or associated. https://github.com/esphome/esp-hosted-firmware/issues/26"
+
+[[complaint]]
+class = "silicon"
+match = ["^BT_(BTM|APPL|BTC|HCI|RFCOMM): ", "BT_BTM: ", "^NimBLE: Failed to restore IRKs", "^NimBLE: Error: Peer doesn't support"]
+why = "The Bluetooth host stacks' trace of ordinary connections, and a peer without the service asked for. https://github.com/besi/sleepy-esp/issues/2, https://github.com/ashus3868/BLE-Connect/issues/1"
+
+[[complaint]]
+class = "silicon"
+match = ["^component:\\d+\\](\\[\\w+\\])?: .*(took a long time|should block for at most|set Warning flag|cleared (Warning|Error) flag)", "^app:\\d+\\]: (Set flash_chip|Chip rev|Bootloader supports)", "^touchscreen:\\d+\\]: Touch Polling Stopped", "^esp_afe:\\d+\\]: AFE reinit", "^rx8130:\\d+\\]: Invalid system time"]
+why = "ESPHome's notices on its own scheduling, build options and components waiting for a client or the network. https://github.com/esphome/esphome/issues/20901, https://github.com/MaxGramser/homeassistant_espscreen/issues/504"
+
+[[complaint]]
+class = "silicon"
+match = ["^EmojiCollection: Emoji not found", "^Assets: ", "^Display: ", "^CompactWifiBoard: Unknown emotion", "^CircularStrip: Unknown led strip event", "^Expression_(op|load): ", "^EmoteDisplay: emotion", "^AudioCodec: (Set|Audio codec starting)", "^AudioService: .* task stopped", "^Application: (Alert|Assets partition is disabled|Protocol not initialized)", "^WifiManager: Config AP already active", "^magiclick_2p5: PCB Version", "^WaveshareC5TouchLcd35: "]
+why = "xiaozhi logs its screen, sound and assets at the warning level, and its asset packs lack some names it asks for. https://github.com/78/xiaozhi-esp32/issues/2447, https://github.com/78/xiaozhi-esp32/issues/2041"
+
+[[complaint]]
+class = "silicon"
+match = ["BS:(Phone|Core|VideoPlayer: No)", "^Brookesia: ", "^\\[esp_brookesia_\\w+\\.cpp:\\d+\\]", "^(HalAdpt|Main|SvcDisplay|SvcAudio|AgentMgr): .*(not available|unavailable|No HAL|length \\d+ exceeds|differs from recorder|GPIO not found|skip Agent)", "^BOARD_(PERIPH|MANAGER): .*(still has \\d+ references|gpio_backlight_control)", "^HalAdpt: : (Checked ESP error: ERROR\\(524286\\)|Failed to (get backlight control GPIO handle|setup backlight control))", "^AUD_SDEC_REG: ", "^WifiProvisioning: ", "^SvcWiFi: .*No SSID provided", "^HalAdpt: : No SSID provided", "^ldo: The voltage value 0", "^lcd_touch_factory_entry_t: Touch interrupt supported", "^bsp_sensor: ", "^FbsLoader: ", "^main: Using Video Player example"]
+why = "Brookesia's and its board manager's notes on what the build leaves out. https://github.com/espressif/esp-brookesia/issues/73, https://github.com/espressif/esp-idf/issues/19361"
+
+[[complaint]]
+class = "silicon"
+match = ["Long filenames on SD card are disabled", "^app_sr: Set language", "^esp_claim: ", "^ledc: (the binded timer|freq_hz=0|ledc_get_duty)", "ledcSetup\\(\\): ledc setup failed", "^esp_core_dump_flash: No core dump partition", "^clk: esp_perip_clk_init", "^bootloader_random: RNG for ESP32-S3", "^(partition: |wifi:wifi osi_nvs_open|wifi_init: Failed to|wifi_config: NVS open)", "addApbChangeCallback\\(\\): duplicate", "^MFN: Flash is empty", "^M5GFX: \\[Autodetect\\]", "^GdmaDma: ", "^AFE_CONFIG: wakenet model not found", "^app_main: -+(Chip|MAC|Application) information", "^EVEN: ", "^main: mode = ", "^131: \\d", "^scan: \\(", "^app_rgb: Unknown service", "^cmd: Please set openai", "^shtc3: ID:", "^ZectrixNfc|^zectrix.*NFC", "^SPIFFS: spiffs partition could not be found", "^Game2048: |^EUI_Setting: ", "^board_M5Cardputer"]
+why = "The application's own set-up and words at E or W level (a zero LEDC frequency, a missing partition, 'Hello world!'); no hardware behind them. https://github.com/micropython/micropython/issues/8579"
+
+[[complaint]]
+class = "silicon"
+match = ["^pmu_pvt: blk_version is less than 2"]
+why = "ESP32-P4 v1.x chips carry eFuse block revisions below 2. https://github.com/espressif/esp-iot-solution/issues/703"
+
+# --- what we gave the board -----------------------------------------------------------------------
+
+[[complaint]]
+class = "environment"
+match = ["^SsidManager: NVS namespace wifi doesn't exist", "^WifiStation: Failed to open NVS", "NVS_NOT_FOUND", "NVS key\\(\\w+\\) not found", "^NVS: Key \\w+ not found", "^settings: Not found, Set to default", "Namespace '\\w+' not found", "^CFG_MANAGER", "^nvs_open failed", "nvs_open failed", "(No|value found in) .*NVS|found in NVS", "^deviceinfo: ", "^(sensecaft|vi): ", "^PNG Load: No images found", "^wifi_mgr: No SSID provided", "WiFi ssid and password are not configured", "^WiFi setup not found", "not found, using defaults", "^cap_(im_\\w+|scheduler): ", "^app_claw: LLM is not fully configured", "^(app|wifi_manager): \\*\\*\\* Provisioning", "get invalid zero pos: -1 from settings", "ignore invalid current pos: -1", "^app_weather: ", "^LvglTheme: "]
+why = "A flash image fresh from the vendor: no settings, credentials, keys or factory data saved yet."
+
+[[complaint]]
+class = "environment"
+match = ["(littlefs|SPIFFS|vfs_fat_spiflash|SPIFFS\\.cpp).*(Corrupted dir pair|mount failed|Mounting SPIFFS failed|No filesystem detected)", "^esp_littlefs: ", "vfs_api\\.cpp:\\d+\\] open\\(\\): File system is not mounted"]
+why = "The first start of an image whose data partition is empty: the firmware formats it, or goes on without. https://github.com/espressif/esp-idf/issues/17808"
+
+[[complaint]]
+class = "environment"
+match = ["^(Ota|Application|EspSsl|HttpClient|Ml307Http|esp-tls|transport_base|transport_ws|websocket_client|mqtt_client|M5Things|HTTP_CLIENT|online_image:\\d+\\]|http_request[\\w.]*:\\d+\\](\\[\\w+\\])?|esp-idf:\\d+\\](\\[\\w+\\])?|voice_assistant:\\d+\\]|api:\\d+\\]|wifi_esp32:\\d+\\]): .*([Cc]onnect|HTTP|new version|native=|Download failed|transport|tls|socket|errno|no client|status code)", "http_request(\\.update)? set Error flag", "delayed connect error", "^Traceback \\(most recent call last\\)"]
+why = "The proofs run without the host's network (--no-internet): every server refuses the connection."
+
+[[complaint]]
+class = "environment"
+match = ["sdmmc_(init_ocr|card_init)|vfs_fat_sdmmc|send_op_cond", "^(SD|_sdcard|Esp32Sdcard|Esp32MusicSdcard): ", "SD ?(card|CARD).*(unavailable|mount|Failed)", "^BS:VideoPlayer: Failed to mount SD card", "^(DEV_FS_FAT|BOARD_DEVICE|BOARD_MANAGER).*(sdmmc|sdcard|filesystem)", "^HalAdpt: : (Checked ESP error: ESP_FAIL\\(-1\\)|Failed to initialize SD card)", "^(Card Mount Failed|mkdir failed)", "sd_diskio\\.cpp", "global_setting\\.cpp", "No files with extension", "Failed to open /video1", "ESP_ERR_TIMEOUT\\) at 0x"]
+why = "No card in the slot, or a blank one: sdmmc_init_ocr times out on CMD1/ACMD41 as with an empty socket. https://github.com/waveshareteam/Waveshare-ESP32-components/pull/213"
+
+[[complaint]]
+class = "gap"
+match = ["^sc202cs: "]
+why = "The Tab5 has this sensor and we do not model it (devices/m5stack/src/tab5)."
+
+[[complaint]]
+class = "environment"
+match = ["^(camera|Esp32Camera|EspVideo|esp_video_init|sccb|sccb_i2c|Camera|app_video|Chd-Esp32s3-Box-Board|bsp_\\w+): .*([Cc]am(era)?|sensor|video|transmit|SCCB|addr phase)", "^(ov\\d+|sc\\d+\\w*|bf3901|gc\\w+): .*([Gg]et sensor ID|read pid_h|sensor_id|Mismatch)", "Camera init(:| failed)", "init failed with error 0x105", "^EspMosaico: read left expansion EEPROM"]
+why = "The firmware probes every camera it knows in turn, and the board is modelled with one of them or none. https://github.com/espressif/esp-gmf/pull/48, https://github.com/espressif/arduino-esp32/issues/13140"
+
+[[complaint]]
+class = "environment"
+match = ["^(sdio_wrapper|eh_host_port_sdio|eh_sdio|H_SDIO_DRV|transport|WifiManager|wifi_esp32:\\d+\\]|esp32_hosted\\.update:\\d+\\]): .*(card_init|card init|bus_ready|init failed|Not initialized|set_mode failed|begin OTA)", "esp32_hosted\\.update set Error flag", "ESP_ERROR_CHECK_WITHOUT_ABORT failed: esp_err_t 0xffffffff"]
+why = "The proof runs without the Wi-Fi co-processor's firmware, so nothing answers on its SDIO bus. https://github.com/esphome/esp-hosted-firmware/issues/26"
+
+[[complaint]]
+class = "environment"
+match = ["^(i2c\\.master|esp_lcd_touch_axs5106|CST816S|lcd_panel\\.io\\.i2c|bsp_touch|SensorLib: Reset chip)\\b.*([Ff]ailed|nack|error)", "LGFX\\] i2c write error"]
+why = "An image for a sibling board, or one that probes for optional parts: the part is not on this board and its address does not acknowledge."
+
+[[complaint]]
+class = "environment"
+match = ["unit oled init failed"]
+why = "The AtomS3R demo looks for M5Stack's OLED unit on the Grove port, where nothing is plugged in."
+
+[[complaint]]
+class = "environment"
+match = ["bmm150 init failed"]
+why = "The AtomS3R V1B (C126-V1B) in the voice kits has no BMM150: version change of 2026-12-14 on https://docs.m5stack.com/en/core/AtomS3R"
+
+[[complaint]]
+class = "environment"
+match = ["^psram: PSRAM ID read error", "psramInit\\(\\): PSRAM init failed"]
+why = "The M5Stack Basic and Gray have no PSRAM; their Arduino firmware is built for the Fire too."
+
+[[complaint]]
+class = "environment"
+match = ["^rst:0xc \\(RTC_SW_CPU_RST\\)", "^Rebooting\\.\\.\\.", "^Application: Rebooting"]
+why = "esp_restart() by the firmware itself, after choosing a network or a panel's cold-start workaround. A proof says in `resets` how many it expects, so an unexpected one still fails."
+
+[[complaint]]
+class = "environment"
+match = ["^bq27220: (Start updating|Profile verify mismatch|Stored battery profile requires update)"]
+why = "A gauge that has never been configured: the firmware writes its battery profile once. https://github.com/meta/muse-gadget-sdk/pull/267"
+
+[[complaint]]
+class = "silicon"
+match = ["^system_api: [01] mac type is incorrect \\(not found\\)"]
+why = "The P4 has no radio, so esp_read_mac() knows no Wi-Fi address on it. https://github.com/espressif/esp-idf/issues/16251"
+
+[[complaint]]
+class = "silicon"
+match = ["^io_exp_gpio_wrap: GPIO \\d+ is not a native pin; link expander wrapper"]
+why = "The firmware sets a pin of its I/O expander before it registers the expander's wrapper: a pin number above the chip's own, no hardware involved."
+
+[[complaint]]
+class = "silicon"
+match = ["^Display: *$"]
+why = "xiaozhi-esp32's board without a screen logs the chat text it would show, here an empty one, at level W (main/display/display.cc)."
+
+[[complaint]]
+class = "environment"
+match = ["wifi_esp32:\\d+\\]: esp_wifi_sta_get_ap_info failed: ESP_ERR_WIFI_NOT_CONNECT"]
+why = "ESPHome prints its network settings before it has joined one. https://github.com/esphome/issues/issues/5699"
+
+# --- where the model falls short ------------------------------------------------------------------
+
+[[complaint]]
+class = "gap"
+match = ["^(cpp_bus_driver|lilygo_|usp_)?.*(cpp_bus_driver|lilygo_device_driver|lilygo_box|t_display_p4)", "^\\[?(lilygo|cpp_bus)", "Init(Sgm38121|Aw86224|Bus) failed", "driver\\.cpp\\]\\[\\d+ line\\]: Init\\w+ failed", "^Warning: minimal initialization failed", "isplayP4Driver init", "^8658 failed"]
+why = "The T-Display-P4's camera supply (SGM38121), haptic driver (AW86224), IMU, radio and GPS are not modelled (devices/lilygo/src/t_display_p4)."
+
+[[complaint]]
+class = "gap"
+match = ["^esp\\.emac: emac_esp32_init\\(\\d+\\): reset timeout", "^esp_eth: esp_eth_driver_install", "bsp_(extra_ethernet|eth)_init", "^app_main: Ethernet init failed"]
+why = "The P4's Ethernet MAC is register RAM: its reset ends only with the RMII clock a PHY gives. https://github.com/espressif/esp-idf/issues/13700"
+
+[[complaint]]
+class = "gap"
+match = ["^sdio_wrapper: failed to (get CIS data|print card info)"]
+why = "The SDIO slave's card information structure reads empty (crates/core/esp-periph/src/sdio_slave.rs)."
+
+[[complaint]]
+class = "gap"
+match = ["No calibration param in eFuse", "^(rtcinit|eFuse): calibration efuse version does not match", "^ADC SINGLE: eFuse not burnt", "^pmu_param: hp_cali_dbias not burnt", "^pmu_init: blk_version is less than 2", "^boot_comm: Image requires efuse blk rev"]
+why = "Our chips' eFuses hold no factory calibration and an early block revision, as on early silicon. https://github.com/espressif/esp-idf/issues/19178, https://github.com/adafruit/tinyuf2/issues/269"
+
+[[complaint]]
+class = "gap"
+match = ["^CODEC_ADC_IF: Call to adc_continuous_read failed"]
+why = "The C3's continuous ADC is not modelled (devices/espressif/src/esp_hi)."
+
+[[complaint]]
+class = "gap"
+match = ["^respeaker_xvf3800:\\d+\\]", "respeaker_xvf3800", "^aic3104:\\d+\\]", "fusb302b", "^tas2780:\\d+\\]", "si12t", "st25r", "scs9009", "^ftservo:\\d+\\]", "ServoNeck: servo \\d did not report"]
+why = "Parts of the ReSpeaker XVF3800, Satellite1 and StackChan that only answer at their address or not at all: firmware update of the XMOS, USB-C and supply sensing, touch, NFC and the servos' feedback."
+
+[[complaint]]
+class = "environment"
+match = ["^Failed init CST328 Device", "^qmi8658_example: Data not ready", "^bsp_extra_board: bsp_extra_codec_volume_set", "^SD_MMC\\.cpp|\\[SD_MMC\\.cpp:\\d+\\] begin", "^lcd_panel\\.rgb|^lcd\\.rgb"]
+why = "The firmware tries a part of the sibling board, asks before the first sample or before the codec is open, or finds no card."

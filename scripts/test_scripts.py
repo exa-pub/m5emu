@@ -16,8 +16,10 @@ import unittest
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import catalog  # noqa: E402
+import complaints  # noqa: E402
 import doclint  # noqa: E402
 import pinshare  # noqa: E402
+import qr  # noqa: E402
 import regress  # noqa: E402
 import wiring_probe  # noqa: E402
 
@@ -114,9 +116,63 @@ class Pictures(unittest.TestCase):
         self.assertIn("96x72", problems[0])
 
 
+class QrCodes(unittest.TestCase):
+    """scripts/qr.py on the code of M5Stack's UIFlow2 start page, a row of modules a number."""
+    SYMBOL = [f"{int(row, 16):029b}" for row in (
+        "1fc0467f 105f2441 175a935d 17435a5d 1740b25d 1041ef41 1fd5557f 000a2d00 0ecfd006 03390ff9 "
+        "1b795c5e 07894101 1edc2aaf 1ba4926f 08ebaf39 0a11dd58 05ed1d3b 0a019928 12d2b97c 049b0fec "
+        "0a5cdff6 0015831b 1fc20b56 10587510 174a65fd 17555e1e 175f3d29 105e915a 1fcdb362 ").split()]
+    TEXT = "https://uiflow2.m5stack.com/"
+
+    def screen(self, symbol, dark=BLACK, light=WHITE, unit=4):
+        n = len(symbol) * unit
+        return picture(n + 40, n + 60, light, [(20 + x * unit, 20 + y * unit, 24 + x * unit, 24 + y * unit, dark) for y, row in enumerate(symbol) for x, m in enumerate(row) if m == "1"])
+
+    def test_upright_turned_mirrored_and_inverted(self):
+        symbol = self.SYMBOL
+        self.assertEqual(qr.read(self.screen(symbol)), [self.TEXT])
+        self.assertEqual(qr.read(self.screen(["".join(r) for r in zip(*symbol[::-1])])), [self.TEXT], "a quarter turn")
+        self.assertEqual(qr.read(self.screen([r[::-1] for r in symbol])), [], "mirrored")
+        self.assertEqual(qr.read(self.screen(symbol, WHITE, BLACK)), ["inverted: " + self.TEXT])
+        self.assertEqual(qr.read(self.screen([r[4:] + r[:4] for r in symbol])), [], "wrapped by four modules")
+
+
+class Complaints(unittest.TestCase):
+    """What counts as a complaint of the firmware, and that the list explains by message."""
+
+    def test_what_is_a_complaint(self):
+        for line, text in [("\x1b[0;31mE (871) sdmmc_common: send_op_cond (1) returned 0x107\x1b[0m", "sdmmc_common: send_op_cond (1) returned 0x107"),
+                           ("W MSPI Timing: tuning fail, best point is fallen back to index 5", None), ("[  1195][E][SD_MMC.cpp:138] begin(): no card", "[SD_MMC.cpp:138] begin(): no card"),
+                           ("[E][component:204]: aic3104 was marked as failed", "component:204]: aic3104 was marked as failed"), ("I (9656) phy: error: chgp_cal no done!!!", "phy: error: chgp_cal no done!!!"),
+                           ("Guru Meditation Error: Core  0 panic'ed (LoadProhibited).", None), ("rst:0x8 (TG1WDT_SYS_RST),boot:0x8 (SPI_FAST_FLASH_BOOT)", None)]:
+            self.assertEqual(complaints.complaints(f"I (1) main: hello\r\n{line}\r\n"), [text or line])
+        for line in ["I (45) temperature_sensor: Range [-10°C ~ 80°C], error < 1°C", "[D][preferences:148]: Writing 1 items: 0 cached, 1 written, 0 failed",
+                     "rst:0x1 (POWERON),boot:0x8 (SPI_FAST_FLASH_BOOT)", "I (413) MCP: Add tool: self.reboot [user]"]:
+            self.assertEqual(complaints.complaints(line), [], line)
+
+    def test_two_cores_lines_run_together_count_each(self):
+        self.assertEqual(complaints.complaints("I (9) a: b[uart0] E (3) x: bad"), ["x: bad"])
+
+    def test_the_list_explains_no_fault_of_the_hardware(self):
+        known = complaints.entries()
+        for line in ["phy: error: pll_cal exceeds 2ms!!!", "phy: error: chgp_cal no done!!!", "ocode_init: o_code calibration fail", "W MSPI Timing: tuning fail, best point is fallen back to index 5",
+                     "hex_psram: good-die     : 0x04 (Fail)", "qmi: Accelerometer self-test failed!", "temperature_sensor: Exceeding temperature measure range.", "CST3530: read_cfg failed after retries",
+                     "task_wdt: Task watchdog got triggered.", "Guru Meditation Error: Core  0 panic'ed (LoadProhibited).", "rst:0x8 (TG1WDT_SYS_RST),boot:0x8 (SPI_FAST_FLASH_BOOT)"]:
+            self.assertIsNone(complaints.explain(line, known), line)
+        self.assertEqual(complaints.explain("phy_init: failed to load RF calibration data (0x1102), falling back", known)["class"], "silicon")
+
+
 class Verdicts(unittest.TestCase):
-    def judge(self, p, out="", err=END, code=0, end=None):
-        args = types.SimpleNamespace(update=False)
+    def test_an_unexplained_complaint_fails_only_strictly(self):
+        out = "E (5) codec: chip does not answer\nW (6) phy_init: failed to load RF calibration data (0x1102)\n"
+        r = self.judge({"name": "x", "seconds": 10}, out=out)
+        self.assertEqual((r["status"], r["complaints"]), ("pass", ["codec: chip does not answer"]))
+        r = self.judge({"name": "x", "seconds": 10}, out=out, strict=True)
+        self.assertEqual(r["status"], "FAIL")
+        self.assertIn("1 unexplained", r["why"])
+
+    def judge(self, p, out="", err=END, code=0, end=None, strict=False):
+        args = types.SimpleNamespace(update=False, strict=strict)
         r = dict(p, status="pass", why="", wall=1.0, emulated=0.0, mips=0.0, resets=0)
         with tempfile.TemporaryDirectory() as tmp:
             run = {"out": out, "err": err, **({"end": end} if end is not None else {})}

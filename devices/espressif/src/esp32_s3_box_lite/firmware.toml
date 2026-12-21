@@ -14,6 +14,7 @@ notes = "esp-box launchpad config"
 [[firmware.proof]]
 name = "factory"
 seconds = 15
+console = ["Adev_Codec: Open codec device OK"]
 
 [[firmware]]
 name = "xiaozhi v2.6.0 (espressif-esp-box-lite)"

@@ -21,6 +21,7 @@ notes = "Waveshare's factory test, an octal-flash build (ESP-IDF switches the fl
 [[firmware.proof]]
 name = "imu"
 seconds = 8
+console = ["QMI8658: QMI8658 initialized successfully", "Adev_Codec: Open codec device OK"]
 script = """
 5.0 board {"t":"key","name":"boot","down":true}
 5.3 board {"t":"key","name":"boot","down":false}
