@@ -174,7 +174,7 @@ impl Cpu {
         match n {
             0 | 1 => self.accx[n as usize] = v, 2..=6 => self.qacc_h[(n - 2) as usize] = v, 7..=11 => self.qacc_l[(n - 7) as usize] = v, 12 => self.gpio_out = v,
             13 => self.sar_byte = v, 14 => self.fft_bit_width = v, 15..=18 => self.ua_state[(n - 15) as usize] = v,
-            231 => self.threadptr = v, 232 => self.fcr = v & 0x7f, 233 => self.fsr = v & 0xfff80,
+            231 => self.threadptr = v, 232 => self.fcr = v & 0x7f, 233 => self.fsr = v & 0xf80,
             234..=236 if self.lx6 => self.f64[(n - 234) as usize] = v,
             _ => return None,
         }
@@ -204,19 +204,6 @@ pub(crate) fn max_ar(i: &Insn) -> u8 {
 }
 
 #[inline(always)]
-fn f32b(v: u32) -> f32 { f32::from_bits(v) }
-
-/// Float to integer as QEMU's `float32_to_int32` gives it (target/xtensa/fpu_helper.c `ftoi_s`,
-/// fpu/softfloat-parts.c.inc `parts_float_to_sint`): saturating, and a NaN converts to the
-/// largest positive integer.
-fn sat_i32(v: f32) -> u32 {
-    if v.is_nan() { 0x7fff_ffff } else if v >= 2147483648.0 { 0x7fff_ffff } else if v <= -2147483648.0 { 0x8000_0000 } else { (v as i32) as u32 }
-}
-/// UTRUNC.S as QEMU's `ftoui_s` gives it: a NaN or a value too large saturates to all ones; a
-/// negative value converts as a signed one (so -1.0 gives 0xffffffff).
-fn sat_u32(v: f32) -> u32 {
-    if v.is_nan() || v >= 4294967296.0 { 0xffff_ffff } else if v.is_sign_negative() { sat_i32(v) } else { v as u32 }
-}
 
 /// Execute one instruction. Returns `Ok(())` when an instruction completed normally.
 pub fn step<B: Bus>(cpu: &mut Cpu, bus: &mut B) -> Result<(), Trap> { step_outcome(cpu, bus).result() }
@@ -517,8 +504,7 @@ pub(crate) fn exec_insn<B: Bus>(cpu: &mut Cpu, bus: &mut B, i: &Insn) -> Result<
     macro_rules! set { ($n:expr, $v:expr) => { { let v = $v; cpu.set_ar($n, v); } }; }
     macro_rules! br { ($cond:expr) => { if $cond { new_pc = immu; taken = true; } }; }
     macro_rules! cp0 { () => { if cpu.cpenable & 1 == 0 { return Err(cpu.raise(exc::COPROCESSOR0_DISABLED)); } }; }
-    macro_rules! fr { ($n:expr) => { f32b(cpu.fr[$n as usize]) }; }
-    macro_rules! setf { ($n:expr, $v:expr) => { { let v: f32 = $v; cpu.fr[$n as usize] = v.to_bits(); } }; }
+    macro_rules! fp { () => { crate::fp::Env { fcr: cpu.fcr, fsr: &mut cpu.fsr } }; }
     macro_rules! setb { ($n:expr, $v:expr) => { { if $v { cpu.br |= 1 << $n; } else { cpu.br &= !(1 << $n); } } }; }
     macro_rules! getb { ($n:expr) => { (cpu.br >> $n) & 1 != 0 }; }
 
@@ -769,39 +755,48 @@ pub(crate) fn exec_insn<B: Bus>(cpu: &mut Cpu, bus: &mut B, i: &Insn) -> Result<
         Ssip => { cp0!(); let a = ar!(s); st!(cpu, bus, write32, a, cpu.fr[t as usize]); set!(s, a.wrapping_add(immu)); }
         Lsxp => { cp0!(); let a = ar!(s); let inc = ar!(t); let v = ld!(cpu, bus, read32, a); cpu.fr[r as usize] = v; set!(s, a.wrapping_add(inc)); }
         Ssxp => { cp0!(); let a = ar!(s); let inc = ar!(t); st!(cpu, bus, write32, a, cpu.fr[r as usize]); set!(s, a.wrapping_add(inc)); }
-        AddS => { cp0!(); cpu.fr[r as usize] = crate::fp::add(cpu.fr[s as usize], cpu.fr[t as usize]); }
-        SubS => { cp0!(); cpu.fr[r as usize] = crate::fp::sub(cpu.fr[s as usize], cpu.fr[t as usize]); }
-        MulS => { cp0!(); cpu.fr[r as usize] = crate::fp::mul(cpu.fr[s as usize], cpu.fr[t as usize]); }
-        MaddS => { cp0!(); cpu.fr[r as usize] = crate::fp::muladd(cpu.fr[s as usize], cpu.fr[t as usize], cpu.fr[r as usize], false); }
-        MsubS => { cp0!(); cpu.fr[r as usize] = crate::fp::muladd(cpu.fr[s as usize], cpu.fr[t as usize], cpu.fr[r as usize], true); }
-        // FP divide/sqrt sequences: like QEMU, the seed/iteration steps are no-ops and the
-        // exact result is produced at MKDADJ.S (quotient) / MKSADJ.S (sqrt); ADDEXPM.S moves it.
-        MaddnS | DivnS => { cp0!(); }
-        RoundS => { cp0!(); let v = fr!(s) * (1u64 << imm) as f32; set!(r, sat_i32(v.round_ties_even())); }
-        TruncS => { cp0!(); let v = fr!(s) * (1u64 << imm) as f32; set!(r, sat_i32(v.trunc())); }
-        FloorS => { cp0!(); let v = fr!(s) * (1u64 << imm) as f32; set!(r, sat_i32(v.floor())); }
-        CeilS => { cp0!(); let v = fr!(s) * (1u64 << imm) as f32; set!(r, sat_i32(v.ceil())); }
-        UtruncS => { cp0!(); let v = fr!(s) * (1u64 << imm) as f32; set!(r, sat_u32(v.trunc())); }
-        FloatS => { cp0!(); setf!(r, (ar!(s) as i32 as f32) / (1u64 << imm) as f32); }
-        UfloatS => { cp0!(); setf!(r, (ar!(s) as f32) / (1u64 << imm) as f32); }
+        AddS => { cp0!(); cpu.fr[r as usize] = fp!().add(cpu.fr[s as usize], cpu.fr[t as usize]); }
+        SubS => { cp0!(); cpu.fr[r as usize] = fp!().sub(cpu.fr[s as usize], cpu.fr[t as usize]); }
+        MulS => { cp0!(); cpu.fr[r as usize] = fp!().mul(cpu.fr[s as usize], cpu.fr[t as usize]); }
+        MaddS => { cp0!(); cpu.fr[r as usize] = fp!().muladd(cpu.fr[s as usize], cpu.fr[t as usize], cpu.fr[r as usize], false); }
+        MsubS => { cp0!(); cpu.fr[r as usize] = fp!().muladd(cpu.fr[s as usize], cpu.fr[t as usize], cpu.fr[r as usize], true); }
+        // The FP divide and square-root sequences (libgcc's `__divsf3`, `__ieee754_sqrtf`): like
+        // QEMU, MKDADJ.S and MKSADJ.S produce the exact quotient or root, ADDEXPM.S moves it and
+        // the steps that scale and correct do nothing. The sequences that end in MADDN.S
+        // (`__recipsf2`, `__rsqrtsf2`, esp-dl) need their seeds and MADDN.S itself.
+        MaddnS => { cp0!(); cpu.fr[r as usize] = crate::fp::Env::muladd_nearest(cpu.fr[s as usize], cpu.fr[t as usize], cpu.fr[r as usize]); }
+        DivnS => { cp0!(); }
+        RoundS => { cp0!(); let v = fp!().to_i32(cpu.fr[s as usize], immu, 0); set!(r, v); }
+        TruncS => { cp0!(); let v = fp!().to_i32(cpu.fr[s as usize], immu, 1); set!(r, v); }
+        FloorS => { cp0!(); let v = fp!().to_i32(cpu.fr[s as usize], immu, 2); set!(r, v); }
+        CeilS => { cp0!(); let v = fp!().to_i32(cpu.fr[s as usize], immu, 3); set!(r, v); }
+        UtruncS => { cp0!(); let v = fp!().to_u32(cpu.fr[s as usize], immu); set!(r, v); }
+        FloatS => { cp0!(); let v = ar!(s); cpu.fr[r as usize] = fp!().from_int(v, true, immu); }
+        UfloatS => { cp0!(); let v = ar!(s); cpu.fr[r as usize] = fp!().from_int(v, false, immu); }
         MovS => { cp0!(); cpu.fr[r as usize] = cpu.fr[s as usize]; }
         AbsS => { cp0!(); cpu.fr[r as usize] = cpu.fr[s as usize] & 0x7fff_ffff; }
         NegS => { cp0!(); cpu.fr[r as usize] = cpu.fr[s as usize] ^ 0x8000_0000; }
         Rfr => { cp0!(); set!(r, cpu.fr[s as usize]); }
         Wfr => { cp0!(); cpu.fr[r as usize] = ar!(s); }
         // four constants, the immediate taken modulo 4 (QEMU translate.c `translate_const_s`)
-        ConstS => { cp0!(); setf!(r, match imm & 3 { 0 => 0.0, 1 => 1.0, 2 => 2.0, _ => 0.5 }); }
-        Div0S | Nexp01S | Recip0S | Rsqrt0S | Sqrt0S | AddexpS => { cp0!(); }
-        MkdadjS => { cp0!(); cpu.fr[r as usize] = crate::fp::div(cpu.fr[s as usize], cpu.fr[r as usize]); }
-        MksadjS => { cp0!(); cpu.fr[r as usize] = crate::fp::sqrt(cpu.fr[s as usize]); }
+        ConstS => { cp0!(); cpu.fr[r as usize] = match imm & 3 { 0 => 0.0f32, 1 => 1.0, 2 => 2.0, _ => 0.5 }.to_bits(); }
+        Div0S | Nexp01S | Sqrt0S | AddexpS => { cp0!(); }
+        Recip0S => { cp0!(); cpu.fr[r as usize] = fp!().recip0(cpu.fr[s as usize]); }
+        Rsqrt0S => { cp0!(); cpu.fr[r as usize] = fp!().rsqrt0(cpu.fr[s as usize]); }
+        MkdadjS => { cp0!(); cpu.fr[r as usize] = fp!().div(cpu.fr[s as usize], cpu.fr[r as usize]); }
+        MksadjS => { cp0!(); cpu.fr[r as usize] = fp!().sqrt(cpu.fr[s as usize]); }
         AddexpmS => { cp0!(); cpu.fr[r as usize] = cpu.fr[s as usize]; }
-        UnS => { cp0!(); setb!(r, fr!(s).is_nan() || fr!(t).is_nan()); }
-        OeqS => { cp0!(); setb!(r, fr!(s) == fr!(t)); }
-        UeqS => { cp0!(); setb!(r, fr!(s) == fr!(t) || fr!(s).is_nan() || fr!(t).is_nan()); }
-        OltS => { cp0!(); setb!(r, fr!(s) < fr!(t)); }
-        UltS => { cp0!(); setb!(r, fr!(s) < fr!(t) || fr!(s).is_nan() || fr!(t).is_nan()); }
-        OleS => { cp0!(); setb!(r, fr!(s) <= fr!(t)); }
-        UleS => { cp0!(); setb!(r, fr!(s) <= fr!(t) || fr!(s).is_nan() || fr!(t).is_nan()); }
+        UnS | OeqS | UeqS | OltS | UltS | OleS | UleS => {
+            cp0!();
+            use std::cmp::Ordering::{Equal, Less};
+            let o = fp!().compare(cpu.fr[s as usize], cpu.fr[t as usize], matches!(i.op, OltS | OleS));
+            setb!(r, match i.op {
+                UnS => o.is_none(),
+                OeqS => o == Some(Equal), UeqS => matches!(o, None | Some(Equal)),
+                OltS => o == Some(Less), UltS => matches!(o, None | Some(Less)),
+                OleS => matches!(o, Some(Less | Equal)), _ => matches!(o, None | Some(Less | Equal)),
+            });
+        }
         MoveqzS => { cp0!(); if ar!(t) == 0 { cpu.fr[r as usize] = cpu.fr[s as usize]; } }
         MovnezS => { cp0!(); if ar!(t) != 0 { cpu.fr[r as usize] = cpu.fr[s as usize]; } }
         MovltzS => { cp0!(); if (ar!(t) as i32) < 0 { cpu.fr[r as usize] = cpu.fr[s as usize]; } }
