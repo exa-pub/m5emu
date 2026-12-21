@@ -12,6 +12,7 @@ cargo build --profile fast -p m5emu           # target/fast/m5emu
 cargo test --profile fast --workspace
 python3 scripts/catalog.py --check            # catalogs, Correctness sections, links, proof rules
 python3 scripts/doclint.py                    # the size of the Markdown
+python3 scripts/wiring_sources.py --check     # the wiring against others' board definitions
 python3 -m unittest discover -s scripts -p 'test_*.py'
 ```
 
