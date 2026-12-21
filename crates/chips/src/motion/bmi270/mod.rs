@@ -314,6 +314,26 @@ mod tests {
         assert_eq!(rd(&mut c, 0x21, 1)[0] & 0x0f, 0x01, "init_ok");
     }
 
+    /// Datasheet §4.7: a header (regular frame, fh_parm = gyroscope | accelerometer), gyroscope
+    /// before accelerometer, the sensortime frame after the last one, a frame read in part stays.
+    #[test]
+    fn the_fifo_holds_frames_at_the_output_rate() {
+        let mut c = Bmi270::new();
+        wr(&mut c, 0x42, &[0xa8]);                                        // 100 Hz like the accelerometer
+        wr(&mut c, 0x7d, &[0x0e]);
+        wr(&mut c, 0x49, &[0xd0]);
+        c.set_motion(Motion { accel_g: [0.0, 0.0, 1.0], gyro_dps: [250.0, 0.0, 0.0], temperature: 23.0 });
+        c.advance(30_500_000);
+        assert_eq!(rd(&mut c, 0x24, 2), [39, 0]);
+        let b = rd(&mut c, 0x26, 43);
+        for f in b[..39].chunks(13) { assert_eq!(f, [0x8c, 0, 16, 0, 0, 0, 0, 0, 0, 0, 0, 0, 16]); }
+        assert_eq!(b[39], 0x44);
+        assert_eq!(rd(&mut c, 0x24, 1), [0]);
+        c.advance(50_500_000);
+        rd(&mut c, 0x26, 14);
+        assert_eq!(rd(&mut c, 0x24, 1), [13], "one frame read whole, the second begun");
+    }
+
     #[test]
     fn data_follows_the_motion_and_the_selected_ranges() {
         let mut c = Bmi270::new();

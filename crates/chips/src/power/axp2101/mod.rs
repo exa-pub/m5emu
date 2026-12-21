@@ -294,6 +294,30 @@ mod tests {
         assert_eq!(a.ldo_mv(Ldo::Cpusldo), 1400);
     }
 
+    /// XPowersLib's isVbusIn is `REG 01h bit 3 == 0 && VBUS good`; the interrupts of the key's
+    /// edges and of the charger, and what clears them, are the datasheet's §6.13.2.44/45.
+    #[test]
+    fn vbus_is_seen_and_the_irq_pin_follows_the_latches() {
+        use crate::power::Out;
+        let mut a = Axp2101::new();
+        assert_eq!(read(&mut a, 0x01) & 0x08, 0, "not in VINDPM");
+        for r in 0x40..=0x42 { write(&mut a, r, 0); }
+        write(&mut a, 0x41, 0x83);
+        assert_eq!(a.out("irq"), Some(Out::Level(None)));
+        a.key(true);
+        assert_eq!((read(&mut a, 0x49) & 0x0f, a.out("irq")), (0x02, Some(Out::Level(Some(false)))));
+        a.key(false);
+        assert_eq!(read(&mut a, 0x49) & 0x0f, 0x0b, "both edges and a short press");
+        write(&mut a, 0x49, 0xff);
+        assert_eq!(a.out("irq"), Some(Out::Level(None)));
+        a.set_usb(false);
+        assert_eq!(read(&mut a, 0x49) & 0xc0, 0x40);
+        a.set_usb(true);
+        assert_eq!(read(&mut a, 0x49) & 0xc0, 0x80, "insertion clears removal");
+        write(&mut a, 0x64, 0xff);
+        assert_eq!(read(&mut a, 0x64), 0x07, "reserved bits read 0");
+    }
+
     #[test]
     fn factory_programming_starts_an_ldo_and_survives_a_power_cycle() {
         let mut a = Axp2101::with_otp(&[(0x90, 0x01), (0x92, 0x1c)]);

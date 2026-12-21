@@ -5,13 +5,20 @@
 #include "platform/SensorCommCustomHal.hpp"
 /// The chip whose INT line the touch drivers poll as pin 1; pin 2 is its reset (active low).
 inline Chip *sl_touch = nullptr;
+inline uint8_t sl_held = 0;
+static void sl_release() { if (Chip *c = sl_held ? oracle::bus.at(sl_held) : nullptr) chip_stop(c); sl_held = 0; }
 static bool sl_i2c(uint8_t addr, uint8_t reg, uint8_t *buf, size_t len, bool with_reg, bool write) {
     using oracle::bus;
-    if (write) return with_reg ? bus.write_reg(addr, reg, buf, len) : bus.write(addr, buf, len);
+    // the library's writeThenRead arrives as two calls: the stop waits for what comes next, so that
+    // a read of the same chip follows with a repeated start as on its own buses
+    if (sl_held && (write || with_reg || sl_held != addr)) sl_release();
+    if (write) { if (with_reg) return bus.write_reg(addr, reg, buf, len); bool ok = bus.write(addr, buf, len, true); if (ok) sl_held = addr; return ok; }
+    sl_held = 0;
     return with_reg ? bus.read_reg(addr, reg, buf, len) : bus.read(addr, buf, len);
 }
 static uint32_t sl_hal(SensorCommCustomHal::Operation op, void *a, void *b) {
     using oracle::bus;
+    sl_release();
     switch (op) {
     case SensorCommCustomHal::OP_MILLIS: bus.pass(1000); return (uint32_t)(bus.now / 1000000);
     case SensorCommCustomHal::OP_DELAY: bus.ms((uintptr_t)a); return 0;

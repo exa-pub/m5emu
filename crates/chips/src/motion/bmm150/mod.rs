@@ -182,6 +182,20 @@ mod tests {
         for (got, want) in f.iter().zip([25.0, -12.5, -42.0]) { assert!((got - want).abs() < 0.35, "{f:?}"); }
     }
 
+    /// bmm150.c L1905-L2163: the normal test's bits, and 180..240 µT between the coil's currents.
+    #[test]
+    fn bosch_self_tests_pass() {
+        let mut c = Bmm150::new();
+        wr(&mut c, 0x4b, 0x01);
+        wr(&mut c, 0x4c, 0x07);
+        assert_eq!(rd(&mut c, 0x4c, 1)[0] & 1, 0, "the bit clears itself");
+        let d = rd(&mut c, 0x42, 5);
+        assert_eq!((d[0] & 1, d[2] & 1, d[4] & 1), (1, 1, 1));
+        let mut z = |bits: u8| { wr(&mut c, 0x4c, bits | 0x02); bosch(&mut c)[2] };
+        let diff = z(0xc0) - z(0x80);
+        assert!(diff > 180.0 && diff < 240.0, "{diff}");
+    }
+
     #[test]
     fn m5unified_begin_and_raw_read() {
         let mut c = Bmm150::new();

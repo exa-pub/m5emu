@@ -235,7 +235,7 @@ int main() {
     display<lgfx::Panel_ST7789>("ST7789", {240, 320, 240, 320, 0, 0, 0, true, true, true});
     display<lgfx::Panel_ST7796>("ST7796", {320, 480, 320, 480, 0, 0, 0, false, true, true, "x"});
 
-    mono<lgfx::Panel_SSD1306>("SSD1306-SPI", 128, 64, 0, false);
+    mono<lgfx::Panel_SSD1306>("SSD1306-SPI", 128, 64, 2, false);   // the usual module is mounted half a turn round
     mono<lgfx::Panel_GDEW0154D67>("SSD1681", 200, 200, 0, true);    // CoreInk's successor glass
     mono<lgfx::Panel_GDEW0154M09>("GDEW0154M09", 200, 200, 0, true);   // CoreInk
     mono<lgfx::Panel_SSD1677>("SSD1677", 800, 480, 0, true);

@@ -31,6 +31,9 @@ number, which is what `components` in a `device.toml` refers to. It knows nothin
 
 - A panel's tearing-effect (TE) output, once TEON switches it on, pulses high for 1 ms at the start
   of every 60 Hz frame; the frame rate and pulse width are guesses.
+- The end-of-run report of a display says when firmware's MADCTL.BGR or inversion does not suit the
+  glass; where only some firmware of a board disagrees it is that firmware's fault. MADCTL bits 1:0
+  of the MIPI-DSI controllers (the scan directions some drivers mirror with) are not applied.
 - Codecs follow the SoC's I2S clocks whatever their own dividers say. A codec put on a data line
   through its `AudioChip` path hears the same sound on both microphone inputs, and its echo
   reference (the chip's own playback fed back) carries silence.

@@ -26,7 +26,7 @@ AXP2101Constants.h](https://github.com/lewisxhe/XPowersLib/blob/17132a5860503428
 [Evidence](../../../../../CONTRIBUTING.md#evidence-levels) counted by `scripts/catalog.py` (other bullets are kept):
 
 - E4: 45 proofs reached it (21 with console checks, 44 with a golden picture) on 23 devices, of 50 on devices that carry it ([coverage](../../../../../docs/coverage.json)).
-- E3: 5 unit tests here; not reviewed whether their expected values come from the datasheet or from the model.
+- E3: 6 unit tests here; not reviewed whether their expected values come from the datasheet or from the model.
 - E3 (robustness): `tests/fuzz.rs` sends it any I2C transaction without a panic.
 - E2: the facts under *For the model* cite pinned drivers or datasheets.
 - E1: 2 entries under [Known discrepancies](#known-discrepancies).

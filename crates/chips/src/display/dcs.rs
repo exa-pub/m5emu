@@ -423,6 +423,10 @@ impl Display for Panel {
         let mut s = format!("{} frames, {} pixels, {} resets; {} sleeping {} inverted {} madctl {:#04x} colmod {:#04x}", self.frames, self.pixels_written, self.resets,
                             if self.on { "on" } else { "off" }, self.sleeping, self.inverted, self.madctl, self.colmod);
         if self.spec.emissive { s += &format!(" brightness {:#04x}", self.brightness); }
+        // a board's own firmware sets the glass right: either word on all of them means the
+        // glass is described wrong
+        if self.on && self.inverted != self.spec.ips { s += " (a negative picture)"; }
+        if self.on && (self.madctl & 0x08 != 0) != self.spec.bgr_glass { s += " (red and blue exchanged)"; }
         s + &format!("; {} of {} cells of its RAM non-zero", self.gram.iter().filter(|&&px| px != 0).count(), self.gram.len())
     }
     fn reset(&mut self) { Panel::reset(self) }
