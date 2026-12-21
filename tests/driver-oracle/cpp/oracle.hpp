@@ -52,6 +52,15 @@ struct Bus {
     void ms(uint64_t n) { for (uint64_t i = 0; i < n; i++) pass(1000000); }
     Chip *at(uint8_t addr) { for (auto &s : slots) if (s.addr == addr) return s.chip; return nullptr; }
 
+    /// ORACLE_TRACE=1 prints the bytes.
+    void trace(char dir, uint8_t addr, const uint8_t *d, size_t n) {
+        static const bool on = getenv("ORACLE_TRACE") != nullptr;
+        if (!on) return;
+        printf("  %8.3f ms %02x %c", now / 1e6, addr, dir);
+        for (size_t i = 0; i < n && i < 24; i++) printf(" %02x", d[i]);
+        printf("\n");
+    }
+
     /// Start, address, bytes; the stop unless `hold` (a repeated start follows).
     bool write(uint8_t addr, const uint8_t *d, size_t n, bool hold = false) {
         pass(22500);
@@ -60,6 +69,7 @@ struct Bus {
         bool ok = true;
         for (size_t i = 0; i < n; i++) { pass(22500); ok = chip_write(c, d[i]) && ok; }
         if (!hold) chip_stop(c);
+        trace(ok ? 'w' : 'n', addr, d, n);
         return ok;
     }
     bool read(uint8_t addr, uint8_t *d, size_t n) {
@@ -68,6 +78,7 @@ struct Bus {
         if (!c || !chip_start(c, true)) { if (c) chip_stop(c); memset(d, 0xff, n); return false; }
         for (size_t i = 0; i < n; i++) { pass(22500); d[i] = chip_read(c); }
         chip_stop(c);
+        trace('r', addr, d, n);
         return true;
     }
     bool write_read(uint8_t addr, const uint8_t *w, size_t wn, uint8_t *r, size_t rn, bool stop_between = false) {
@@ -84,13 +95,18 @@ struct Bus {
 };
 
 inline Bus bus;
+inline int unbuffered = setvbuf(stdout, nullptr, _IOLBF, 0);
 inline int checks = 0, failures = 0;
 inline std::string group;
 
 inline void begin(const char *what) { group = what; bus.clear(); }
 inline bool report(bool ok, const char *file, int line, const std::string &what) {
     checks++;
-    if (!ok) { failures++; printf("\nFAIL %s:%d [%s] %s\n", strrchr(file, 0x2f) ? strrchr(file, 0x2f) + 1 : file, line, group.c_str(), what.c_str()); }
+    static int at, times;
+    times = ok ? times : line == at ? times + 1 : 1;
+    if (!ok) at = line;
+    // a loop that fails shows its first few
+    if (!ok && ++failures && times <= 6) { printf("\nFAIL %s:%d [%s] %s\n", strrchr(file, 0x2f) ? strrchr(file, 0x2f) + 1 : file, line, group.c_str(), what.c_str()); }
     return ok;
 }
 inline std::string num(double v) { char b[40]; snprintf(b, sizeof b, "%.6g", v); return b; }

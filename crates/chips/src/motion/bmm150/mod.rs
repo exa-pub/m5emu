@@ -18,7 +18,12 @@
 //!
 //! Guesses: the trim values; registers read 00h while suspended (power bit clear) except 4Bh;
 //! DRDY clears when the data are read from 42h; a forced measurement completes at once and returns the
-//! chip to sleep; interrupts, thresholds and self-test are not modelled.
+//! chip to sleep; interrupts and thresholds are not modelled.
+//!
+//! The self-tests as Bosch's driver runs them ([bmm150.c L1905-L2163]): bit 0 of 4Ch in sleep mode
+//! clears itself when the normal test is over and leaves a pass in bit 0 of 42h, 44h and 46h;
+//! with 11b or 10b in bits 7:6 a current through the coil shifts Z up or down (the driver takes
+//! 180..240 µT between the two; 105 µT each way is a guess).
 //!
 //! [bmm150_defs.h L148-L241]: https://github.com/boschsensortec/BMM150_SensorAPI/blob/0dce0617873cda1f6d51f6b7b961fdc2641e0c7c/bmm150_defs.h#L148-L241
 //! [L295-L315]: https://github.com/boschsensortec/BMM150_SensorAPI/blob/0dce0617873cda1f6d51f6b7b961fdc2641e0c7c/bmm150_defs.h#L295-L315
@@ -26,6 +31,7 @@
 //! [L1199-L1242]: https://github.com/boschsensortec/BMM150_SensorAPI/blob/0dce0617873cda1f6d51f6b7b961fdc2641e0c7c/bmm150.c#L1199-L1242
 //! [bmm150.c L570-L595]: https://github.com/boschsensortec/BMM150_SensorAPI/blob/0dce0617873cda1f6d51f6b7b961fdc2641e0c7c/bmm150.c#L570-L595
 //! [bmm150.c L1608-L1700]: https://github.com/boschsensortec/BMM150_SensorAPI/blob/0dce0617873cda1f6d51f6b7b961fdc2641e0c7c/bmm150.c#L1608-L1700
+//! [bmm150.c L1905-L2163]: https://github.com/boschsensortec/BMM150_SensorAPI/blob/0dce0617873cda1f6d51f6b7b961fdc2641e0c7c/bmm150.c#L1905-L2163
 //! [BMM150_Class.inl L27-L36]: https://github.com/m5stack/M5Unified/blob/fb20bf98cf73416bf15e004cd4b2237972900f7d/src/utility/imu/BMM150_Class.inl#L27-L36
 //! [L65-L78]: https://github.com/m5stack/M5Unified/blob/fb20bf98cf73416bf15e004cd4b2237972900f7d/src/utility/imu/BMM150_Class.inl#L65-L78
 //! [BMM150_Class.inl L80-L84]: https://github.com/m5stack/M5Unified/blob/fb20bf98cf73416bf15e004cd4b2237972900f7d/src/utility/imu/BMM150_Class.inl#L80-L84
@@ -76,7 +82,8 @@ impl Bmm150 {
         let t = self.trim;
         let xy = |ut: f32, d1: i8, d2: i8| ((ut as f64 * 16.0 - d1 as f64 * 8.0) * 8192.0 / (256.0 * (d2 as f64 + 160.0))).round().clamp(-4095.0, 4095.0) as i16;
         let z4 = t.z2 as f64 + t.z1 as f64 * t.xyz1 as f64 / 32768.0;
-        let z = (self.field_ut[2] as f64 * 16.0 * 4.0 * z4 / 131072.0 + t.z4 as f64).round().clamp(-16383.0, 16383.0) as i16;
+        let coil = match self.regs[0x4c] >> 6 { 3 => 105.0, 2 => -105.0, _ => 0.0 };
+        let z = ((self.field_ut[2] + coil) as f64 * 16.0 * 4.0 * z4 / 131072.0 + t.z4 as f64).round().clamp(-16383.0, 16383.0) as i16;
         [xy(self.field_ut[0], t.x1, t.x2), xy(self.field_ut[1], t.y1, t.y2), z]
     }
     fn sample(&mut self) {
@@ -106,6 +113,7 @@ impl Bmm150 {
             0x4b => { if v & 0x82 == 0x82 { self.reset(); } self.regs[0x4b] = v & 0x01; if v & 0x01 != 0 && self.regs[0x4c] == 0 { self.regs[0x4c] = 0x06; } }
             0x4c if self.powered() => {
                 self.regs[0x4c] = v;
+                if v & 0x01 != 0 && self.mode() == 3 { self.regs[0x4c] &= !0x01; for i in [0, 2, 4] { self.data[i] |= 0x01; } }
                 if self.mode() == 1 { self.sample(); self.regs[0x4c] = (v & !0x06) | 0x06; }
                 if self.mode() == 0 { self.next_sample = self.now + (1e9 / self.odr_hz()) as u64; }
             }

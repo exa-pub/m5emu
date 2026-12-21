@@ -39,5 +39,5 @@ cxx=${CXX:-g++}
 if command -v "$cxx" >/dev/null; then
     exec sh "$here/build.sh" "$here" "$src" "$out" "$cxx" "$@"
 fi
-exec docker run --rm --user "$(id -u):$(id -g)" -v "$here:$here:ro" -v "$src:$src:ro" -v "$out:$out" \
+exec docker run --rm --user "$(id -u):$(id -g)" ${ORACLE_TRACE:+-e ORACLE_TRACE=1} -v "$here:$here:ro" -v "$src:$src:ro" -v "$out:$out" \
     gcc:15 sh "$here/build.sh" "$here" "$src" "$out" g++ "$@"

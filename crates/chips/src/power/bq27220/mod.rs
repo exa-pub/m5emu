@@ -27,7 +27,8 @@
 //!   bytes written after the address or to 40h.. replace them, and MACDataSum (60h) with
 //!   MACDataLen (61h, the data plus 4) stores them when the sum is 0FFh minus the low byte of the
 //!   sum of the address and data bytes. Values are big-endian. Design Capacity (929Fh) is what
-//!   DesignCapacity() (3Ch) reports. Waveshare's ESP32-S3-Touch-LCD-1.85B BSP reads its battery
+//!   DesignCapacity() (3Ch) reports, Full Charge Capacity (929Dh) what FullChargeCapacity() (12h)
+//!   does (SensorLib's `setNewCapacity`). Waveshare's ESP32-S3-Touch-LCD-1.85B BSP reads its battery
 //!   profile from there, writes what differs inside CFGUPDATE and reads it back to check.
 //!
 //! Guesses: the firmware and hardware versions (0102h…, 00A0h) are made up; the security level
@@ -110,7 +111,9 @@ impl Bq27220 {
         (charge, discharge)
     }
     fn word(&self, r: u8) -> u16 {
-        let (rm, fcc) = (self.cell.mah.round(), self.cell.capacity_mah.round());
+        // the gauge counts in the capacity its data memory gives it (929Dh), whatever the cell holds
+        let fcc = u16::from_be_bytes([self.dm_byte(DM_FULL_CHARGE_CAPACITY), self.dm_byte(DM_FULL_CHARGE_CAPACITY + 1)]) as f64;
+        let rm = (fcc * self.cell.level()).round();
         let present = self.cell.present;
         match r {
             0x00 => self.control,
