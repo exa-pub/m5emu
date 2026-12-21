@@ -253,7 +253,26 @@ template <class T> static void expander(T &d, Chip *c) {
         chip_set(c, in.c_str(), 0); CHECK(!d.digitalRead(p));
     }
 }
+static void m5pm1() {
+    oracle::begin("m5pm1");
+    Chip *c = bus.add(0x6e, "m5pm1");
+    using P = m5::M5PM1_Class;
+    P d;
+    CHECK(d.begin());
+    for (int n = 0; n < 5; n++) {
+        auto pin = (P::gpio_t)n; std::string out = "out" + std::to_string(n), in = "in" + std::to_string(n);
+        CHECK(d.setGPIOFunction(pin, P::gpio)); CHECK(d.setGPIODrive(pin, P::push_pull)); CHECK(d.setGPIOMode(pin, P::output));
+        CHECK(d.setGPIOOutput(pin, true)); SAME_AT(out, chip_get(c, out.c_str()), 1); CHECK(d.getGPIOOutputLatch(pin));
+        CHECK(d.setGPIOOutput(pin, false)); SAME_AT(out, chip_get(c, out.c_str()), 0); CHECK(!d.getGPIOInput(pin));
+        CHECK(d.setGPIOMode(pin, P::input)); SAME_AT(out + " as an input", chip_get(c, out.c_str()), -1);
+        chip_set(c, in.c_str(), 1); CHECK(d.getGPIOInput(pin)); chip_set(c, in.c_str(), 0); CHECK(!d.getGPIOInput(pin));
+    }
+    bool on = false; CHECK(d.getBatteryCharge(&on)); CHECK(on);   // the manual's reset value 17h
+    CHECK(d.setBatteryCharge(false)); d.getBatteryCharge(&on); CHECK(!on);
+    uint16_t mv = 0; CHECK(d.getBatteryVoltage(&mv)); SAME(mv, 4100);
+}
 static void expanders() {
+    m5pm1();
     oracle::begin("pi4ioe5v6408");
     { Chip *c = bus.add(0x43, "pi4ioe5v6408"); m5::PI4IOE5V6408_Class d(0x43); expander(d, c); }
     oracle::begin("m5ioe1");

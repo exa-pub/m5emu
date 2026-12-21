@@ -1,2 +1,12 @@
 # Drivers fetched by scripts/driver-oracle.sh: directory, repository, commit, paths (sparse checkout)
 XPowersLib https://github.com/lewisxhe/XPowersLib 17132a58605034281a47c4015f0d4fe08de5ac57 /src/
+SensorLib https://github.com/lewisxhe/SensorLib 93d109d330a3b212b0a61236bbfcb1959df66f06 /src/
+M5Unified https://github.com/m5stack/M5Unified fb20bf98cf73416bf15e004cd4b2237972900f7d /src/
+BMI270_SensorAPI https://github.com/boschsensortec/BMI270_SensorAPI 41129fcfe39c583ee5462d79195741945d51c1fe
+BMM150_SensorAPI https://github.com/boschsensortec/BMM150_SensorAPI 0dce0617873cda1f6d51f6b7b961fdc2641e0c7c
+esp-adf https://github.com/espressif/esp-adf dc76461e6e24b021d3d33f51281ed0b5206f7a9b /components/esp_codec_dev/
+esp-idf https://github.com/espressif/esp-idf 2ef4b3a9efb42740056f535aa2ff3312f8434c38 /components/esp_lcd/
+esp-bsp https://github.com/espressif/esp-bsp 850ee485e9b03c32bc2a2bbc433dbfe98c132a6d /components/lcd/ /components/lcd_touch/
+esp-iot-solution https://github.com/espressif/esp-iot-solution 11ba5269a35a5a37f1fdb9982352b26091bf7f94 /components/display/
+xiaozhi-esp32 https://github.com/78/xiaozhi-esp32 2aadcead61dca64a8b8d18e8831cb45d7593c2f6 /main/boards/
+LovyanGFX https://github.com/lovyan03/LovyanGFX 6b09d5c3bec906ad1b4b736ef5bb0060f097cdf9 /src/

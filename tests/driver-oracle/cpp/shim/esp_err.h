@@ -2,6 +2,13 @@
 #include <stdint.h>
 #include <stdio.h>
 #include <string.h>
+#include <assert.h>
+#include <stddef.h>
+#include "esp_idf_version.h"
+#define BIT(n) (1u << (n))
+#define BIT64(n) (1ull << (n))
+// newlib's <sys/cdefs.h> has it
+#define __containerof(p, type, member) ((type *)((char *)(p) - offsetof(type, member)))
 typedef int esp_err_t;
 #define ESP_OK 0
 #define ESP_FAIL -1

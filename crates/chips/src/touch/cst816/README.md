@@ -23,6 +23,8 @@ CST816D, CST820 and CST716, told apart by the chip ID (`Variant`).
 - E3 (robustness): `tests/fuzz.rs` sends it any I2C transaction without a panic.
 - E2: the facts under *For the model* cite pinned drivers or datasheets.
 - E1: 6 entries under [Known discrepancies](#known-discrepancies).
+- E5 ([driver oracle](../../../../../tests/driver-oracle/README.md), nightly): LovyanGFX and
+  esp_lcd_touch find fingers in the corners.
 
 ## Datasheets
 

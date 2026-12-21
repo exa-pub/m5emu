@@ -86,7 +86,7 @@ Guesses marked in the data:
 
 - an unnamed part in the left slot
 - the board is taken to be on USB and charging
-- the glass's gate lines run as xiaozhi's mirror in Y implies
+- the glass is mounted half a turn round, as xiaozhi's mirror in Y implies
 
 ## Correctness
 

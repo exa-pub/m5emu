@@ -61,8 +61,8 @@ cs = 12
 dc = 13
 reset = { from = "gpio9", active = "low" }
 backlight = 46
-glass = { base = "GC9A01", name = "GC9A01-flipped", width = 240, height = 240, rows_reversed = true }
-guess = "the glass's gate lines run as xiaozhi's mirror in Y implies"
+glass = { base = "GC9A01", name = "GC9A01-flipped", width = 240, height = 240, upside_down = true }
+guess = "the glass is mounted half a turn round, as xiaozhi's mirror in Y implies"
 
 # The robot's head seen from the front, as xiaozhi's render shows it (docs/v1/electron-bot.png): a
 # black face plate with the round glass, white sides. No dimensions are published: the size is

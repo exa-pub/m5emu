@@ -20,6 +20,8 @@ README](../cst816/README.md#known-discrepancies).
 - E3: 7 unit tests of the shared model ([cst816](../cst816)); none for this variant.
 - E3 (robustness): `tests/fuzz.rs` sends the shared model ([cst816](../cst816)) any I2C transaction without a panic.
 - E2: the facts under *For the model* cite pinned drivers or datasheets.
+- E5 ([driver oracle](../../../../../tests/driver-oracle/README.md), nightly): LovyanGFX and
+  esp_lcd_touch find fingers in the corners.
 
 ## Datasheets
 

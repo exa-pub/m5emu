@@ -16,6 +16,8 @@ AXP2101Constants.h](https://github.com/lewisxhe/XPowersLib/blob/17132a5860503428
 
 ## Known discrepancies
 
+- Not modelled: the software restart (REG 10h bit 1 and REG 22h bit 0), the watchdog, the power-on and
+  power-off source registers, sleep; the ADC answers whether or not a channel is enabled (guess).
 - CPUSLDO's codes above 10010 (1.40 V) are taken as 1.4 V: the datasheet's table ends at 10011
   for 1.40 V, which does not fit its 50 mV step.
 
@@ -27,7 +29,9 @@ AXP2101Constants.h](https://github.com/lewisxhe/XPowersLib/blob/17132a5860503428
 - E3: 5 unit tests here; not reviewed whether their expected values come from the datasheet or from the model.
 - E3 (robustness): `tests/fuzz.rs` sends it any I2C transaction without a panic.
 - E2: the facts under *For the model* cite pinned drivers or datasheets.
-- E1: 1 entry under [Known discrepancies](#known-discrepancies).
+- E1: 2 entries under [Known discrepancies](#known-discrepancies).
+- E5 ([driver oracle](../../../../../tests/driver-oracle/README.md), nightly): XPowersLib and
+  M5Unified set and read every rail, the charger, the cell, the key and the interrupts.
 
 ## Datasheets
 

@@ -41,7 +41,6 @@ Other parts: status LED (GPIO 21, xiaozhi's SingleLed; the vendor page says one 
 
 ## Known discrepancies
 
-- The glass is taken to have its source lines reversed (xiaozhi mirrors X).
 - Where the BOOT key sits on the sphere is a guess.
 - The power section names no parts (USB-C 5 V; whether a battery is fitted is unclear); the
   microphone's maker is unknown.
@@ -83,14 +82,9 @@ Pins with more than one use, by the class of `scripts/pinshare.py` that explains
 | amp | ns4150b |  | after codec | enable GPIO9 |
 | lcd | gc9a01 | spi | CS GPIO15 | reset gpio18, active low; backlight GPIO3 |
 
-Guesses marked in the data:
-
-- the glass has its source lines reversed: what xiaozhi's mirror in X implies
-
 ## Correctness
 
 [Evidence](../../../../CONTRIBUTING.md#evidence-levels) counted by `scripts/catalog.py` (chips: their READMEs):
 
 - E4: 1 proof on 1 of 1 device ([firmware.toml](firmware.toml)), 1 with console checks, 1 with a golden (recorded here); they reached 2 of 3 modelled parts, not ns4150b ([coverage](../../../../docs/coverage.json)).
 - E3: no unit tests.
-- E1: 1 guess marked in the code.

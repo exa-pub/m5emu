@@ -19,8 +19,8 @@
 //! The ADC registers hold 0 until the first conversion (XPowersLib reads a 0 BATV as no
 //! battery); a CONV_START converts once and clears itself, CONV_RATE converts every second.
 //!
-//! Guesses: the power-on values (IINLIM 500 mA, ICHG 2048 mA, VREG 4208 mV, SYS_MIN 3.5 V,
-//! watchdog 40 s, charging enabled); a conversion completes at once; USB input reads as an SDP
+//! Guesses: the BQ25896 has the SY6970's power-on values (IINLIM 500 mA, ICHG 2048 mA, VREG
+//! 4208 mV, SYS_MIN 3.5 V, watchdog 40 s, charging enabled); a conversion completes at once; USB input reads as an SDP
 //! port; pre-charge below 3.0 V; the NTC reads 25 °C as 50 %; no faults, no input-current
 //! optimiser, no HVDCP / PumpExpress.
 //!
@@ -41,7 +41,8 @@ use esp_periph::i2c::I2cDevice;
 #[derive(Clone, Copy, Debug, PartialEq, Eq, emu_snap::Snap)]
 pub enum Variant { Sy6970, Bq25896 }
 
-const DEFAULTS: [u8; 21] = [0x08, 0x06, 0x31, 0x1a, 0x20, 0x13, 0x5e, 0x9d, 0x03, 0x44, 0x73, 0, 0, 0x12, 0, 0, 0, 0, 0, 0, 0];
+/// Power-on values: the SY6970's from its datasheet (Rev. 0.1, the POR column).
+const DEFAULTS: [u8; 21] = [0x48, 0x06, 0x1d, 0x1a, 0x20, 0x13, 0x5e, 0x9d, 0x03, 0x44, 0x73, 0, 0, 0x12, 0, 0, 0, 0, 0, 0, 0];
 
 #[derive(emu_snap::Snap)]
 pub struct Sy6970 {

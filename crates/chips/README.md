@@ -42,6 +42,8 @@ Evidence by [level](../../CONTRIBUTING.md#evidence-levels): each chip's README h
 written by `scripts/catalog.py` from the tests, [docs/coverage.json](../../docs/coverage.json) and
 the README (`--check` fails when one is stale). Across the crate:
 
+- E5: vendor and reference drivers, compiled natively, set and read some forty models each night
+  ([driver oracle](../../tests/driver-oracle/README.md)); each chip's section names them.
 - E4: most models sit on devices with proofs and are reached by at least one proof's run
   (`regress.py --coverage`); a chip that is carried but never reached says so in its section.
   Proofs fail far more often with I2C chips absent than with I2C reads corrupted: firmware rarely

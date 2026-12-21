@@ -3,10 +3,10 @@
 //! commands, 32h for pixels, 03h to read (esp-iot-solution esp_lcd_sh8601.c L23-25). WRDISBV
 //! (51h) resets to 0FFh of a 10-bit range per the datasheet; drivers write one byte and expect
 //! FFh to be full brightness, so the model reads it as 8 bits, FFh after reset (a guess about
-//! the second parameter). RDDID is not known: it reads 00h (a guess).
+//! the second parameter). MADCTL has only MX and BGR (datasheet, 36h). RDDID is not known: it reads 00h (a guess).
 use super::{Interface, PanelSpec};
 
-pub const SH8601: PanelSpec = PanelSpec { interface: Interface::Qspi, emissive: true, brightness_reset: 0xff, ..PanelSpec::dcs("SH8601", 480, 480, [0, 0, 0]) };
+pub const SH8601: PanelSpec = PanelSpec { interface: Interface::Qspi, emissive: true, madctl_mask: 0x48, brightness_reset: 0xff, ..PanelSpec::dcs("SH8601", 480, 480, [0, 0, 0]) };
 /// The Waveshare ESP32-S3-Touch-AMOLED-1.8 (V1) glass; its offset in the RAM is a guess.
 pub const SH8601_368X448: PanelSpec = SH8601.glass("SH8601-368x448", 368, 448, 0, 0);
 

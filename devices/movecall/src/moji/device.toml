@@ -38,8 +38,8 @@ part = [
   { id = "codec", chip = "es8311", bus = "i2c", address = 0x18, i2s = "i2s", din = 13, dout = 11 },
   # GPIO 9 is the NS4150B's CTRL
   { id = "amp", chip = "ns4150b", after = "codec", enable = 9 },
-  # the round glass, its source lines reversed: xiaozhi mirrors X for it
-  { id = "lcd", chip = "gc9a01", bus = "spi", cs = 15, dc = 7, reset = { from = "gpio18", active = "low" }, backlight = 3, glass = { base = "GC9A01", name = "GC9A01-mirrored", width = 240, height = 240, cols_reversed = true }, guess = "the glass has its source lines reversed: what xiaozhi's mirror in X implies" },
+  # the round GC9A01 glass, whose source lines run against the columns: xiaozhi mirrors X for it
+  { id = "lcd", chip = "gc9a01", bus = "spi", cs = 15, dc = 7, reset = { from = "gpio18", active = "low" }, backlight = 3, glass = { base = "GC9A01", name = "GC9A01-mirrored", width = 240, height = 240 } },
 ]
 key = [{ id = "boot", pin = 0 }]
 strip = [{ id = "led", pin = 21, leds = 1 }]

@@ -14,8 +14,10 @@ Bosch Sensortec IMU / motion, I2C, I2C address 0x68 (0x69 with SDO high).
 
 ## Known discrepancies
 
-- The auxiliary interface: 2- and 6-byte burst codes are guesses; transfers complete at once; data
+- The auxiliary interface: transfers complete at once (guess); data
   mode reads the attached chip when AUX data 0x04 is read, not at the AUX ODR.
+- Not modelled: feature results (steps, gestures, motion), the INT pins, input-config frames and tags
+  in the FIFO, the auxiliary sensor in the FIFO. The gyroscope's self-test takes 100 ms (guess).
 
 ## Correctness
 
@@ -25,7 +27,10 @@ Bosch Sensortec IMU / motion, I2C, I2C address 0x68 (0x69 with SDO high).
 - E3: 3 unit tests here; not reviewed whether their expected values come from the datasheet or from the model.
 - E3 (robustness): `tests/fuzz.rs` sends it any I2C transaction without a panic.
 - E2: the facts under *For the model* cite pinned drivers or datasheets.
-- E1: 1 entry under [Known discrepancies](#known-discrepancies).
+- E1: 2 entries under [Known discrepancies](#known-discrepancies).
+- E5 ([driver oracle](../../../../../tests/driver-oracle/README.md), nightly): Bosch's SensorAPI
+  and M5Unified read every range, data ready, the FIFO with and without headers, the self-tests and
+  the auxiliary interface.
 
 ## Datasheets
 
