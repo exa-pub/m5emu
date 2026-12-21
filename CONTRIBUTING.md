@@ -66,8 +66,8 @@ with `--update` and looked at. A new device comes with a proof.
 Every crate, SoC, chip and device family README has a `## Correctness` section: one line per
 level that applies, naming what proves it.
 
-- **E5** a differential test against an independent oracle (binutils, QEMU, the interpreter, the
-  uninterrupted run, a capture from hardware).
+- **E5** a differential test against an independent oracle (binutils, QEMU, a vendor's driver, the
+  interpreter, the uninterrupted run, a capture from hardware).
 - **E4** firmware proofs with console checks or a golden picture.
 - **E3** unit tests; say whether their expected values come from a source or from the model.
 - **E2** behaviour cited to a pinned source (datasheet, TRM, vendor driver), untested.

@@ -125,7 +125,7 @@ pub const CHIPS: &[&str] = &[
     "icm_42607_p", "ics_43434", "ina226", "ina3221", "inmp441", "ip5306", "lp5562", "lsm6ds3tr_c", "ltr553", "ltr_303als", "m5ioe1", "m5pm1",
     "max98357a", "microphone", "mp34dt05_a", "mpu6886", "msm261d4030h1cpm", "msm261dhp006", "msm261s4030h0r", "ns4150b", "ns4168", "ov02c10",
     "ov2640", "ov3660", "ov5640", "pca9557", "pcf85063a", "pcf8563", "pcm5100a", "pcm5101a", "pcm5102a", "pcm5122", "pdm_mic", "pi4ioe5v6408",
-    "qma6100p", "qmi8658", "rx8130ce", "sc2336", "sc7a20", "sdcard", "sh1106", "sht30", "sht40", "shtc3", "si5351", "spd2010", "sph0645lm4h_b",
+    "qma6100p", "qmi8658", "rx8130ce", "sc2336", "sc7a20", "sdcard", "sh1106", "sht30", "sht40", "shtc3", "si12t", "si5351", "spd2010", "sph0645lm4h_b",
     "spm1423", "ssd1306", "st7123", "st77922", "stm32g030", "stm8", "sy6970", "t_keyboard", "tas2780", "tca8418", "tca9554", "tca9555",
     "tlv320aic3204", "tpa6211a1", "tt21100", "xl9535", "xl9555", "xvf3800",
 ];
@@ -325,6 +325,14 @@ pub fn make(p: &PartSpec, panel: Option<PanelSpec>, touch: Option<[u16; 2]>) -> 
                 let ch = match n { "r" => Channel::R, "g" => Channel::G, "b" => Channel::B, "w" => Channel::W, _ => return None };
                 Some(Out::Duty(h.lock().unwrap().duty(ch)))
             }), &["r", "g", "b", "w"]));
+            m
+        }
+        // a touch-key controller: its channels are the columns of row 0
+        "si12t" => {
+            let c = shared(chips::touch::si12t::Si12t::new());
+            let k = c.clone();
+            let mut m = Made::of(&c).i2c(&c);
+            m.keypad = Some(std::sync::Arc::new(move |_, col, down| k.lock().unwrap().set_channel(col as usize, down)));
             m
         }
         "tca8418" => {

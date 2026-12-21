@@ -29,3 +29,9 @@ and code comments cite them; a risk that is closed leaves the list.
   fails on silicon ([emu-core](../crates/core/emu-core/README.md#known-discrepancies)).
 - **R19** The NAT's TCP drops partial overlaps whole and its retransmission never backs off
   ([world](../crates/world/README.md#known-discrepancies)).
+- **R30** A board's glass (colour order, inversion, mounting) is described from what its firmware
+  sets, and goldens are recorded here: firmware with a wrong setting of its own, or a glass only one
+  firmware was seen on, cannot be told from a wrong description. The MIPI-DSI controllers' scan bits
+  are not applied ([chips](../crates/chips/README.md#known-discrepancies)).
+- **R31** Chips the [driver oracle](../tests/driver-oracle/README.md) does not cover rest on proofs that
+  touch a few registers and on tests that replay a driver.

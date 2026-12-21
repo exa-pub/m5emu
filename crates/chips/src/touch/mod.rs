@@ -26,6 +26,7 @@ pub mod gt9895;
 #[path = "../display/hi8561/touch.rs"]
 pub mod hi8561;
 pub mod mpr121;
+pub mod si12t;
 /// The touch part of the SPD2010 display controller (the chip's directory is the display's).
 #[path = "../display/spd2010/touch.rs"]
 pub mod spd2010;

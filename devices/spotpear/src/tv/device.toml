@@ -83,6 +83,6 @@ part = [
   # firmware (MADCTL E8h, MX | MY | MV, colours inverted as for IPS; ESPHome's mipi_spi with
   # swap_xy, mirror_x, mirror_y and invert_colors) draws upright on it when the glass shows RAM row
   # 479 at its left and column 319 at its top. The backlight's P-MOSFET lights it with GPIO 42 low.
-  { id = "lcd", chip = "st7796", bus = "spi", cs = 5, dc = 47, backlight = { from = "gpio42", active = "low", pull = "up" }, glass = { base = "ST7796", name = "ST7796", width = 320, height = 480, ips = true, swap_xy = true, upside_down = true } },
+  { id = "lcd", chip = "st7796", bus = "spi", cs = 5, dc = 47, backlight = { from = "gpio42", active = "low", pull = "up" }, glass = { base = "ST7796", name = "ST7796", width = 320, height = 480, ips = true, bgr_glass = true, swap_xy = true, upside_down = true } },
 ]
 key = [{ id = "boot", pin = 0 }]

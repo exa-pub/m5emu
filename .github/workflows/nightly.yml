@@ -4,6 +4,7 @@
 #             co-processor pair, with eager device time; the branch and snapshot round trips
 #   oracle    the CPU crates against Espressif's QEMU and their decoders against objdump
 #             (scripts/qemu-oracle.sh, crates/core/xtensa-lx7/README.md)
+#   drivers   the chip models against their vendors' drivers (tests/driver-oracle/README.md)
 name: Nightly
 
 on:
@@ -108,3 +109,17 @@ jobs:
           QEMU_FP_CASES: "10000000"
           DECODER_FUZZ_WORDS: "2000000"
         run: sh scripts/qemu-oracle.sh test "$RUNNER_TEMP/qemu-oracle"
+
+  drivers:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Rust toolchain
+        run: rustup toolchain install stable --profile minimal && rustup default stable
+
+      - name: Vendor drivers, compiled natively, against the chip models
+        run: sh scripts/driver-oracle.sh

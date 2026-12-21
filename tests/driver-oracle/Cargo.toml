@@ -1,0 +1,16 @@
+[package]
+name = "driver-oracle"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+description = "The chip models behind a C interface, for reference drivers compiled natively"
+
+[lib]
+crate-type = ["cdylib"]
+test = false
+doctest = false
+
+[dependencies]
+chips = { path = "../../crates/chips" }
+esp-periph.workspace = true
