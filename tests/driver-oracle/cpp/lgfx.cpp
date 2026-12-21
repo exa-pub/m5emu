@@ -156,7 +156,8 @@ template <class P> static void display(const char *spec, Setup s, bool deep = tr
 }
 
 /// One-bit glass: an OLED, or e-paper with its BUSY pin, whose picture changes with a refresh.
-template <class P> static void mono(const char *spec, int w, int h, int rot, bool paper) {
+/// `gates_up`: the driver is for a glass whose first gate is at the bottom, ours has it at the top.
+template <class P> static void mono(const char *spec, int w, int h, int rot, bool paper, bool gates_up = false) {
     oracle::begin((std::string(spec) + " (LovyanGFX)").c_str());
     glass = panel_new(spec);
     Wire wire; P panel; lgfx::LGFX_Device lcd;
@@ -176,7 +177,7 @@ template <class P> static void mono(const char *spec, int w, int h, int rot, boo
         int n = 0; for (uint32_t i = 0; i < gw * gh; i++) n += f[i] == (paper ? 0 : 0xffff);
         std::string at = "rotation " + std::to_string(r);
         SAME_AT(at + " pixels", n, 6);
-        for (auto &d : dots) { int x = d[0], y = d[1]; if (r == 1 || r == 2) y = H - 1 - y; if (r & 2) x = W - 1 - x; if (r & 1) std::swap(x, y); SAME_AT(at, f[y * gw + x], paper ? 0 : 0xffff); }
+        for (auto &d : dots) { int x = d[0], y = d[1]; if (r == 1 || r == 2) y = H - 1 - y; if (r & 2) x = W - 1 - x; if (r & 1) std::swap(x, y); if (gates_up) y = gh - 1 - y; SAME_AT(at, f[y * gw + x], paper ? 0 : 0xffff); }
     }
 }
 
@@ -238,7 +239,7 @@ int main() {
     mono<lgfx::Panel_SSD1306>("SSD1306-SPI", 128, 64, 2, false);   // the usual module is mounted half a turn round
     mono<lgfx::Panel_GDEW0154D67>("SSD1681", 200, 200, 0, true);    // CoreInk's successor glass
     mono<lgfx::Panel_GDEW0154M09>("GDEW0154M09", 200, 200, 0, true);   // CoreInk
-    mono<lgfx::Panel_SSD1677>("SSD1677", 800, 480, 0, true);
+    mono<lgfx::Panel_SSD1677>("SSD1677", 800, 480, 0, true, true);   // "Gates are reversed on this panel" (Panel_SSD1677.inl, _set_ram_area)
 
     touch<lgfx::Touch_FT5x06>("ft6336u", 0x38, 320, 240);
     two_fingers<lgfx::Touch_FT5x06>("ft6336u", 0x38, 320, 240);
