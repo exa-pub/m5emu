@@ -122,6 +122,6 @@ Guesses marked in the data:
 
 [Evidence](../../../../CONTRIBUTING.md#evidence-levels) counted by `scripts/catalog.py` (chips: their READMEs):
 
-- E4: 7 proofs on 3 of 3 devices ([firmware.toml](firmware.toml)), 3 with console checks, 7 with a golden (recorded here); they reached 6 of 6 modelled parts ([coverage](../../../../docs/coverage.json)).
+- E4: 7 proofs on 3 of 3 devices ([firmware.toml](firmware.toml)), 7 with console checks, 7 with a golden (recorded here); they reached 6 of 6 modelled parts ([coverage](../../../../docs/coverage.json)).
 - E3: no unit tests.
 - E1: 2 guesses marked in the code.

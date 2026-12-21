@@ -64,9 +64,7 @@ Other parts: PMS150G-U6 (small helper MCU (mainboard U7))
 
 ## Known discrepancies
 
-- The AtomS3R-CAM's BMI270 is put on the camera's SCCB lines (GPIO 12/9), as the schematic is
-  read; the M12's is on GPIO 45/0, where M5Stack's ESPHome example for it looks.
-- The BMM150 behind the BMI270 and the PMS150G helper MCU are not modelled.
+- The PMS150G helper MCU is not modelled.
 - The User Demo's console goes with the USB connector to its webcam, so only the host's lines
   show.
 - Places of the lens and LED are estimates.

@@ -97,7 +97,7 @@ Pins with more than one use, by the class of `scripts/pinshare.py` that explains
 | --- | --- | --- | --- | --- |
 | codec | es8311 | i2c | 0x18 | supply `audio` |
 | adc | es7210 | i2c | 0x40 | supply `audio`; echo reference: inputs 3 hear codec |
-| touch | cst3530 | i2c | 0x1a |  |
+| touch | cst3530 | i2c | 0x58 |  |
 | ioe | m5ioe1 | i2c | 0x4f |  |
 | pm | m5pm1 | i2c | 0x6e |  |
 | imu | lsm6ds3tr_c | i2c | 0x6a |  |
