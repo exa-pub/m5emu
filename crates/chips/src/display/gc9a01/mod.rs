@@ -3,10 +3,12 @@
 //! opened with FEh / EFh (inter register enable, esp-bsp esp_lcd_gc9a01.c L188-190) and kept.
 //! RDDID answers 00h 9Ah 01h: M5GFX's board detection expects 0x019A00 under mask 0xFFFFFF on the
 //! M5Dial, whose glass is normally black (esp32s3_board_data.hpp L780, L792).
+//! Its modules have a BGR filter: every driver here sets MADCTL.BGR for true colours (M5GFX, whose
+//! `rgb_order` stays false; xiaozhi's `LCD_RGB_ELEMENT_ORDER_BGR` on all four of its boards).
 //! The page draws the round mask from the device description.
 use super::PanelSpec;
 
-pub const GC9A01: PanelSpec = PanelSpec { ips: true, ..PanelSpec::dcs("GC9A01", 240, 240, [0x00, 0x9a, 0x01]) };
+pub const GC9A01: PanelSpec = PanelSpec { ips: true, bgr_glass: true, ..PanelSpec::dcs("GC9A01", 240, 240, [0x00, 0x9a, 0x01]) };
 
 pub const SPECS: &[PanelSpec] = &[GC9A01];
 

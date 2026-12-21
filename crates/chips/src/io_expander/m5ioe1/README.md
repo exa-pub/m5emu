@@ -18,7 +18,7 @@ M5Stack (firmware on Puya PY32L020) IO expander, I2C.
 
 [Evidence](../../../../../CONTRIBUTING.md#evidence-levels) counted by `scripts/catalog.py` (other bullets are kept):
 
-- E4: 10 proofs reached it (8 with console checks, 9 with a golden picture) on 4 devices, of 10 on devices that carry it ([coverage](../../../../../docs/coverage.json)).
+- E4: 10 proofs reached it (9 with console checks, 9 with a golden picture) on 4 devices, of 10 on devices that carry it ([coverage](../../../../../docs/coverage.json)).
 - E3: 3 unit tests here; not reviewed whether their expected values come from the datasheet or from the model.
 - E3 (robustness): `tests/fuzz.rs` sends it any I2C transaction without a panic.
 - E2: the facts under *For the model* cite pinned drivers or datasheets.

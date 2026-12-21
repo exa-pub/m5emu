@@ -19,8 +19,15 @@
 //! data rate: 7174.4 Hz / 2^n with the gyroscope on, 8000 Hz / 2^n for the accelerometer alone
 //! ([Reg.hpp L102-L116], [Waveshare qmi8658.h L68-L80]), 128 / 21 / 11 / 3 Hz in low power.
 //!
+//! The self-test (datasheet rev A §15) runs when CTRL2.aST or CTRL3.gST (bit 7) is set with the
+//! sensors off: STATUSINT.Avail rises after 25 accelerometer samples or 400 ms, clearing the bit
+//! clears it, and 51h..56h hold what the electrostatic force moved each axis by, 0.5 mg or
+//! 62.5 mdps a step. A working part answers more than 200 mg and 300 dps: 400 mg and 600 dps here
+//! (made up). Avail stays up for 1 ms after the bit is cleared (a guess: [SensorLib's gyroscope
+//! test][L1944-L1953] ends only if its first read after clearing still sees it).
+//!
 //! Not modelled: the FIFO (always empty), the motion engine (tap, pedometer, any/no/significant
-//! motion), self-test and calibration results, the INT pins, the NACK during a reset.
+//! motion), calibration results, the INT pins, the NACK during a reset.
 //! Guesses: CTRL1 resets to 20h (BE set, no auto-increment); the data-ready bits clear when the
 //! data registers are read; BE does not change the byte order on I2C; REVISION reads 7Ch; the
 //! firmware version and unique id bytes are made up.
@@ -28,6 +35,7 @@
 //! [SensorQMI8658_Reg.hpp L39-L227]: https://github.com/lewisxhe/SensorLib/blob/93d109d330a3b212b0a61236bbfcb1959df66f06/src/sensor/imu/qmi8658/SensorQMI8658_Reg.hpp#L39-L227
 //! [Reg.hpp L285-L342]: https://github.com/lewisxhe/SensorLib/blob/93d109d330a3b212b0a61236bbfcb1959df66f06/src/sensor/imu/qmi8658/SensorQMI8658_Reg.hpp#L285-L342
 //! [Reg.hpp L102-L116]: https://github.com/lewisxhe/SensorLib/blob/93d109d330a3b212b0a61236bbfcb1959df66f06/src/sensor/imu/qmi8658/SensorQMI8658_Reg.hpp#L102-L116
+//! [L1944-L1953]: https://github.com/lewisxhe/SensorLib/blob/93d109d330a3b212b0a61236bbfcb1959df66f06/src/SensorQMI8658.hpp#L1944-L1953
 //! [SensorQMI8658.cpp L298-L316]: https://github.com/lewisxhe/SensorLib/blob/93d109d330a3b212b0a61236bbfcb1959df66f06/src/sensor/imu/qmi8658/SensorQMI8658.cpp#L298-L316
 //! [SensorQMI8658.cpp L265-L296]: https://github.com/lewisxhe/SensorLib/blob/93d109d330a3b212b0a61236bbfcb1959df66f06/src/sensor/imu/qmi8658/SensorQMI8658.cpp#L265-L296
 //! [L2440-L2476]: https://github.com/lewisxhe/SensorLib/blob/93d109d330a3b212b0a61236bbfcb1959df66f06/src/sensor/imu/qmi8658/SensorQMI8658.cpp#L2440-L2476
@@ -50,13 +58,15 @@ pub struct Qmi8658 {
     /// sample counts the accelerometer / gyroscope data were last read at
     read_at: [u64; 2],
     pub resets: u64,
+    /// the self-test: STATUSINT.Avail is up from `.0` until `.1` (ns)
+    self_test: Option<(u64, u64)>,
 }
 
 impl Default for Qmi8658 { fn default() -> Self { Self::new() } }
 
 impl Qmi8658 {
     pub fn new() -> Self {
-        let mut c = Qmi8658 { regs: [0; 128], p: RegPtr::default(), motion: Motion::default(), now: 0, epoch: 0, samples_at_epoch: 0, read_at: [0; 2], resets: 0 };
+        let mut c = Qmi8658 { regs: [0; 128], p: RegPtr::default(), motion: Motion::default(), now: 0, epoch: 0, samples_at_epoch: 0, read_at: [0; 2], resets: 0, self_test: None };
         c.load_defaults();
         c
     }
@@ -69,6 +79,7 @@ impl Qmi8658 {
         self.samples_at_epoch = 0;
         self.epoch = self.now;
         self.read_at = [0; 2];
+        self.self_test = None;
     }
     fn acc_on(&self) -> bool { self.regs[0x08] & 0x01 != 0 }
     fn gyr_on(&self) -> bool { self.regs[0x08] & 0x02 != 0 }
@@ -98,10 +109,24 @@ impl Qmi8658 {
         let n = self.samples();
         [self.acc_on() && n > self.read_at[0], self.gyr_on() && n > self.read_at[1]]
     }
+    /// CTRL2 or CTRL3 is about to change: its bit 7 starts or ends a self-test of that sensor.
+    fn self_test(&mut self, r: u8, v: u8) {
+        let (was, now) = (self.regs[r as usize] & 0x80 != 0, v & 0x80 != 0);
+        if now && !was && self.regs[0x08] & 3 == 0 {
+            let (ns, step) = if r == 0x03 {
+                let hz = match v & 0x0f { 0x0c => 128.0, 0x0d => 21.0, 0x0e => 11.0, 0x0f => 3.0, n => 8000.0 / f64::from(1u32 << n) };
+                ((25e9 / hz) as u64, 800i16)
+            } else { (400_000_000, 9600) };
+            self.self_test = Some((self.now + ns, u64::MAX));
+            for axis in self.regs[0x51..0x57].chunks_mut(2) { axis.copy_from_slice(&step.to_le_bytes()); }
+        } else if was && !now {
+            self.self_test = self.self_test.map(|(from, _)| (from, self.now + 1_000_000));
+        }
+    }
     fn reg(&mut self, r: u8) -> u8 {
         let r = r & 0x7f;
         match r {
-            0x2d => { let rd = self.ready(); (self.regs[0x2d] & 0x80) | (rd[0] || rd[1]) as u8 }
+            0x2d => { let rd = self.ready(); let test = self.self_test.is_some_and(|(from, to)| (from..to).contains(&self.now)); (self.regs[0x2d] & 0x80) | (rd[0] || rd[1] || test) as u8 }
             0x2e => { let rd = self.ready(); rd[0] as u8 | (rd[1] as u8) << 1 }
             0x30..=0x32 => (self.samples() >> (8 * (r - 0x30))) as u8,
             0x33 | 0x34 => {
@@ -133,7 +158,7 @@ impl Qmi8658 {
         let r = r & 0x7f;
         match r {
             0x00 | 0x01 | 0x2d..=0x40 => {}                         // identification, status, data: read-only
-            0x03 | 0x04 | 0x08 => { self.rebase(); self.regs[r as usize] = v; }
+            0x03 | 0x04 | 0x08 => { if r != 0x08 { self.self_test(r, v); } self.rebase(); self.regs[r as usize] = v; }
             0x0a => { self.regs[0x0a] = v; self.command(v); }
             0x60 => if v == 0xb0 { self.load_defaults(); self.resets += 1; },
             _ => self.regs[r as usize] = v,
@@ -189,6 +214,27 @@ mod tests {
         wr(&mut c, 0x0a, 0x00);
         assert_eq!(rd(&mut c, 0x2d, 1)[0] & 0x80, 0);
         assert_eq!(rd(&mut c, 0x51, 6).len(), 6, "the USID burst");
+    }
+
+    /// The procedures of the datasheet §15.1 and §15.2, as SensorLib runs them.
+    #[test]
+    fn a_self_test_shows_a_working_part() {
+        let mut c = Qmi8658::new();
+        wr(&mut c, 0x02, 0x60);
+        for (ctrl, trigger, ms, limit) in [(0x03, 0x83, 25u64, 400), (0x04, 0x80, 400, 4800)] {
+            let start = c.now;
+            wr(&mut c, 0x08, 0x00);
+            wr(&mut c, ctrl, trigger);
+            c.advance(start + (ms - 1) * 1_000_000);
+            assert_eq!(rd(&mut c, 0x2d, 1)[0] & 1, 0, "25 samples at 1 kHz, about 400 ms");
+            c.advance(start + (ms + 1) * 1_000_000);
+            assert_eq!(rd(&mut c, 0x2d, 1)[0] & 1, 1);
+            wr(&mut c, ctrl, trigger & 0x7f);
+            c.advance(c.now + 20_000_000);
+            assert_eq!(rd(&mut c, 0x2d, 1)[0] & 1, 0);
+            let v = rd(&mut c, 0x51, 6);
+            assert!((0..3).all(|i| le(&v, 2 * i).abs() > limit), "over 200 mg of 0.5 mg, 300 dps of 1/16 dps");
+        }
     }
 
     #[test]

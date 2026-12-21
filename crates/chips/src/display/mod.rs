@@ -109,6 +109,16 @@ pub enum Interface {
     Hub75,
 }
 
+/// How a controller selects its vendor register pages: `command`, the bytes of `prefix`, then the
+/// page. The registers of a page stand in for the DCS commands of the same codes until the user
+/// page is back: the page byte 00h, or one without the bits of `on` where only those select.
+#[derive(Clone, Copy, PartialEq, Eq, Debug, emu_snap::Snap)]
+pub struct Pages { pub command: u8, pub prefix: &'static [u8], pub on: u8 }
+impl Pages {
+    /// The page a select command's last byte chooses, or none for the user page.
+    pub fn select(&self, byte: u8) -> Option<u8> { (byte & self.on != 0).then_some(byte) }
+}
+
 /// What distinguishes one controller-and-glass combination from another.
 #[derive(Clone, Copy, PartialEq, Eq, Debug, emu_snap::Snap)]
 pub struct PanelSpec {
@@ -159,11 +169,9 @@ pub struct PanelSpec {
     /// COLMOD 01h selects 16 bits per pixel as well as the DBI field's 101b (Sitronix ST77922:
     /// LCDWIKI's initialisation writes 01h and then sends RGB565, where esp_lcd_st77922 writes 55h).
     pub colmod_01_16: bool,
-    /// Sitronix ST7701S Command2: `FF 77 01 00 00 xx` with bit 4 of xx set selects bank xx & 0Fh,
-    /// whose registers then shadow the DCS commands until it is cleared (esp-iot-solution
-    /// esp_lcd_st7701_interface.h L20-26; the driver leaves Command2 before every DCS command,
-    /// esp_lcd_st7701_rgb.c L214-223).
-    pub command2_banks: bool,
+    /// The vendor pages a command selects: while one is, the codes of the DCS commands are its
+    /// registers (21h is no INVON there, 01h no SWRESET).
+    pub pages: Option<Pages>,
     /// The display is on from reset: the glass shows the picture once the controller is out of
     /// sleep, with no DISPON (29h). The EK79007: its esp-iot-solution driver never sends 29h and
     /// reports `disp_on_off` as not supported (`esp_lcd_ek79007.c`, init sequence ending in 11h).
@@ -171,15 +179,6 @@ pub struct PanelSpec {
     /// The display takes no commands: it shows its RGB stream from power-on, out of sleep and on
     /// (a source/gate driver such as the ST7262, which the boards' firmware never addresses).
     pub awake_at_reset: bool,
-    /// Solomon SPD2010 pages: `FF 20 10 xx` selects page xx; registers of a page other than 00h
-    /// shadow the DCS commands until page 00h is selected again (esp-iot-solution
-    /// esp_lcd_spd2010.c, `vendor_specific_init_default`, which leaves with `FF 20 10 00`).
-    pub spd_pages: bool,
-    /// Jadard JD9165 pages: `30h xx` selects page xx; registers of a page other than 00h shadow
-    /// the DCS commands until page 00h is selected again (the vendor's `esp_lcd_jd9165.c`,
-    /// `vendor_specific_init_default`, which writes 11h, 29h and others on pages 01h..0Dh and
-    /// returns with `30 00` before its SLPOUT and DISPON).
-    pub jd_pages: bool,
 }
 
 impl PanelSpec {
@@ -187,7 +186,7 @@ impl PanelSpec {
     pub const fn dcs(name: &'static str, width: usize, height: usize, id: [u8; 3]) -> PanelSpec {
         PanelSpec { name, controller: Controller::Dcs, interface: Interface::Spi4, mem_width: width, mem_height: height, x_offset: 0, y_offset: 0, width, height,
                     id, id4: None, bgr_glass: false, ips: false, ext_readback: false, upside_down: false, rows_reversed: false, cols_reversed: false, swap_xy: false, dfc_scan: false, emissive: false,
-                    brightness_reset: 0, ramctrl_endian: false, colmod_nv: false, colmod_01_16: false, command2_banks: false, on_at_reset: false, awake_at_reset: false, spd_pages: false, jd_pages: false }
+                    brightness_reset: 0, ramctrl_endian: false, colmod_nv: false, colmod_01_16: false, pages: None, on_at_reset: false, awake_at_reset: false }
     }
     /// The picture's size on the glass, columns × rows: the window's, turned when `swap_xy`.
     pub const fn shown(&self) -> (usize, usize) { if self.swap_xy { (self.height, self.width) } else { (self.width, self.height) } }

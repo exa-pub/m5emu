@@ -3,12 +3,12 @@
 //! `opcode << 24 | command << 8`, 02h for a command, 32h for pixels, 0Bh to read (esp-iot-solution
 //! esp_lcd_spd2010.c L23-25). Its long vendor table selects pages with `FF 20 10 xx`; a page other
 //! than 00h holds vendor registers that share codes with the DCS commands (21h, 11h, 2Ah…), so
-//! they are kept, not executed, until page 00h comes back (`spd_pages`). The driver sends no
+//! they are kept, not executed, until page 00h comes back (`PanelSpec::pages`). The driver sends no
 //! INVON: the glass shows the RAM as written. RDDID is not known: it reads 00h (a guess). The
 //! touch part is `chips::touch::spd2010` (touch.rs here).
-use super::{Interface, PanelSpec};
+use super::{Interface, Pages, PanelSpec};
 
-pub const SPD2010: PanelSpec = PanelSpec { interface: Interface::Qspi, spd_pages: true, ..PanelSpec::dcs("SPD2010", 412, 412, [0, 0, 0]) };
+pub const SPD2010: PanelSpec = PanelSpec { interface: Interface::Qspi, pages: Some(Pages { command: 0xff, prefix: &[0x20, 0x10], on: 0xff }), ..PanelSpec::dcs("SPD2010", 412, 412, [0, 0, 0]) };
 
 pub const SPECS: &[PanelSpec] = &[SPD2010];
 

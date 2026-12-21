@@ -55,12 +55,14 @@ pub struct Panel {
     read_index: u8,
     /// parameters last written to the extension registers (for read-back on the E)
     ext: std::collections::HashMap<u8, Vec<u8>>,
-    /// the Command2 bank selected (ST7701S), and its registers by (bank, register)
-    bank: Option<u8>, banked: std::collections::HashMap<(u8, u8), Vec<u8>>,
+    /// the vendor page selected (`PanelSpec::pages`), and the pages' registers by (page, register)
+    page: Option<u8>, paged: std::collections::HashMap<(u8, u8), Vec<u8>>,
     /// bumped whenever what `frame()` would return may have changed
     pub version: u64,
     pub frames: u64,
     pub pixels_written: u64,
+    /// the RAM the pixels went to: first and last column, first and last row
+    pub drawn: Option<[usize; 4]>,
     pub resets: u64,
 }
 
@@ -70,7 +72,7 @@ impl Panel {
         // DCS power-on defaults: sleep in, display off, 18-bit pixels, window = whole RAM
         Panel { spec, gram: vec![0; w * h], madctl: 0, colmod: 0x66, inverted: false, sleeping: !spec.awake_at_reset, on: spec.on_at_reset || spec.awake_at_reset, te_on: false, brightness: spec.brightness_reset, little_endian: false, ctrl_display: 0, dc: true, cmd: 0, args: [0; 16], argn: 0,
                   x0: 0, x1: w as u16 - 1, y0: 0, y1: h as u16 - 1, xc: 0, yc: 0, pix: [0; 3], pixn: 0, shift: 0, nbits: 0, hdr: [0; 4], hdrn: 0, qspi: Qspi::Header,
-                  out: Vec::new(), out_pos: 0, rxc: 0, ryc: 0, read_index: 0, ext: Default::default(), bank: None, banked: Default::default(), version: 0, frames: 0, pixels_written: 0, resets: 0 }
+                  out: Vec::new(), out_pos: 0, rxc: 0, ryc: 0, read_index: 0, ext: Default::default(), page: None, paged: Default::default(), version: 0, frames: 0, pixels_written: 0, drawn: None, resets: 0 }
     }
 
     /// Hardware or software reset: registers to their power-on values; the RAM keeps its contents.
@@ -120,10 +122,12 @@ impl Panel {
         }
     }
 
+    fn selects_page(&self, command: u8) -> bool { self.spec.pages.is_some_and(|p| p.command == command) }
+
     fn command(&mut self, b: u8) {
         self.cmd = b; self.argn = 0; self.pixn = 0;
         self.out.clear(); self.out_pos = 0;
-        if self.bank.is_some() && b != 0xff && !(self.spec.jd_pages && b == 0x30) { return; }       // a Command2 register: its parameters are kept
+        if self.page.is_some() && !self.selects_page(b) { return; }       // a vendor register: its parameters are kept
         match b {
             0x01 => self.reset(),
             0x10 => { self.sleeping = true; self.version += 1; }
@@ -145,25 +149,18 @@ impl Panel {
     fn parameter(&mut self, b: u8) {
         if self.argn < self.args.len() { self.args[self.argn] = b; }
         self.argn += 1;
-        if let Some(bank) = self.bank.filter(|_| self.cmd != 0xff && !(self.spec.jd_pages && self.cmd == 0x30)) {
+        if self.selects_page(self.cmd) {
+            let pages = self.spec.pages.expect("a page command");
+            if self.argn == pages.prefix.len() + 1 && self.args[..pages.prefix.len()] == *pages.prefix { self.page = pages.select(b); }
+            return self.keep_ext();
+        }
+        if let Some(page) = self.page {
             let n = self.argn.min(self.args.len());
-            self.banked.insert((bank, self.cmd), self.args[..n].to_vec());
+            self.paged.insert((page, self.cmd), self.args[..n].to_vec());
             self.version += 1;
             return;
         }
         match self.cmd {
-            0xff if self.argn == 5 && self.spec.command2_banks && self.args[..4] == [0x77, 0x01, 0x00, 0x00] => {
-                self.bank = (b & 0x10 != 0).then_some(b & 0x0f);
-                self.keep_ext();
-            }
-            0x30 if self.argn == 1 && self.spec.jd_pages => {
-                self.bank = (b != 0).then_some(b);
-                self.keep_ext();
-            }
-            0xff if self.argn == 3 && self.spec.spd_pages && self.args[..2] == [0x20, 0x10] => {
-                self.bank = (b != 0).then_some(b);
-                self.keep_ext();
-            }
             0x2a | 0x2b if self.argn == 4 => {
                 let s = u16::from_be_bytes([self.args[0], self.args[1]]);
                 let e = u16::from_be_bytes([self.args[2], self.args[3]]);
@@ -199,7 +196,11 @@ impl Panel {
         let px = self.glass_order(px);
         let (col, row) = self.map(self.xc, self.yc);
         let (w, h) = (self.spec.mem_width, self.spec.mem_height);
-        if col < w && row < h { self.gram[row * w + col] = px; self.pixels_written += 1; }
+        if col < w && row < h {
+            self.gram[row * w + col] = px; self.pixels_written += 1;
+            let d = self.drawn.get_or_insert([col, col, row, row]);
+            *d = [d[0].min(col), d[1].max(col), d[2].min(row), d[3].max(row)];
+        }
         if self.xc >= self.x1 { self.xc = self.x0; if self.yc >= self.y1 { self.yc = self.y0; } else { self.yc += 1; } } else { self.xc += 1; }
     }
     /// On BGR glass the first colour sent lands on the blue stripe unless MADCTL.BGR is set; on
@@ -371,6 +372,12 @@ impl Display for Panel {
         let mut s = format!("{} frames, {} pixels, {} resets; {} sleeping {} inverted {} madctl {:#04x} colmod {:#04x}", self.frames, self.pixels_written, self.resets,
                             if self.on { "on" } else { "off" }, self.sleeping, self.inverted, self.madctl, self.colmod);
         if self.spec.emissive { s += &format!(" brightness {:#04x}", self.brightness); }
+        // the firmware's own windows tell where the glass is: a glass elsewhere shows a shifted picture
+        let sp = &self.spec;
+        let glass = [sp.x_offset, sp.x_offset + sp.width - 1, sp.y_offset, sp.y_offset + sp.height - 1];
+        if let Some(d) = self.drawn.filter(|&d| d != glass) {
+            s += &format!("; drawn columns {}..{} rows {}..{}, glass columns {}..{} rows {}..{}", d[0], d[1], d[2], d[3], glass[0], glass[1], glass[2], glass[3]);
+        }
         s + &format!("; {} of {} cells of its RAM non-zero", self.gram.iter().filter(|&&px| px != 0).count(), self.gram.len())
     }
     fn reset(&mut self) { Panel::reset(self) }
@@ -398,8 +405,8 @@ impl Display for Panel {
         let (w, h) = (w as usize, h as usize);
         // ST7701S: SDIR.SS (BK0 C7h bit 2) mirrors the source direction, MADCTL.ML the gate
         // direction (esp_lcd_st7701_rgb.c panel_st7701_mirror L322-345)
-        let mirror_x = self.banked.get(&(0, 0xc7)).is_some_and(|v| v.first().is_some_and(|b| b & 0x04 != 0));
-        let mirror_y = self.spec.command2_banks && self.madctl & 0x10 != 0;
+        let mirror_x = self.paged.get(&(0x10, 0xc7)).is_some_and(|v| v.first().is_some_and(|b| b & 0x04 != 0));
+        let mirror_y = self.spec.pages == Some(super::st7701s::COMMAND2) && self.madctl & 0x10 != 0;
         let (cw, ch) = (w.min(mw), h.min(mh));
         for row in 0..ch {
             for col in 0..cw {

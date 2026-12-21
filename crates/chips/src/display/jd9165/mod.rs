@@ -1,14 +1,14 @@
 //! JD9165: Jadard's MIPI-DSI driver for 1024 × 600 glass (Guition's JC1060P470), driven in video
 //! mode: the SoC sends DCS commands and paged vendor registers (`30h xx` selects page xx,
-//! `PanelSpec::jd_pages`) as DSI packets and streams the picture. The model is `dcs::Panel` taking
+//! `PanelSpec::pages`) as DSI packets and streams the picture. The model is `dcs::Panel` taking
 //! the stream; the vendor registers are kept without effect. 1024 × 600 from esp-iot-solution's
 //! `esp_lcd_jd9165.h` (`JD9165_1024_600_PANEL_60HZ_DPI_CONFIG`) and the vendor package's copy of
 //! the driver (`esp_lcd_jd9165.c`), whose init reads RDDID (04h, three bytes) and fails without an
 //! answer, sends MADCTL, then the vendor table on pages 01h..0Dh, back to page 00h, SLPOUT and
 //! DISPON. RDDID's value is not checked by the driver; the bytes here (zero) are a guess.
-use super::{Interface, PanelSpec};
+use super::{Interface, Pages, PanelSpec};
 
-pub const JD9165: PanelSpec = PanelSpec { interface: Interface::Dsi, jd_pages: true, ..PanelSpec::dcs("JD9165", 1024, 600, [0x00, 0x00, 0x00]) };
+pub const JD9165: PanelSpec = PanelSpec { interface: Interface::Dsi, pages: Some(Pages { command: 0x30, prefix: &[], on: 0xff }), ..PanelSpec::dcs("JD9165", 1024, 600, [0x00, 0x00, 0x00]) };
 pub const SPECS: &[PanelSpec] = &[JD9165];
 
 #[cfg(test)]

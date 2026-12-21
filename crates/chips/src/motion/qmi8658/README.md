@@ -20,9 +20,10 @@ handshake).
 ## Known discrepancies
 
 - Not modelled: FIFO (reads empty), the motion engine (tap, pedometer, any/no/significant motion),
-  self-test and calibration results, the INT pins, the NACK while resetting.
+  calibration results, the INT pins, the NACK while resetting.
 - CTRL1 resets to 0x20 (BE set, no address auto-increment) (guess); BE does not change the byte
   order on I2C, as every driver decodes little-endian with it set (guess).
+- The self-test always passes, with made-up results; how long STATUSINT holds after it is a guess.
 - The data-ready bits clear when the data registers are read (guess).
 - REVISION reads 0x7C, and the firmware version and USID after COPY_USID are made up (guess).
 
@@ -30,11 +31,11 @@ handshake).
 
 [Evidence](../../../../../CONTRIBUTING.md#evidence-levels) counted by `scripts/catalog.py` (other bullets are kept):
 
-- E4: 35 proofs reached it (13 with console checks, 33 with a golden picture) on 26 devices, of 94 on devices that carry it ([coverage](../../../../../docs/coverage.json)).
-- E3: 3 unit tests here; not reviewed whether their expected values come from the datasheet or from the model.
+- E4: 35 proofs reached it (32 with console checks, 33 with a golden picture) on 26 devices, of 94 on devices that carry it ([coverage](../../../../../docs/coverage.json)).
+- E3: 4 unit tests here; not reviewed whether their expected values come from the datasheet or from the model.
 - E3 (robustness): `tests/fuzz.rs` sends it any I2C transaction without a panic.
 - E2: the facts under *For the model* cite pinned drivers or datasheets.
-- E1: 4 entries under [Known discrepancies](#known-discrepancies).
+- E1: 5 entries under [Known discrepancies](#known-discrepancies).
 
 ## Datasheets
 

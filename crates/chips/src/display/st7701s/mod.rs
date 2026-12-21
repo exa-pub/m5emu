@@ -5,9 +5,14 @@
 //! `FF 77 01 00 00 1x` and left with `... 00`; while one is selected its registers shadow the DCS
 //! commands (esp_lcd_st7701_interface.h L20-26). Mirroring is SDIR.SS (BK0 C7h bit 2) for
 //! the source direction and MADCTL.ML for the gate direction (esp_lcd_st7701_rgb.c L322-345).
-use super::{Interface, PanelSpec};
+use super::{Interface, Pages, PanelSpec};
 
-pub const ST7701S: PanelSpec = PanelSpec { interface: Interface::Rgb, command2_banks: true, ..PanelSpec::dcs("ST7701S", 480, 480, [0, 0, 0]) };
+/// `FF 77 01 00 00 xx`: bit 4 of xx selects bank xx & 0Fh of Command2 (esp-iot-solution
+/// esp_lcd_st7701_interface.h L20-26; the driver leaves Command2 before every DCS command,
+/// esp_lcd_st7701_rgb.c L214-223).
+pub const COMMAND2: Pages = Pages { command: 0xff, prefix: &[0x77, 0x01, 0x00, 0x00], on: 0x10 };
+
+pub const ST7701S: PanelSpec = PanelSpec { interface: Interface::Rgb, pages: Some(COMMAND2), ..PanelSpec::dcs("ST7701S", 480, 480, [0, 0, 0]) };
 pub const ST7701S_480X854: PanelSpec = PanelSpec { name: "ST7701S-480x854", mem_height: 854, height: 854, ..ST7701S };
 
 /// A normally-black IPS glass, which its init table turns right with INVON (Waveshare's
