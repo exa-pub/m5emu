@@ -19,7 +19,8 @@ pub enum ScriptAction { Gpio(u8, bool), Serial(String), Uart(usize, String), Sto
     Mic(u32, Vec<i16>),
     /// A command for the board, as the page sends it inside `{"t":"board","cmd":…}`.
     Board(crate::json::Json),
-    /// `waituart0 <timeout_s> <text>`: hold the rest of the script until UART0 prints `text` (or the
+    /// `waituart0 <timeout_s> <text>`: hold the rest of the script until UART0 prints `text`
+    /// (or one of several, separated by ` || `; or the
     /// timeout passes), then shift every later action by the time actually waited. Fields: text,
     /// timeout in cycles, the cycle the script placed it at.
     WaitUart0(String, u64, u64),
@@ -59,7 +60,9 @@ pub struct Console {
 #[derive(emu_snap::Snap)]
 pub struct Script { pub events: Vec<(u64, ScriptAction)>, pub pos: usize, pub log: bool, knob_next: u64,
                    /// UART0 text seen so far (capped) and where the pending wait started looking
-                   uart0_seen: Vec<u8>, wait_mark: Option<usize> }
+                   uart0_seen: Vec<u8>, wait_mark: Option<usize>,
+                   /// the script's `stop` came: the run is over, whatever its other limits
+                   ended: bool }
 
 pub struct Realtime {
     pub enabled: bool,
@@ -262,7 +265,7 @@ impl<S: Soc> Machine<S> {
             dbg: Debug { stop_on_unimplemented: true, stop_after_exceptions: u64::MAX },
             observers: Vec::new(), probes: Wants::NONE, prev_irq: vec![0; S::CORES],
             exceptions: 0, interrupts: 0, irq_hist: vec![[0; 32]; S::CORES],
-            script: Script { events: Vec::new(), pos: 0, log: true, knob_next: 0, uart0_seen: Vec::new(), wait_mark: None }, max_cycles: u64::MAX,
+            script: Script { events: Vec::new(), pos: 0, log: true, knob_next: 0, uart0_seen: Vec::new(), wait_mark: None, ended: false }, max_cycles: u64::MAX,
             ambient: Default::default(), ambient_phase: 0, ambient_missing: Vec::new(),
             console: Console { all: Vec::new(), usb: Vec::new(), uart0: Vec::new(), mask: 3, prefix: false, capture: false, pending: Default::default() },
             camera_input: None, web: None, ws: WebState { pressed: HashMap::new(), held: Vec::new(), last_push_cycles: 0, push_interval: 0, uart0_sent: 0, ring_updates: 0, grid_updates: Vec::new(), px_pending: 0, px_sent: 0, px_deferred: false, cam_pushed: u64::MAX, cam_sent: false },
@@ -1164,7 +1167,8 @@ impl<S: Soc> Machine<S> {
                 self.drain_console();
                 let now = self.bus.cycles();
                 let mark = *self.script.wait_mark.get_or_insert(self.script.uart0_seen.len());
-                let hit = self.script.uart0_seen[mark.min(self.script.uart0_seen.len())..].windows(text.len().max(1)).any(|w| w == text.as_bytes());
+                let seen = &self.script.uart0_seen[mark.min(self.script.uart0_seen.len())..];
+                let hit = text.split(" || ").any(|t| seen.windows(t.len().max(1)).any(|w| w == t.as_bytes()));
                 if !hit && now < orig.saturating_add(timeout) {
                     self.script.events[self.script.pos].0 = now + S::CPU_HZ / 1000;   // look again in 1 ms, without spinning
                     break;
@@ -1184,7 +1188,7 @@ impl<S: Soc> Machine<S> {
                 ScriptAction::Gpio(pin, level) => { self.bus.gpio_set_input(pin, level); *self.bus.irq_dirty() = true; }
                 ScriptAction::Serial(text) => self.bus.serial_input(text.as_bytes()),
                 ScriptAction::Uart(n, text) => self.bus.uart_input(n, text.as_bytes()),
-                ScriptAction::Stop => { self.max_cycles = 0; stopped = true; }
+                ScriptAction::Stop => { self.max_cycles = 0; self.script.ended = true; stopped = true; }
                 ScriptAction::Touch(x, y, d) => { self.bus.touch_input(x, y, d); }
                 ScriptAction::Poke(a, v) => { let _ = self.bus.write32_unpriced(a, v); }
                 ScriptAction::Mic(rate, samples) => self.bus.mic_input(rate, &samples),
@@ -1207,6 +1211,9 @@ impl<S: Soc> Machine<S> {
         }
         stopped
     }
+
+    /// The script ended the run (`stop`): its driver is not to start another.
+    pub fn script_ended(&self) -> bool { self.script.ended }
 
     /// A world command: the physical quantities here, the air and the network in the SoC's world.
     pub fn world_command(&mut self, cmd: &str) -> Result<String, String> {

@@ -1,0 +1,233 @@
+# ESP-IDF's Unity test apps that scripts/idf-tests.py runs. The fields:
+#   path      the app's directory under ESP-IDF's components/
+#   targets   the SoCs it is run on (those its pytest file and .build-test-rules.yml allow)
+#   config    its sdkconfig.ci variant; without it `release`, `default` or `defaults`, the first there is
+#   sdkconfig lines added to the configuration
+#   group     run only the tests with this tag, as its pytest file does
+#   test_env  the runners' special hardware this board has: tests of other environments are left out
+#   answers   [prompt, answer] pairs typed after a test was picked
+#   options   options for m5emu
+#   timeout   emulated seconds a test may take (60; a test's own [timeout=N] when longer)
+#   subset    names --subset selects by
+
+[[app]]
+path = "esp_driver_gptimer/test_apps/gptimer"
+targets = ["esp32", "esp32s3", "esp32c3", "esp32c5", "esp32c6", "esp32p4"]
+
+[[app]]
+path = "esp_driver_ledc/test_apps/ledc"
+targets = ["esp32", "esp32s3", "esp32c3", "esp32c5", "esp32c6", "esp32p4"]
+
+[[app]]
+path = "esp_driver_mcpwm/test_apps/mcpwm"
+targets = ["esp32", "esp32s3", "esp32c5", "esp32c6", "esp32p4"]
+
+[[app]]
+path = "esp_driver_pcnt/test_apps/pulse_cnt"
+targets = ["esp32", "esp32s3", "esp32c5", "esp32c6", "esp32p4"]
+
+[[app]]
+path = "esp_driver_rmt/test_apps/rmt"
+targets = ["esp32", "esp32s3", "esp32c3", "esp32c5", "esp32c6", "esp32p4"]
+
+[[app]]
+path = "esp_driver_i2s/test_apps/i2s"
+targets = ["esp32", "esp32s3", "esp32c3", "esp32c5", "esp32c6", "esp32p4"]
+
+[[app]]
+path = "esp_driver_i2c/test_apps/i2c_test_apps"
+targets = ["esp32", "esp32s3", "esp32c3", "esp32c5", "esp32c6", "esp32p4"]
+
+[[app]]
+path = "esp_driver_spi/test_apps/master"
+targets = ["esp32", "esp32s3", "esp32c3", "esp32c5", "esp32c6", "esp32p4"]
+
+[[app]]
+path = "esp_driver_spi/test_apps/slave"
+targets = ["esp32", "esp32s3", "esp32c3", "esp32c5", "esp32c6", "esp32p4"]
+
+[[app]]
+path = "esp_driver_spi/test_apps/param"
+targets = ["esp32", "esp32s3", "esp32c3", "esp32c5", "esp32c6", "esp32p4"]
+
+[[app]]
+path = "esp_driver_spi/test_apps/slave_hd"
+targets = ["esp32s3", "esp32c3", "esp32c5", "esp32c6", "esp32p4"]
+
+[[app]]
+path = "esp_driver_uart/test_apps/uart"
+targets = ["esp32", "esp32s3", "esp32c3", "esp32c5", "esp32c6", "esp32p4"]
+answers = [["select to test 'uart' or 'lp_uart' port", "uart"]]
+
+[[app]]
+path = "esp_driver_uart/test_apps/uart_vfs"
+targets = ["esp32", "esp32s3", "esp32c3", "esp32c5", "esp32c6", "esp32p4"]
+
+[[app]]
+path = "esp_driver_uart/test_apps/uhci"
+targets = ["esp32s3", "esp32c3", "esp32c5", "esp32c6", "esp32p4"]
+
+[[app]]
+path = "esp_driver_gpio/test_apps/gpio"
+targets = ["esp32", "esp32s3", "esp32c3", "esp32c5", "esp32c6", "esp32p4"]
+
+[[app]]
+path = "esp_driver_gpio/test_apps/gpio_extensions"
+targets = ["esp32", "esp32s3", "esp32c3", "esp32c5", "esp32c6", "esp32p4"]
+
+[[app]]
+path = "esp_driver_sdm/test_apps/sigma_delta"
+targets = ["esp32", "esp32s3", "esp32c3", "esp32c5", "esp32c6", "esp32p4"]
+
+[[app]]
+path = "esp_driver_dac/test_apps/dac"
+targets = ["esp32"]
+
+[[app]]
+path = "driver/test_apps/dac_test_apps/legacy_dac_driver"
+targets = ["esp32"]
+
+[[app]]
+path = "driver/test_apps/i2s_test_apps/legacy_i2s_adc_dac"
+targets = ["esp32"]
+
+[[app]]
+path = "driver/test_apps/i2s_test_apps/legacy_i2s_driver"
+targets = ["esp32", "esp32s3", "esp32c3", "esp32c5", "esp32c6", "esp32p4"]
+
+[[app]]
+path = "driver/test_apps/legacy_adc_driver"
+targets = ["esp32", "esp32s3", "esp32c3", "esp32c5", "esp32c6", "esp32p4"]
+
+[[app]]
+path = "driver/test_apps/legacy_mcpwm_driver"
+targets = ["esp32", "esp32s3", "esp32c5", "esp32c6", "esp32p4"]
+
+[[app]]
+path = "driver/test_apps/legacy_pcnt_driver"
+targets = ["esp32", "esp32s3", "esp32c5", "esp32c6", "esp32p4"]
+
+[[app]]
+path = "driver/test_apps/legacy_rmt_driver"
+targets = ["esp32", "esp32s3", "esp32c3", "esp32c5", "esp32c6", "esp32p4"]
+
+[[app]]
+path = "driver/test_apps/legacy_rtc_temp_driver"
+targets = ["esp32s3", "esp32c3", "esp32c5", "esp32c6", "esp32p4"]
+
+[[app]]
+path = "driver/test_apps/legacy_timer_driver"
+targets = ["esp32", "esp32s3", "esp32c3", "esp32c5", "esp32c6", "esp32p4"]
+
+[[app]]
+path = "driver/test_apps/legacy_twai"
+targets = ["esp32", "esp32s3", "esp32c3", "esp32c5", "esp32c6", "esp32p4"]
+group = "twai-loop-back"
+
+[[app]]
+path = "driver/test_apps/touch_sensor_v1"
+targets = ["esp32"]
+
+[[app]]
+path = "driver/test_apps/touch_sensor_v2"
+targets = ["esp32s3"]
+
+[[app]]
+path = "esp_driver_touch_sens/test_apps/touch_sens"
+targets = ["esp32s3", "esp32p4"]
+
+[[app]]
+path = "esp_driver_tsens/test_apps/temperature_sensor"
+targets = ["esp32s3", "esp32c3", "esp32c5", "esp32c6", "esp32p4"]
+
+[[app]]
+path = "esp_driver_twai/test_apps/test_twai"
+targets = ["esp32", "esp32s3", "esp32c3", "esp32c5", "esp32c6", "esp32p4"]
+
+[[app]]
+path = "esp_driver_sdmmc/test_apps/sdmmc"
+targets = ["esp32", "esp32s3", "esp32p4"]
+
+[[app]]
+path = "esp_driver_sdspi/test_apps/sdspi"
+targets = ["esp32", "esp32s3", "esp32c3", "esp32c5", "esp32p4"]
+
+[[app]]
+path = "esp_driver_parlio/test_apps/parlio"
+targets = ["esp32c5", "esp32c6", "esp32p4"]
+
+[[app]]
+path = "esp_driver_ana_cmpr/test_apps/analog_comparator"
+targets = ["esp32c5", "esp32p4"]
+
+[[app]]
+path = "esp_driver_bitscrambler/test_apps/bitscrambler"
+targets = ["esp32c5", "esp32p4"]
+
+[[app]]
+path = "esp_driver_jpeg/test_apps/jpeg_test_apps"
+targets = ["esp32p4"]
+
+[[app]]
+path = "esp_driver_ppa/test_apps"
+targets = ["esp32p4"]
+
+[[app]]
+path = "esp_driver_isp/test_apps/isp"
+targets = ["esp32p4"]
+
+[[app]]
+path = "esp_driver_cam/test_apps/dvp"
+targets = ["esp32p4"]
+
+[[app]]
+path = "esp_driver_cam/test_apps/csi"
+targets = ["esp32p4"]
+
+[[app]]
+path = "esp_lcd/test_apps/i80_lcd"
+targets = ["esp32", "esp32s3", "esp32p4"]
+
+[[app]]
+path = "esp_lcd/test_apps/rgb_lcd"
+targets = ["esp32s3", "esp32p4"]
+
+[[app]]
+path = "esp_lcd/test_apps/spi_lcd"
+targets = ["esp32", "esp32s3", "esp32c3", "esp32c5", "esp32c6", "esp32p4"]
+
+[[app]]
+path = "esp_lcd/test_apps/mipi_dsi_lcd"
+targets = ["esp32p4"]
+
+[[app]]
+path = "esp_lcd/test_apps/parlio_lcd"
+targets = ["esp32p4", "esp32c5"]
+
+[[app]]
+path = "esp_hw_support/test_apps/dma"
+targets = ["esp32", "esp32s3", "esp32c3", "esp32c5", "esp32c6", "esp32p4"]
+
+[[app]]
+path = "esp_hw_support/test_apps/dma2d"
+targets = ["esp32p4"]
+
+[[app]]
+path = "esp_hw_support/test_apps/esp_hw_support_unity_tests"
+targets = ["esp32", "esp32s3", "esp32c3", "esp32c5", "esp32c6", "esp32p4"]
+
+[[app]]
+path = "esp_hw_support/test_apps/rtc_clk"
+targets = ["esp32", "esp32s3", "esp32c3", "esp32c5", "esp32c6", "esp32p4"]
+
+[[app]]
+path = "esp_hw_support/test_apps/rtc_8md256"
+targets = ["esp32", "esp32s3", "esp32c3"]
+
+[[app]]
+path = "esp_hw_support/test_apps/sleep_retention"
+targets = ["esp32c5", "esp32c6", "esp32p4"]
+
+[[app]]
+path = "esp_adc/test_apps/adc"
+targets = ["esp32", "esp32s3", "esp32c3", "esp32c5", "esp32c6", "esp32p4"]
