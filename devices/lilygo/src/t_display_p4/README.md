@@ -117,6 +117,9 @@ Pins with more than one use, by the class of `scripts/pinshare.py` that explains
 Guesses marked in the data:
 
 - C6_ESP_EN is pulled up (read from the text of the schematic PDF)
+
+The state the model shows the board in:
+
 - a 1500 mAh cell at 80 %: no battery is specified
 
 ## Correctness
@@ -125,4 +128,4 @@ Guesses marked in the data:
 
 - E4: 6 proofs on 1 of 1 device ([firmware.toml](firmware.toml)), 6 with console checks, 6 with a golden (recorded here); they reached 6 of 6 modelled parts ([coverage](../../../../docs/coverage.json)).
 - E3: no unit tests.
-- E1: 2 guesses marked in the code.
+- E1: 1 guess marked in the code.

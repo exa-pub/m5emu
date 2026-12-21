@@ -36,7 +36,7 @@ aliases = ["spotpear-ball-1.28-v1", "spotpear-ball"]
 title = "Spotpear Ball v1 (1.28\" round)"
 summary = "ESP32-S3 N16R8, GC9A01 240 × 240 round IPS on SPI, I2S microphone and amplifier, BOOT"
 parts = ["speaker", "mic", "wifi"]
-panels = ["GC9A01-ball"]
+panels = ["GC9A01"]
 components = ["gc9a01", "i2s_mic", "i2s_amp"]
 
 # Pins from RealDeco's `ball_v1_hw.yaml` (github.com/RealDeco/xiaozhi-esphome); the vendor image is
@@ -50,9 +50,7 @@ bus = [
   { id = "amp", kind = "i2s", bclk = 15, ws = 16, dout = 7 },
 ]
 part = [
-  # the round glass, its sources the other way than the GC9A01's columns: the image mirrors X
-  # (MADCTL 48h) for an upright picture, as on the driver board's 1.28" Box
-  { id = "lcd", chip = "gc9a01", bus = "spi", cs = 13, dc = 10, reset = { from = "gpio18", active = "low" }, backlight = 3, glass = { base = "GC9A01", name = "GC9A01-ball", width = 240, height = 240, cols_reversed = true } },
+  { id = "lcd", chip = "gc9a01", bus = "spi", cs = 13, dc = 10, reset = { from = "gpio18", active = "low" }, backlight = 3 },
   { id = "mic", chip = "i2s_mic", i2s = "mic", din = 6, guess = "the microphone's and the amplifier's parts: generic I2S parts" },
   { id = "amp", chip = "i2s_amp", i2s = "amp", dout = 7 },
 ]
@@ -83,7 +81,7 @@ load = { base_ma = 150, terms = [{ of = "backlight", ma = 40 }] }
 bus = [
   { id = "spi", kind = "spi", sclk = 4, mosi = 2 },
   { id = "i2c", kind = "i2c", sda = 15, scl = 14 },
-  { id = "i2s", kind = "i2s", dout = 8, din = 10 },
+  { id = "i2s", kind = "i2s", mclk = 16, bclk = 9, ws = 45, dout = 8, din = 10 },
   { id = "sd", kind = "sdmmc", clk = 17, cmd = 18, data = [21, 255, 255, 13] },
   # the schematic's Y2..Y9 / XCLK / PCLK / VSYNC / HREF nets (PCLK and VSYNC on the UART0 pads,
   # through 0R options that can move them to the SD lines instead); it also shows GPIO 12 to PWDN
@@ -93,7 +91,7 @@ bus = [
 ]
 key = [{ id = "boot", pin = 0 }]
 battery = { pin = 1, ratio = 0.5 }
-input = [{ to = "gpio41", from = "high", guess = "on USB, so the USB sense divider reads high" }]
+input = [{ to = "gpio41", from = "high", assumed = "on USB, so the USB sense divider reads high" }]
 part = [
   { id = "codec", chip = "es8311", bus = "i2c", address = 0x18, i2s = "i2s", dout = 8 },
   # echo reference: the ES8311's OUTP/OUTN into the ES7210's MIC3 through R36 / R74 (0 ohm,
@@ -101,7 +99,7 @@ part = [
   { id = "adc", chip = "es7210", bus = "i2c", address = 0x40, i2s = "i2s", din = 10, echo_of = "codec", echo_inputs = [3] },
   { id = "camera", chip = "ov5640", bus = "i2c", address = 0x3c, dvp = "dvp" },
   { id = "amp", chip = "ns4150b", after = "codec" },
-  { id = "lcd", chip = "gc9a01", bus = "spi", cs = 5, dc = 47, backlight = { from = "gpio42", active = "low", pull = "up" }, glass = { base = "GC9A01", name = "GC9A01-ball", width = 240, height = 240, cols_reversed = true } },
+  { id = "lcd", chip = "gc9a01", bus = "spi", cs = 5, dc = 47, backlight = { from = "gpio42", active = "low", pull = "up" } },
   { id = "card", chip = "sdcard", bus = "sd" },
 ]
 
@@ -128,7 +126,7 @@ load = { base_ma = 150, terms = [{ of = "backlight", ma = 40 }] }
 bus = [
   { id = "spi", kind = "spi", sclk = 4, mosi = 2 },
   { id = "i2c", kind = "i2c", sda = 15, scl = 14 },
-  { id = "i2s", kind = "i2s", dout = 8, din = 10 },
+  { id = "i2s", kind = "i2s", mclk = 16, bclk = 9, ws = 45, dout = 8, din = 10 },
   { id = "sd", kind = "sdmmc", clk = 17, cmd = 18, data = [21, 255, 255, 13] },
   # the schematic's Y2..Y9 / XCLK / PCLK / VSYNC / HREF nets (PCLK and VSYNC on the UART0 pads,
   # through 0R options that can move them to the SD lines instead); it also shows GPIO 12 to PWDN
@@ -138,12 +136,12 @@ bus = [
 ]
 key = [{ id = "boot", pin = 0 }]
 battery = { pin = 1, ratio = 0.5 }
-input = [{ to = "gpio41", from = "high", guess = "on USB, so the USB sense divider reads high" }]
+input = [{ to = "gpio41", from = "high", assumed = "on USB, so the USB sense divider reads high" }]
 # the 0.3 MP SKU's build uses the ES8311 alone, both ways
 part = [
   { id = "codec", chip = "es8311", bus = "i2c", address = 0x18, i2s = "i2s", din = 10, dout = 8 },
   { id = "camera", chip = "gc0308", bus = "i2c", address = 0x21, dvp = "dvp" },
   { id = "amp", chip = "ns4150b", after = "codec" },
-  { id = "lcd", chip = "gc9a01", bus = "spi", cs = 5, dc = 47, backlight = { from = "gpio42", active = "low", pull = "up" }, glass = { base = "GC9A01", name = "GC9A01-ball", width = 240, height = 240, cols_reversed = true } },
+  { id = "lcd", chip = "gc9a01", bus = "spi", cs = 5, dc = 47, backlight = { from = "gpio42", active = "low", pull = "up" } },
   { id = "card", chip = "sdcard", bus = "sd" },
 ]

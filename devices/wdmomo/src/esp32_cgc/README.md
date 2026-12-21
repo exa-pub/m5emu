@@ -105,10 +105,13 @@ Pins with more than one use, by the class of `scripts/pinshare.py` that explains
 
 Guesses marked in the data:
 
-- on USB, its charger's status output saying charging
 - the module answers in the left slot
 - the module plays the left slot
 - the panel is taken to be an ST7735S whose glass sits at (2, 1): xiaozhi's mirrors with offsets (2, 3) then put the picture two rows low
+
+The state the model shows the board in:
+
+- on USB, its charger's status output saying charging
 
 ## Correctness
 
@@ -116,4 +119,4 @@ Guesses marked in the data:
 
 - E4: 2 proofs on 2 of 2 devices ([firmware.toml](firmware.toml)), 2 with console checks, 2 with a golden (recorded here); they reached 3 of 3 modelled parts ([coverage](../../../../docs/coverage.json)).
 - E3: no unit tests.
-- E1: 4 guesses marked in the code.
+- E1: 3 guesses marked in the code.

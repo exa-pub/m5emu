@@ -70,7 +70,8 @@ bus = [
   { id = "dvp", kind = "dvp", xclk = 41, pclk = 38, vsync = 39, href = 40, data = [12, 4, 11, 17, 18, 3, 1, 2] },
 ]
 part = [
-  { id = "dac", chip = "es8311", bus = "i2c", address = 0x18, i2s = "i2s", dout = 8, guess = "the ES8311 at 0x18 and the ES7210 at 0x40, the drivers' defaults" },
+  # the ES8311's CE to ground (R23): 0x18; the ES7210's address is the one the vendor's image calls
+  { id = "dac", chip = "es8311", bus = "i2c", address = 0x18, i2s = "i2s", dout = 8 },
   # GPIO 43 (PA_CTRL, shared with U0TXD through a 0R option) is the NS4150B's CTRL
   { id = "amp", chip = "ns4150b", after = "dac", enable = 43 },
   # echo reference: the ES8311's OUTP through R44 (2.2k) and the AEC divider, C106 (0.22 µF) into

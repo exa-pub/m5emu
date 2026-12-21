@@ -63,8 +63,6 @@ Other parts: WS2812B (RGB LED on GPIO 43, shared with UART0 TX)
 
 - Not modelled: the WS2812B on GPIO 43 (shared with U0TXD), the charger status, the battery ADC
   and the power key's STC8G1K08A.
-- The QMI8658's address (0x6A) is taken from the SZPI board.
-- The glass's mounting is what xiaozhi's swap and mirror imply.
 - Places along the enclosure's edges are estimates.
 - Unknown: the mic part (on the mics-keys board) and the speaker's rating.
 
@@ -131,15 +129,9 @@ Lines (asserted when the source is high, or a rail is on, unless marked):
 
 - `speaker`: io.p1
 
-Guesses marked in the data:
-
-- the address (0x6A, as on the SZPI board)
-- the glass's mounting is what xiaozhi's swap and mirror imply
-
 ## Correctness
 
 [Evidence](../../../../CONTRIBUTING.md#evidence-levels) counted by `scripts/catalog.py` (chips: their READMEs):
 
 - E4: 4 proofs on 1 of 1 device ([firmware.toml](firmware.toml)), 3 with console checks, 4 with a golden (recorded here); they reached 7 of 8 modelled parts, not ns4150b ([coverage](../../../../docs/coverage.json)).
 - E3: no unit tests.
-- E1: 3 guesses marked in the code.

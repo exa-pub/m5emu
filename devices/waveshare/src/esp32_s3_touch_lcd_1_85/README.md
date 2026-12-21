@@ -159,9 +159,11 @@ Lines (asserted when the source is high, or a rail is on, unless marked):
 
 Guesses marked in the data:
 
-- the APA2068 is taken as always on
-- the latch does not cut the supply
 - the microphone is taken to be the V2.1 board's ICS-43434
+
+The state the model shows the board in:
+
+- the latch does not cut the supply
 
 ## Correctness
 
@@ -169,4 +171,4 @@ Guesses marked in the data:
 
 - E4: 9 proofs on 3 of 3 devices ([firmware.toml](firmware.toml)), 5 with console checks, 9 with a golden (recorded here); they reached 10 of 13 modelled parts, not eta6098, ns4150b, sdcard ([coverage](../../../../docs/coverage.json)).
 - E3: no unit tests.
-- E1: 3 guesses marked in the code.
+- E1: 1 guess marked in the code.

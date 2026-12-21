@@ -38,6 +38,9 @@ part = [
   { id = "card", chip = "sdcard", bus = "sd", cs = 12 },
 ]
 key = [{ id = "g0", pin = 0 }]
+# the cell behind a 1:2 divider: M5Unified (`Power_Class.inl`, `_batAdcPin`, `_adc_ratio`),
+# CircuitPython's BAT_ADC and Meshtastic's BATTERY_PIN
+battery = { pin = 10, ratio = 0.5 }
 strip = [{ id = "led", pin = 21, leds = 1 }]
 lines = { ir = 44 }
 outputs = ["ir"]

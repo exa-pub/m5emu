@@ -101,13 +101,12 @@ Pins with more than one use, by the class of `scripts/pinshare.py` that explains
 Lines (asserted when the source is high, or a rail is on, unless marked):
 
 - `codec_en`: gpio18, pulled up
-- `led`: gpio5
+- `led`: gpio5, active low
 - `speaker`: (codec_en and gpio46)
 
 Guesses marked in the data:
 
 - the CO5300 scans 466 gates on this glass
-- the LED lights while GPIO5 is high
 - the touch panel is mounted half a turn (the factory image turns its coordinates)
 
 ## Correctness
@@ -116,4 +115,4 @@ Guesses marked in the data:
 
 - E4: 3 proofs on 1 of 1 device ([firmware.toml](firmware.toml)), 1 with console checks, 3 with a golden (recorded here); they reached 4 of 6 modelled parts, not eta6098, ns4150b ([coverage](../../../../docs/coverage.json)).
 - E3: no unit tests.
-- E1: 3 guesses marked in the code.
+- E1: 2 guesses marked in the code.

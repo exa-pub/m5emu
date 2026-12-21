@@ -131,6 +131,7 @@ Pins with more than one use, by the class of `scripts/pinshare.py` that explains
 | adc | es7210 | i2c | 0x40 | supply pmic.aldo2; echo reference: inputs 3 hear amp |
 | amp | aw88298 | i2c | 0x36 | reset io.p2, active low, pulled down; supply pmic.aldo1 |
 | base | m5ioe1 | i2c | 0x6f |  |
+| monitor | ina226 | i2c | 0x41 | measures pmic.battery |
 | imu | bmi270 | i2c | 0x69 |  |
 | camera | gc0308 | i2c | 0x21 |  |
 | light | ltr553 | i2c | 0x23 |  |

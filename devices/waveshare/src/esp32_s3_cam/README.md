@@ -123,7 +123,7 @@ Pins with more than one use, by the class of `scripts/pinshare.py` that explains
 | io | ch32v003 | i2c | 0x24 |  |
 | codec | es8311 | i2c | 0x18 |  |
 | adc | es7210 | i2c | 0x40 | echo reference: inputs 3 hear codec |
-| camera | ov5640 | i2c | 0x3c | pwdn io.p3 |
+| camera | ov5640 | i2c | 0x3c | pwdn io.p3, pulled down |
 | sd | — (microSD) | sd |  |  |
 | amp | ns4150b |  | after codec | enable `speaker` |
 | touch (esp32-s3-cam-lcd-1.83, esp32-s3-cam-lcd-2) | cst816 | i2c | 0x15 | reset io.p0, active low |
@@ -143,4 +143,3 @@ Lines (asserted when the source is high, or a rail is on, unless marked):
 
 - E4: 9 proofs on 5 of 5 devices ([firmware.toml](firmware.toml)), 5 with console checks, 8 with a golden (recorded here); they reached 9 of 10 modelled parts, not ns4150b ([coverage](../../../../docs/coverage.json)).
 - E3: no unit tests.
-- E1: 1 guess marked in the code.

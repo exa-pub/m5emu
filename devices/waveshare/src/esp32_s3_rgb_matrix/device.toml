@@ -57,8 +57,9 @@ part = [
   { id = "codec", chip = "es8311", bus = "i2c", address = 0x18, i2s = "i2s", dout = 21 },
   { id = "adc", chip = "es7210", bus = "i2c", address = 0x40, i2s = "i2s", din = 39 },
   { id = "rtc", chip = "pcf85063a", bus = "i2c", address = 0x51 },
-  { id = "imu", chip = "qmi8658", bus = "i2c", address = 0x6b, guess = "the QMI8658 at 0x6b" },
-  { id = "env", chip = "shtc3", bus = "i2c", address = 0x70, guess = "the SHTC3 at its datasheet address 0x70" },
+  # SDO/SA0 to ground, 0x6B: https://raw.githubusercontent.com/waveshareteam/ESP32-S3-RGB-Matrix/main/hardware/schematics/ESP32-S3-RGB-Matrix-Schematics.pdf
+  { id = "imu", chip = "qmi8658", bus = "i2c", address = 0x6b },
+  { id = "env", chip = "shtc3", bus = "i2c", address = 0x70 },
   { id = "amp", chip = "ns4150b", after = "codec", enable = "gpio11" },
   { id = "sd", chip = "sdcard", bus = "sd" },
 ]

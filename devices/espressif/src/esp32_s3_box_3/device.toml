@@ -46,7 +46,9 @@ part = [
   { id = "amp", chip = "ns4150b", part = "ns4150", after = "codec", enable = "speaker" },
   # the glass is mounted half a turn from the controller's scan: esp-bsp mirrors both axes
   # (esp-box-3.c L613, xiaozhi `DISPLAY_MIRROR_X/Y true`) to show the picture upright
-  { id = "lcd", chip = "ili9342c", bus = "spi", cs = 5, dc = 4, reset = "lcd_reset", backlight = "backlight", glass = { base = "ILI9342C", name = "ILI9342C", width = 320, height = 240, upside_down = true } },
+  # its colours are true without inversion: esp-bsp never inverts it (the BOX-Lite's it does), and
+  # ESPHome's S3BOX model has `invert_colors=False`
+  { id = "lcd", chip = "ili9342c", bus = "spi", cs = 5, dc = 4, reset = "lcd_reset", backlight = "backlight", glass = { base = "ILI9342C", name = "ILI9342C", width = 320, height = 240, upside_down = true, ips = false } },
 ]
 key = [
   { id = "boot", pin = 0 },

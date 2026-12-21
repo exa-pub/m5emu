@@ -110,9 +110,8 @@ Lines (asserted when the source is high, or a rail is on, unless marked):
 
 - `power latch`: gpio7
 
-Guesses marked in the data:
+The state the model shows the board in:
 
-- the NS8002 is always on
 - the latch is shown but does not cut the supply
 
 ## Correctness
@@ -121,4 +120,3 @@ Guesses marked in the data:
 
 - E4: 2 proofs on 1 of 1 device ([firmware.toml](firmware.toml)), 1 with console checks, 2 with a golden (recorded here); they reached 6 of 6 modelled parts ([coverage](../../../../docs/coverage.json)).
 - E3: no unit tests.
-- E1: 2 guesses marked in the code.

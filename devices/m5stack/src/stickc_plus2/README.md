@@ -83,10 +83,9 @@ Lines (asserted when the source is high, or a rail is on, unless marked):
 
 - `led`: gpio19
 
-Guesses marked in the data:
+The state the model shows the board in:
 
 - a charged cell, 3.9 V
-- the LED and the IR emitter light while GPIO19 is high (the docs say only that they share the pin)
 
 ## Correctness
 
@@ -94,4 +93,3 @@ Guesses marked in the data:
 
 - E4: 3 proofs on 1 of 1 device ([firmware.toml](firmware.toml)), 0 with console checks, 3 with a golden (recorded here); they reached 3 of 4 modelled parts, not spm1423 ([coverage](../../../../docs/coverage.json)).
 - E3: no unit tests.
-- E1: 2 guesses marked in the code.

@@ -96,7 +96,6 @@ Lines (asserted when the source is high, or a rail is on, unless marked):
 
 Guesses marked in the data:
 
-- the amplifier has no model: taken to pass the codec's output unchanged while it is on
 - the ladder idles at 3.3 V
 
 ## Correctness
@@ -105,4 +104,4 @@ Guesses marked in the data:
 
 - E4: 1 proof on 1 of 1 device ([firmware.toml](firmware.toml)), 0 with console checks, 1 with a golden (recorded here); they reached 2 of 2 modelled parts ([coverage](../../../../docs/coverage.json)).
 - E3: no unit tests.
-- E1: 2 guesses marked in the code.
+- E1: 1 guess marked in the code.

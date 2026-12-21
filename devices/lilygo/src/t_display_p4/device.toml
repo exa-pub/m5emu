@@ -51,7 +51,7 @@ part = [
   { id = "io", chip = "xl9535", bus = "i2c1", address = 0x20 },
   { id = "touch", chip = "hi8561", bus = "i2c1", address = 0x68, reset = { from = "io.p3", active = "low" } },
   { id = "rtc", chip = "pcf8563", bus = "i2c1", address = 0x51 },
-  { id = "gauge", chip = "bq27220", bus = "i2c1", address = 0x55, cell_mah = 1500, power_chip = false, guess = "a 1500 mAh cell at 80 %: no battery is specified" },
+  { id = "gauge", chip = "bq27220", bus = "i2c1", address = 0x55, cell_mah = 1500, power_chip = false, assumed = "a 1500 mAh cell at 80 %: no battery is specified" },
   { id = "codec", chip = "es8311", bus = "i2c2", address = 0x18, i2s = "i2s", din = 11, dout = 10 },
   # the backlight: the PT4103's EN on GPIO 51, dimmed by PWM on it (lilygo_device_driver
   # `v1/config.h` L137-L139, L295-L298); xiaozhi drives it through cpp_bus_driver's `create_pwm`,

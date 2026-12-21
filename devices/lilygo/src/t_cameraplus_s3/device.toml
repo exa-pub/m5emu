@@ -45,7 +45,7 @@ part = [
   # colours and sends RGB)
   { id = "lcd", chip = "st7789", bus = "spi", dc = 45, backlight = "gpio46", glass = { base = "ST7789", name = "ST7789V", width = 240, height = 240 } },
   { id = "sd", chip = "sdcard", bus = "spi", cs = 21 },
-  { id = "amp", chip = "max98357a", channel = "mix", i2s = "i2s", guess = "the MAX98357A's SD_MODE strap: taken as playing the mix of both slots" },
+  { id = "amp", chip = "max98357a", channel = "mix", i2s = "i2s" },
 ]
 key = [{ id = "boot", pin = 0 }, { id = "key1", pin = 17 }]
 
@@ -102,7 +102,7 @@ part = [
   { id = "camera", bus = "i2c", reset = { from = "gpio3", active = "low" } },
   { id = "lcd", cs = 34, reset = { from = "gpio33", active = "low" } },
   { id = "amp", dout = 38 },
-  { id = "mic", chip = "msm261s4030h0r", i2s = "mic", din = 40, guess = "the MSM261S4030H0R answers in the left slot (xiaozhi reads a mono left slot)" },
+  { id = "mic", chip = "msm261s4030h0r", i2s = "mic", din = 40, guess = "the MSM261S4030H0R answers in the left slot, which xiaozhi reads: the V1.0 sheet pulls its L/R up (R41), the right one" },
 ]
 
 [[device]]
@@ -134,4 +134,4 @@ part = [
 ]
 
 [device.wiring.lines]
-audio = { from = "gpio18", active = "low", guess = "GPIO 18 switches both the microphone and the amplifier off unless driven low (xiaozhi drives it low and leaves it there)" }
+audio = { from = "gpio18", active = "low" }

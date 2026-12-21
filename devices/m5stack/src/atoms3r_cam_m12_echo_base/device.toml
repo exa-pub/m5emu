@@ -30,6 +30,10 @@ outputs = ["speaker", "camera", "ir"]
 bus = [
   { id = "base", kind = "i2c", sda = 38, scl = 39 },
   { id = "sccb", kind = "i2c", sda = 12, scl = 9 },
+  # the internal bus: SYS_SDA and SYS_SCL of the schematic, `board_M5AtomS3RCam` in M5Unified
+  # https://m5stack-doc.oss-cn-shenzhen.aliyuncs.com/681/main_board_schematic.pdf (U1, U6)
+  # https://github.com/m5stack/M5Unified/blob/fb20bf9/src/M5Unified.inl#L116
+  { id = "sys", kind = "i2c", sda = 45, scl = 0 },
   { id = "i2s", kind = "i2s", bclk = 8, ws = 6, dout = 5, din = 7 },
   # https://github.com/78/xiaozhi-esp32/blob/2aadcead61dca64a8b8d18e8831cb45d7593c2f6/main/boards/m5stack/atoms3r-cam-m12-echo-base/config.h#L29-L44
   { id = "dvp", kind = "dvp", xclk = 21, pclk = 40, vsync = 10, href = 14, data = [3, 42, 46, 48, 4, 17, 11, 13] },
@@ -40,7 +44,9 @@ part = [
   { id = "amp", chip = "ns4150b", after = "codec", enable = "speaker" },
   # GPIO 18 high cuts the camera's supply: the sensor is powered down
   { id = "camera", chip = "gc0308", bus = "sccb", address = 0x21, dvp = "dvp", pwdn = 18 },
-  { id = "imu", chip = "bmi270", bus = "sccb", address = 0x68, guess = "the AtomS3R-CAM's BMI270 shares the camera's SCCB lines, as its schematic is read" },
+  # SDO to ground: 0x68; the BMM150 (U3) on its auxiliary interface
+  { id = "imu", chip = "bmi270", bus = "sys", address = 0x68, int = 16 },
+  { id = "mag", chip = "bmm150", behind = "imu", address = 0x10 },
 ]
 key = [{ id = "key", pin = 41 }]
 
@@ -80,7 +86,7 @@ id = "atoms3r-cam-echo-base"
 aliases = ["atoms3r-cam", "m5stack-atoms3r-cam-m12-echo-base"]
 title = "M5Stack AtomS3R-CAM + Atomic Echo Base"
 summary = "ESP32-S3-PICO-1-N8R8, GC0308 camera, BMI270; Echo Base: ES8311, NS4150B, PI4IOE5V6408"
-components = ["gc0308", "bmi270", "es8311", "ns4150b", "pi4ioe5v6408", "PMS150G-U6"]
+components = ["gc0308", "bmi270", "bmm150", "es8311", "ns4150b", "pi4ioe5v6408", "PMS150G-U6"]
 
 # The M12 has a larger lens barrel on its front (26.4 x 24.0 mm, docs).
 [[device]]
@@ -88,7 +94,7 @@ id = "atoms3r-m12-echo-base"
 aliases = ["atoms3r-m12"]
 title = "M5Stack AtomS3R-M12 + Atomic Echo Base"
 summary = "ESP32-S3-PICO-1-N8R8, OV3660 camera (M12 lens), BMI270; Echo Base: ES8311, NS4150B, PI4IOE5V6408"
-components = ["ov3660", "bmi270", "es8311", "ns4150b", "pi4ioe5v6408", "PMS150G-U6"]
+components = ["ov3660", "bmi270", "bmm150", "es8311", "ns4150b", "pi4ioe5v6408", "PMS150G-U6"]
 [device.look]
 holes = [
   { kind = "camera", at = [6.0, 3.0, 12.0, 12.0], label = "M12 lens" },
@@ -97,5 +103,4 @@ holes = [
 ]
 
 [device.wiring]
-bus = [{ id = "imu", kind = "i2c", sda = 45, scl = 0 }]
-part = [{ id = "camera", chip = "ov3660", address = 0x3c }, { id = "imu", bus = "imu" }]
+part = [{ id = "camera", chip = "ov3660", address = 0x3c }]

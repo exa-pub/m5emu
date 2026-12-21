@@ -48,7 +48,6 @@ Other parts: AW32901 (USB input OVP)
 
 ## Known discrepancies
 
-- The LCD and audio supply (PM1 G2) is taken as on until firmware drives G2 low.
 - The M5PM1 is a stub; its power key is not modelled.
 - The looks are approximate.
 
@@ -95,11 +94,7 @@ Lines (asserted when the source is high, or a rail is on, unless marked):
 
 - `ir`: gpio46
 - `speaker`: (supply and pm.p3)
-- `supply`: pm.p2, pulled up
-
-Guesses marked in the data:
-
-- the LCD and audio supply is on while the M5PM1's G2 is not driven low
+- `supply`: pm.p2, pulled down
 
 ## Correctness
 
@@ -107,4 +102,3 @@ Guesses marked in the data:
 
 - E4: 4 proofs on 1 of 1 device ([firmware.toml](firmware.toml)), 0 with console checks, 4 with a golden (recorded here); they reached 4 of 5 modelled parts, not aw8737a ([coverage](../../../../docs/coverage.json)).
 - E3: no unit tests.
-- E1: 1 guess marked in the code.

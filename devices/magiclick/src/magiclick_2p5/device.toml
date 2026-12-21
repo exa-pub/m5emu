@@ -41,7 +41,7 @@ part = [
   { id = "amp", chip = "ns4150b", after = "codec", enable = 4 },
   { id = "lcd", bus = "spi", cs = 14, dc = 18, reset = { from = "gpio17", active = "low" }, backlight = { from = "gpio13", active = "low", pull = "up" } },
 ]
-input = [{ to = "gpio48", from = "high", guess = "on USB the charger's status output says charging" }]
+input = [{ to = "gpio48", from = "high", assumed = "on USB the charger's status output says charging" }]
 key = [{ id = "main", pin = 21 }, { id = "left", pin = 0 }, { id = "right", pin = 47 }]
 strip = [{ id = "led", pin = 38, leds = 2 }]
 
@@ -84,7 +84,7 @@ components = ["gc9107", "es8311", "ns4150b", "ml307"]
 [device.wiring]
 ladder = [{ pin = 3, idle_v = 0.0 }, { pin = 7, idle_v = 2.05 }]
 # the glass: 128 x 128 at the top of the GC9107's 128 x 160 RAM (xiaozhi's zero offsets)
-part = [{ id = "lcd", chip = "gc9107", glass = { base = "GC9107", name = "GC9107-128x128-0.85", width = 128, height = 128 }, guess = "the glass starts at the first row of its RAM, as xiaozhi's zero offsets imply (the AtomS3's starts at row 32)" }]
+part = [{ id = "lcd", chip = "gc9107", glass = { base = "GC9107", name = "GC9107-128x128-0.85", width = 128, height = 128 } }]
 
 [[device]]
 id = "magiclick-2p5a1"

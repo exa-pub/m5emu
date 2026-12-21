@@ -88,7 +88,9 @@ part = [
   { id = "mute", hook = "mute" },
   { id = "amp", chip = "ns4150b", part = "ns4150", after = "codec", enable = "speaker" },
   # mounted half a turn, as on the BOX-3
-  { id = "lcd", chip = "ili9342c", bus = "spi", cs = 5, dc = 4, reset = "lcd_reset", backlight = 45, glass = { base = "ILI9342C", name = "ILI9342C", width = 320, height = 240, upside_down = true } },
+  # its colours are true without inversion: esp-bsp never inverts it (the BOX-Lite's it does), and
+  # ESPHome's S3BOX model has `invert_colors=False`
+  { id = "lcd", chip = "ili9342c", bus = "spi", cs = 5, dc = 4, reset = "lcd_reset", backlight = 45, glass = { base = "ILI9342C", name = "ILI9342C", width = 320, height = 240, upside_down = true, ips = false } },
 ]
 key = [
   { id = "boot", pin = 0 },

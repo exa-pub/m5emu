@@ -48,7 +48,7 @@ ladder = [{ pin = 9, idle_v = 2.05 }]
 
 [[device.wiring.part]]
 id = "sd"
-part = "microSD"
+chip = "sdcard"
 bus = "sd"
 
 [[device.wiring.part]]
@@ -67,16 +67,16 @@ id = "amp"
 after = "codec"
 enable = { from = "gpio1", active = "low" }
 part = "sc8002b"
-guess = "the SC8002B has no model: taken to pass the codec's output unchanged while out of shutdown"
 
 [[device.wiring.part]]
 id = "touch"
 chip = "ft6336u"
 bus = "i2c"
 address = 0x38
+int = 17
+reset = { from = "gpio18", active = "low" }
 size = [240, 320]
 mount = { swap_xy = true }
-guess = "the touch panel's axes against the glass are what xiaozhi's swap implies (the board code does not map touch coordinates)"
 
 # the 2.8" IPS glass, the ILI9341V's 240 x 320 mounted landscape (xiaozhi swaps X and Y); no reset
 [[device.wiring.part]]
@@ -87,7 +87,6 @@ cs = 10
 dc = 46
 backlight = 45
 glass = { base = "ILI9341V", name = "ILI9341V-ES3C28P", width = 240, height = 320, swap_xy = true }
-guess = "the glass's mounting is what xiaozhi's swap implies"
 
 # The module seen from the glass side, landscape as xiaozhi draws on it: the 2.8" active area
 # (57.6 x 43.2 mm) on a black glass that covers most of the 86 x 50 mm PCB (LCDWIKI's drawing

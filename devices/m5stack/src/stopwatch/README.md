@@ -103,16 +103,9 @@ Lines (asserted when the source is high, or a rail is on, unless marked):
 - `speaker`: (codec_power and ioe.p9)
 - `vibration`: ioe.p8
 
-Guesses marked in the data:
-
-- the AMOLED is only lit while the M5IOE1's IO8 drives its supply high
-- the BMI270's address is the part's default, not read off the schematic
-- the RX8130CE's address is the part's default, not read off the schematic
-
 ## Correctness
 
 [Evidence](../../../../CONTRIBUTING.md#evidence-levels) counted by `scripts/catalog.py` (chips: their READMEs):
 
 - E4: 4 proofs on 1 of 1 device ([firmware.toml](firmware.toml)), 2 with console checks, 4 with a golden (recorded here); they reached 7 of 8 modelled parts, not aw8737a ([coverage](../../../../docs/coverage.json)).
 - E3: no unit tests.
-- E1: 3 guesses marked in the code.

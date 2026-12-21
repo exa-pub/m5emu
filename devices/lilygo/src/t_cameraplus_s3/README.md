@@ -54,10 +54,8 @@ Other parts: AP1511B (IR-cut filter driver); microSD slot (SD card)
 
 ## Known discrepancies
 
-- The MAX98357A's SD_MODE strap is taken to play the mix of both slots.
-- On V1.2 the microphone and the amplifier are taken to be off unless GPIO 18 is driven low
-  (xiaozhi drives it low).
-- The MSM261S4030H0R is taken to answer in the left slot.
+- The MSM261S4030H0R is taken to answer in the left slot, which xiaozhi reads; the V1.0 schematic
+  pulls its L/R pin up, which would put it in the right one.
 - The AP1511B IR-cut filter and the battery connector's NTC are not modelled.
 - The looks are estimated from photos.
 - The PSRAM is modelled as quad (`chip.psram`): every image for the board carries only ESP-IDF's
@@ -137,9 +135,7 @@ Lines (asserted when the source is high, or a rail is on, unless marked):
 
 Guesses marked in the data:
 
-- GPIO 18 switches both the microphone and the amplifier off unless driven low (xiaozhi drives it low and leaves it there)
-- the MAX98357A's SD_MODE strap: taken as playing the mix of both slots
-- the MSM261S4030H0R answers in the left slot (xiaozhi reads a mono left slot)
+- the MSM261S4030H0R answers in the left slot, which xiaozhi reads: the V1.0 sheet pulls its L/R up (R41), the right one
 
 ## Correctness
 
@@ -147,4 +143,4 @@ Guesses marked in the data:
 
 - E4: 5 proofs on 2 of 2 devices ([firmware.toml](firmware.toml)), 2 with console checks, 4 with a golden (recorded here); they reached 7 of 7 modelled parts ([coverage](../../../../docs/coverage.json)).
 - E3: no unit tests.
-- E1: 3 guesses marked in the code.
+- E1: 1 guess marked in the code.

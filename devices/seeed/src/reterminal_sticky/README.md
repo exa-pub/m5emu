@@ -113,10 +113,9 @@ Pins with more than one use, by the class of `scripts/pinshare.py` that explains
 | sd | sdcard | spi | CS GPIO8 | supply gpio10 |
 | mic | pdm_mic | pdm |  | supply gpio38 |
 
-Guesses marked in the data:
+The state the model shows the board in:
 
 - USB is in (GPIO9 high)
-- the card detect reads low with a card in
 
 ## Correctness
 
@@ -124,4 +123,3 @@ Guesses marked in the data:
 
 - E4: 1 proof on 1 of 1 device ([firmware.toml](firmware.toml)), 1 with console checks, 1 with a golden (recorded here); they reached 7 of 7 modelled parts ([coverage](../../../../docs/coverage.json)).
 - E3: no unit tests.
-- E1: 2 guesses marked in the code.

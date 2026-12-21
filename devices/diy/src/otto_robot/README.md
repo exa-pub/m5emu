@@ -117,6 +117,9 @@ Guesses marked in the data:
 
 - an unnamed part in the left slot
 - one of the three sensors the board is sold with, the one xiaozhi probes by its own method
+
+The state the model shows the board in:
+
 - the plain board is taken to be on USB and charging
 
 ## Correctness
@@ -125,4 +128,4 @@ Guesses marked in the data:
 
 - E4: 2 proofs on 2 of 2 devices ([firmware.toml](firmware.toml)), 2 with console checks, 2 with a golden (recorded here); they reached 4 of 4 modelled parts ([coverage](../../../../docs/coverage.json)).
 - E3: no unit tests.
-- E1: 6 guesses marked in the code.
+- E1: 5 guesses marked in the code.

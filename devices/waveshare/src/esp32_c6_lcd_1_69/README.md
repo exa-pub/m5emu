@@ -44,8 +44,7 @@ Other parts: W25Q128JVSIQ (16 MB SPI flash)
 
 ## Known discrepancies
 
-- The QMI8658 is taken at 0x6B (SA0 high, as on Waveshare's other boards); the amplifier as always
-  on; the board as on USB whatever GPIO15 says; the cell as 3.9 V.
+- The board is shown on USB whatever GPIO15 says, the cell at 3.9 V.
 - The factory test's Wi-Fi test joins an access point named WSTEST; given one
   (`--wifi ssid=WSTEST,psk=waveshare0755`) the C6's connection stalls and the UI stops (not
   investigated).
@@ -92,10 +91,8 @@ Pins with more than one use, by the class of `scripts/pinshare.py` that explains
 | imu | qmi8658 | i2c | 0x6b |  |
 | lcd | st7789 | spi | CS GPIO5 | reset gpio4, active low; backlight gpio6 |
 
-Guesses marked in the data:
+The state the model shows the board in:
 
-- the address (SA0 high) is as on Waveshare's other boards
-- the amplifier is always on (no enable pin in the configuration)
 - the cell reads 3.9 V
 
 ## Correctness
@@ -104,4 +101,3 @@ Guesses marked in the data:
 
 - E4: 8 proofs on 1 of 1 device ([firmware.toml](firmware.toml)), 8 with console checks, 2 with a golden (recorded here); they reached 4 of 6 modelled parts, not eta6098, ns4150b ([coverage](../../../../docs/coverage.json)).
 - E3: no unit tests.
-- E1: 3 guesses marked in the code.

@@ -45,8 +45,9 @@ bus = [
   { id = "i2s", kind = "i2s", bclk = 23, ws = 10, dout = 25, din = 24 },
 ]
 key = [{ id = "boot", pin = 28 }]
-# the PWR key reaches the expander's EXIO6 (low = pressed) as well as the AXP2101's PWRON
-input = [{ to = "io.p6", from = "pmic.pwron", guess = "the PWR key reaches the expander's EXIO6 as well as the AXP2101's PWRON, low while pressed" }]
+# the PWR key pulls the AXP2101's PWRON low and, through the BSS138 T1, lets EXIO6 rise to its
+# pull-up: https://raw.githubusercontent.com/waveshareteam/ESP32-C5-Touch-LCD-3.5/main/hardware/schematic/ESP32-C5-Touch-LCD-3.5.pdf (Key2, T1)
+input = [{ to = "io.p6", from = { from = "pmic.pwron", active = "low" } }]
 
 [device.wiring.lines]
 powered = "pmic.on"
@@ -91,8 +92,8 @@ address = 0x51
 id = "imu"
 chip = "qmi8658"
 bus = "i2c"
+# SDO/SA0 to ground: https://raw.githubusercontent.com/waveshareteam/ESP32-C5-Touch-LCD-3.5/main/hardware/schematic/ESP32-C5-Touch-LCD-3.5.pdf
 address = 0x6b
-guess = "the QMI8658's address (SA0 high)"
 
 [[device.wiring.part]]
 id = "env"

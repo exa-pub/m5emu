@@ -44,8 +44,6 @@ BOOT switches to Wi-Fi. Firmware: [firmware.toml](firmware.toml).
 - The ML307R has no model.
 - Which AXP2101 output supplies which part is not published (all parts are taken to be on the
   system rail).
-- The OLED is taken to be mounted half a turn from its controller's scan (xiaozhi drives it
-  unmirrored, where boards with the usual mounting mirror both axes).
 - The amplifier is not named; the looks are guesses (no photo or drawing).
 - Unverified: the module, the PSRAM and flash sizes (the empty sdkconfig_append implies octal
   PSRAM and at least 16 MB flash), the microphones' count.
@@ -96,7 +94,6 @@ Lines (asserted when the source is high, or a rail is on, unless marked):
 
 Guesses marked in the data:
 
-- the OLED is taken to be mounted half a turn from its controller's scan
 - the amplifier is not named
 - the echo reference: no schematic is published
 
@@ -106,4 +103,4 @@ Guesses marked in the data:
 
 - E4: 1 proof on 1 of 1 device ([firmware.toml](firmware.toml)), 1 with console checks, 1 with a golden (recorded here); they reached 4 of 5 modelled parts, not ml307 ([coverage](../../../../docs/coverage.json)).
 - E3: no unit tests.
-- E1: 3 guesses marked in the code.
+- E1: 2 guesses marked in the code.

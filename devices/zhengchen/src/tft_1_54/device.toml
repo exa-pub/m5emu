@@ -42,7 +42,7 @@ part = [
   { id = "4g", chip = "ml307", bus = "modem" },
   { id = "lcd", chip = "st7789", bus = "spi", cs = 21, dc = 40, reset = { from = "gpio45", active = "low" }, backlight = 20 },
 ]
-input = [{ to = "gpio9", from = "high", guess = "the board sits on USB with the charger charging" }]
+input = [{ to = "gpio9", from = "high", assumed = "the board sits on USB with the charger charging" }]
 key = [{ id = "boot", pin = 0 }, { id = "vol+", pin = 10 }, { id = "vol-", pin = 39 }]
 # the levels of `power_manager.h`, 2030..2606 counts for 0..100 %, fit 3.3..4.2 V through two
 # equal resistors (a guess)

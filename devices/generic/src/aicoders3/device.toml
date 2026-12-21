@@ -69,7 +69,6 @@ dc = 16
 reset = { from = "gpio15", active = "low" }
 backlight = 13
 glass = { base = "ST7789", name = "ST7789V-240x296", width = 240, height = 296, ips = false }
-guess = "296 rows of the ST7789V's 320 at row 0, mounted as the configuration's rotation and mirror put upright"
 
 # No photo or drawing: a board around a 240 x 296 glass (about 1.9", 28 x 34.6 mm active), BOOT and
 # the LED below it; sizes and places are estimates.

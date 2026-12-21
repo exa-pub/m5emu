@@ -96,14 +96,9 @@ Pins with more than one use, by the class of `scripts/pinshare.py` that explains
 | amp | — (ns4150b) |  | after codec | enable io.p0 |
 | lcd | st7789 | spi | CS GPIO27 | backlight gpio26 |
 
-Guesses marked in the data:
-
-- the QMI8658 at 0x6B (SA0 high), as on Waveshare's other boards
-
 ## Correctness
 
 [Evidence](../../../../CONTRIBUTING.md#evidence-levels) counted by `scripts/catalog.py` (chips: their READMEs):
 
 - E4: 8 proofs on 1 of 1 device ([firmware.toml](firmware.toml)), 7 with console checks, 2 with a golden (recorded here); they reached 5 of 9 modelled parts, not eta6098, ns4150b, pcf85063a, qmi8658 ([coverage](../../../../docs/coverage.json)).
 - E3: no unit tests.
-- E1: 1 guess marked in the code.

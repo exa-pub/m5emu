@@ -122,7 +122,6 @@ Pins with more than one use, by the class of `scripts/pinshare.py` that explains
 
 Guesses marked in the data:
 
-- the ES8311 at 0x18 and the ES7210 at 0x40, the drivers' defaults
 - the GT911 answers at 0x5D, although INT is pulled up while its RC reset ends
 - the camera fitted is the OV5640 of the 5 MP SKU: the factory firmware probes only a 16-bit-register sensor and resets the board without one
 
@@ -132,4 +131,4 @@ Guesses marked in the data:
 
 - E4: 1 proof on 1 of 1 device ([firmware.toml](firmware.toml)), 0 with console checks, 1 with a golden (recorded here); they reached 5 of 5 modelled parts ([coverage](../../../../docs/coverage.json)).
 - E3: no unit tests.
-- E1: 3 guesses marked in the code.
+- E1: 2 guesses marked in the code.

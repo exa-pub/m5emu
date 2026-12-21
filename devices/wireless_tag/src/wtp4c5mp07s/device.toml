@@ -46,18 +46,18 @@ components = ["ek79007", "gt911", "es8311"]
 # image's own log names.
 [common.wiring]
 bus = [
-  { id = "i2c", kind = "i2c", sda = 7, scl = 8, guess = "the I2C pins are the P4 boards' usual 7/8 until the vendor's BSP is read" },
+  # https://github.com/esp-arduino-libs/ESP32_Display_Panel/blob/69717ba/src/board/supported/wirelesstag/BOARD_WIRELESSTAG_WTP4C5MP07S.h
+  { id = "i2c", kind = "i2c", sda = 7, scl = 8 },
   { id = "dsi", kind = "dsi" },
 ]
 part = [
-  { id = "lcd", chip = "ek79007", bus = "dsi", panel = "EK79007" },
+  { id = "lcd", chip = "ek79007", bus = "dsi", panel = "EK79007", reset = { from = "gpio23", active = "low" }, backlight = 20 },
   # the touch panel reports both axes reversed against the glass: the vendor image mirrors both
   # (it also sends MADCTL 03h, which the EK79007 in video mode ignores), and only then do taps
   # land on what they point at
-  { id = "touch", chip = "gt911", bus = "i2c", addresses = [0x5d, 0x14], mount = { mirror_x = true, mirror_y = true } },
+  { id = "touch", chip = "gt911", bus = "i2c", addresses = [0x5d, 0x14], int = 21, mount = { mirror_x = true, mirror_y = true } },
   { id = "codec", chip = "es8311", bus = "i2c", address = 0x18 },
 ]
 key = [{ id = "boot", pin = 35 }]
 coprocessor = { soc = "esp32c5", enable = 54, sdio_slot = 1, flash_mb = 4 }
-# the backlight is taken as on
-load = { base_ma = 300 }
+load = { base_ma = 150, terms = [{ of = "backlight", ma = 150 }] }

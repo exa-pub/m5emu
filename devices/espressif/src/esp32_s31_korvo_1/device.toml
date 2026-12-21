@@ -39,6 +39,8 @@ bus = [
   { id = "i2s", kind = "i2s", mclk = 2, bclk = 3, ws = 4, dout = 5, din = 6 },
   # PCLK 40, DE 43, HSYNC 44, VSYNC 45, data 0-15 on 8-19, 33-36
   { id = "rgb", kind = "rgb" },
+  # https://github.com/espressif/esp-bsp/blob/850ee485e9b03c32bc2a2bbc433dbfe98c132a6d/bsp/esp32_s31_korvo_1/include/bsp/esp32_s31_korvo_1.h (BSP_SD_*)
+  { id = "sd", kind = "sdmmc", clk = 24, cmd = 25, data = [20, 21, 22, 23] },
   # https://github.com/78/xiaozhi-esp32/blob/2aadcead61dca64a8b8d18e8831cb45d7593c2f6/main/boards/espressif/esp32-s31-korvo-1/config.h#L76-L93
   { id = "dvp", kind = "dvp", xclk = 55, pclk = 54, vsync = 56, href = 57, data = [46, 47, 48, 49, 50, 51, 52, 53] },
 ]
@@ -46,11 +48,12 @@ part = [
   { id = "codec", chip = "es8389", bus = "i2c", address = 0x10, i2s = "i2s", din = 6, dout = 5 },
   # with no reset or interrupt line from the SoC, the GT1151 takes its address from how the
   # subboard straps INT at power-on: 0x14, the address the board's firmware uses
-  { id = "touch", chip = "gt911", variant = "gt1151", bus = "i2c", addresses = [0x14], latched = 0x14, size = [800, 480], guess = "the strap, not a reset sequence, picks the GT1151's address 0x14" },
+  { id = "touch", chip = "gt911", variant = "gt1151", bus = "i2c", addresses = [0x14], latched = 0x14, size = [800, 480] },
   # GPIO 7 enables both amplifiers
   { id = "amp", chip = "ns4150b", after = "codec", enable = "speaker" },
   { id = "lcd", chip = "st7262", bus = "rgb" },
   { id = "camera", part = "ov3660", bus = "i2c", dvp = "dvp" },
+  { id = "sd", part = "microSD", bus = "sd" },
 ]
 key = [{ id = "boot", pin = 61 }]
 strip = [{ id = "led", pin = 37, leds = 1 }]

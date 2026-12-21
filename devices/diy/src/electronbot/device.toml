@@ -36,7 +36,7 @@ bus = [
   { id = "i2s_spk", kind = "i2s", bclk = 18, ws = 8, dout = 17 },
 ]
 key = [{ id = "boot", pin = 0 }]
-input = [{ to = "gpio14", from = "low", guess = "the board is taken to be on USB and charging" }]
+input = [{ to = "gpio14", from = "low", assumed = "the board is taken to be on USB and charging" }]
 
 [[device.wiring.part]]
 id = "amp"
@@ -52,7 +52,7 @@ i2s = "i2s_mic"
 din = 41
 guess = "an unnamed part in the left slot"
 
-# the face: its gate lines bottom to top (xiaozhi mirrors Y for it)
+# the face is mounted upside down: xiaozhi mirrors Y, where an upright GC9A01 needs X mirrored
 [[device.wiring.part]]
 id = "lcd"
 chip = "gc9a01"
@@ -61,8 +61,7 @@ cs = 12
 dc = 13
 reset = { from = "gpio9", active = "low" }
 backlight = 46
-glass = { base = "GC9A01", name = "GC9A01-flipped", width = 240, height = 240, rows_reversed = true }
-guess = "the glass's gate lines run as xiaozhi's mirror in Y implies"
+glass = { base = "GC9A01", name = "GC9A01-flipped", width = 240, height = 240, upside_down = true }
 
 # The robot's head seen from the front, as xiaozhi's render shows it (docs/v1/electron-bot.png): a
 # black face plate with the round glass, white sides. No dimensions are published: the size is

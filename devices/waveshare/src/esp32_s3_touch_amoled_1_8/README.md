@@ -67,9 +67,6 @@ Other parts: W25Q128JVSIQ (16 MB SPI flash); TF card slot (SD over SPI)
 
 ## Known discrepancies
 
-- Which of the TCA9554's EXIO0..2 resets what is not documented (xiaozhi pulses all three; EXIO1
-  is taken for the AMOLED, EXIO2 for the touch panel), and EXIO4 is taken to be the PWR key as on
-  the AMOLED-1.75.
 - The AXP2101's start-up programming is a guess.
 - The microSD card in SDMMC mode is not modelled.
 - The places of the keys and ports are estimates.
@@ -120,22 +117,20 @@ Pins with more than one use, by the class of `scripts/pinshare.py` that explains
 | sd | — (microSD) | sd |  |  |
 | touch (esp32-s3-touch-amoled-1.8-v2) | cst820 | i2c | 0x15 | reset `touch_reset` |
 | touch (esp32-s3-touch-amoled-1.8) | ft3168 | i2c | 0x38 | reset `touch_reset` |
-| lcd (esp32-s3-touch-amoled-1.8-v2) | co5300 | qspi | CS GPIO12 | reset `lcd_reset` |
-| lcd (esp32-s3-touch-amoled-1.8) | sh8601 | qspi | CS GPIO12 | reset `lcd_reset` |
+| lcd (esp32-s3-touch-amoled-1.8-v2) | co5300 | qspi | CS GPIO12 | reset `lcd_reset`; supply `lcd_supply` |
+| lcd (esp32-s3-touch-amoled-1.8) | sh8601 | qspi | CS GPIO12 | reset `lcd_reset`; supply `lcd_supply` |
 
 Lines (asserted when the source is high, or a rail is on, unless marked):
 
-- `lcd_reset`: io.p1, active low
+- `lcd_reset`: io.p0, active low
+- `lcd_supply`: io.p1, pulled up
 - `powered`: pmic.on
 - `speaker`: gpio46
 - `touch_reset`: io.p2, active low
 
 Guesses marked in the data:
 
-- EXIO4 is the PWR key (high = pressed), as on the AMOLED-1.75
 - the AXP2101's start-up programming (ALDO1 on)
-- the QMI8658's address (SA0 high)
-- which of EXIO0..2 resets what (EXIO1 the AMOLED, EXIO2 the touch panel)
 
 ## Correctness
 
@@ -143,4 +138,4 @@ Guesses marked in the data:
 
 - E4: 3 proofs on 2 of 2 devices ([firmware.toml](firmware.toml)), 2 with console checks, 3 with a golden (recorded here); they reached 9 of 10 modelled parts, not ns4150b ([coverage](../../../../docs/coverage.json)).
 - E3: no unit tests.
-- E1: 4 guesses marked in the code.
+- E1: 1 guess marked in the code.

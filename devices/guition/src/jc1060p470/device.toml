@@ -52,7 +52,7 @@ part = [
   { id = "lcd", chip = "jd9165", bus = "dsi", reset = { from = "gpio5", active = "low" }, backlight = 23 },
   # the vendor's firmware maps its points onto the 1024 x 600 glass as if they were 800 x 480:
   # with the glass's own size a tap lands 1.28 times too far right and down
-  { id = "touch", chip = "gt911", bus = "i2c", addresses = [0x5d, 0x14], factory_size = [800, 480], guess = "the GT911's factory configuration is taken to report 800 x 480" },
+  { id = "touch", chip = "gt911", bus = "i2c", addresses = [0x5d, 0x14], int = 21, reset = { from = "gpio22", active = "low" }, factory_size = [800, 480], guess = "the GT911's factory configuration is taken to report 800 x 480" },
   { id = "codec", chip = "es8311", bus = "i2c", address = 0x18, i2s = "i2s", din = 11, dout = 9 },
   { id = "card", chip = "sdcard", bus = "sd" },
 ]

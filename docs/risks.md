@@ -25,3 +25,6 @@ and code comments cite them; a risk that is closed leaves the list.
   fails on silicon ([emu-core](../crates/core/emu-core/README.md#known-discrepancies)).
 - **R19** The NAT's TCP drops partial overlaps whole and its retransmission never backs off
   ([world](../crates/world/README.md#known-discrepancies)).
+- **R21** The wiring of about 85 devices is confirmed only by the project whose firmware proves them
+  (xiaozhi's board files) and of a few by nothing but one source: `scripts/wiring_sources.py`
+  counts 85 % of the wired SoC pins confirmed, 37 % by two sources.

@@ -55,8 +55,7 @@ Other parts: TF card slot (microSD over SPI, shared with the LCD bus)
 
 - The BF3901 of the -C kits (on the C5's PARLIO camera port) is not modelled.
 - The CH32V006's firmware is taken to be the CH32V003's.
-- That the PWR key also reaches EXIO6, the QMI8658's address and the AXP2101's start-up
-  programming are guesses.
+- The AXP2101's start-up programming is a guess.
 - The places of the keys and ports are estimates.
 
 ## Wiring
@@ -111,15 +110,9 @@ Lines (asserted when the source is high, or a rail is on, unless marked):
 - `powered`: pmic.on
 - `speaker`: io.p5
 
-Guesses marked in the data:
-
-- the PWR key reaches the expander's EXIO6 as well as the AXP2101's PWRON, low while pressed
-- the QMI8658's address (SA0 high)
-
 ## Correctness
 
 [Evidence](../../../../CONTRIBUTING.md#evidence-levels) counted by `scripts/catalog.py` (chips: their READMEs):
 
 - E4: 2 proofs on 1 of 1 device ([firmware.toml](firmware.toml)), 1 with console checks, 2 with a golden (recorded here); they reached 9 of 10 modelled parts, not ns4150b ([coverage](../../../../docs/coverage.json)).
 - E3: no unit tests.
-- E1: 2 guesses marked in the code.

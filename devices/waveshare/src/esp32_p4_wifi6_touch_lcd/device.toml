@@ -44,8 +44,8 @@ ports = [
 # `ESP_HOSTED_P4_DEV_BOARD_FUNC_BOARD` with a C6). The microSD socket on SD slot 0's IO MUX pins,
 # four data lines: CLK 43, CMD 44, D0..D3 39..42, no card detect (Waveshare-ESP32-components
 # f4968653, `bsp/esp32_p4_wifi6_touch_lcd_4b/include/bsp/esp32_p4_wifi6_touch_lcd_4b.h` L53-58);
-# its supply switch (an AO3401 whose gate GPIO 45 a 10K resistor holds low) is taken as on. Not
-# modelled: the NS4150B amplifier's enable (GPIO 53). The backlight is the LEDC's PWM on GPIO 26,
+# its supply switch (an AO3401 whose gate GPIO 45 a 10K resistor holds low) is taken as on. The
+# backlight is the LEDC's PWM on GPIO 26,
 # low = lit: Waveshare's BSP sets `output_invert` and xiaozhi `DISPLAY_BACKLIGHT_OUTPUT_INVERT true`.
 [common.wiring]
 load = { base_ma = 250 }
@@ -58,12 +58,14 @@ bus = [
 part = [
   # the backlight: https://github.com/waveshareteam/Waveshare-ESP32-components/blob/f4968653c836e58f2487278ef16748ab205c9ba7/bsp/esp32_p4_wifi6_touch_lcd_4b/esp32_p4_wifi6_touch_lcd_4b.c#L547-L556,
   # https://github.com/78/xiaozhi-esp32/blob/2aadcead61dca64a8b8d18e8831cb45d7593c2f6/main/boards/waveshare/esp32-p4-wifi6-touch-lcd/config.h#L25-L88 (each board's pin and polarity)
-  { id = "lcd", chip = "st7703", bus = "dsi", panel = "ST7703", backlight = { from = "gpio26", active = "low" } },
+  { id = "lcd", chip = "st7703", bus = "dsi", panel = "ST7703", reset = { from = "gpio27", active = "low" }, backlight = { from = "gpio26", active = "low" } },
   { id = "touch", chip = "gt911", bus = "i2c", addresses = [0x5d, 0x14] },
   { id = "codec", chip = "es8311", bus = "i2c", address = 0x18, i2s = "i2s", dout = 9 },
   # the echo reference: the ES8311's OUTP through the AEC divider into ADC_MIC3_P
   # (ESP32-P4-WIFI6-Touch-LCD-4B schematic, block "AEC")
   { id = "adc", chip = "es7210", bus = "i2c", address = 0x40, i2s = "i2s", din = 11, echo_of = "codec", echo_inputs = [3] },
+  # GPIO 53 high = on: https://github.com/waveshareteam/Waveshare-ESP32-components/blob/f4968653c836e58f2487278ef16748ab205c9ba7/bsp/esp32_p4_wifi6_touch_lcd_4b/include/bsp/esp32_p4_wifi6_touch_lcd_4b.h#L45-L48
+  { id = "amp", chip = "ns4150b", after = "codec", enable = 53 },
   { id = "sd", chip = "sdcard", bus = "sd" },
 ]
 key = [{ id = "boot", pin = 35 }]
@@ -182,5 +184,5 @@ components = ["ek79007", "gt911", "es8311", "es7210", "sdcard"]
 look = { width = 170.0, height = 108.0, pixels = [1024, 600], touch = [1024, 600], screen = [7.0, 9.0, 155.0, 90.0], label_at = [85.0, 105.0] }
 
 [device.wiring]
-# GPIO 32, low = lit: https://github.com/waveshareteam/Waveshare-ESP32-components/blob/f4968653c836e58f2487278ef16748ab205c9ba7/bsp/esp32_p4_wifi6_touch_lcd_7b/esp32_p4_wifi6_touch_lcd_7b.c#L337-L344
-part = [{ id = "lcd", chip = "ek79007", panel = "EK79007", backlight = { from = "gpio32", active = "low" } }]
+# reset on GPIO 33, the backlight on GPIO 32, low = lit: https://github.com/waveshareteam/Waveshare-ESP32-components/blob/f4968653c836e58f2487278ef16748ab205c9ba7/bsp/esp32_p4_wifi6_touch_lcd_7b/esp32_p4_wifi6_touch_lcd_7b.c#L337-L344
+part = [{ id = "lcd", chip = "ek79007", panel = "EK79007", reset = { from = "gpio33", active = "low" }, backlight = { from = "gpio32", active = "low" } }]

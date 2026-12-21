@@ -56,7 +56,7 @@ bus = [
   { id = "i2s", kind = "i2s", mclk = 19, bclk = 20, ws = 22, dout = 23, din = 21 },
 ]
 key = [{ id = "boot", pin = 9 }]
-input = [{ to = "io.p3", from = { from = "pmic.pwron", active = "low" }, guess = "EXIO3 reads the PWR key high while it is pressed" }]
+input = [{ to = "io.p3", from = { from = "pmic.pwron", active = "low" } }]
 
 [common.wiring.lines]
 powered = "pmic.on"
@@ -96,8 +96,8 @@ address = 0x51
 id = "imu"
 chip = "qmi8658"
 bus = "i2c"
+# SDO/SA0 to ground: https://files.waveshare.com/wiki/ESP32-C6-Touch-AMOLED-1.8/ESP32-C6-Touch-AMOLED-1.8-Schematic.pdf
 address = 0x6b
-guess = "the QMI8658's address (SA0 high)"
 
 [[common.wiring.part]]
 id = "amp"

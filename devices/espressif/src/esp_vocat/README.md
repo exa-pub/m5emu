@@ -55,8 +55,6 @@ Other parts: SAM8108 power switch, microSD slot (SPI)
 
 ## Known discrepancies
 
-- The ES7210 is taken to share the ES8311's switched supply on V1.2.
-- The BMI270's address is the driver's default.
 - The head touch pads, the microSD slot and the SAM8108 power switch are not modelled.
 - The shell's size and the places are estimates.
 - The battery's capacity and the speaker's impedance are unknown.
@@ -120,15 +118,9 @@ Lines (asserted when the source is high, or a rail is on, unless marked):
 - `led`: gpio43
 - `speaker`: (codecs and gpio15) (esp-vocat); (codecs and gpio4) (esp-vocat-v1.0)
 
-Guesses marked in the data:
-
-- the BMI270's address is the driver's default
-- the ES7210 shares the ES8311's switched supply on V1.2
-
 ## Correctness
 
 [Evidence](../../../../CONTRIBUTING.md#evidence-levels) counted by `scripts/catalog.py` (chips: their READMEs):
 
 - E4: 4 proofs on 2 of 2 devices ([firmware.toml](firmware.toml)), 4 with console checks, 4 with a golden (recorded here); they reached 6 of 7 modelled parts, not ns4150b ([coverage](../../../../docs/coverage.json)).
 - E3: no unit tests.
-- E1: 2 guesses marked in the code.

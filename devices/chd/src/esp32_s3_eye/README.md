@@ -94,7 +94,6 @@ Pins with more than one use, by the class of `scripts/pinshare.py` that explains
 
 Guesses marked in the data:
 
-- the amplifier has no model: taken to pass the codec's output unchanged while it is on
 - the sensor is not named: the OV2640 of the ESP32-S3-EYE, whose camera and display pins this board repeats one for one
 
 ## Correctness
@@ -103,4 +102,4 @@ Guesses marked in the data:
 
 - E4: 1 proof on 1 of 1 device ([firmware.toml](firmware.toml)), 1 with console checks, 1 with a golden (recorded here); they reached 3 of 3 modelled parts ([coverage](../../../../docs/coverage.json)).
 - E3: no unit tests.
-- E1: 2 guesses marked in the code.
+- E1: 1 guess marked in the code.

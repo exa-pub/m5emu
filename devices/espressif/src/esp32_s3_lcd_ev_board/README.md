@@ -65,8 +65,6 @@ Other parts: CP2102N (USB-UART bridge); PCA9306DCUR (I2C level translator); WS28
 
 ## Known discrepancies
 
-- Sub board 3's GT1151 has no reset or interrupt line from the SoC; that it answers at 0x14
-  because of how the sub board straps INT is a guess (the BSP looks for it there).
 - The looks are approximate (no dimension drawing read).
 - The speaker is not included or rated in the docs; the panel makers are unknown (only spec-sheet
   part numbers).
@@ -113,14 +111,9 @@ Lines (asserted when the source is high, or a rail is on, unless marked):
 
 - `speaker`: io.p0
 
-Guesses marked in the data:
-
-- the strap, not a reset sequence, picks the GT1151's address 0x14
-
 ## Correctness
 
 [Evidence](../../../../CONTRIBUTING.md#evidence-levels) counted by `scripts/catalog.py` (chips: their READMEs):
 
 - E4: 6 proofs on 3 of 3 devices ([firmware.toml](firmware.toml)), 3 with console checks, 6 with a golden (recorded here); they reached 7 of 8 modelled parts, not ns4150b ([coverage](../../../../docs/coverage.json)).
 - E3: no unit tests.
-- E1: 1 guess marked in the code.
