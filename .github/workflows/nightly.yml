@@ -104,5 +104,7 @@ jobs:
         env:
           QEMU_DIFF_INSNS: "300000"
           QEMU_DIFF_JOBS: "4"
+          QEMU_CASES: "1000000"
+          QEMU_FP_CASES: "10000000"
           DECODER_FUZZ_WORDS: "2000000"
         run: sh scripts/qemu-oracle.sh test "$RUNNER_TEMP/qemu-oracle"
