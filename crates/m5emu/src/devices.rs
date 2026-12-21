@@ -54,9 +54,19 @@ pub fn all() -> Vec<Device> {
     board_kit::data::from_disk(v)
 }
 
-/// A device by its id or one of its other names, case ignored.
-pub fn find(name: &str) -> Option<Device> {
-    all().into_iter().find(|d| d.is_named(name))
+/// A device by its id or one of its other names, case ignored, or one described by a file:
+/// `FILE.toml` (its first device) or `FILE.toml:ID`, the schema of a family's `device.toml`.
+pub fn find(name: &str) -> Result<Device, String> {
+    let (file, id) = match name.rsplit_once(':') { Some((f, id)) if f.ends_with(".toml") => (f, Some(id)), _ => (name, None) };
+    if !file.ends_with(".toml") {
+        return all().into_iter().find(|d| d.is_named(name)).ok_or_else(|| format!("unknown device {name} (--list-devices)"));
+    }
+    let text = std::fs::read_to_string(file).map_err(|e| format!("{file}: {e}"))?;
+    let family: &'static board_kit::Family = Box::leak(Box::new(board_kit::Family::parse(&text).map_err(|e| format!("{file}: {e}"))?));
+    let info = family.devices.iter().find(|d| id.is_none_or(|id| d.id.eq_ignore_ascii_case(id))).ok_or_else(|| format!("{file}: no device {}", id.unwrap_or_default()))?;
+    if info.wiring.is_none() { return Err(format!("{file}: {} has no [wiring]", info.id)); }
+    board_kit::data::build(info, &[]).map_err(|e| format!("{file}: {}: {e}", info.id))?;
+    Ok(Device { info, build: Box::new(move || board_kit::data::build(info, &[]).expect("built once already")) })
 }
 
 /// `m5emu --wiring`: the wiring of device `name` as JSON, or of every device (`all`) as an array.
@@ -64,7 +74,7 @@ pub fn wiring(name: &str) -> Result<String, String> {
     let value = if name == "all" {
         serde_json::Value::Array(all().iter().map(|d| board_kit::data::wiring_json(d.info)).collect())
     } else {
-        board_kit::data::wiring_json(find(name).ok_or_else(|| format!("unknown device {name} (--list-devices)"))?.info)
+        board_kit::data::wiring_json(find(name)?.info)
     };
     serde_json::to_string_pretty(&value).map_err(|e| e.to_string())
 }
@@ -96,9 +106,9 @@ mod tests {
         for d in &devices {
             let board = (d.build)();
             assert_eq!(board.info.id, d.info.id);
-            assert!(find(d.id()).is_some());
+            assert!(find(d.id()).is_ok());
         }
-        assert_eq!(find("CORE2").map(|d| d.id()), Some("core2-v1.3"));
+        assert_eq!(find("CORE2").unwrap().id(), "core2-v1.3");
     }
 
     /// Every device built from data: its wiring builds, no two chips share an address on a bus,
@@ -178,7 +188,7 @@ mod tests {
             for dir in dirs.flatten() {
                 let (Ok(toml), Ok(readme)) = (std::fs::read_to_string(dir.path().join("device.toml")), std::fs::read_to_string(dir.path().join("README.md"))) else { continue };
                 let ids = toml.lines().filter_map(|l| l.strip_prefix("id = \"").and_then(|r| r.split('"').next()));
-                let wired = ids.filter_map(find).any(|d| (d.build)().audio_references().iter().any(|r| r.2 != 0));
+                let wired = ids.filter_map(|i| find(i).ok()).any(|d| (d.build)().audio_references().iter().any(|r| r.2 != 0));
                 let says = readme.contains("wired in the model");
                 assert_eq!(wired, says, "{}: the README {} a wired echo reference", dir.path().display(), if says { "claims" } else { "does not mention" });
                 families += wired as usize;

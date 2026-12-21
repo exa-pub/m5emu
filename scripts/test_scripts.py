@@ -5,6 +5,7 @@ names the chips a proof reached.
 
     python3 -m unittest discover -s scripts -p 'test_*.py'
 """
+import importlib
 import json
 import pathlib
 import sys
@@ -18,6 +19,7 @@ import doclint  # noqa: E402
 import pinshare  # noqa: E402
 import regress  # noqa: E402
 import wiring_probe  # noqa: E402
+idf_tests = importlib.import_module("idf-tests")
 
 BLACK, WHITE, RED = (0, 0, 0), (255, 255, 255), (255, 0, 0)
 
@@ -330,6 +332,29 @@ class SharedPins(unittest.TestCase):
 
     def test_the_tree_has_no_unexplained_shared_pin(self):
         self.assertEqual(pinshare.check(), [])
+
+
+class IdfTests(unittest.TestCase):
+    CASE = {"index": 3, "name": "timer (a) stops", "tags": "[gptimer]", "stages": 0}
+
+    def test_a_verdict_is_unitys_line_and_a_failure_wins(self):
+        line = "./components/t/main/test_t.c:41:timer (a) stops:"
+        verdict = lambda text, case=self.CASE: idf_tests.verdict(text, case)[0]
+        self.assertEqual(verdict(line + "PASS\r\n"), "PASS")
+        self.assertEqual(idf_tests.verdict(line + "FAIL: Expected 1 Was 2\r\n" + line + "PASS\r\n", self.CASE), ("FAIL", "Expected 1 Was 2"))
+        self.assertEqual(verdict("./t.c:1:another:PASS\r\n"), "TIMEOUT")
+        self.assertEqual(verdict("abort() was called at PC 0x400\r\n" + idf_tests.PROMPT), "CRASH")
+        staged = dict(self.CASE, stages=2)
+        self.assertEqual(verdict(idf_tests.PROMPT + line + "PASS\r\n", staged), "PASS")
+        self.assertEqual(verdict(idf_tests.PROMPT, staged), "TIMEOUT", "one reset belongs to the test")
+
+    def test_the_lists_name_what_exists(self):
+        listed = idf_tests.tomllib.loads((idf_tests.DATA / "apps.toml").read_text())["app"]
+        paths = [a["path"] for a in listed]
+        self.assertEqual(len(paths), len(set((a["path"], a.get("config")) for a in listed)))
+        for e in idf_tests.tomllib.loads((idf_tests.DATA / "expected.toml").read_text()).get("expected", []):
+            self.assertIn(e["app"], paths)
+            self.assertTrue(e["tests"] and e["reason"])
 
 
 class WiringProbe(unittest.TestCase):
