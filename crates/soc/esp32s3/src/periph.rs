@@ -354,7 +354,7 @@ impl Pcnt {
 pub struct LcdCam { pub ram: RegRam, cam_ctrl: u32, pub cam_ctrl1: u32, pub int_raw: u32, int_ena: u32, running: bool,
                     pub frame_cycles: u64, pub acc: u64, pub frames: u64, pub dropped: u64,
                     // LCD side (RGB / DPI mode): the panel is refreshed from a GDMA out-channel on trigger 5
-                    pub lcd_clock: u32, pub lcd_user: u32, pub lcd_ctrl: u32, pub lcd_ctrl1: u32, pub lcd_acc: u64, pub lcd_frames: u64, pub lcd_line: Vec<u8>, pub lcd_fifo: std::collections::VecDeque<u8>, pub lcd_log: bool,
+                    pub lcd_clock: u32, pub lcd_user: u32, pub lcd_ctrl: u32, pub lcd_ctrl1: u32, /* CPU cycles since the frame's sync pulse began, and whether its VSYNC has been raised */ pub lcd_acc: u64, pub lcd_vsynced: bool, pub lcd_frames: u64, pub lcd_line: Vec<u8>, pub lcd_fifo: std::collections::VecDeque<u8>, pub lcd_log: bool,
                     cam_frame: Option<std::sync::Arc<Vec<u8>>>, cam_active: bool, cam_clock_active: bool,
                     clock_enabled: bool, pub frame_dropped: bool, pub frame_start: u64,
                     /// bytes of sensor data handed to GDMA: in all, and of the frame now on the bus
@@ -369,7 +369,7 @@ impl Default for LcdCam { fn default() -> Self { Self::new() } }
 
 impl LcdCam {
     pub fn new() -> Self { LcdCam { ram: RegRam::new(), cam_ctrl: 0, cam_ctrl1: 0, int_raw: 0, int_ena: 0, running: false, cam_active: false, cam_clock_active: false, cam_frame: None, clock_enabled: false, frame_dropped: false, frame_start: 0, delivered: 0, frame_delivered: 0, frame_cycles: CPU_HZ / 10, acc: 0, frames: 0, dropped: 0,
-                                    lcd_clock: 0, lcd_user: 0, lcd_ctrl: 0, lcd_ctrl1: 0, lcd_acc: 0, lcd_frames: 0, lcd_line: Vec::new(), lcd_fifo: std::collections::VecDeque::new(), lcd_log: false,
+                                    lcd_clock: 0, lcd_user: 0, lcd_ctrl: 0, lcd_ctrl1: 0, lcd_acc: 0, lcd_vsynced: false, lcd_frames: 0, lcd_line: Vec::new(), lcd_fifo: std::collections::VecDeque::new(), lcd_log: false,
                                     i80_start: false, i80_until: None, i80_transfers: 0,
                                     i80_stream: false, stream_start: 0, stream_words: 0, stream_pins: esp_soc::board::I80Pins::default() } }
     pub fn irq(&self) -> bool { self.int_raw & self.int_ena != 0 }
@@ -397,6 +397,16 @@ impl LcdCam {
         self.int_raw |= 1 << 1;
         if self.lcd_log { eprintln!("[lcd] i80 transaction done"); }
     }
+    /// Pixel clocks from the start of the frame's sync pulse: the end of the pulse, the first active
+    /// line, a line, and from a line's start to its first pixel (IDF v5.5
+    /// hal/esp32s3/include/hal/lcd_ll.h, `lcd_ll_set_vertical_timing`, `lcd_ll_set_horizontal_timing`:
+    /// LCD_VSYNC_WIDTH, LCD_VB_FRONT, LCD_HT_WIDTH, LCD_HB_FRONT, each less one).
+    pub fn lcd_blanking(&self) -> (u64, u64, u64, u64) {
+        let ht = u64::from((self.lcd_ctrl1 >> 20) & 0xfff) + 1;
+        let vsync = u64::from(self.ram.read(0x24) & 0x7f) + 1;
+        let front = u64::from(self.lcd_ctrl1 & 0xff) + 1;
+        (vsync * ht, front * ht, ht, u64::from(self.lcd_ctrl & 0x7ff) + 1)
+    }
     /// (active width, active height, bytes per pixel, CPU cycles per frame) from the timing registers.
     pub fn lcd_geometry(&self) -> (u32, u32, u32, u64) {
         // the registers hold (value - 1): lcd_ll_set_horizontal/vertical_timing
@@ -415,16 +425,20 @@ impl LcdCam {
         match off {
             0x00 => self.lcd_clock = v,
             0x14 => { let was = self.lcd_running(); self.lcd_user = v;
-                      if v & (1 << 28) != 0 { self.lcd_line.clear(); self.lcd_fifo.clear(); self.lcd_acc = 0; self.i80_start = false; self.i80_until = None; self.i80_stream = false; self.lcd_user &= !(1 << 27); }   // LCD_RESET
+                      if v & (1 << 28) != 0 { self.lcd_line.clear(); self.lcd_fifo.clear(); self.lcd_acc = 0; self.lcd_vsynced = false; self.i80_start = false; self.i80_until = None; self.i80_stream = false; self.lcd_user &= !(1 << 27); }   // LCD_RESET
                       // LCD_START cleared ends an always-out data phase (LCD_ALWAYS_OUT_EN, IDF v5.5.2
                       // soc/esp32s3/register/soc/lcd_cam_struct.h L131-134); guess: it ends as a
                       // transaction does, with LCD_TRANS_DONE
                       else if self.i80_stream && v & (1 << 27) == 0 { self.i80_stream = false; self.i80_done(); }
                       // LCD_START with RGB mode off: an i80 transaction, run by the bus (it reads GDMA)
                       if v & (1 << 27) != 0 && v & (1 << 28) == 0 && self.lcd_ctrl & (1 << 31) == 0 && !self.i80_busy() { self.i80_start = true; }
-                      if !was && self.lcd_running() { self.lcd_line.clear(); self.lcd_acc = 0; }
+                      if !was && self.lcd_running() { self.lcd_line.clear(); self.lcd_acc = 0; self.lcd_vsynced = false; }
                       if self.lcd_log { eprintln!("[lcd] USER <- {:#010x} (start {} reset {} update {})", v, v >> 27 & 1, v >> 28 & 1, v >> 20 & 1); } }
-            0x18 => { if v & (1 << 27) != 0 { self.lcd_fifo.clear(); if self.lcd_log { eprintln!("[lcd] AFIFO reset"); } } self.ram.write(off, v); }   // LCD_MISC.AFIFO_RESET
+            // LCD_MISC.AFIFO_RESET. While the RGB scan runs, the pixels already fetched stay: IDF
+            // restarts the DMA in the VSYNC interrupt right after this reset and has it skip
+            // LCD_LL_FIFO_DEPTH + 1 pixels of the frame, those the LCD side still has
+            // (esp_lcd_panel_rgb.c, LCD_FIFO_PRESERVE_SIZE_PX, IDF v5.5 L917-L919)
+            0x18 => { if v & (1 << 27) != 0 && !self.lcd_running() { self.lcd_fifo.clear(); if self.lcd_log { eprintln!("[lcd] AFIFO reset"); } } self.ram.write(off, v); }
             0x1c => self.lcd_ctrl = v, 0x20 => self.lcd_ctrl1 = v,
             0x04 => { self.cam_ctrl = v & !(1 << 4); self.refresh_cam_active(); }                                                                          // CAM_UPDATE (self-clearing)
             0x08 => { self.cam_ctrl1 = v & !(3 << 30); self.running = v & (1 << 29) != 0; if v & (1 << 30) != 0 { self.running = false; self.cam_ctrl1 &= !(1 << 29); } self.refresh_cam_active(); }   // CAM_START / CAM_RESET

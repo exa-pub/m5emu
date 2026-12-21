@@ -663,3 +663,29 @@ fn camera_sees_its_frames_only_through_the_pins_the_matrix_routes() {
     assert_eq!(lut[0b0000_0001], 0b1100_0010);
     assert_eq!(lut[0b1000_0000], 0b0100_0000);
 }
+
+/// IDF's RGB driver restarts the DMA in the VSYNC interrupt, `LCD_FIFO_PRESERVE_SIZE_PX` (17)
+/// pixels into the frame, after an AFIFO reset (esp_lcd_panel_rgb.c,
+/// `lcd_rgb_panel_try_restart_transmission`): VSYNC comes before the frame's first active line and
+/// the reset keeps the pixels the LCD side has, so the picture stays where it was.
+#[test]
+fn a_dma_restart_in_the_vsync_interrupt_does_not_move_the_picture() {
+    const WIDTH: u32 = 64; const LINES: u32 = 8; const BYTES: u32 = WIDTH * LINES * 2;
+    let mut bus = bus_with_out(5, BYTES, DESC);
+    for i in 0..BYTES / 4 { bus.write32(INPUT + i * 4, (2 * i) | (2 * i + 1) << 16).unwrap(); }
+    let cam = &mut bus.periph.lcd_cam;
+    // sync 2 lines, back porch 3, front porch 2; sync 4 pixels, back porch 6, front porch 6
+    cam.write(0x1c, 1 << 31 | (LINES + 7 - 1) << 21 | (LINES - 1) << 11 | (10 - 1));
+    cam.write(0x20, (WIDTH + 16 - 1) << 20 | (WIDTH - 1) << 8 | (5 - 1));
+    cam.write(0x24, 1);
+    cam.write(0x14, 1 << 27 | 1 << 23);
+    let step = |bus: &mut SocBus| bus.dma_lcd_step(64);
+    while bus.periph.lcd_cam.int_raw & 1 == 0 { step(&mut bus); }
+    assert!(bus.periph.lcd_cam.lcd_line.is_empty(), "VSYNC is raised before the active lines");
+    bus.periph.lcd_cam.write(0x18, 1 << 27);
+    let out = &mut bus.periph.gdma.out[0];
+    out.desc = DESC; out.buf_pos = 17 * 2; out.running = true;
+    while bus.periph.lcd_cam.lcd_line.len() < 512 { step(&mut bus); }
+    let pixels: Vec<u16> = bus.periph.lcd_cam.lcd_line.chunks(2).map(|b| u16::from_le_bytes([b[0], b[1]])).collect();
+    assert_eq!(pixels, (0..pixels.len() as u16).collect::<Vec<_>>());
+}
