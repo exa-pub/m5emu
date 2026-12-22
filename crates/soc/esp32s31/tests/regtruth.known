@@ -1,5 +1,34 @@
 # Known differences between the models and the register truth (src/regspec.txt), written by
 # REGTRUTH_BLESS=1 cargo test --test regtruth: address kind where name bits got  # reason
+20342000 reserved-written in-model SDHOST.CTRL bits=fffff028 got=fffffff8  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
+20342000 rw-lost in-model SDHOST.CTRL bits=00000007 got=fffffff8
+2034200c reserved-written in-model SDHOST.CLKSRC bits=fffffff0 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
+20342010 reserved-written in-model SDHOST.CLKENA bits=fffcfffc got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
+20342018 reserved-written in-model SDHOST.CTYPE bits=fffcfffc got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
+2034201c reserved-written in-model SDHOST.BLKSIZ bits=ffff0000 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
+20342024 reserved-written in-model SDHOST.INTMASK bits=fffc0000 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
+2034202c reserved-written in-model SDHOST.CMD bits=5f000000 got=7fffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
+2034202c rw-lost in-model SDHOST.CMD bits=80000000 got=7fffffff
+20342044 rw-lost in-model SDHOST.RINTSTS bits=0003ffff got=00000000
+20342048 reset fallback SDHOST.STATUS bits=00000710 got=00000006  # not read by any proof (census.json of scripts/census.py)
+2034204c reserved-written in-model SDHOST.FIFOTH bits=8800f000 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
+20342050 reset fallback SDHOST.CDETECT bits=00000003 got=00000003
+20342064 reserved-written in-model SDHOST.DEBNCE bits=ff000000 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
+20342074 reserved-written in-model SDHOST.UHS bits=fffcffff got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
+20342078 reserved-written in-model SDHOST.RST_N bits=fffffffc got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
+20342080 reserved-written in-model SDHOST.BMOD bits=fffff87c got=fffffffe  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
+20342080 rw-lost in-model SDHOST.BMOD bits=00000001 got=fffffffe
+2034208c rw-lost in-model SDHOST.IDSTS bits=0001ff37 got=00000000
+20342090 reserved-written in-model SDHOST.IDINTEN bits=fffffcc8 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
+20342100 rw-lost fallback SDHOST.CARDTHRCTL bits=ffff0007 got=00000000
+2034210c rw-lost fallback SDHOST.EMMCDDR bits=80000003 got=00000000
+20342110 rw-lost fallback SDHOST.ENSHIFT bits=0000000f got=00000000  # not read by any proof (census.json of scripts/census.py)
+20342200 rw-lost fallback SDHOST.BUFFIFO bits=ffffffff got=00000000  # not read by any proof (census.json of scripts/census.py)
+20342800 reserved-written in-model SDHOST.CLK_EDGE_SEL bits=fe000000 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
+20342804 ro-written in-model SDHOST.RAW_INTS bits=ffffffff got=ffffffff  # not read by any proof (census.json of scripts/census.py)
+20342808 reserved-written in-model SDHOST.DLL_CLK_CONF bits=ffe00000 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
+2034280c reserved-written in-model SDHOST.DLL_CONF bits=fffffffc got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
+2034280c ro-written in-model SDHOST.DLL_CONF bits=00000002 got=ffffffff  # not read by any proof (census.json of scripts/census.py)
 20343000 rw-lost fallback AHB_DMA.IN_INT_RAW_CH0 bits=000000ff got=00000000  # reviewed: GDMA/AHB/AXI DMA: reset and start/stop/restart bits are commands the model clears as it acts; the link's address field is what the walkers use
 20343008 reserved-written in-model AHB_DMA.IN_INT_ENA_CH0 bits=ffffff00 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 20343010 rw-lost fallback AHB_DMA.IN_INT_RAW_CH1 bits=000000ff got=00000000  # not read by any proof (census.json of scripts/census.py)
