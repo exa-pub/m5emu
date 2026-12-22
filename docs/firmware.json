@@ -2,12 +2,12 @@
  "schema": 1,
  "generated_by": "python3 scripts/catalog.py",
  "summary": {
-  "images": 477,
+  "images": 478,
   "devices": 252,
   "families": 182,
   "boards_documented": 1,
   "status": {
-   "proven": 447,
+   "proven": 448,
    "partial": 0,
    "firmware-bug": 29,
    "not-run": 1,
@@ -39,8 +39,8 @@
     "not-emulated": 0
    },
    "esp32c6": {
-    "images": 39,
-    "proven": 39,
+    "images": 40,
+    "proven": 40,
     "partial": 0,
     "firmware-bug": 0,
     "not-run": 0,
@@ -73,8 +73,8 @@
   },
   "kind": {
    "coprocessor": {
-    "images": 12,
-    "proven": 12,
+    "images": 13,
+    "proven": 13,
     "partial": 0,
     "firmware-bug": 0,
     "not-run": 0,
@@ -12504,6 +12504,7 @@
      "seconds": 6,
      "checks": [
       "screen",
+      "coprocessor",
       "console"
      ],
      "console": [
@@ -12513,7 +12514,64 @@
      "log": [],
      "absent": [],
      "golden": "tests/golden/t-display-p4/xiaozhi.png",
-     "notes": "LILYGO's xiaozhi 2.0.3 on the HI8561: its UI up and starting Wi-Fi configuration, its driver finding the HI8561's touch half. Run without a C6 image (which ESP-Hosted version this build carries is not known), ESP-Hosted's card init fails."
+     "notes": "LILYGO's xiaozhi 2.0.3 on the HI8561: its UI up and starting Wi-Fi configuration, its driver finding the HI8561's touch half. Its ESP-Hosted host is of the 1.x or early 2.x versions: a 2.12.3 slave's events make it add its access point twice and assert. Without a C6 the card init fails and ESP-Hosted's read task returns, which crashes the P4."
+    }
+   ]
+  },
+  {
+   "id": "lilygo/t_display_p4/esp-hosted-c6-1.4.7.bin",
+   "vendor": "lilygo",
+   "family": "t_display_p4",
+   "name": "ESP32-C6 co-processor: ESP-Hosted 1.4.7 slave",
+   "kind": "coprocessor",
+   "version": "1.4.7",
+   "chips": [
+    "esp32c6"
+   ],
+   "format": "merged-bin",
+   "offset": 0,
+   "file": "esp-hosted-c6-1.4.7.bin",
+   "url": null,
+   "build": "scripts/esp-hosted/build.sh 1.4.7 esp32c6",
+   "source": "espressif/esp_hosted 1.4.7 from the ESP Component Registry (its slave/ directory), built with the Docker image espressif/idf:v5.5, with scripts/esp-hosted/1.4.7.patch",
+   "origin": "built by scripts/esp-hosted/build.sh",
+   "page": null,
+   "sha256": null,
+   "size": null,
+   "parts": [],
+   "members": [],
+   "notes": "for the on-board ESP32-C6 under LilyGO's xiaozhi 2.0.3, whose own C6 image LilyGO does not publish (needs docker)",
+   "status": "proven",
+   "status_notes": null,
+   "status_link": null,
+   "devices": [
+    {
+     "id": "t-display-p4",
+     "status": "proven",
+     "proofs": [
+      "xiaozhi"
+     ]
+    }
+   ],
+   "proofs": [
+    {
+     "device": "t-display-p4",
+     "name": "xiaozhi",
+     "role": "coprocessor",
+     "firmware": "LilyGO xiaozhi v2.0.3 (HI8561 panel)",
+     "seconds": 6,
+     "checks": [
+      "screen",
+      "console"
+     ],
+     "console": [
+      "hi8561: panel_hi8561 display on",
+      "Application: STATE: configuring"
+     ],
+     "log": [],
+     "absent": [],
+     "golden": "tests/golden/t-display-p4/xiaozhi.png",
+     "notes": "LILYGO's xiaozhi 2.0.3 on the HI8561: its UI up and starting Wi-Fi configuration, its driver finding the HI8561's touch half. Its ESP-Hosted host is of the 1.x or early 2.x versions: a 2.12.3 slave's events make it add its access point twice and assert. Without a C6 the card init fails and ESP-Hosted's read task returns, which crashes the P4."
     }
    ]
   },
@@ -17944,6 +18002,7 @@
      "seconds": 6,
      "checks": [
       "screen",
+      "coprocessor",
       "console"
      ],
      "console": [
@@ -17955,7 +18014,7 @@
      "log": [],
      "absent": [],
      "golden": "tests/golden/tab5/factory.png",
-     "notes": "The UserDemo's board diagram (in landscape on the portrait panel). Without the C6 the SDIO card init fails; the temperature sensor is not modelled."
+     "notes": "The UserDemo's board diagram (in landscape on the portrait panel). Without the C6 the SDIO card init fails and ESP-Hosted's read task returns, which crashes the P4 as on silicon; the temperature sensor is not modelled."
     }
    ]
   },
@@ -18371,6 +18430,7 @@
      "id": "tab5",
      "status": "proven",
      "proofs": [
+      "factory",
       "uiflow2"
      ]
     },
@@ -18391,6 +18451,27 @@
     }
    ],
    "proofs": [
+    {
+     "device": "tab5",
+     "name": "factory",
+     "role": "coprocessor",
+     "firmware": "Tab5 UserDemo v0.4",
+     "seconds": 6,
+     "checks": [
+      "screen",
+      "console"
+     ],
+     "console": [
+      "Detected GT911 touch controller",
+      "Display initialized with resolution 720x1280",
+      "GT911: TouchPad_ID:0x39,0x31,0x31",
+      "Installing USB Host"
+     ],
+     "log": [],
+     "absent": [],
+     "golden": "tests/golden/tab5/factory.png",
+     "notes": "The UserDemo's board diagram (in landscape on the portrait panel). Without the C6 the SDIO card init fails and ESP-Hosted's read task returns, which crashes the P4 as on silicon; the temperature sensor is not modelled."
+    },
     {
      "device": "tab5",
      "name": "uiflow2",

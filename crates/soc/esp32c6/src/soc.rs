@@ -96,6 +96,7 @@ impl esp_soc::SocBus for SocBus {
     fn boot_app(&mut self, app_off: usize) -> Result<u32, String> { self.host_edit();
         let image = self.flash.get(app_off..).ok_or("app offset beyond flash")?;
         let img = esp_soc::image::parse(image)?;
+        self.periph.lpsys.wdt.booted();
         let shift = self.page_shift();
         for s in &img.segments {
             let start = app_off + s.file_off as usize;
@@ -142,7 +143,8 @@ impl esp_soc::SocBus for SocBus {
         // timer and the watchdog keep running, and the ROM reads the cause from LP_CLKRST. A
         // power-on reset (the chip's enable pulled low: a co-processor its host restarts) resets
         // it too, as at power-up: no watchdog the last boot armed and no STORE word survive.
-        if cause != esp_periph::RST_POWERON { p.lpsys = old.lpsys; }
+        if cause != esp_periph::RST_POWERON { p.lpsys = old.lpsys; p.pmu = old.pmu; }
+        p.pmu.digital_reset();
         p.lpsys.sw_reset = false;
         p.lpsys.wdt = periph::LpSys::new_wdt();            // the watchdog disarmed by the reset
         p.lpsys.reset_cause = cause;
@@ -177,6 +179,8 @@ impl esp_soc::SocBus for SocBus {
         let Some(u) = self.periph.uart.get_mut(n) else { return };
         let before = u.irq();
         u.host_input(data);
+        self.periph.uart_wakes(n);
+        let u = &self.periph.uart[n];
         self.irq_dirty |= before != u.irq();
     }
     fn analog_set(&mut self, pin: u8, src: esp_periph::AnalogSource) { self.host_edit(); self.periph.adc.analog.set(pin, src); }

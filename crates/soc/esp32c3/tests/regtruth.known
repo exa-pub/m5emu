@@ -19,7 +19,7 @@
 60004020 reserved-written in-model GPIO.ENABLE bits=fc000000 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 60004038 reset fallback GPIO.STRAP bits=0000000f got=0000000f
 6000403c reset fallback GPIO.IN bits=03ffffff got=ffffffff
-6000403c reserved fallback GPIO.IN bits=fc000000 got=ffffffff
+6000403c reserved fallback GPIO.IN bits=fc000000 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 60004044 reserved-written in-model GPIO.STATUS bits=fc000000 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 60004074 reserved-written in-model GPIO.PIN0 bits=fffc0060 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 60004078 reserved-written in-model GPIO.PIN1 bits=fffc0060 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
@@ -332,7 +332,7 @@
 600046fc rw-lost fallback GPIO.REG_DATE bits=0fffffff got=00000000  # not read by any proof (census.json of scripts/census.py)
 60008000 reserved-written fallback RTC_CNTL.RTC_OPTIONS0 bits=000c0000 got=7fffffdf  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 60008000 wo-echo fallback RTC_CNTL.RTC_OPTIONS0 bits=00000010 got=7fffffdf  # class: a write-only (write-trigger) bit reads back what was written; ESP-IDF's HAL never reads *_CLR, *_W1TS/W1TC or trigger registers back
-6000800c reserved in-model RTC_CNTL.RTC_TIME_UPDATE bits=40000000 got=40000000
+6000800c reserved in-model RTC_CNTL.RTC_TIME_UPDATE bits=40000000 got=40000000  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 6000800c reserved-written in-model RTC_CNTL.RTC_TIME_UPDATE bits=07ffffff got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 6000800c wo-echo in-model RTC_CNTL.RTC_TIME_UPDATE bits=80000000 got=ffffffff  # class: a write-only (write-trigger) bit reads back what was written; ESP-IDF's HAL never reads *_CLR, *_W1TS/W1TC or trigger registers back
 60008038 reset fallback RTC_CNTL.RTC_RESET_STATE bits=00003041 got=00000041
@@ -448,6 +448,7 @@
 600089c8 reserved-written fallback EFUSE.CLK bits=fffefff8 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 600089cc reset fallback EFUSE.CONF bits=0000008c got=0000008c  # reviewed: the model's eFuse contents (MAC, revision, calibration), not the SVD's blank chip
 600089cc reserved-written fallback EFUSE.CONF bits=ffff0000 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
+600089d0 reset fallback EFUSE.STATUS bits=00000001 got=00000001  # reviewed: STATUS.STATE reads idle (1): ESP-IDF's pmu_sleep_finish and efuse_hal wait for it; the reset 0 is the state while the controller loads the fuses
 600089d0 reserved-written fallback EFUSE.STATUS bits=fffc0000 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 600089d0 ro-written fallback EFUSE.STATUS bits=0003ffff got=ffffffff  # not read by any proof (census.json of scripts/census.py)
 600089d4 rw-lost in-model EFUSE.CMD bits=0000003c got=00000000  # reviewed: the eFuse read registers hold the model's fuse contents and ignore writes, as on silicon (the SVD calls some R/W)

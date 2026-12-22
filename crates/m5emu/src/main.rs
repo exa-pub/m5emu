@@ -77,6 +77,8 @@ options:
   --fast                run as fast as the host allows instead of in real time (the network then lags)
   --timing MODEL        realistic (default): branches, calls and misses of the flash / PSRAM cache cost cycles;
                         ideal: every instruction takes one cycle at 240 MHz and all memory is equally fast
+  --console LIST        print only these consoles of the guest to stdout: usb, uart0, uart1, uart2
+                        (comma-separated; default all: firmware that logs to two prints twice)
   --no-jit              interpret instead of compiling the firmware to native code (same results, slower)
   --script FILE         timed input script (touch, serial ...); --screenshot FILE.png at exit
   --speaker-wav FILE    write what the speaker plays to FILE (16-bit PCM WAV), as a listener hears it: after
@@ -180,6 +182,8 @@ struct Options {
     fast: bool,
     ideal_timing: bool,
     no_jit: bool,
+    /// the consoles printed, a mask as `Machine::console.mask`
+    console: Option<u32>,
     profile_jit: bool,
     script: Option<String>,
     screenshot: Option<String>,
@@ -286,6 +290,10 @@ fn parse_args() -> Result<Options, String> {
             "--seconds" => o.seconds = Some(value("--seconds")?.parse().map_err(|_| "--seconds needs a number")?),
             "--fast" => o.fast = true,
             "--no-jit" => o.no_jit = true,
+            "--console" => {
+                let v = value("--console")?;
+                o.console = Some(v.split(',').try_fold(0, |m, c| Ok::<u32, String>(m | match c { "usb" => 1, "uart0" => 2, "uart1" | "uart2" => 4, _ => return Err(format!("--console {v}: usb, uart0, uart1 or uart2, comma-separated")) }))?);
+            }
             // a development build only (feature `profile`): see src/profile.rs
             "--profile-jit" => o.profile_jit = true,
             "--timing" => o.ideal_timing = match value("--timing")?.as_str() { "realistic" => false, "ideal" => true, other => return Err(format!("--timing is realistic or ideal, not {other}")) },
@@ -541,6 +549,7 @@ fn run_on<C: Chip>(mut o: Options, device: board_kit::Device) -> Result<(), Stri
     }
     if !o.ideal_timing { C::realistic_timing(&mut m, true)?; }
     for core in &mut m.cores { core.set_jit(!o.no_jit); }
+    if let Some(mask) = o.console { m.console.mask = mask; }
     // (M5EMU_INTERPRET_BLOCKS keeps the RISC-V cores off native code on purpose)
     if !o.no_jit && m.cores[0].jit_available() && !m.cores[0].jit_active() && std::env::var_os("M5EMU_INTERPRET_BLOCKS").is_none() {
         m.host_log("no native code: the host refused executable memory, so the CPU is interpreted");

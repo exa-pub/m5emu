@@ -14,8 +14,8 @@ checked: [docs/jit.md](../../../docs/jit.md).
 - ESP32-S3 PIE, where the TRM is silent: the butterflies' sums are cut to 16 bits before a product
   or shift, a `.qup` form shifts the registers from before its load, a fused store stores its
   register from before the result (as Espressif's emulator does, which its release notes say
-  matches the chip); vector shifts take five bits of SAR. FFT widths outside 3..=10 and the
-  undocumented operand of `ee.srcmb` and `ee.srs.accx` stop the machine. GPIO_OUT drives no pin
+  matches the chip); vector shifts take five bits of SAR. FFT widths outside 3..=10 and an
+  undocumented operand of `ee.srs.accx` stop the machine; `ee.srcmb` ignores its own, a guess. GPIO_OUT drives no pin
   and `ee.get_gpio_in` reads 0; that the GPIO instructions run while CPENABLE has the PIE off is a
   guess (`pie::exec`).
 - Xtensa FPU: NaN results are QEMU's, a guess that silicon agrees. As in QEMU the steps of a

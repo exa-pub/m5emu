@@ -6,13 +6,12 @@
 //! (`crates/soc/*/src/regspec.txt`, TIMG0.WDTCONFIG0..WDTWPROTECT); the actions as ESP-IDF's
 //! `mwdt_ll.h` programs them. The prescaled clock is the source ESP-IDF selects by default
 //! divided by the prescaler: the APB clock on the ESP32 and S3, the crystal on the C3, C5, C6,
-//! P4 and S31 (`MWDT_CLK_SRC_DEFAULT` in each chip's `soc/clk_tree_defs.h` at ESP-IDF `2ef4b3a9`;
-//! the clock-select registers are not followed). The group receives APB-domain ticks; `ratio`
-//! turns them into source ticks.
+//! P4 and S31 (`MWDT_CLK_SRC_DEFAULT` in each chip's `soc/clk_tree_defs.h` at ESP-IDF `2ef4b3a9`).
+//! The group receives APB-domain ticks; `ratio` turns them into source ticks, and follows the
+//! clock-select registers through `TimerGroup::set_wdt_clock`.
 //!
 //! Not modelled: the flash-boot mode (FLASHBOOT_MOD_EN, which runs TIMG0's watchdog from reset
-//! until the bootloader turns it off), the crystal as clock source (WDT_USE_XTAL, C3 and later:
-//! taken as APB), CONF_UPDATE_EN (C3 and later: the configuration applies at once) and the reset
+//! until the bootloader turns it off), CONF_UPDATE_EN (C3 and later: the configuration applies at once) and the reset
 //! pulse lengths.
 use crate::rwdt::WDT_KEY;
 
@@ -52,6 +51,8 @@ impl Mwdt {
     pub fn with_ratio(num: u64, den: u64) -> Self {
         Mwdt { config: [0x0004_c000, 0x0001_0000, 0x018c_ba80, 0x07ff_ffff, 0x000f_ffff, 0x000f_ffff], wprotect: WDT_KEY, count: 0, prescale_acc: 0, ratio: (num, den), frac: 0, stage: 0, int_raw: false }
     }
+    /// Change the source clock; `num` 0 stops it.
+    pub fn set_ratio(&mut self, num: u64, den: u64) { if self.ratio != (num, den) { self.ratio = (num, den); self.frac = 0; } }
     fn unlocked(&self) -> bool { self.wprotect == WDT_KEY }
     fn enabled(&self) -> bool { self.config[0] & (1 << 31) != 0 }
     fn action(&self, stage: usize) -> u32 { (self.config[0] >> (29 - 2 * stage as u32)) & 3 }
@@ -84,7 +85,7 @@ impl Mwdt {
 
     /// APB ticks until `tick` acts, while the watchdog runs.
     pub fn apb_ticks_until(&self) -> Option<u64> {
-        if !self.enabled() { return None; }
+        if !self.enabled() || self.ratio.0 == 0 { return None; }
         let stage = self.stage % 4;
         if self.action(stage) == 0 { return (1..4).any(|k| self.action((stage + k) % 4) != 0).then_some(0); }
         let left = u64::from(self.config[2 + stage]).saturating_sub(self.count);

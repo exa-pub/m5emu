@@ -165,26 +165,30 @@ pub struct LpSys {
     pub time_latch: u64,
     /// LP_WDT: the RTC watchdog (`esp_periph::rwdt`), CONFIG0..WPROTECT at 0x800..0x818
     pub wdt: esp_periph::rwdt::Rwdt,
+    /// LP_TIMER's alarms (0xc00..0xc44 without the counter's registers)
+    pub alarms: esp_periph::pmu::LpAlarms,
 }
 impl Default for LpSys { fn default() -> Self { Self::new() } }
 impl LpSys {
     pub const CLKRST: u32 = 0x000; pub const AON: u32 = 0x400; pub const WDT: u32 = 0x800; pub const TIMER: u32 = 0xc00;
-    pub fn new() -> Self { LpSys { ram: RegRam::new(), reset_cause: RST_POWERON, sw_reset: false, slow_ticks: 0, time_latch: 0, wdt: Self::new_wdt() } }
+    pub fn new() -> Self { LpSys { ram: RegRam::new(), reset_cause: RST_POWERON, sw_reset: false, slow_ticks: 0, time_latch: 0, wdt: Self::new_wdt(), alarms: Default::default() } }
     /// LP_WDT_CONFIG0..4 and LP_WDT_WPROTECT at reset (C6 and C5 SVDs; the P4's and S31's too)
-    pub fn new_wdt() -> esp_periph::rwdt::Rwdt { esp_periph::rwdt::Rwdt::new([0x0001_3214, 0x0003_0d40, 0x0001_3880, 0xfff, 0xfff], 0) }
+    pub fn new_wdt() -> esp_periph::rwdt::Rwdt { esp_periph::rwdt::Rwdt::new_boot([0x0001_3214, 0x0003_0d40, 0x0001_3880, 0xfff, 0xfff], 0) }
     /// Advance the RTC timer and the watchdog by slow-clock ticks.
-    pub fn tick_slow(&mut self, ticks: u64) {
+    pub fn tick_slow(&mut self, ticks: u64, asleep: bool) {
         self.slow_ticks += ticks;
-        if let Some(cause) = self.wdt.tick(ticks) { if !self.sw_reset { self.request_reset(cause); } }
+        self.alarms.tick(self.slow_ticks);
+        if let Some(cause) = if asleep { self.wdt.tick_asleep(ticks) } else { self.wdt.tick(ticks) } { if !self.sw_reset { self.request_reset(cause); } }
     }
-    fn request_reset(&mut self, cause: u32) { self.reset_cause = cause; self.sw_reset = true; }
+    pub fn request_reset(&mut self, cause: u32) { self.reset_cause = cause; self.sw_reset = true; }
     pub fn read(&self, off: u32) -> u32 {
         match off {
             0x010 => (self.ram.read(off) & !0x1f) | (self.reset_cause & 0x1f),   // LP_CLKRST_RESET_CAUSE
             0xc14 => self.time_latch as u32, 0xc18 => (self.time_latch >> 32) as u32,   // LP_TIMER_MAIN_BUF0
             0xc10 => self.ram.read(off) & !(1 << 28),                                   // MAIN_TIMER_UPDATE self-clears
             0x3fc | 0x7fc | 0xbfc | 0xffc => 0x2207_0400,
-            0x400..=0x424 => self.ram.read(off),                                        // LP_AON_STORE0..9: kept over a reset
+            0xc00..=0xc44 if self.alarms.read(off - 0xc00).is_some() => self.alarms.read(off - 0xc00).unwrap(),
+            0x400..=0x424 | 0x440 => self.ram.read(off),                                        // LP_AON_STORE0..9: kept over a reset
             0x800..=0x818 => self.wdt.read(off - 0x800).unwrap_or(0),
             0x824 | 0x828 => (self.wdt.int_raw as u32) << 31 & if off == 0x828 { self.ram.read(0x82c) } else { !0 },   // INT_RAW / INT_ST .LP_WDT
             _ => self.ram.fallback_read(off),
@@ -195,7 +199,9 @@ impl LpSys {
             0x434 => { if v & (1 << 31) != 0 { self.request_reset(RST_SW_SYS); } self.ram.write(off, v & !(1 << 31)); }   // LP_AON_SYS_CFG.HPSYS_SW_RESET
             0x438 => { if v & (1 << 28) != 0 { self.request_reset(RST_SW_CPU); } self.ram.write(off, v & !(1 << 28)); }   // LP_AON_CPUCORE0_CFG.CPU_CORE0_SW_RESET
             0xc10 => { if v & (1 << 28) != 0 { self.time_latch = self.slow_ticks; } self.ram.write(off, v); }
-            0x010 | 0x400..=0x424 | 0x82c => self.ram.write(off, v),
+            0x440 if v & (1 << 14) != 0 => self.ram.write(off, v & !(1 << 14 | 0xff)),      // LP_AON_EXT_WAKEUP_CNTL.STATUS_CLR
+            0xc00..=0xc44 if self.alarms.write(off - 0xc00, v, self.slow_ticks) => {}
+            0x010 | 0x400..=0x424 | 0x440 | 0x82c => self.ram.write(off, v),
             0x800..=0x818 => { self.wdt.write(off - 0x800, v); }
             0x830 => if v & (1 << 31) != 0 { self.wdt.int_raw = false; },                // INT_CLR.LP_WDT
             _ => self.ram.fallback_write(off, v),
@@ -206,9 +212,21 @@ impl Device for LpSys {
     fn read(&mut self, off: u32) -> u32 { LpSys::read(self, off) }
     fn write(&mut self, off: u32, v: u32) -> WriteEffect { LpSys::write(self, off, v); WriteEffect::NONE }
     fn clock(&self) -> Option<ClockDomain> { Some(ClockDomain::RtcSlow) }
-    fn tick(&mut self, ticks: u64) { self.tick_slow(ticks); }
+    fn tick(&mut self, ticks: u64) { self.tick_slow(ticks, false); }
     fn has_deadline(&self) -> bool { true }
-    fn next_deadline(&self) -> Option<u64> { self.wdt.ticks_until() }
+    fn next_deadline(&self) -> Option<u64> { self.wdt.ticks_until().into_iter().chain(self.alarms.ticks_until(self.slow_ticks)).min() }
+    /// LP_TIMER's alarm, the RTC watchdog
+    fn irq_sources(&self) -> u64 { self.alarms.irq() as u64 | ((self.wdt.int_raw && self.ram.read(0x82c) >> 31 != 0) as u64) << 1 }
+}
+impl LpSys {
+    /// EXT1: the pads LP_AON_EXT_WAKEUP_CNTL selects ([22:15], LP_IO 0..7 being GPIO 0..7) that
+    /// are at their wake-up level ([30:23]), kept in STATUS [7:0].
+    pub fn ext1_wakes(&mut self, gpio: &Gpio) -> bool {
+        let c = self.ram.read(0x440);
+        let hit = c >> 15 & 0xff & !(c >> 23 ^ gpio.input as u32);
+        self.ram.write(0x440, c | hit);
+        hit != 0
+    }
 }
 
 /// The C6's SPI flash controller is the shared `SpiMem` plus a few status registers of its own:
@@ -318,6 +336,7 @@ impl Pcr {
         let mut p = Pcr { ram: RegRam::new() };
         p.ram.write(0x11c, 0x300);          // AHB_FREQ_CONF: AHB_HS_DIV_NUM = 3
         p.ram.write(0x128, 0x1f);           // PLL_DIV_CLK_EN: every PLL-derived clock on
+        for o in [0x40, 0x44, 0x4c, 0x50] { p.ram.write(o, 1 << 22); }   // TIMERGROUPn_{TIMER,WDT}_CLK_CONF: on, from the crystal
         p.ram.write(0x1c, 3 << 8);          // MSPI_CLK_CONF: MSPI_FAST_HS_DIV_NUM resets to 3 (pcr_reg.h)
         p
     }
@@ -332,9 +351,9 @@ impl Pcr {
             _ => self.ram.fallback_read(off),
         }
     }
-    /// The configuration words the models take their clocks from (UART0/1, LEDC, I2S, MCPWM:
-    /// `Peripherals`) and the reset values set in `new`.
-    fn used(off: u32) -> bool { matches!(off, 0x004 | 0x010 | 0x01c | 0x034 | 0x038 | 0x070..=0x07c | 0x09c | 0x0a0 | 0x11c | 0x128) }
+    /// The configuration words the models take their clocks from (UART0/1, LEDC, I2S, MCPWM, the
+    /// timer groups: `Peripherals`) and the reset values set in `new`.
+    fn used(off: u32) -> bool { matches!(off, 0x004 | 0x010 | 0x01c | 0x034 | 0x038 | 0x040 | 0x044 | 0x04c | 0x050 | 0x070..=0x07c | 0x09c | 0x0a0 | 0x11c | 0x128) }
 }
 impl Device for Pcr {
     fn read(&mut self, off: u32) -> u32 { Pcr::read(self, off) }
@@ -363,6 +382,16 @@ pub fn efuse_c6(mac: [u8; 6], rev_major: u32, rev_minor: u32, pkg: u32, blk_majo
     e
 }
 
+/// A timer group at reset: the crystal clocks its timer and watchdog. RTC_CALI_CLK_SEL measures 0
+/// or 3 the RC_SLOW, 1 the RC_FAST (divided by 32 from chip v0.1 on, `rtc_time.c`) and 2 the 32 kHz
+/// clock of PCR_32K_SEL, where no board has its crystal.
+fn timer_group() -> TimerGroup {
+    let mut g = TimerGroup::with_wdt(1, (40, 80));
+    g.set_timer_clock(0, 40_000_000);
+    g.cal_hz = [esp_periph::RTC_SLOW_HZ, esp_periph::timg::RC_FAST_HZ / 32, 0, esp_periph::RTC_SLOW_HZ];
+    g
+}
+
 #[derive(emu_snap::Snap)]
 pub struct Peripherals {
     pub adc: esp_periph::sar_adc::SarAdc,
@@ -379,6 +408,7 @@ pub struct Peripherals {
     pub sha: Sha,
     pub aes: Aes,
     pub rsa: Rsa,
+    pub ecc: esp_periph::ecc::Ecc,
     pub rmt: RmtC6,
     pub gdma: GdmaC6,
     pub spi2: GpSpi,
@@ -399,6 +429,12 @@ pub struct Peripherals {
     pub intc: Intc,
     pub cache: Cache,
     pub lpsys: LpSys,
+    /// REGDMA (`esp_periph::regdma`)
+    pub pau: esp_periph::regdma::Pau,
+    /// sleep and wake-up (0x600B0000, `esp_periph::pmu`)
+    pub pmu: esp_periph::pmu::Pmu,
+    /// UARTs that received during the sleep, as wake-up sources
+    pub pmu_events: u32,
     pub pcr: Pcr,
     pub ana_mst: AnaMst,
     pub assist_debug: AssistDebug,
@@ -442,6 +478,7 @@ device_set! { Peripherals; inline always; clock: (clock) CPU_HZ, [(ClockDomain::
     0x88 "AES" (aes) => [src::AES];
     0x89 "SHA" (sha) => [];
     0x8a "RSA" (rsa) => [src::RSA];
+    0x8b "ECC" (ecc) => [76];
     0x90 "IO_MUX" (io_mux) => [];
     0x91 "GPIO" (gpio) => [src::GPIO];
     0x96 "PCR" (pcr) => [];
@@ -452,8 +489,10 @@ device_set! { Peripherals; inline always; clock: (clock) CPU_HZ, [(ClockDomain::
     0xa9 "BLE_SEC" (ble_sec) delta -0x400 @ 0x400..=0x4ff => [];
     0xae "MODEM_LP_TIMER" (modem_lp_timer) @ 0x000..=0x7ff => [];
     0xaf "I2C_ANA_MST" (ana_mst) delta -0x800 @ 0x800..=0xfff => [];
-    // the LP address space: PMU at 0xb0000 is generic; the four LP blocks below are one device
-    0xb0 "LP_CLKRST" (lpsys) delta -0x400 @ 0x400..=0x7ff => [];
+    0x93 "PAU" (pau) => [32];
+    0xb0 "PMU" (pmu) @ 0x000..=0x3ff => [src::PMU];
+    // the four LP blocks below are one device
+    0xb0 "LP_CLKRST" (lpsys) delta -0x400 @ 0x400..=0x7ff => [src::LP_RTC_TIMER, src::LP_WDT];
     0xb0 "EFUSE" (efuse) delta -0x800 @ 0x800..=0xbff => [];
     0xb0 "LP_TIMER" alias (lpsys) @ 0xc00..=0xfff => [];
     0xb1 "LP_AON" alias (lpsys) delta 0x400 @ 0x000..=0x3ff => [];
@@ -483,13 +522,13 @@ impl Peripherals {
         Peripherals {
             adc: esp_periph::sar_adc::SarAdc::new(true, CPU_HZ),
             uart: [Uart::new(UartLayout::C6), Uart::new(UartLayout::C6)], usb: UsbSerialJtag::new(CPU_HZ), systimer: Systimer::new(),
-            timg: [TimerGroup::with_wdt(1, (40, 80)), TimerGroup::with_wdt(1, (40, 80))], gpio: { let mut g = Gpio::new(); g.func_out_sel.fill(128); g }, io_mux: RegRam::new(), i2c: esp_periph::i2c::I2c::new().with_bus_time(40_000_000), ledc: Ledc::new(LedcLayout::C6), i2s: esp_periph::I2s::new(CPU_HZ), mcpwm: Mcpwm::new(87, 8),
+            timg: [timer_group(), timer_group()], gpio: { let mut g = Gpio::new(); g.func_out_sel.fill(128); g }, io_mux: RegRam::new(), i2c: esp_periph::i2c::I2c::new().with_bus_time(40_000_000), ledc: Ledc::new(LedcLayout::C6), i2s: esp_periph::I2s::new(CPU_HZ), mcpwm: Mcpwm::new(87, 8),
             efuse: efuse_c6(mac, 0, 1, 1, 0, 3),
             spi0: SpiMemC6({ let mut s = SpiMem::new(false); s.has_psram = false; s }),
             spi1: SpiMemC6({ let mut s = SpiMem::new(true); s.has_psram = false; s }),   // no PSRAM on the C6
-            sha: Sha::new(), aes: Aes::new(), rsa: Rsa::new(),
+            sha: Sha::new(), aes: Aes::new(), rsa: Rsa::new(), ecc: esp_periph::ecc::Ecc::new(esp_periph::ecc::ECC_C6),
             rmt: RmtC6::new(CPU_HZ), gdma: GdmaC6::new(), spi2: GpSpi::new(), radio: Ieee802154::new(), modem_bb: ModemBb::new(), wifi_mac: WifiMac::new(), sdio: esp_periph::sdio_slave::SdioSlave::new(esp_periph::sdio_slave::link()), ble_sec: crate::ble_sec::BleSec::new(), modem_lp_timer: crate::modem_lp_timer::ModemLpTimer::new(CPU_HZ / 10 / 100_000, crate::modem_lp_timer::ARM_C6), ble_bb: crate::ble_bb::BleBb::new(CPU_HZ / 10 / 1_000_000),
-            intmtx: IntMatrix::new(), intc: Intc::new(), cache: Cache::new(), lpsys: LpSys::new(), pcr: Pcr::new(), ana_mst: AnaMst::new(), assist_debug: AssistDebug::new(),
+            intmtx: IntMatrix::new(), intc: Intc::new(), cache: Cache::new(), lpsys: LpSys::new(), pmu: esp_periph::pmu::Pmu::new(esp_periph::pmu::PMU_C6), pau: esp_periph::regdma::Pau::new(esp_periph::regdma::PAU_C6), pmu_events: 0, pcr: Pcr::new(), ana_mst: AnaMst::new(), assist_debug: AssistDebug::new(),
             rng: Rng::new(), cpu_sub: RegRam::new(),
             misc: Misc::new(), spi_exec: false, clock: Self::new_clock(),
             last_status: [0; 4],
@@ -518,6 +557,9 @@ impl Peripherals {
             self.uart[port].baud(clock, 20_000_000))
     }
 
+    /// Something arrived at UART `n`: its edges wake a sleeping chip.
+    pub fn uart_wakes(&mut self, n: usize) { if self.pmu.busy() { self.pmu_events |= self.pmu.layout.uart[n.min(1)]; } }
+
     pub fn uart_pin_input(&mut self, input: &esp_soc::uart::UartInput) {
         let routes: [_; 2] = std::array::from_fn(|port| self.uart_route(port));
         esp_soc::uart::uart_pin_input(&mut self.uart, input, &routes);
@@ -544,6 +586,13 @@ impl Peripherals {
             let conf = self.pcr.read(0x34); let clock = self.pcr.read(0x38);
             self.ledc.external_clock_hz = if conf & 3 != 1 || clock & (1 << 22) == 0 { 0 } else { match (clock >> 20) & 3 { 1 => 80_000_000, 2 => 17_500_000, 3 => 40_000_000, _ => 0 } };
             self.refresh_optional(0x07);
+        }
+        // PCR_TIMERGROUPn_{TIMER,WDT}_CLK_CONF (0x40, 0x44; 0x4c, 0x50): SEL [21:20], EN [22]
+        // (`timer_ll_set_clock_source`, `mwdt_ll_set_clock_source`)
+        if let Some(n) = match addr.wrapping_sub(PERIPH_BASE + 0x96000) { 0x40 | 0x44 => Some(0), 0x4c | 0x50 => Some(1), _ => None } {
+            let hz = |c: u32| if c & (1 << 22) == 0 { 0 } else { match (c >> 20) & 3 { 0 => 40_000_000, 1 => 80_000_000, 2 => 17_500_000, _ => 0 } };
+            self.timg[n].set_timer_clock(0, hz(self.pcr.read(0x40 + 0xc * n as u32)));
+            self.timg[n].set_wdt_clock(hz(self.pcr.read(0x44 + 0xc * n as u32)));
         }
         // PCR_I2S_{TX,RX}_CLKM_CONF (0x70, 0x78): DIV_NUM [19:12], SEL [21:20], EN [22]; the
         // *_DIV_CONF (0x74, 0x7c) have the S3's x/y/z/yn1 layout (esp32c6 pcr_reg.h). The model
@@ -573,7 +622,26 @@ impl Peripherals {
 
     /// Advance every clocked device by `cycles` CPU cycles (16 MHz systimer, 80 MHz APB-domain
     /// timers, the RTC slow clock), with delivered-tick accounting so a slow clock never drifts.
-    pub fn tick(&mut self, cycles: u64) { Dispatch::tick(self, cycles); self.take_wdt_resets(); }
+    pub fn tick(&mut self, cycles: u64) {
+        if self.pmu.busy() { return self.sleep_tick(cycles); }
+        Dispatch::tick(self, cycles);
+        self.take_wdt_resets();
+    }
+    /// Time while the chip sleeps: the crystal and the PLL are off, only the LP domain counts, and
+    /// a source that is active ends it (`esp_periph::pmu`).
+    #[inline(never)]
+    fn sleep_tick(&mut self, cycles: u64) {
+        let mut slow = 0;
+        self.clock.advance(&Self::CLOCKS, cycles, |d, t| if d == ClockDomain::RtcSlow { slow = t });
+        self.lpsys.tick_slow(slow, true);
+        let l = self.pmu.layout;
+        let mut active = std::mem::take(&mut self.pmu_events);
+        if self.lpsys.alarms.fired() { active |= l.lp_timer; }
+        if esp_periph::pmu::gpio_wakes(&self.gpio) { active |= l.gpio; }
+        if self.pmu.enabled() & l.ext1 != 0 && self.lpsys.ext1_wakes(&self.gpio) { active |= l.ext1; }
+        if self.source_status()[0] & 1 << src::WIFI_MAC != 0 { active |= l.wifi; }
+        if self.pmu.step(active) && !self.lpsys.sw_reset { self.lpsys.request_reset(esp_periph::pmu::RST_DEEPSLEEP); }
+    }
     /// A timer group's watchdog that reset the chip: the reset the SoC takes next.
     fn take_wdt_resets(&mut self) {
         for g in 0..2 {

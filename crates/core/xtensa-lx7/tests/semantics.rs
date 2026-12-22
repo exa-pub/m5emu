@@ -245,3 +245,26 @@ fn user_registers_raise_for_their_coprocessor() {
         }
     }
 }
+
+/// `ee.srcmb.s16.qacc q0, a15, 1` as esp-dsp uses it (84c1e1ab, dspm_mult_s16_aes3.S): with
+/// QACC = (0x7fff >> shift) + the sum of the products, it must give what the library's C gives
+/// (dspm_mult_s16_ansi.c, `acc >> (15 - shift)`), over its test's operands.
+#[test]
+fn srcmb_with_operand_one_shifts_as_esp_dsp_expects() {
+    for shift in 0..4u32 {
+        for n in 1..16i64 {
+            let acc = i64::from(0x7fff >> shift) + n * 0x123 * 0x123;
+            let mut cpu = Cpu::new(0);
+            let mut ram = FlatRam::new(BASE, 64 * 1024);
+            cpu.pc = BASE; cpu.ps = 0; cpu.cpenable = 8;
+            cpu.set_ar(15, 15 - shift);
+            let mut half = [0u8; 20];       // four lanes of 40 bits
+            for lane in half.chunks_mut(5) { lane.copy_from_slice(&acc.to_le_bytes()[..5]); }
+            for (k, w) in half.chunks(4).enumerate() { let w = u32::from_le_bytes(w.try_into().unwrap()); cpu.qacc_l[k] = w; cpu.qacc_h[k] = w; }
+            ram.mem[..3].copy_from_slice(&0xcd_76f4u32.to_le_bytes()[..3]);
+            step(&mut cpu, &mut ram).unwrap();
+            let c = (acc >> (15 - shift)) as i16 as u16;
+            assert_eq!(cpu.qr[0], (0..8).fold(0u128, |q, k| q | u128::from(c) << (16 * k)), "shift {shift}, {n} products");
+        }
+    }
+}

@@ -241,7 +241,10 @@ fn exec_table<B: Bus>(cpu: &mut Cpu, bus: &mut B, i: &Insn) -> Result<(), Trap> 
         }
         // The TRM documents these with a last operand of 0 only (sel2, bit 10 or 14, in
         // Espressif's LLVM); what sel2 = 1 does is unknown (QEMU and Espressif's emulator differ).
-        Kind::Srcmb { .. } | Kind::SrsAccx if o.get(Sel) != 0 => return Err(Trap::Unimplemented(cpu.pc, w)),
+        Kind::SrsAccx if o.get(Sel) != 0 => return Err(Trap::Unimplemented(cpu.pc, w)),
+        // The TRM writes the last operand as 0 and does not explain it. A guess that 1 is the same:
+        // esp-dsp's dspm_mult_s16_aes3.S passes 1, and its C asks for a plain arithmetic shift;
+        // Espressif's emulator saturates as with 0, and its QEMU ignores the operand
         Kind::Srcmb { w } => { let shift = ar!(As) & if w == 8 { 0x1f } else { 0x3f }; let n = 128 / w as u32; let mut r = 0u128; for k in 0..n { let v = qacc_get(cpu, w as u32, k, true) >> shift; qacc_set(cpu, w as u32, k, v); set_lane(&mut r, w as u32, k, sat(v, w as u32) as u64); } setq!(Qu, r); }
         Kind::SrsAccx => { let v = accx_get(cpu) >> (ar!(As) & 0x3f); accx_set(cpu, v); setar!(Au, sat(v, 32) as u32); }
         Kind::Arith { op, w, ld: ldq, st: stq } => {

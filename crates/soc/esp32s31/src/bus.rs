@@ -258,7 +258,7 @@ impl SocBus {
     /// is fine, late is not; 0 is the next round.
     fn device_budget(&mut self) -> u64 {
         let p = &self.periph;
-        if p.spi_exec || !p.gpio_s31.g.changes.is_empty() || !p.gpio_s31.g.input_changes.is_empty() || !p.wifi_mac.mac.tx_pending.is_empty()
+        if p.pmu.requested() || p.spi_exec || !p.gpio_s31.g.changes.is_empty() || !p.gpio_s31.g.input_changes.is_empty() || !p.wifi_mac.mac.tx_pending.is_empty()
             || [&p.spi2, &p.spi3].iter().any(|s| s.dma_tx_pending.is_some() || s.has_pending_transfer())
             // a transmitting RMT channel (its end is not predicted)
             || p.rmt.ch.iter().any(|c| c.running) || !p.rmt.done.is_empty() { return 0; }
@@ -317,10 +317,19 @@ impl SocBus {
                 // LEDC0, LEDC1, the GPIO matrix, HP_SYS_CLKRST (their clocks): what the pins' PWM signals are
                 if matches!(a >> 12, 0x20392 | 0x2039C | 0x20583 | 0x20587) { self.deliver_pwm(); }
                 if self.periph.spi_exec { self.run_spi(); }
+                // a register list software started runs at once
+                if a >> 12 == 0x20341 {
+                    if let Some((entry, to_mem, head)) = self.periph.pau.take_start(self.periph.lp.rams[0].read(0x15c)) { let l = self.periph.pau.layout(); esp_periph::regdma::run(self, l, entry, to_mem, head); }
+                }
+                // a memory-to-memory channel copies as its second half starts
+                if a >> 12 == 0x20343 && self.periph.ahb_dma.dma.inner.gdma.m2m_pending() { let mut g = std::mem::take(&mut self.periph.ahb_dma.dma.inner.gdma); g.m2m_step(self); self.periph.ahb_dma.dma.inner.gdma = g; }
+                if a >> 12 == 0x20348 && self.periph.axi_dma.dma.inner.gdma.m2m_pending() { let mut g = std::mem::take(&mut self.periph.axi_dma.dma.inner.gdma); g.m2m_step(self); self.periph.axi_dma.dma.inner.gdma = g; }
                 // a matrix write may route a pad to a chip select or away from one
                 if !self.periph.gpio_s31.g.changes.is_empty() || ((0x2058_3000..0x2058_4000).contains(&a) && self.spi_cs_pads() != self.reported_cs) {
                     self.deliver_gpio_output();
                 }
+                if self.periph.sha.dma_pending { self.sha_dma_step(); }
+                if self.periph.aes.dma_pending { self.aes_dma_step(); }
                 self.gpspi_step();
             }
         }
@@ -446,12 +455,33 @@ impl SocBus {
             } else {
                 self.board.spi_transfer(host, &transfer.tx, transfer.rx_len)
             };
+            // DMA_RX_ENA: the received bytes go into the AXI DMA's list
+            if transfer.dma_rx && transfer.rx_len > 0 {
+                let mut g = std::mem::take(&mut self.periph.axi_dma.dma.inner.gdma);
+                g.receive(host as u32 - 1, &rx, transfer.rx_len, self);
+                self.periph.axi_dma.dma.inner.gdma = g;
+            }
             self.gpspi(host).finish_transfer(transfer, &rx);
         }
     }
 
     fn gpspi(&mut self, host: u8) -> &mut esp_periph::GpSpi { if host == 2 { &mut self.periph.spi2 } else { &mut self.periph.spi3 } }
 
+    /// AES through its DMA channels (`esp_periph::Gdma::aes_step`; the AXI DMA's
+    /// peripherals 4 and 5, `hal/gdma_channel.h`), in the round that has both started.
+    fn aes_dma_step(&mut self) {
+        let (mut g, mut aes) = (std::mem::take(&mut self.periph.axi_dma.dma.inner.gdma), std::mem::take(&mut self.periph.aes));
+        self.irq_dirty |= g.aes_step(4, &mut aes, self);
+        self.periph.axi_dma.dma.inner.gdma = g;
+        self.periph.aes = aes;
+    }
+    /// The same for the SHA accelerator (`esp_periph::Gdma::sha_step`).
+    fn sha_dma_step(&mut self) {
+        let (mut g, mut sha) = (std::mem::take(&mut self.periph.axi_dma.dma.inner.gdma), std::mem::take(&mut self.periph.sha));
+        self.irq_dirty |= g.sha_step(5, &mut sha, self);
+        self.periph.axi_dma.dma.inner.gdma = g;
+        self.periph.sha = sha;
+    }
     /// A GP-SPI's MOSI data through the AXI DMA out-channel bound to it (`SOC_GDMA_TRIG_PERIPH_SPI2`
     /// = 1, `_SPI3` = 2, `hal/gdma_channel.h`): walk the descriptor chain, hand the bytes to the
     /// SPI model, complete the channel (OUT_DONE, OUT_EOF, OUT_TOTAL_EOF).
