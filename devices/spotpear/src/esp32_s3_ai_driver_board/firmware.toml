@@ -16,6 +16,7 @@ notes = "vendor xiaozhi build from the 1.28 Box wiki"
 device = "sp-esp32-s3-1.28-box"
 name = "factory"
 seconds = 10
+scroll = true
 console = ["Es8311AudioCodec: ES8311 software reset complete", "WifiConfigurationAp: Access Point started with SSID Xiaozhi-3502", "StateMachine: State: starting -> wifi_configuring"]
 notes = "Wi-Fi setup screen."
 
@@ -34,6 +35,7 @@ notes = "vendor xiaozhi build from the MUMA wiki"
 device = "sp-esp32-s3-1.54-muma"
 name = "factory"
 seconds = 10
+scroll = true
 console = ["Es8311AudioCodec: ES8311 software reset complete", "WifiConfigurationAp: Access Point started with SSID Xiaozhi-3502", "StateMachine: State: starting -> wifi_configuring"]
 notes = "Wi-Fi setup screen."
 
@@ -96,6 +98,7 @@ notes = "image: merged-binary.bin (9651365 bytes, sha256 1d92202971a14423..., me
 [[firmware.proof]]
 name = "xiaozhi"
 seconds = 15
+scroll = true
 console = ["Es8311AudioCodec: ES8311 software reset complete", "WifiConfigurationAp: Access Point started with SSID Xiaozhi-3502", "StateMachine: State: starting -> wifi_configuring"]
 
 [[firmware]]

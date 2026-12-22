@@ -58,6 +58,7 @@ notes = "image inside: merged-binary.bin (merged, flash 16 MB)"
 [[firmware.proof]]
 name = "xiaozhi"
 seconds = 10
+scroll = true
 console = ["GdmaDma: LCD_CAM + GDMA initialized successfully", "HUB75: Driver started successfully", "StateMachine: State: starting -> wifi_configuring"]
 notes = "xiaozhi v2.6.0 (ESP-IDF v6.1) on the panel: the Wi-Fi setup screen with its hotspot name."
 

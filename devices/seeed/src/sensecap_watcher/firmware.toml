@@ -43,6 +43,7 @@ parts = [
 [[firmware.proof]]
 name = "openai-realtime"
 seconds = 12
+scroll = true
 console = ["spd2010: LCD panel create success", "Iot Knob Config Succeed", "Please set openai api key and wifi ssid and password via cmdline"]
 tolerance = 12
 pixels = 0.2

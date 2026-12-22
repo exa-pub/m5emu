@@ -27,6 +27,7 @@ notes = "GPIO 15 and 16 read low: the plain board; BOOT starts the audio test."
 device = "otto-robot-cam"
 name = "xiaozhi"
 seconds = 8
+scroll = true
 script = """
 5.0 board {"t":"key","name":"boot","down":true}
 5.2 board {"t":"key","name":"boot","down":false}

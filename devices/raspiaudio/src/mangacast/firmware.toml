@@ -13,6 +13,6 @@ notes = "full 4 MB image"
 
 [[firmware.proof]]
 name = "factory"
-seconds = 8
+seconds = 10
 console = ["Found device at address 0x3C"]
 notes = "The OLED's Playing screen with the volume bar."

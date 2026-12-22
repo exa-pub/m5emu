@@ -77,5 +77,6 @@ notes = "image inside: merged-binary.bin (merged, flash 16 MB)"
 device = "esp32-s3-touch-amoled-1.75c"
 name = "xiaozhi"
 seconds = 10
+scroll = true
 console = ["StateMachine: State: starting -> wifi_configuring"]
 notes = "Wi-Fi setup screen."

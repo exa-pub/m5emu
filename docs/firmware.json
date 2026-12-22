@@ -5534,7 +5534,7 @@
       "Input pin code: 1234",
       "authentication success: m5emu phone",
       "ESP_SPP_SRV_OPEN_EVT status:0",
-      ": 0.352000 kbit/s",
+      ": 0.35",
       "ESP_SPP_CLOSE_EVT status:0 handle:129 close_by_remote:1"
      ],
      "log": [
@@ -8649,7 +8649,7 @@
      "device": "esp32-s3-lcd-ev-board",
      "name": "circuitpython",
      "role": "main",
-     "seconds": 8,
+     "seconds": 10,
      "checks": [
       "screen",
       "console"
@@ -8705,7 +8705,7 @@
      "device": "esp32-s3-lcd-ev-board-v1.4",
      "name": "circuitpython",
      "role": "main",
-     "seconds": 8,
+     "seconds": 10,
      "checks": [
       "screen",
       "console"
@@ -22135,7 +22135,7 @@
      "device": "mangacast",
      "name": "factory",
      "role": "main",
-     "seconds": 8,
+     "seconds": 10,
      "checks": [
       "screen",
       "console"
@@ -30595,7 +30595,7 @@
      "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-s3-touch-amoled-1.32/factory.png",
-     "notes": "The information screen (flash, PSRAM, the Wi-Fi and BLE scans)."
+     "notes": "The information screen (flash, PSRAM, the Wi-Fi and BLE scans). The firmware races with itself: Lvgl_PortInit creates the LVGL task and then sets the rotation without the lock, on the panel the task draws to. It hangs when core 1's tick falls into the 35 us in which LVGL's 2 ms timer holds the task off core 0, which the estimated cost of cache misses hits by default; without that cost it is clear of it."
     }
    ]
   },

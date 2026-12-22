@@ -14,6 +14,7 @@ notes = "zip holds merged-binary.bin (10052877 B, sha256 54bed796a4644b4155386ca
 [[firmware.proof]]
 name = "xiaozhi"
 seconds = 7
+scroll = true
 script = """
 5.0 board {"t":"key","name":"vol+","down":true}
 5.2 board {"t":"key","name":"vol+","down":false}
@@ -34,6 +35,7 @@ notes = "vendor xiaozhi build; bootloader at 0x0, 16 MB flash"
 [[firmware.proof]]
 name = "vendor"
 seconds = 7
+scroll = true
 script = """
 5.0 board {"t":"key","name":"vol+","down":true}
 5.2 board {"t":"key","name":"vol+","down":false}

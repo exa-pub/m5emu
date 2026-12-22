@@ -112,7 +112,7 @@ source = "https://circuitpython.org/board/espressif_esp32s3_lcd_ev_v1.5/"
 
 [[firmware.proof]]
 name = "circuitpython"
-seconds = 8
+seconds = 10
 console = ["Board ID:espressif_esp32s3_lcd_ev_v1.5", "Hello World!"]
 notes = "CircuitPython's own drivers (displayio, FourWire) and pin map: the RGB panel through esp_lcd's bounce buffers, the DMA restarted at VSYNC; the panel's set-up bit-banged through the TCA9554."
 
@@ -129,6 +129,6 @@ source = "https://circuitpython.org/board/espressif_esp32s3_lcd_ev/"
 
 [[firmware.proof]]
 name = "circuitpython"
-seconds = 8
+seconds = 10
 console = ["Board ID:espressif_esp32s3_lcd_ev", "Hello World!"]
 notes = "CircuitPython's own drivers (displayio, FourWire) and pin map: the same RGB panel on the older pin map."

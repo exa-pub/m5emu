@@ -14,8 +14,9 @@ notes = "flash 8 MB (image header)"
 [[firmware.proof]]
 name = "factory"
 seconds = 10
+args = ["--timing", "ideal"]
 console = ["Adev_Codec: Open codec device OK"]
-notes = "The information screen (flash, PSRAM, the Wi-Fi and BLE scans)."
+notes = "The information screen (flash, PSRAM, the Wi-Fi and BLE scans). The firmware races with itself: Lvgl_PortInit creates the LVGL task and then sets the rotation without the lock, on the panel the task draws to. It hangs when core 1's tick falls into the 35 us in which LVGL's 2 ms timer holds the task off core 0, which the estimated cost of cache misses hits by default; without that cost it is clear of it."
 
 [[firmware]]
 name = "xiaozhi v2.6.0 s3-touch-amoled-1.32"
