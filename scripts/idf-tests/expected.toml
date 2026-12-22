@@ -66,6 +66,12 @@ tests = [
 reason = "known gap: GP-SPI slaves are not modelled"
 
 [[expected]]
+app = "esp_driver_uart/test_apps/uart"
+targets = ["esp32", "esp32s3"]
+tests = ["uart auto baud rate detection"]
+reason = "known gap: the console's UART drives its pad through the IO MUX, and only signals the GPIO matrix puts on a pad reach other peripherals (Pads, crates/core/esp-periph/README.md)"
+
+[[expected]]
 app = "esp_driver_uart/test_apps/uhci"
 targets = ["esp32s3"]
 tests = [
