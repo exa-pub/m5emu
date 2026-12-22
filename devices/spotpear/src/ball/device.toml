@@ -64,6 +64,7 @@ aliases = ["spotpear-esp32-s3-1.28-cam", "sp-esp32-s3-1.28-cam"]
 title = "Spotpear Ball v3 (1.28\" round, OV5640 camera)"
 summary = "ESP32-S3R8 with 32 MB flash, GC9A01 240 × 240 round IPS, ES8311 + ES7210, NS4150B, OV5640, microSD, BOOT"
 parts = ["speaker", "mic", "camera", "sd", "power", "wifi"]
+panels = ["GC9A01"]
 components = ["gc9a01", "es8311", "es7210", "ns4150b", "ov5640", "sdcard"]
 passive = ["MP2636", "AOS3729A-T42 x2"]
 chip = { package = "ESP32-S3R8", flash_mb = 32, flash_id = "ef4019" }
@@ -109,6 +110,7 @@ aliases = ["spotpear-esp32-s3-1.28-cam-low", "sp-esp32-s3-1.28-cam-low"]
 title = "Spotpear Ball v3 (1.28\" round, GC0308 camera)"
 summary = "The v3 board's 0.3 MP SKU: GC0308 camera, ES8311 alone (no ES7210 in its build), NS4150B, microSD, BOOT"
 parts = ["speaker", "mic", "camera", "sd", "power", "wifi"]
+panels = ["GC9A01"]
 components = ["gc9a01", "es8311", "ns4150b", "gc0308", "sdcard"]
 passive = ["MP2636", "AOS3729A-T42"]
 chip = { package = "ESP32-S3R8", flash_mb = 32, flash_id = "ef4019" }
