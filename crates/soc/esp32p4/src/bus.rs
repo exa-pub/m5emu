@@ -243,7 +243,7 @@ impl SocBus {
     /// the read changed (a FIFO popped, a flag cleared). A write gets the next round instead:
     /// what it starts (a countdown armed, a co-processor run) may not show in the deadlines.
     fn periph_read(&mut self, addr: u32, size: u32) -> u32 {
-        self.flush_devices();
+        self.deliver_devices();
         let v = self.periph_read_now(addr, size);
         self.lines_stale |= !Self::controller_only(addr);
         let b = self.device_budget();
@@ -259,7 +259,7 @@ impl SocBus {
         // no source, so it need not derive the lines while they are not stale. With per-round
         // device time (`M5EMU_EAGER_DEVICES`) every write keeps the mark, the reference.
         let before = (self.dtime.lazy() && !self.irq_dirty).then(|| self.presented());
-        self.flush_devices();
+        self.deliver_devices();
         self.periph_write_now(addr, v, size);
         if let Some(b) = before {
             if self.irq_dirty {
@@ -304,30 +304,42 @@ impl SocBus {
     /// Deliver the device time collected since the last delivery (in the round-sized pieces'
     /// sum: every device's time is additive), then derive when the next one is due.
     pub fn flush_devices(&mut self) {
-        let mut c = self.dtime.take();
-        if c == 0 { return; }
-        self.lines_stale = true;
-        while c > 0 { let k = c.min(u32::MAX as u64); self.devices(k as u32); c -= k; }
+        if !self.deliver_devices() { return; }
         let b = self.device_budget();
         self.dtime.set_budget(b);
     }
+    /// `flush_devices` for a caller that derives the next deadline itself, or asks for the next
+    /// round: whether any time had been collected.
+    fn deliver_devices(&mut self) -> bool {
+        let mut c = self.dtime.take();
+        if c == 0 { return false; }
+        self.lines_stale = true;
+        while c > 0 { let k = c.min(u32::MAX as u64); self.devices(k as u32); c -= k; }
+        true
+    }
     /// The host changed something the devices see: deliver their time first, and the next round.
-    pub fn host_edit(&mut self) { self.flush_devices(); self.dtime.touch(); }
+    pub fn host_edit(&mut self) { self.deliver_devices(); self.dtime.touch(); }
 
     /// CPU cycles from now until a device could do something without a register access: change
     /// an interrupt line, memory or what the board sees, or the co-processor's next turn. Early
     /// is fine, late is not; 0 is the next round.
     fn device_budget(&mut self) -> u64 {
+        let board = if self.board_edges { self.board.next_deadline() } else { None };
+        self.dtime.set_board(board);
         let p = &self.periph;
         if p.pmu.requested() || p.cores_reset || p.spi_exec || !p.gpio.changes.is_empty() || !p.gpio.input_changes.is_empty() || p.spi2.dma_tx_pending.is_some() || p.spi2.has_pending_transfer()
             || !p.rmt.0.done.is_empty() { return 0; }
-        let mut b = p.cycles_until_timer() as u64;
+        let timer = p.cycles_until_timer();
+        self.dtime.set_timer(timer);
+        let mut b = timer as u64;
+        // a transmitter fed by DMA: well before 48 symbols are gone
+        if p.rmt.0.is_running() && p.rmt.0.dma_room().is_some() { b = b.min(2_000); }
         let mut at = |c: Option<u64>| if let Some(c) = c { b = b.min(c) };
         at(p.usb.cycles_until_sof());
         for i2s in &p.i2s { at(i2s.cycles_until_tx_frame()); at(i2s.cycles_until_rx_frame()); }
         at(p.gdma.next_deadline());
         // the board's next event (a chip's timer, an edge it drives)
-        if self.board_edges { at(self.board.next_deadline().map(|t| t.saturating_sub(self.cycles))); }
+        at(board.map(|t| t.saturating_sub(self.cycles)));
         // the co-processor's next turn: the first round at which its time is due
         if self.coproc.is_some() {
             let due = (self.coproc_next_ns as u128 * crate::periph::CPU_HZ as u128).div_ceil(1_000_000_000) as u64;
@@ -568,6 +580,29 @@ impl SocBus {
         v.iter().take(16).map(|(pc, n)| format!("[emu] pcs {:#010x}: {}", pc, n)).collect::<Vec<_>>().join("\n")
     }
 
+    /// The RMT's channels with DMA (AHB DMA peripheral 10, `SOC_GDMA_TRIG_PERIPH_RMT0`): symbols into the
+    /// transmitter's memory as it has room, received ones out, the end of a reception as the list's end.
+    fn rmt_dma_step(&mut self) {
+        const RMT: u32 = 10;
+        if let (Some(room), Some(ch)) = (self.periph.rmt.0.dma_room(), self.periph.ahb_dma.inner.gdma.out_channel_for(RMT)) {
+            let mut c = self.periph.ahb_dma.inner.gdma.out[ch];
+            let before = c.int_raw;
+            let bytes = c.pull(self, room * 4, false);
+            self.periph.ahb_dma.inner.gdma.out[ch] = c;
+            self.irq_dirty |= c.int_raw != before;
+            self.periph.rmt.0.dma_symbols(bytes.chunks_exact(4).map(|w| u32::from_le_bytes(w.try_into().unwrap())));
+        }
+        if let Some((words, end)) = self.periph.rmt.0.dma_received() {
+            if let Some(ch) = self.periph.ahb_dma.inner.gdma.in_channel_for(RMT) {
+                let bytes: Vec<u8> = words.iter().flat_map(|w| w.to_le_bytes()).collect();
+                let mut c = self.periph.ahb_dma.inner.gdma.inp[ch];
+                c.push(self, &bytes, 0, end);
+                self.periph.ahb_dma.inner.gdma.inp[ch] = c;
+                self.irq_dirty = true;
+            }
+        }
+    }
+
     fn devices(&mut self, cycles: u32) {
         if self.periph.spi_exec { self.run_spi(); }
         self.poll_sd_cards();
@@ -575,6 +610,7 @@ impl SocBus {
         self.advance_coprocessor();
         self.i2s_step(cycles as u64);
         self.periph.tick(cycles as u64);
+        self.rmt_dma_step();
         // a duty written earlier takes effect at the timer's overflow, a fade's steps at theirs
         let p = &self.periph;
         self.pwm.deliver_if_latched(p.ledc.latched, self.cycles, &mut *self.board, |pin| p.pwm_output(pin));

@@ -57,6 +57,10 @@ their turn. `--fast` drops only the pacing.
   firmware selects; `esp_soc::cpu_clock` converts between the two without losing remainders.
   The bus tells its board the rate (`BoardModel::set_time_base`), and the board's parts count
   nanoseconds from it.
+- **The board's time.** Its parts that keep time (power chip, clock, sensors, touch scans) act at whole
+  milliseconds, whatever steps the SoC's time comes in, and the board names its next deadline.
+- **Switched off.** A board that loses its supply stops its chip: time passes for the board's own
+  parts, the script and the page until it is switched on, which is a power-on reset.
 - **Lazy device time.** A bus collects the cycles and hands them to its devices only when one
   could act: at the next deadline they named, before a register access, after a host edit
   (`esp_soc::devtime`). This is exact as long as every device's time is additive and no deadline

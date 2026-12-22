@@ -443,7 +443,9 @@ impl Wiring for DataWiring {
                 Target::Expander(i, n) => if let Some(e) = &self.expander[i] { e.lock().unwrap().set_input(n, level.unwrap_or(true)) },
             }
         }
-        v.extend(self.held.iter().copied().filter(|h| h.0 != crate::NO_PIN));
+        // a key drives its pin high while it is held and nothing when it is not (its pull-down is the
+        // board's); a slide switch has the pin on one side or the other
+        v.extend(self.held.iter().enumerate().filter(|(i, h)| h.0 != crate::NO_PIN && (h.1 || self.toggles.get(*i).copied().unwrap_or(false))).map(|(_, h)| *h));
         v
     }
     fn camera_lines(&self, _: &Rails) -> Option<(bool, bool)> {

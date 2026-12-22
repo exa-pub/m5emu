@@ -169,7 +169,7 @@ impl SocBus {
     /// the read changed (a FIFO popped, a flag cleared). A write gets the next round instead:
     /// what it starts (a countdown armed, a co-processor run) may not show in the deadlines.
     fn periph_read(&mut self, addr: u32, size: u32) -> u32 {
-        self.flush_devices();
+        self.deliver_devices();
         let v = self.periph_read_now(addr, size);
         self.lines_stale |= !Self::controller_only(addr);
         let b = self.device_budget();
@@ -185,7 +185,7 @@ impl SocBus {
         // no source, so it need not derive the lines while they are not stale. With per-round
         // device time (`M5EMU_EAGER_DEVICES`) every write keeps the mark, the reference.
         let before = (self.dtime.lazy() && !self.irq_dirty).then(|| self.presented());
-        self.flush_devices();
+        self.deliver_devices();
         self.periph_write_now(addr, v, size);
         if let Some(b) = before {
             if self.irq_dirty {
@@ -226,25 +226,33 @@ impl SocBus {
     /// Deliver the device time collected since the last delivery (in the round-sized pieces'
     /// sum: every device's time is additive), then derive when the next one is due.
     pub fn flush_devices(&mut self) {
+        if !self.deliver_devices() { return; }
+        let b = self.device_budget();
+        self.dtime.set_budget(b);
+    }
+    /// `flush_devices` for a caller that derives the next deadline itself, or asks for the next
+    /// round: whether any time had been collected.
+    fn deliver_devices(&mut self) -> bool {
         let mut c = self.dtime.take();
-        if c == 0 { return; }
+        if c == 0 { return false; }
         self.lines_stale = true;
         while c > 0 {
             let k = c.min(u32::MAX as u64) as u32;
             if self.pins_active { self.tick_with_pins(k); } else { self.devices(k); }
             c -= k as u64;
         }
-        let b = self.device_budget();
-        self.dtime.set_budget(b);
+        true
     }
     /// The host changed something the devices see: deliver their time first, and the next round.
-    pub fn host_edit(&mut self) { self.flush_devices(); self.dtime.touch(); }
+    pub fn host_edit(&mut self) { self.deliver_devices(); self.dtime.touch(); }
 
     /// CPU cycles from now until a device could do something without a register access: change
     /// an interrupt line, memory or what the board sees. Early is fine, late is not; 0 is the
     /// next round, for work that is retried at every round and for what is not predicted (the
     /// BLE link controller's service, a transmitting RMT, the board's UART pins).
     fn device_budget(&mut self) -> u64 {
+        let board = if self.board_edges { self.board.next_deadline() } else { None };
+        self.dtime.set_board(board);
         let p = &self.periph;
         if p.spi_exec || p.aes.dma_pending || p.sha.dma_pending || !p.wifi.tx_pending.is_empty() || p.ble_lc.enabled() || self.uart_pins
             || p.rmt.rmt.is_running() || !p.rmt.rmt.done.is_empty() || !p.gpio.changes.is_empty() || p.spi2.has_pending_transfer() { return 0; }
@@ -253,13 +261,15 @@ impl SocBus {
         let per_us = crate::periph::CPU_HZ / 1_000_000;
         let now = self.cycles;
         let until_us = |us: u64| (us * per_us).saturating_sub(now);
-        let mut b = p.cycles_until_timer() as u64;
+        let timer = p.cycles_until_timer();
+        self.dtime.set_timer(timer);
+        let mut b = timer as u64;
         for c in [p.usb.cycles_until_sof(), p.i2s.cycles_until_tx_frame(), p.i2s.cycles_until_rx_frame(),
                   p.ledc.apb_ticks_until_event().map(|t| t.saturating_sub(1) * APB),
                   p.rtc.slow_ticks_until_wdt().map(|t| t.saturating_sub(1) * SLOW),
                   p.wifi.tx_completing.iter().map(|e| until_us(e.0)).min(),
                   p.wifi.air.has_ap().then(|| world::Air::next_event_us(&p.wifi.air).map(until_us)).flatten(),
-                  self.board_edges.then(|| self.board.next_deadline().map(|t| t.saturating_sub(now))).flatten()].into_iter().flatten() {
+                  board.map(|t| t.saturating_sub(now))].into_iter().flatten() {
             b = b.min(c);
         }
         b
@@ -791,5 +801,8 @@ mod tests {
         esp_soc::SocBus::refresh_irq(&mut bus);
         assert_eq!(bus.periph.source_status()[0], 1 << 19);
         assert_eq!(bus.presented()[0], Some(4));
+        bus.write32(0x6002_403c, 0).unwrap();                    // `spi_ll_clear_int_stat`
+        esp_soc::SocBus::refresh_irq(&mut bus);
+        assert_eq!(bus.presented()[0], None);
     }
 }

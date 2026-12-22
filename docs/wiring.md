@@ -12,6 +12,10 @@ tables with an `id` (`bus`, `part`, `key`, `strip`) is merged by id (a device's 
 the common entry with its id or added at the end; `omit = true` removes it), and a device's line
 replaces the common line of its name whole. The M5Stack Core2 is the full example.
 
+What the data says is checked when a device is built (`board_kit::data::check`): references, pins the SoC
+has, shared addresses and selects, lines that read themselves or that nothing reads, members a part
+does not follow. The error names the file's table, its id and the member.
+
 ## Tables
 
 The tables are listed in [wiring-parts.md](wiring-parts.md) (`bus`, `part`) and

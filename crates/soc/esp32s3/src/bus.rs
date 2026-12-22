@@ -610,7 +610,7 @@ impl SocBus {
             if self.mmu[i] != v & 0xffff { self.mmu[i] = v & 0xffff; self.invalidate_tlb(); }
             return;
         }
-        self.flush_ticks();
+        self.deliver_ticks();
         let a = addr & !3;
         // mmio-s1: SPI2 and GDMA writes reach only those two devices' sources (and RAM, the board),
         // so they re-derive interrupt lines only when one of those sources moved.
@@ -1049,10 +1049,16 @@ impl SocBus {
 
     /// Deliver the deferred cycles to the device models now.
     pub fn flush_ticks(&mut self) {
-        let c = std::mem::take(&mut self.tick_pending);
-        if c == 0 { return; }
-        self.tick_impl(c);
+        if !self.deliver_ticks() { return; }
         self.refresh_tick_budget();
+    }
+    /// `flush_ticks` for a caller that derives the next deadline itself afterwards: whether any
+    /// time had been collected.
+    fn deliver_ticks(&mut self) -> bool {
+        let c = std::mem::take(&mut self.tick_pending);
+        if c == 0 { return false; }
+        self.tick_impl(c);
+        true
     }
 
     /// Tell the board which pins carry which PWM signal, where that changed.

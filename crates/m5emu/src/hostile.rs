@@ -153,6 +153,26 @@ fn keys<C: Chip>(device: &str) {
 #[test]
 fn a_key_reaches_its_pin_without_a_read() { for d in ["atom-echo", "cardputer", "kevin-c3", "esp32-c5-touch-lcd-1.69", "esp32-c6-touch-amoled-2.16", "esp32-p4-function-ev-board", "esp32-s31-korvo-1"] { on!(d, keys); } }
 
+/// A board that loses its supply stops its chip without a page being there, and time goes on for
+/// the parts that need none of it, until it is switched on.
+#[test]
+fn a_board_switches_its_chip_off_and_on_without_a_page() {
+    use esp_soc::{HostRequest, SocBus as _};
+    let mut m = machine::<esp32::Esp32>("core2-v1.3");
+    let mut say = |m: &mut Machine<esp32::Esp32>, c: &str| m.bus.board_command(&esp_soc::json::parse_json(c).unwrap()).unwrap();
+    let run = |m: &mut Machine<esp32::Esp32>, ms: u64| { m.max_cycles = m.bus.cycles() + ms * esp32::periph::CPU_HZ / 1000; m.run_switched_off(); std::mem::take(&mut m.host.requests) };
+    assert_eq!(run(&mut m, 5), [], "on USB it stays on");
+    say(&mut m, r#"{"t":"battery","present":false}"#);
+    say(&mut m, r#"{"t":"power","usb":false,"bus5v":false}"#);
+    assert_eq!(run(&mut m, 5), [HostRequest::Power(false)]);
+    let (at, resets) = (m.bus.cycles(), m.reboots);
+    m.switch_off();
+    assert_eq!(run(&mut m, 50), []);
+    assert_eq!((m.bus.cycles() - at, m.reboots), (50 * esp32::periph::CPU_HZ / 1000, resets), "time passes, and no reset is counted");
+    say(&mut m, r#"{"t":"power","usb":true}"#);
+    assert_eq!(run(&mut m, 5), [HostRequest::Power(true)]);
+}
+
 #[test]
 fn no_message_from_a_page_panics_a_machine() { for d in DEVICES { on!(*d, messages); } }
 #[test]

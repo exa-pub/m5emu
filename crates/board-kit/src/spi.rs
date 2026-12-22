@@ -83,6 +83,14 @@ impl SpiBus {
             _ => None,
         }).min()
     }
+    /// Whether a slave has something under way that `next_edge` may name.
+    pub fn moves(&self, alive: Alive) -> bool {
+        self.slaves.iter().any(|s| match s {
+            SpiSlave::Panel(p) => (p.te.is_some() && (p.te_level || (alive.panel && p.panel.tearing()))) || p.panel.next_change().is_some(),
+            SpiSlave::Device(d) => d.dev.lock().unwrap().next_change().is_some(),
+            SpiSlave::Card(_) => false,
+        })
+    }
     /// When a line of this bus next changes by itself after `now_ns`: a TE line, or a BUSY output
     /// whose slave knows when (`Display::next_change`, `SpiDevice::next_change`).
     pub fn next_edge(&self, now_ns: u64, alive: Alive) -> Option<u64> {

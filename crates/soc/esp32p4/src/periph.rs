@@ -579,7 +579,7 @@ impl Peripherals {
             cores_reset: false, core1_reset: false,
             fabric: Fabric::new(CPU_HZ, (250, 6)), i2s_clocks: Clocks::new(18, CPU_HZ), pcnt: Pcnt::new(4, 9 / 2),
             uart: [0, 1].map(|n| { let mut u = Uart::new(UartLayout::C6); u.set_tx_clock(uart_sclk_hz(&ClkRst::new(), n), CPU_HZ / 22); u }),
-            usb: UsbSerialJtag::new(CPU_HZ), systimer: Systimer::new(),
+            usb: UsbSerialJtag::new(CPU_HZ), systimer: Systimer::new().with_rate(44, 45),     // 16 MHz of 360 / 22
             timg: [timer_group(), timer_group()], gpio: { let mut g = P4Gpio::new(); g.strap = 0x08; g }, io_mux: RegRam::new(), i2c: esp_periph::i2c::I2c::new().with_bus_time(40_000_000), i2c1: esp_periph::i2c::I2c::new().with_bus_time(40_000_000),
             // RTC_FAST, LP I2C's default source (`LP_I2C_SCLK_DEFAULT`, `clk_tree_defs.h`), is
             // RC_FAST, about 17.5 MHz (`SOC_CLK_RC_FAST_FREQ_APPROX`)

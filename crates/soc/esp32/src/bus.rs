@@ -476,7 +476,7 @@ impl SocBus {
             if off >= 0x80 { self.periph.spi[i].w[((off - 0x80) / 4) as usize] = v; } else { self.periph.spi[i].regs.write(off, v); }
             return;
         }
-        self.flush_ticks();
+        self.deliver_ticks();
         let old_input = self.periph.gpio.g.input;
         let fx = self.periph.write32(a, v);
         // DPORT_CPU_PER_CONF, RTC_CNTL_CLK_CONF, APB_CTRL_SYSCLK_CONF: the CPU clock
@@ -1008,11 +1008,17 @@ impl SocBus {
     }
     pub fn flush_ticks(&mut self) {
         emu_core::prof!(DEVICE_TIME);
-        let c = std::mem::take(&mut self.tick_pending);
-        if c == 0 { return; }
-        self.tick_impl(c);
+        if !self.deliver_ticks() { return; }
         emu_core::prof!(TICK_BUDGET);
         self.refresh_tick_budget();
+    }
+    /// `flush_ticks` for a caller that derives the next deadline itself afterwards: whether any
+    /// time had been collected.
+    fn deliver_ticks(&mut self) -> bool {
+        let c = std::mem::take(&mut self.tick_pending);
+        if c == 0 { return false; }
+        self.tick_impl(c);
+        true
     }
     fn tick_impl(&mut self, cycles: u32) {
         { emu_core::prof!(DEVICE_SET); self.irq_dirty |= self.periph.tick(cycles as u64); }

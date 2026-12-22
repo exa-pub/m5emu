@@ -12,7 +12,9 @@ pub struct Systimer {
     pub unit: [u64; 2], pub unit_latch: [u64; 2], pub load: [u64; 2],
     pub target: [u64; 3], pub target_conf: [u32; 3], pub period_start: [u64; 3],
     pub int_ena: u32, pub int_raw: u32,
-    ticks_acc: u64,
+    /// counts per tick of the clock domain, as a fraction, and its remainder: 1, except where the CPU
+    /// clock is no multiple of 16 MHz (the P4's 360 MHz)
+    rate: (u64, u64), ticks_acc: u64,
 }
 /// The 52-bit counters.
 const MASK: u64 = (1 << 52) - 1;
@@ -28,8 +30,14 @@ fn ticks_to(now: u64, target: u64) -> u64 { if due(now, target) { 0 } else { tar
 
 impl Systimer {
     /// CONF at reset 0x4600_0000 (every chip's SVD): unit 0 counts from reset.
-    pub fn new() -> Self { Systimer { conf: 0x4600_0000, unit: [0; 2], unit_latch: [0; 2], load: [0; 2], target: [0; 3], target_conf: [0; 3], period_start: [0; 3], int_ena: 0, int_raw: 0, ticks_acc: 0, armed: [false; 3] } }
+    pub fn new() -> Self { Systimer { conf: 0x4600_0000, unit: [0; 2], unit_latch: [0; 2], load: [0; 2], target: [0; 3], target_conf: [0; 3], period_start: [0; 3], int_ena: 0, int_raw: 0, rate: (1, 1), ticks_acc: 0, armed: [false; 3] } }
+    /// A timer that counts `num` for every `den` ticks it is given.
+    pub fn with_rate(mut self, num: u64, den: u64) -> Self { self.rate = (num, den); self }
     pub fn tick(&mut self, ticks: u64) {
+        let (num, den) = self.rate;
+        let total = self.ticks_acc + ticks * num;
+        self.ticks_acc = total % den;
+        let ticks = total / den;
         for u in 0..2 {
             if self.conf & (1 << (30 - u as u32)) != 0 { self.unit[u] = (self.unit[u] + ticks) & ((1u64 << 52) - 1); }
         }
@@ -53,7 +61,6 @@ impl Systimer {
                 self.int_raw |= 1 << t;
             }
         }
-        let _ = &mut self.ticks_acc;
     }
     pub fn read(&mut self, off: u32) -> u32 {
         match off {
@@ -122,7 +129,9 @@ impl Device for Systimer {
             } else if self.armed[t] { ticks_to(now, self.target[t]) } else { continue };
             best = Some(best.map_or(ticks, |b| b.min(ticks)));
         }
-        best
+        // domain ticks until the counter has moved by that much
+        let (num, den) = self.rate;
+        best.map(|counts| (counts * den).saturating_sub(self.ticks_acc).div_ceil(num))
     }
 }
 
@@ -197,5 +206,20 @@ mod tests {
         assert!(!s.irq(0), "a target ahead after the load is not due");
         assert_eq!(s.real_target(0), 1_000_100);
         assert_eq!(s.next_deadline(), Some(1_000_100 - 6));
+    }
+
+    #[test]
+    fn a_rate_below_one_loses_no_count_and_names_its_deadline() {
+        let mut s = Systimer::new().with_rate(44, 45);
+        for _ in 0..1000 { s.tick(9); }
+        assert_eq!(s.unit[0], 8800);
+        s.write(0x20, 8900);
+        s.write(0x50, 1);
+        s.write(0x0, 0x4700_0000);
+        let left = s.next_deadline().unwrap();
+        s.tick(left - 1);
+        assert_eq!(s.int_raw & 1, 0);
+        s.tick(1);
+        assert_eq!(s.int_raw & 1, 1);
     }
 }
