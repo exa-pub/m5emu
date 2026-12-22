@@ -76,7 +76,8 @@ fn a_family_merges_by_id_and_builds_with_its_hook() {
     board.host_command(&esp_soc::json::parse_json(r#"{"t":"key","name":"mute","down":true}"#).unwrap()).unwrap();
     assert_eq!(board.rails.outputs[0], ("mute", 1.0));
     assert!(board.input_levels().contains(&(9, true)), "the flip-flop's Q reaches GPIO9");
-    assert!(board.input_levels().contains(&(7, false)));
+    assert!(!board.input_levels().iter().any(|l| l.0 == 7) && board.board_pulls().1 == 1 << 7, "an open key drives nothing: its pull-down holds the pin");
+    assert_eq!(board.board_pulls().0, 1 << 0 | 1 << 1 | 1 << 2, "the key to ground and the I2C bus are pulled up");
     board.host_command(&esp_soc::json::parse_json(r#"{"t":"key","name":"talk","down":true}"#).unwrap()).unwrap();
     assert!(board.input_levels().contains(&(7, true)), "an active-high key drives its pin high while held");
     assert!(board.force_line("amp", Some(false)) && board.rails.outputs[1] == ("amp", 0.0));
@@ -315,4 +316,39 @@ fn an_amplifier_s_lines_never_reset_the_codec() {
     assert_eq!(play(&mut board), 0);
     board.pwm_changed(5, Some((1000.0, 1.0)));
     assert_eq!(play(&mut board), 1000, "full duty is on");
+}
+
+/// A line's pull holds it while nothing drives its pin, a model's enable switches its output, and
+/// the board's load is its base and every term.
+#[test]
+fn pulls_enables_and_loads_of_the_data() {
+    let text = AMP_TOML.replace("{ id = \"amp\", after = \"codec\", enable = 5 },", "{ id = \"amp\", chip = \"ns4150b\", after = \"codec\", enable = 5 },\n  { id = \"sd\", chip = \"sdcard\", bus = \"spi\", cs = 12, supply = { from = \"gpio6\", pull = \"up\" } },")
+        .replace("[common.wiring]\nbus = [", "[common.wiring]\nload = { base_ma = 50, terms = [{ of = \"gpio7\", ma = 20 }, { of = \"gpio8\", ma = 7, on_ma = 1 }] }\nbus = [{ id = \"spi\", kind = \"spi\", sclk = 13, mosi = 14 }, ")
+        .replace("{ id = \"amp\", after = \"dac\", supply = 6 }", "{ id = \"amp\", after = \"dac\" }");
+    let family: &'static Family = Box::leak(Box::new(Family::parse(&text).unwrap()));
+    let mut board = build(&family.devices[1], &[]).unwrap();
+    let pins = |board: &mut crate::Board, enable: u64, out: u64| { board.lines.out_enable = enable; board.lines.out_level = out; board.refresh(); };
+    assert!(board.rails.card_power, "GPIO 6 floats: its pull-up supplies the card");
+    pins(&mut board, 1 << 6, 0);
+    assert!(!board.rails.card_power);
+    let play = |board: &mut crate::Board| { let mut s = [1000i16, 1000]; board.i2s_output(10, 16_000, 2, &mut s); s[0] };
+    pins(&mut board, 1 << 5, 0);
+    assert_eq!(play(&mut board), 0, "CTRL low: the NS4150B is off");
+    pins(&mut board, 1 << 5, 1 << 5);
+    assert_ne!(play(&mut board), 0);
+    assert_eq!(board.wiring.load_ma(&board.rails), 50.0);
+    pins(&mut board, 3 << 7, 3 << 7);
+    assert_eq!(board.wiring.load_ma(&board.rails), 50.0 + 20.0 + 8.0);
+}
+
+/// A microphone hears nothing while no clock is on its pins.
+#[test]
+fn a_part_without_its_clock_is_silent_on_the_board() {
+    use esp_soc::board::{I2sPins, I2sSide};
+    let text = AMP_TOML.replace("{ id = \"amp\", after = \"dac\", supply = 6 }", "{ id = \"amp\", after = \"dac\" }, { id = \"mic\", chip = \"inmp441\", i2s = \"i2s\", din = 11 }");
+    let family: &'static Family = Box::leak(Box::new(Family::parse(&text).unwrap()));
+    let mut board = build(&family.devices[1], &[]).unwrap();
+    assert!(board.i2s_input(11, 16_000, 2, 4).is_some(), "no pins reported: taken as clocked");
+    board.i2s_pins(&I2sPins { unit: 0, tx: false, side: I2sSide { pdm: false, slave: false, loopback: false, rate: 16_000, bck_hz: 512_000 }, clocks: Vec::new() });
+    assert!(board.i2s_input(11, 16_000, 2, 4).is_none());
 }

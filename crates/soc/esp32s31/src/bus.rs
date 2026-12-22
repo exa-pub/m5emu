@@ -203,6 +203,7 @@ impl SocBus {
         self.pwm.speaker.attach(&*self.board);
         self.periph.sdmmc.board_cards = self.board.sd_cards();
         for (bus, address, device) in self.board.i2c_devices() { match bus { 0 => self.periph.i2c.attach(address, device), 1 => self.periph.i2c1.attach(address, device), _ => {} } }
+        self.irq_dirty |= { let (up, down) = self.board.board_pulls(); self.periph.gpio_s31.g.set_board_pulls(up, down) };
         for (pin, level) in self.board.input_levels() { self.irq_dirty |= self.periph.gpio_s31.g.set_input(pin, level); }
     }
 
@@ -243,14 +244,14 @@ impl SocBus {
     /// A register read: the devices see their time first, and their next deadline follows what
     /// the read changed. A write gets the next round instead (as on the P4).
     fn periph_read(&mut self, addr: u32, size: u32) -> u32 {
-        self.flush_devices();
+        self.deliver_devices();
         let v = self.periph_read_now(addr, size);
         let b = self.device_budget();
         self.dtime.set_budget(b);
         v
     }
     fn periph_write(&mut self, addr: u32, v: u32, size: u32) {
-        self.flush_devices();
+        self.deliver_devices();
         self.periph_write_now(addr, v, size);
         self.dtime.touch();
     }
@@ -274,18 +275,26 @@ impl SocBus {
 
     /// Deliver the device time collected since the last delivery, then derive when the next one is due.
     pub fn flush_devices(&mut self) {
-        let mut c = self.dtime.take();
-        if c == 0 { return; }
-        while c > 0 { let k = c.min(u32::MAX as u64); self.devices(k as u32); c -= k; }
+        if !self.deliver_devices() { return; }
         let b = self.device_budget();
         self.dtime.set_budget(b);
     }
+    /// `flush_devices` for a caller that derives the next deadline itself, or asks for the next
+    /// round: whether any time had been collected.
+    fn deliver_devices(&mut self) -> bool {
+        let mut c = self.dtime.take();
+        if c == 0 { return false; }
+        while c > 0 { let k = c.min(u32::MAX as u64); self.devices(k as u32); c -= k; }
+        true
+    }
     /// The host changed something the devices see: deliver their time first, and the next round.
-    pub fn host_edit(&mut self) { self.flush_devices(); self.dtime.touch(); }
+    pub fn host_edit(&mut self) { self.deliver_devices(); self.dtime.touch(); }
 
     /// CPU cycles from now until a device could do something without a register access. Early
     /// is fine, late is not; 0 is the next round.
     fn device_budget(&mut self) -> u64 {
+        let board = if self.board_edges { self.board.next_deadline() } else { None };
+        self.dtime.set_board(board);
         let p = &self.periph;
         if p.pmu.requested() || p.core0_reset || p.spi_exec || !p.gpio_s31.g.changes.is_empty() || !p.gpio_s31.g.input_changes.is_empty() || !p.wifi_mac.mac.tx_pending.is_empty()
             || [&p.spi2, &p.spi3].iter().any(|s| s.dma_tx_pending.is_some() || s.has_pending_transfer())
@@ -294,7 +303,9 @@ impl SocBus {
         let per_us = crate::periph::CPU_HZ / 1_000_000;
         let now = self.cycles;
         let until_us = |us: u64| (us * per_us).saturating_sub(now);
-        let mut b = p.cycles_until_timer() as u64;
+        let timer = p.cycles_until_timer();
+        self.dtime.set_timer(timer);
+        let mut b = timer as u64;
         // a transmitter fed by DMA: well before 48 symbols are gone
         if p.rmt.is_running() && p.rmt.dma_room().is_some() { b = b.min(2_000); }
         let mut at = |c: Option<u64>| if let Some(c) = c { b = b.min(c) };
@@ -303,7 +314,7 @@ impl SocBus {
         at(p.usb.cycles_until_sof());
         for i2s in &p.i2s { at(i2s.i2s.cycles_until_tx_frame()); at(i2s.i2s.cycles_until_rx_frame()); }
         at(p.lcd_deadline(0));
-        if self.board_edges { at(self.board.next_deadline().map(|t| t.saturating_sub(now))); }
+        at(board.map(|t| t.saturating_sub(now)));
         b
     }
 

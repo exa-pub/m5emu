@@ -204,6 +204,9 @@ mod tests {
         assert_eq!(p.port, Port { framing: Framing::I2s, bits: 16, master: false });
         assert_eq!(p.route, [Src::Left, Src::Zero]);
         assert_eq!(p.gain_db, [0.0, 0.0]);
+        wr(&mut c, 0x32, 0xBF - 40);
+        assert_eq!(c.playback().gain_db[0], -20.0, "half a decibel a step");
+        wr(&mut c, 0x32, 0xBF);
         let m = c.capture();
         assert!(m.live());
         assert_eq!(m.route, [Src::Left, Src::Echo(0)], "0x44 = 0x58: ADC on the left slot, the DAC reference on the right");

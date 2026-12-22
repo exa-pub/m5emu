@@ -494,6 +494,7 @@ pub fn build(info: &'static DeviceInfo, hooks: &[HookDef]) -> Result<Board, Stri
         let Some(c) = made[i].as_ref().and_then(|m| m.leds.clone()) else { continue };
         if let Some(id) = &p.strip { board = board.with_led_chip_shared(id, c); }
     }
+    for k in held_keys.iter().filter(|k| !k.toggle) { if let Some(pin) = k.pin { if !spec.pull.iter().any(|p| p.pin == pin) { board = board.with_pull(pin, false); } } }
     for p in &spec.pull { board = board.with_pull(p.pin, p.level.high()); }
     if let Some(b) = &spec.battery { board = board.with_battery_divider(b.pin, b.ratio); }
     for (_, b) in i2c { board = board.with_i2c(b); }

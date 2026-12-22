@@ -5,6 +5,7 @@ moved from Rust to data (docs/wiring-recipe.md) behaves as before, in seconds.
     python3 scripts/wiring_probe.py core2 szpi_esp32_s3 chd-esp32s3-eye   # families or devices
     python3 scripts/wiring_probe.py all
     python3 scripts/wiring_probe.py --write all     # write the baseline instead
+    python3 scripts/wiring_probe.py --kinds all     # how many devices differ in each kind of field
 
 The binary reads every `device.toml` from `--devices` (this checkout's `devices/`) at run
 time (`M5EMU_DEVICES_DIR`): a family still in Rust whose `device.toml` has a `wiring` is built
@@ -15,6 +16,7 @@ import argparse
 import json
 import os
 import pathlib
+import re
 import subprocess
 import sys
 import tomllib
@@ -94,6 +96,45 @@ def short(v, n=90):
     return s if len(s) <= n else s[:n - 3] + "..."
 
 
+def kinds(old, new):
+    """{kind of field: an example} of the differences: a member of the structure (a panel spec's
+    by its own members), the registers of a chip model at the start, and of each episode the
+    fields of its first step that differs (what follows from it is not told apart)."""
+    out = {}
+
+    def note(kind, x, y):
+        out.setdefault(kind, f"{short(x, 60)} -> {short(y, 60)}")
+
+    a, b = flat(old.get("structure", {})), flat(new.get("structure", {}))
+    for k in sorted(set(a) | set(b)):
+        x, y = a.get(k), b.get(k)
+        if x == y:
+            continue
+        if any(isinstance(v, str) and v.startswith("PanelSpec") for v in (x, y)):
+            p, q = ({m: v.strip() for m, v in re.findall(r"(\w+): (\[[^\]]*\]|\w+\([^)]*\)|[^,}]+)", v or "")} for v in (x, y))
+            for m in sorted(set(p) | set(q)):
+                if p.get(m) != q.get(m):
+                    note(f"panel.{m}", p.get(m), q.get(m))
+        else:
+            note("structure." + re.sub(r"\[\d+\]", "[]", k), x, y)
+    model = {f"i2c{bus['sda']}/{bus['scl']}@{chip[0][2:]}": chip[1].split("::")[-1]
+             for fp in (old, new) for bus in fp["structure"].get("i2c", []) for chip in bus["chips"]}
+    for ea, eb in zip(old.get("episodes", []), new.get("episodes", [])):
+        ra, rb = ea.get("registers_at_start", {}), eb.get("registers_at_start", {})
+        for chip in sorted(set(ra) | set(rb)):
+            if ra.get(chip) != rb.get(chip):
+                note(f"registers.{model.get(chip, chip)}", ra.get(chip) and "", rb.get(chip) and "")
+        la, lb = ({e["step"]: e["set"] for e in ep["log"]} for ep in (ea, eb))
+        for step in sorted(set(la) | set(lb)):
+            x, y = la.get(step, {}), lb.get(step, {})
+            if x != y:
+                for k in sorted(set(x) | set(y)):
+                    if x.get(k) != y.get(k):
+                        note("step." + k, x.get(k), y.get(k))
+                break
+    return out
+
+
 def differences(old, new, limit):
     """Lines saying how fingerprint `new` differs from `old`, at most `limit` of each part."""
     lines = []
@@ -143,6 +184,7 @@ def main():
     ap.add_argument("--write", action="store_true", help="write the fingerprints as the baseline")
     ap.add_argument("-j", "--jobs", type=int, default=1)
     ap.add_argument("--limit", type=int, default=5, help="differences shown per part of a device")
+    ap.add_argument("--kinds", action="store_true", help="count the devices that differ by kind of field, with one of each and an example")
     a = ap.parse_args()
     devices_dir, baseline = pathlib.Path(a.devices).resolve(), pathlib.Path(a.baseline)
     got = probe(pathlib.Path(a.bin), resolve(a.targets, devices_dir), devices_dir, max(1, a.jobs))
@@ -152,6 +194,15 @@ def main():
             (baseline / f"{id_}.json").write_text(json.dumps(fp, indent=1, sort_keys=True) + "\n")
         print(f"wrote {len(got)} fingerprints to {baseline}")
         return 0
+    if a.kinds:
+        seen = {}
+        for id_, fp in sorted(got.items()):
+            path = baseline / f"{id_}.json"
+            for kind, example in (kinds(json.loads(path.read_text()), fp) if path.exists() else {"no baseline": ""}).items():
+                seen.setdefault(kind, []).append((id_, example))
+        for kind, on in sorted(seen.items(), key=lambda k: -len(k[1])):
+            print(f"{len(on):4} {kind}: {on[0][0]}: {on[0][1]}")
+        return 1 if seen else 0
     failed = 0
     for id_, fp in sorted(got.items()):
         path = baseline / f"{id_}.json"

@@ -86,8 +86,8 @@ impl esp_soc::SocBus for SocBus {
     fn cpu_cycles_in(&self, time: u64) -> u64 { self.cpu_clock.cycles_in(time) }
     fn next_deadline(&self) -> Option<u64> {
         // the timers as they read once the deferred device time is delivered
-        let timer = match esp_periph::mmio::Dispatch::cycles_until_deadline_after(&self.periph, self.dtime.pending()) { u32::MAX => None, cycles => Some(cycles.max(1) as u64) };
-        let board = self.board.next_deadline().map(|at| at.saturating_sub(self.cycles).max(1));
+        let timer = self.dtime.timer(|| esp_periph::mmio::Dispatch::cycles_until_deadline_after(&self.periph, self.dtime.pending()));
+        let board = self.dtime.board(|| self.board.next_deadline()).map(|at| at.saturating_sub(self.cycles).max(1));
         // LCD_CAM's panel taking pixels: its DMA's EOF interrupts are what refill a bounce buffer
         let lcd = self.periph.lcd_deadline(self.dtime.pending()).map(|c| c.max(1));
         timer.into_iter().chain(board).chain(lcd).min()
