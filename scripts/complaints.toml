@@ -45,6 +45,11 @@ why = "The Wi-Fi library and ESP-Hosted report settings at the warning level. ht
 
 [[complaint]]
 class = "silicon"
+match = ["^wifi:sta is connecting, cannot set config"]
+why = "ESP-IDF's supplicant, told that a transition is over, clears the BSSID it moved to (`clear_bssid_flag_and_channel`) while the Wi-Fi library still counts as connecting: https://github.com/espressif/esp-idf/blob/v5.5/components/wpa_supplicant/esp_supplicant/src/esp_common.c#L93"
+
+[[complaint]]
+class = "silicon"
 match = ["^(H_API|H_SDIO_DRV|transport|sdio_wrapper): .*(link not yet up|Version mismatch|Upgrade co-proc)", "^transport: Version mismatch", "^eh_init_evt: major version mismatch", "^eh_init_evt: Missing SDIO_MODE", "^rpc_rsp: Hosted RPC_Resp", "^slave_ctrl: req_wifi_sta_get_ap_info", "^slave_rpc: No SSID configured", "Read Wireless firmware version failed"]
 why = "The host's and the co-processor's ESP-Hosted releases differ, or the host asks before the link is up or associated. https://github.com/esphome/esp-hosted-firmware/issues/26"
 

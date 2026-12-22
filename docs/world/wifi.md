@@ -10,6 +10,9 @@ transmit result words) are in that crate's source. The access point behind the s
 
 - **Time.** `next_event_us` names when something may be due and joins the bus's tick budget;
   `advance_to` lets the network behind the access point answer and the host's sockets be read.
+- **The MAC's TBTT interrupt.** A dozing station wakes for a beacon by it (`esp_periph::mac_time`);
+  without it a station never sees the TIM and gets what waits for it only when it sends something.
+- **Frames without FCS.** The descriptors count it; the adapter leaves it out both ways.
 - **Receive capacity.** At a PPDU's end the adapter asks `rx_due` with what its ring can take:
   on the ESP32 the descriptors the hardware may fill, walked from where it writes next while
   the owner bit is set, `has_data` is clear and `next` is non-zero, at most 64. It writes as

@@ -10,7 +10,7 @@ reaches them through two seams the station implements, `ble::BleAir` and `bt::Bt
 [tx=DBM] [interval=MS] ...` puts an advertiser on the medium. Its events are `advInterval` plus
 a 0-10 ms `advDelay` apart, each on channels 37, 38 and 39. The RSSI comes from the medium with
 the peer's own shadowing draw; a PDU is lost by its SNR in a 1 MHz channel (the S3 datasheet's
--97 dBm sensitivity) and by the share of a WiFi interferer in that channel. Whether a PDU
+sensitivities, -97 dBm on LE 1M, -93.5 on LE 2M) and by the share of a WiFi interferer in that channel. Whether a PDU
 arrives is a draw from (seed, peer, event, channel), so asking in other windows gives the same
 answer.
 
