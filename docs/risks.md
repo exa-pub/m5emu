@@ -6,12 +6,18 @@ and code comments cite them; a risk that is closed leaves the list.
 - **R2** The strongest oracles are manual: lockstep, branch, snapshot and stress tests and the QEMU
   oracle are `#[ignore]`d and run by hand or by the nightly workflow; the arm64 test job does not
   gate a release; the Xtensa JIT parity test is x86-only.
-- **R3** Instruction semantics without an independent oracle, or none but a text: the CLIC, the
-  P4's hardware loops, Xtensa timer, edge and NMI interrupts, unaligned and faulting PIE accesses,
-  the PIE of P4 silicon before v3 and the S31's own PIE instructions. The PIE matches the TRMs'
-  pseudocode (`pie_trm`), but where they are silent or contradict themselves only another
-  emulator, never silicon, decided ([xtensa-lx7](../crates/core/xtensa-lx7/README.md#known-discrepancies),
-  [riscv-rv32](../crates/core/riscv-rv32/README.md#known-discrepancies)).
+- **R3** Instruction semantics, by the strongest check each has. Nothing was compared with silicon.
+  - Against QEMU: the base ISAs, both FPUs with rounding and flags, Zb*, Zcb, Zcmp, Zcmt,
+    software interrupts.
+  - Against the TRMs' pseudocode: every PIE instruction they describe. Where they are silent or
+    contradict themselves, Espressif's libraries or its emulator decided, and the
+    READMEs of [xtensa-lx7](../crates/core/xtensa-lx7/README.md#known-discrepancies) and
+    [riscv-rv32](../crates/core/riscv-rv32/README.md#known-discrepancies) list the guesses.
+  - Against esp-nn's and esp-dsp's C (`scripts/simd-libs.sh`): what their assembly uses, about two
+    thirds of the S3's PIE and a quarter of the P4's, `esp.lp.setup` alone of the hardware loops,
+    and P4 silicon before v3 as far as esp-nn goes.
+  - Without any: the CLIC, the other hardware-loop instructions beyond their encoding, Xtensa
+    timer, edge and NMI interrupts, PIE accesses that fault, the S31's own PIE instructions.
 - **R5** GDMA OUT_LINK RESTART reloads the list's head, where the TRM says it goes on from the last
   address.
 - **R8** Registers without a model answer from their descriptions; the radio blocks have no
