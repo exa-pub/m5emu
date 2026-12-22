@@ -80,6 +80,7 @@ pub struct SocBus {
     /// the PWM signals the pins carry as the board last heard of them, and the board's speaker on
     /// a pin (`pwm.speaker`), which also hears the levels software drives there
     pub(crate) pwm: esp_soc::board::PwmPins,
+    pub(crate) i2s_loop: esp_soc::audio::I2sLoop,
     /// when the board's parts last caught up
     board_at: u64,
     /// the software TLB and write versions of the memories (`emu_core::pagemap`): whatever changes
@@ -88,6 +89,8 @@ pub struct SocBus {
     /// device time not delivered yet (`esp_soc::devtime`): delivered at the devices' next
     /// deadline (`device_budget`), at a register access, and at the round after one
     pub dtime: esp_soc::devtime::DeviceTime,
+    /// what the cores' cycles take at the CPU clock firmware selected
+    pub cpu_clock: esp_soc::cpu_clock::CpuClock,
 }
 
 /// GP-SPI2's GPIO-matrix signals (`soc/gpio_sig_map.h`): CLK 53, Q (MISO, input) 54, D (MOSI) 55,
@@ -134,11 +137,11 @@ impl SocBus {
             flash_mmu: vec![0; MMU_ENTRIES], psram_mmu: vec![0; MMU_ENTRIES], flash_mmu_index: 0, psram_mmu_index: 0,
             periph: Peripherals::new(mac, rev), board: Box::new(esp_soc::NoBoard), core: 0,
             cycles: 0, last_fault: None, irq_dirty: true, lines_stale: true, gpio_events: None, debug: Default::default(), pc_hist: None, rev, coproc: None, coproc_next_ns: 0, coproc_board_enable: true, board_edges: false, pwm: esp_soc::board::PwmPins::new(crate::periph::P4Gpio::PINS, crate::periph::CPU_HZ), board_at: 0,
-            pages: PageMap::new(&[0; 7]), dtime: Default::default(),
+            pages: PageMap::new(&[0; 7]), dtime: Default::default(), cpu_clock: esp_soc::cpu_clock::CpuClock::new(crate::periph::CPU_HZ), i2s_loop: Default::default(),
         }.with_pages()
     }
 
-    fn with_pages(mut self) -> Self { self.memory_resized(); self }
+    fn with_pages(mut self) -> Self { self.memory_resized(); self.refresh_cpu_clock(); self }
     /// A buffer was replaced: size the version table again.
     pub fn memory_resized(&mut self) {
         let sizes = [self.rom.len(), self.l2mem.len(), self.tcm.len(), self.lp_rom.len(), self.lp_ram.len(), self.flash.len(), self.psram.len()];
@@ -282,6 +285,22 @@ impl SocBus {
         })
     }
 
+    /// The CPU clock the registers select (`clk_ll_cpu_get_*` in ESP-IDF's
+    /// `hal/esp32p4/include/hal/clk_tree_ll.h`): HP_CLK_CTRL.HP_ROOT_CLK_SRC_SEL 1:0 (the crystal, the
+    /// CPLL, RC_FAST) over ROOT_CLK_CTRL0's divider, 12:5 plus one and the fraction 20:13 / 28:21.
+    fn cpu_hz(&mut self) -> u64 {
+        let (src, div) = (self.periph.read32(0x5011_1040) & 3, self.periph.read32(0x500e_6004));
+        let src = match src { 0 => 40_000_000, 1 => crate::periph::CPU_HZ, _ => esp_periph::timg::RC_FAST_HZ };
+        esp_soc::cpu_clock::divided(src, (div >> 5 & 0xff) + 1, div >> 13 & 0xff, div >> 21 & 0xff)
+    }
+    /// Follow the CPU clock firmware selected.
+    pub(crate) fn refresh_cpu_clock(&mut self) {
+        let hz = self.cpu_hz();
+        if self.cpu_clock.set_hz(hz) && self.debug.has("clock") {
+            eprintln!("[clock] {:.6} s: CPU at {} MHz", self.cycles as f64 / crate::periph::CPU_HZ as f64, hz as f64 / 1e6);
+        }
+    }
+
     /// Deliver the device time collected since the last delivery (in the round-sized pieces'
     /// sum: every device's time is additive), then derive when the next one is due.
     pub fn flush_devices(&mut self) {
@@ -300,7 +319,7 @@ impl SocBus {
     /// is fine, late is not; 0 is the next round.
     fn device_budget(&mut self) -> u64 {
         let p = &self.periph;
-        if p.pmu.requested() || p.spi_exec || !p.gpio.changes.is_empty() || !p.gpio.input_changes.is_empty() || p.spi2.dma_tx_pending.is_some() || p.spi2.has_pending_transfer()
+        if p.pmu.requested() || p.cores_reset || p.spi_exec || !p.gpio.changes.is_empty() || !p.gpio.input_changes.is_empty() || p.spi2.dma_tx_pending.is_some() || p.spi2.has_pending_transfer()
             || !p.rmt.0.done.is_empty() { return 0; }
         let mut b = p.cycles_until_timer() as u64;
         let mut at = |c: Option<u64>| if let Some(c) = c { b = b.min(c) };
@@ -351,6 +370,8 @@ impl SocBus {
             0x5008_E380 => self.psram_mmu_index = v & 0x3ff,
             _ => {
                 self.periph.write32(a, v);
+                // HP_SYS_CLKRST_ROOT_CLK_CTRL0, LP_AONCLKRST_HP_CLK_CTRL: the CPU clock
+                if matches!(a, 0x500e_6004 | 0x5011_1040) { self.refresh_cpu_clock(); }
                 // LEDC, MCPWM, the GPIO matrix, HP_SYS_CLKRST (their clocks): what the pins' PWM signals are
                 if matches!(a >> 12, 0x500D3 | 0x500C0 | 0x500C1 | 0x500E0 | 0x500E6) { self.deliver_pwm(); }
                 if self.periph.spi_exec { self.run_spi(); }
@@ -558,7 +579,6 @@ impl SocBus {
         let p = &self.periph;
         self.pwm.deliver_if_latched(p.ledc.latched, self.cycles, &mut *self.board, |pin| p.pwm_output(pin));
         self.deliver_rmt_frames();
-        self.periph.gpio.input_changes.clear();
         // the board's parts act when one of them is due and at least every BOARD_STEP (what a
         // chip drives after the firmware talked to it, a touch scan); reads of GPIO_IN catch up
         if self.board_edges && (self.board.next_deadline().is_some_and(|at| at <= self.cycles) || self.cycles >= self.board_at + BOARD_STEP) {
@@ -586,6 +606,9 @@ impl SocBus {
         } else {
             self.board.spi_transfer(2, &transfer.tx, transfer.rx_len)
         };
+        // in full duplex the host hears its own MOSI when the matrix takes MISO from that pad
+        let looped = transfer.full_duplex && transfer.mosi && transfer.rx_len > 0 && self.periph.gpio.loops(54, 55);
+        let rx = if looped { transfer.tx[transfer.pre_len.min(transfer.tx.len())..].to_vec() } else { rx };
         // DMA_RX_ENA: the received bytes go into the AXI DMA's list
         if transfer.dma_rx && transfer.rx_len > 0 {
             let mut g = std::mem::take(&mut self.periph.axi_dma.dma.inner.gdma);
@@ -745,8 +768,9 @@ impl Bus for SocBus {
     #[inline(always)]
     fn chain_allowed(&self) -> bool { !self.irq_dirty && !esp_soc::SocBus::sw_reset(self) }
     fn tick(&mut self, cycles: u32) -> u32 {
-        self.cycles += cycles as u64;
-        if !self.dtime.tick(cycles as u64) { return 0; }
+        let time = self.cpu_clock.time_of(cycles);
+        self.cycles += time;
+        if !self.dtime.tick(time) { return 0; }
         self.flush_devices();
         1
     }
@@ -759,4 +783,17 @@ impl Bus for SocBus {
     fn note_core(&mut self, core: u32) { self.core = (core & 1) as usize; }
     #[inline(always)]
     fn block_break(&self) -> bool { self.irq_dirty }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use emu_core::Bus;
+
+    /// ESP-IDF waits for the PSRAM controller's FIFOs to be empty before a light sleep.
+    #[test]
+    fn the_psram_controller_reads_idle() {
+        let mut bus = SocBus::new(1 << 20, 1 << 20, [0; 6], (1, 0));
+        assert_eq!(bus.read32(0x5008_e178).unwrap(), 0xfc00_0000);
+    }
 }

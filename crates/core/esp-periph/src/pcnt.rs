@@ -4,7 +4,8 @@
 //! down as its CONF0 says, and the counter's watch points raise the unit's interrupt.
 //!
 //! Inputs, as `fabric` numbers them: 4 u + 0 and + 1 the channels' edge inputs, + 2 and + 3 their
-//! level inputs (the order of `PCNT_SIG_CH0_IN0_IDX` ..).
+//! level inputs (the order of `PCNT_SIG_CH0_IN0_IDX` ..); 32 + u the clear input of the C5, P4 and S31
+//! (`PCNT_RST_IN0_IDX`), which zeroes the counter when it goes high.
 //!
 //! STATUS: at every watch-point event the unit's latches are written anew, so that they name the
 //! points this event reached. Bits 1:0 say how the counter last came to zero or passed it: 0 from
@@ -21,6 +22,9 @@ const THRES0: u32 = 1 << 14;
 const THRES1: u32 = 1 << 15;
 const ZERO: u32 = 1 << 11;
 
+/// The number of the first clear input.
+const CLEAR: u32 = 32;
+
 /// A unit's input behind the glitch filter: the level it takes, and the change not yet as old as
 /// the filter's threshold.
 #[derive(Clone, Copy, Default, emu_snap::Snap)]
@@ -35,6 +39,9 @@ pub struct Pcnt {
     /// what the edges of one moment add up to: both channels of a unit count as one step
     step: [i32; 8], step_at: u64,
     ram: RegRam,
+    /// words a unit has in the block: 3 (CONF0..2), 4 with CONF3 (the C5 and S31: step events, which
+    /// are not modelled)
+    words: u32, conf3: [u32; 8],
     pub events: u64,
     /// bus cycles in an APB cycle, for the filter
     per_apb: u64,
@@ -47,8 +54,10 @@ impl Pcnt {
         // CONF0 resets with the filter on at 16 cycles and the zero and limit events on
         // (0x3c10), CTRL with every unit held in reset (`regspec.txt` of the chips)
         Pcnt { units, conf: [[0x3c10, 0, 0]; 8], cnt: [0; 8], latched: [0; 8], int_raw: 0, int_ena: 0, ctrl: if units == 8 { 0x5555 } else { 0x55 },
-               inputs: [[Input::default(); 4]; 8], step: [0; 8], step_at: 0, ram: RegRam::new(), events: 0, per_apb, now: 0 }
+               inputs: [[Input::default(); 4]; 8], step: [0; 8], step_at: 0, ram: RegRam::new(), words: 3, conf3: [0; 8], events: 0, per_apb, now: 0 }
     }
+    /// A block whose units have a CONF3.
+    pub fn with_conf3(mut self) -> Self { self.words = 4; self }
     pub fn irq(&self) -> bool { self.int_raw & self.int_ena != 0 }
     fn units(&self) -> usize { self.units as usize }
     fn held(&self, u: usize) -> bool { self.ctrl & (3 << (2 * u)) != 0 }
@@ -115,6 +124,12 @@ impl Pcnt {
 impl PadDevice for Pcnt {
     fn advance(&mut self, now: u64) { self.now = now; self.settle(now); self.finish_step(None); }
     fn input(&mut self, n: u32, level: bool, When { at, .. }: When) {
+        if n >= CLEAR {
+            self.settle(at);
+            self.finish_step(None);
+            if level { self.cnt[(n - CLEAR) as usize] = 0; }
+            return;
+        }
         let (u, i) = (n as usize / 4, n as usize % 4);
         self.now = self.now.max(at);
         self.settle(at);
@@ -126,6 +141,7 @@ impl PadDevice for Pcnt {
         if self.filter(u) == 0 && level != self.inputs[u][i].level { self.accept(u, i); }
     }
     fn needs(&self, n: u32) -> Option<u32> {
+        if n >= CLEAR { return (n - CLEAR < u32::from(self.units)).then_some(1 << 20); }
         let (u, i) = (n as usize / 4, n as usize % 4);
         if u >= self.units() { return None; }
         // a channel that counts nothing still sees its inputs, so that setting its mode is no edge
@@ -138,9 +154,10 @@ impl Device for Pcnt {
     fn read(&mut self, off: u32) -> u32 {
         let units = self.units();
         if off < 0x80 { self.settle(self.now); self.finish_step(None); }
-        let (conf, cnt) = (12 * units as u32, 4 * units as u32);
+        let (unit, cnt) = (4 * self.words, 4 * units as u32);
+        let conf = unit * units as u32;
         match off {
-            o if o < conf => self.conf[(o / 12) as usize][(o % 12 / 4) as usize],
+            o if o < conf => if o % unit == 12 { self.conf3[(o / unit) as usize] } else { self.conf[(o / unit) as usize][(o % unit / 4) as usize] },
             o if o < conf + cnt => self.cnt[((o - conf) / 4) as usize] as u16 as u32,
             o if (conf + cnt..conf + cnt + 0x10).contains(&o) => match o - conf - cnt { 0 => self.int_raw, 4 => self.int_raw & self.int_ena, 8 => self.int_ena, _ => 0 },
             o if (conf + cnt + 0x10..conf + 2 * cnt + 0x10).contains(&o) => self.latched[((o - conf - cnt - 0x10) / 4) as usize],
@@ -152,9 +169,10 @@ impl Device for Pcnt {
         self.settle(self.now);
         self.finish_step(None);
         let units = self.units();
-        let (conf, cnt) = (12 * units as u32, 4 * units as u32);
+        let (unit, cnt) = (4 * self.words, 4 * units as u32);
+        let conf = unit * units as u32;
         match off {
-            o if o < conf => self.conf[(o / 12) as usize][(o % 12 / 4) as usize] = v,
+            o if o < conf => if o % unit == 12 { self.conf3[(o / unit) as usize] = v } else { self.conf[(o / unit) as usize][(o % unit / 4) as usize] = v },
             o if o < conf + cnt => {}
             o if (conf + cnt..conf + cnt + 0x10).contains(&o) => match o - conf - cnt { 8 => self.int_ena = v & ((1 << units) - 1), 12 => self.int_raw &= !v, _ => {} },
             o if (conf + cnt + 0x10..conf + 2 * cnt + 0x10).contains(&o) => {}

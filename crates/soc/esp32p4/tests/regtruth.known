@@ -191,27 +191,27 @@
 5008149c reserved-written fallback DMA.CH4_INTCLEAR1 bits=fffffff0 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 5008149c wo-echo fallback DMA.CH4_INTCLEAR1 bits=0000000f got=ffffffff  # class: a write-only (write-trigger) bit reads back what was written; ESP-IDF's HAL never reads *_CLR, *_W1TS/W1TC or trigger registers back
 50083000 reserved-written in-model SDHOST.CTRL bits=fffff028 got=fffffff8  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
-50083000 rw-lost in-model SDHOST.CTRL bits=00000007 got=fffffff8
+50083000 rw-lost in-model SDHOST.CTRL bits=00000007 got=fffffff8  # reviewed: commands and status bits the model clears as it acts, card detect as the board has it
 5008300c reserved-written in-model SDHOST.CLKSRC bits=fffffff0 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 50083010 reserved-written in-model SDHOST.CLKENA bits=fffcfffc got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 50083018 reserved-written in-model SDHOST.CTYPE bits=fffcfffc got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 5008301c reserved-written in-model SDHOST.BLKSIZ bits=ffff0000 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 50083024 reserved-written in-model SDHOST.INTMASK bits=fffc0000 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 5008302c reserved-written in-model SDHOST.CMD bits=5f000000 got=7fffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
-5008302c rw-lost in-model SDHOST.CMD bits=80000000 got=7fffffff
-50083044 rw-lost in-model SDHOST.RINTSTS bits=0003ffff got=00000000
+5008302c rw-lost in-model SDHOST.CMD bits=80000000 got=7fffffff  # reviewed: commands and status bits the model clears as it acts, card detect as the board has it
+50083044 rw-lost in-model SDHOST.RINTSTS bits=0003ffff got=00000000  # reviewed: commands and status bits the model clears as it acts, card detect as the board has it
 50083048 reset fallback SDHOST.STATUS bits=00000710 got=00000006  # not read by any proof (census.json of scripts/census.py)
 5008304c reserved-written in-model SDHOST.FIFOTH bits=8800f000 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
-50083050 reset fallback SDHOST.CDETECT bits=00000003 got=00000003
+50083050 reset fallback SDHOST.CDETECT bits=00000003 got=00000003  # reviewed: commands and status bits the model clears as it acts, card detect as the board has it
 50083064 reserved-written in-model SDHOST.DEBNCE bits=ff000000 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 50083074 reserved-written in-model SDHOST.UHS bits=fffcffff got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 50083078 reserved-written in-model SDHOST.RST_N bits=fffffffc got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 50083080 reserved-written in-model SDHOST.BMOD bits=fffff87c got=fffffffe  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
-50083080 rw-lost in-model SDHOST.BMOD bits=00000001 got=fffffffe
-5008308c rw-lost in-model SDHOST.IDSTS bits=0001ff37 got=00000000
+50083080 rw-lost in-model SDHOST.BMOD bits=00000001 got=fffffffe  # reviewed: commands and status bits the model clears as it acts, card detect as the board has it
+5008308c rw-lost in-model SDHOST.IDSTS bits=0001ff37 got=00000000  # reviewed: commands and status bits the model clears as it acts, card detect as the board has it
 50083090 reserved-written in-model SDHOST.IDINTEN bits=fffffcc8 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
-50083100 rw-lost fallback SDHOST.CARDTHRCTL bits=ffff0007 got=00000000
-5008310c rw-lost fallback SDHOST.EMMCDDR bits=80000003 got=00000000
+50083100 rw-lost fallback SDHOST.CARDTHRCTL bits=ffff0007 got=00000000  # reviewed: commands and status bits the model clears as it acts, card detect as the board has it
+5008310c rw-lost fallback SDHOST.EMMCDDR bits=80000003 got=00000000  # reviewed: commands and status bits the model clears as it acts, card detect as the board has it
 50083110 rw-lost fallback SDHOST.ENSHIFT bits=0000000f got=00000000  # not read by any proof (census.json of scripts/census.py)
 50083200 rw-lost fallback SDHOST.BUFFIFO bits=ffffffff got=00000000  # not read by any proof (census.json of scripts/census.py)
 50083800 reserved-written in-model SDHOST.CLK_EDGE_SEL bits=fe000000 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
@@ -375,6 +375,7 @@
 5008e02c reserved in-model MEMSPI2.RD_STATUS bits=00000200 got=00000200  # not read by any proof (census.json of scripts/census.py)
 5008e02c rw-lost in-model MEMSPI2.RD_STATUS bits=00ff0000 got=00000000  # not read by any proof (census.json of scripts/census.py)
 5008e054 rw-lost fallback MEMSPI2.FSM bits=0007ff80 got=00000000  # not read by any proof (census.json of scripts/census.py)
+5008e178 reset fallback MEMSPI2.SMEM_AXI_ADDR_CTRL bits=fc000000 got=fc000000  # reviewed: the FIFOs read empty, which ESP-IDF waits for (psram_ctrlr_ll_wait_all_transaction_done)
 5008e3fc reset fallback MEMSPI2.DATE bits=02101040 got=02101040  # not read by any proof (census.json of scripts/census.py)
 5008e3fc rw-lost fallback MEMSPI2.DATE bits=0fffffff got=00000000  # not read by any proof (census.json of scripts/census.py)
 5008f02c reset in-model MEMSPI3.RD_STATUS bits=00000200 got=00000200  # not read by any proof (census.json of scripts/census.py)
@@ -589,120 +590,120 @@
 500a1114 reset in-model ISP.CAM_CNTL bits=00000004 got=00000000  # not read by any proof (census.json of scripts/census.py)
 500a1114 reserved-written in-model ISP.CAM_CNTL bits=fffffff0 got=fffffffd  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 500a1114 rw-lost in-model ISP.CAM_CNTL bits=00000002 got=fffffffd  # not read by any proof (census.json of scripts/census.py)
-500c0000 reserved-written fallback MCPWM0.CLK_CFG bits=ffffff00 got=ffffffff
-500c0004 reserved-written fallback MCPWM0.TIMER0_CFG0 bits=fc000000 got=ffffffff
-500c0008 reserved-written fallback MCPWM0.TIMER0_CFG1 bits=ffffffe0 got=ffffffff
-500c000c reserved-written fallback MCPWM0.TIMER0_SYNC bits=ffe00000 got=ffffffff
-500c0014 reserved-written fallback MCPWM0.TIMER1_CFG0 bits=fc000000 got=ffffffff
-500c0018 reserved-written fallback MCPWM0.TIMER1_CFG1 bits=ffffffe0 got=ffffffff
-500c001c reserved-written fallback MCPWM0.TIMER1_SYNC bits=ffe00000 got=ffffffff
-500c0024 reserved-written fallback MCPWM0.TIMER2_CFG0 bits=fc000000 got=ffffffff
-500c0028 reserved-written fallback MCPWM0.TIMER2_CFG1 bits=ffffffe0 got=ffffffff
-500c002c reserved-written fallback MCPWM0.TIMER2_SYNC bits=ffe00000 got=ffffffff
-500c003c reserved-written in-model MCPWM0.GEN0_STMP_CFG bits=fffffc00 got=fffffcff
+500c0000 reserved-written fallback MCPWM0.CLK_CFG bits=ffffff00 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
+500c0004 reserved-written fallback MCPWM0.TIMER0_CFG0 bits=fc000000 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
+500c0008 reserved-written fallback MCPWM0.TIMER0_CFG1 bits=ffffffe0 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
+500c000c reserved-written fallback MCPWM0.TIMER0_SYNC bits=ffe00000 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
+500c0014 reserved-written fallback MCPWM0.TIMER1_CFG0 bits=fc000000 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
+500c0018 reserved-written fallback MCPWM0.TIMER1_CFG1 bits=ffffffe0 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
+500c001c reserved-written fallback MCPWM0.TIMER1_SYNC bits=ffe00000 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
+500c0024 reserved-written fallback MCPWM0.TIMER2_CFG0 bits=fc000000 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
+500c0028 reserved-written fallback MCPWM0.TIMER2_CFG1 bits=ffffffe0 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
+500c002c reserved-written fallback MCPWM0.TIMER2_SYNC bits=ffe00000 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
+500c003c reserved-written in-model MCPWM0.GEN0_STMP_CFG bits=fffffc00 got=fffffcff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 500c003c rw-lost in-model MCPWM0.GEN0_STMP_CFG bits=00000300 got=fffffcff
-500c0040 reserved-written fallback MCPWM0.GEN0_TSTMP_A bits=ffff0000 got=ffffffff
-500c0044 reserved-written fallback MCPWM0.GEN0_TSTMP_B bits=ffff0000 got=ffffffff
-500c0048 reserved-written fallback MCPWM0.GEN0_CFG0 bits=fffffc00 got=ffffffff
-500c004c reserved-written fallback MCPWM0.GEN0_FORCE bits=ffff0000 got=ffffffff
-500c0050 reserved-written fallback MCPWM0.GEN0_A bits=ff000000 got=ffffffff
-500c0054 reserved-written fallback MCPWM0.GEN0_B bits=ff000000 got=ffffffff
-500c0058 reserved-written fallback MCPWM0.DT0_CFG bits=fffc0000 got=ffffffff
-500c005c reserved-written fallback MCPWM0.DT0_FED_CFG bits=ffff0000 got=ffffffff
-500c0060 reserved-written fallback MCPWM0.DT0_RED_CFG bits=ffff0000 got=ffffffff
-500c0064 reserved-written fallback MCPWM0.CARRIER0_CFG bits=ffffc000 got=ffffffff
-500c0068 reserved-written fallback MCPWM0.FH0_CFG0 bits=ff000000 got=ffffffff
-500c006c reserved-written fallback MCPWM0.FH0_CFG1 bits=ffffffe0 got=ffffffff
-500c0074 reserved-written in-model MCPWM0.GEN1_STMP_CFG bits=fffffc00 got=fffffcff
+500c0040 reserved-written fallback MCPWM0.GEN0_TSTMP_A bits=ffff0000 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
+500c0044 reserved-written fallback MCPWM0.GEN0_TSTMP_B bits=ffff0000 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
+500c0048 reserved-written fallback MCPWM0.GEN0_CFG0 bits=fffffc00 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
+500c004c reserved-written fallback MCPWM0.GEN0_FORCE bits=ffff0000 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
+500c0050 reserved-written fallback MCPWM0.GEN0_A bits=ff000000 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
+500c0054 reserved-written fallback MCPWM0.GEN0_B bits=ff000000 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
+500c0058 reserved-written fallback MCPWM0.DT0_CFG bits=fffc0000 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
+500c005c reserved-written fallback MCPWM0.DT0_FED_CFG bits=ffff0000 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
+500c0060 reserved-written fallback MCPWM0.DT0_RED_CFG bits=ffff0000 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
+500c0064 reserved-written fallback MCPWM0.CARRIER0_CFG bits=ffffc000 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
+500c0068 reserved-written fallback MCPWM0.FH0_CFG0 bits=ff000000 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
+500c006c reserved-written fallback MCPWM0.FH0_CFG1 bits=ffffffe0 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
+500c0074 reserved-written in-model MCPWM0.GEN1_STMP_CFG bits=fffffc00 got=fffffcff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 500c0074 rw-lost in-model MCPWM0.GEN1_STMP_CFG bits=00000300 got=fffffcff
-500c0078 reserved-written fallback MCPWM0.GEN1_TSTMP_A bits=ffff0000 got=ffffffff
-500c007c reserved-written fallback MCPWM0.GEN1_TSTMP_B bits=ffff0000 got=ffffffff
-500c0080 reserved-written fallback MCPWM0.GEN1_CFG0 bits=fffffc00 got=ffffffff
-500c0084 reserved-written fallback MCPWM0.GEN1_FORCE bits=ffff0000 got=ffffffff
-500c0088 reserved-written fallback MCPWM0.GEN1_A bits=ff000000 got=ffffffff
-500c008c reserved-written fallback MCPWM0.GEN1_B bits=ff000000 got=ffffffff
-500c0090 reserved-written fallback MCPWM0.DT1_CFG bits=fffc0000 got=ffffffff
-500c0094 reserved-written fallback MCPWM0.DT1_FED_CFG bits=ffff0000 got=ffffffff
-500c0098 reserved-written fallback MCPWM0.DT1_RED_CFG bits=ffff0000 got=ffffffff
-500c009c reserved-written fallback MCPWM0.CARRIER1_CFG bits=ffffc000 got=ffffffff
-500c00a0 reserved-written fallback MCPWM0.FH1_CFG0 bits=ff000000 got=ffffffff
-500c00a4 reserved-written fallback MCPWM0.FH1_CFG1 bits=ffffffe0 got=ffffffff
-500c00ac reserved-written in-model MCPWM0.GEN2_STMP_CFG bits=fffffc00 got=fffffcff
+500c0078 reserved-written fallback MCPWM0.GEN1_TSTMP_A bits=ffff0000 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
+500c007c reserved-written fallback MCPWM0.GEN1_TSTMP_B bits=ffff0000 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
+500c0080 reserved-written fallback MCPWM0.GEN1_CFG0 bits=fffffc00 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
+500c0084 reserved-written fallback MCPWM0.GEN1_FORCE bits=ffff0000 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
+500c0088 reserved-written fallback MCPWM0.GEN1_A bits=ff000000 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
+500c008c reserved-written fallback MCPWM0.GEN1_B bits=ff000000 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
+500c0090 reserved-written fallback MCPWM0.DT1_CFG bits=fffc0000 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
+500c0094 reserved-written fallback MCPWM0.DT1_FED_CFG bits=ffff0000 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
+500c0098 reserved-written fallback MCPWM0.DT1_RED_CFG bits=ffff0000 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
+500c009c reserved-written fallback MCPWM0.CARRIER1_CFG bits=ffffc000 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
+500c00a0 reserved-written fallback MCPWM0.FH1_CFG0 bits=ff000000 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
+500c00a4 reserved-written fallback MCPWM0.FH1_CFG1 bits=ffffffe0 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
+500c00ac reserved-written in-model MCPWM0.GEN2_STMP_CFG bits=fffffc00 got=fffffcff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 500c00ac rw-lost in-model MCPWM0.GEN2_STMP_CFG bits=00000300 got=fffffcff
-500c00b0 reserved-written fallback MCPWM0.GEN2_TSTMP_A bits=ffff0000 got=ffffffff
-500c00b4 reserved-written fallback MCPWM0.GEN2_TSTMP_B bits=ffff0000 got=ffffffff
-500c00b8 reserved-written fallback MCPWM0.GEN2_CFG0 bits=fffffc00 got=ffffffff
-500c00bc reserved-written fallback MCPWM0.GEN2_FORCE bits=ffff0000 got=ffffffff
-500c00c0 reserved-written fallback MCPWM0.GEN2_A bits=ff000000 got=ffffffff
-500c00c4 reserved-written fallback MCPWM0.GEN2_B bits=ff000000 got=ffffffff
-500c00c8 reserved-written fallback MCPWM0.DT2_CFG bits=fffc0000 got=ffffffff
-500c00cc reserved-written fallback MCPWM0.DT2_FED_CFG bits=ffff0000 got=ffffffff
-500c00d0 reserved-written fallback MCPWM0.DT2_RED_CFG bits=ffff0000 got=ffffffff
-500c00d4 reserved-written fallback MCPWM0.CARRIER2_CFG bits=ffffc000 got=ffffffff
-500c00d8 reserved-written fallback MCPWM0.FH2_CFG0 bits=ff000000 got=ffffffff
-500c00dc reserved-written fallback MCPWM0.FH2_CFG1 bits=ffffffe0 got=ffffffff
-500c00e8 reserved-written fallback MCPWM0.CAP_TIMER_CFG bits=ffffffc0 got=ffffffdf
-500c00f0 reserved-written fallback MCPWM0.CAP_CH0_CFG bits=ffffe000 got=ffffefff
-500c00f4 reserved-written fallback MCPWM0.CAP_CH1_CFG bits=ffffe000 got=ffffefff
-500c00f8 reserved-written fallback MCPWM0.CAP_CH2_CFG bits=ffffe000 got=ffffefff
+500c00b0 reserved-written fallback MCPWM0.GEN2_TSTMP_A bits=ffff0000 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
+500c00b4 reserved-written fallback MCPWM0.GEN2_TSTMP_B bits=ffff0000 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
+500c00b8 reserved-written fallback MCPWM0.GEN2_CFG0 bits=fffffc00 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
+500c00bc reserved-written fallback MCPWM0.GEN2_FORCE bits=ffff0000 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
+500c00c0 reserved-written fallback MCPWM0.GEN2_A bits=ff000000 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
+500c00c4 reserved-written fallback MCPWM0.GEN2_B bits=ff000000 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
+500c00c8 reserved-written fallback MCPWM0.DT2_CFG bits=fffc0000 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
+500c00cc reserved-written fallback MCPWM0.DT2_FED_CFG bits=ffff0000 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
+500c00d0 reserved-written fallback MCPWM0.DT2_RED_CFG bits=ffff0000 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
+500c00d4 reserved-written fallback MCPWM0.CARRIER2_CFG bits=ffffc000 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
+500c00d8 reserved-written fallback MCPWM0.FH2_CFG0 bits=ff000000 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
+500c00dc reserved-written fallback MCPWM0.FH2_CFG1 bits=ffffffe0 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
+500c00e8 reserved-written fallback MCPWM0.CAP_TIMER_CFG bits=ffffffc0 got=ffffffdf  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
+500c00f0 reserved-written fallback MCPWM0.CAP_CH0_CFG bits=ffffe000 got=ffffefff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
+500c00f4 reserved-written fallback MCPWM0.CAP_CH1_CFG bits=ffffe000 got=ffffefff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
+500c00f8 reserved-written fallback MCPWM0.CAP_CH2_CFG bits=ffffe000 got=ffffefff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 500c010c reset fallback MCPWM0.UPDATE_CFG bits=00000050 got=00000055  # open: the MCPWM model shared with the C6 drops GENn_STMP_CFG bits 8-9 and leaves reset with UPDATE_CFG 0x55; the generators' outputs the board hears are modelled
 500c010c reserved-written fallback MCPWM0.UPDATE_CFG bits=ffffff00 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
-500c1000 reserved-written fallback MCPWM1.CLK_CFG bits=ffffff00 got=ffffffff
-500c1004 reserved-written fallback MCPWM1.TIMER0_CFG0 bits=fc000000 got=ffffffff
-500c1008 reserved-written fallback MCPWM1.TIMER0_CFG1 bits=ffffffe0 got=ffffffff
-500c100c reserved-written fallback MCPWM1.TIMER0_SYNC bits=ffe00000 got=ffffffff
-500c1014 reserved-written fallback MCPWM1.TIMER1_CFG0 bits=fc000000 got=ffffffff
-500c1018 reserved-written fallback MCPWM1.TIMER1_CFG1 bits=ffffffe0 got=ffffffff
-500c101c reserved-written fallback MCPWM1.TIMER1_SYNC bits=ffe00000 got=ffffffff
-500c1024 reserved-written fallback MCPWM1.TIMER2_CFG0 bits=fc000000 got=ffffffff
-500c1028 reserved-written fallback MCPWM1.TIMER2_CFG1 bits=ffffffe0 got=ffffffff
-500c102c reserved-written fallback MCPWM1.TIMER2_SYNC bits=ffe00000 got=ffffffff
-500c103c reserved-written in-model MCPWM1.GEN0_STMP_CFG bits=fffffc00 got=fffffcff
+500c1000 reserved-written fallback MCPWM1.CLK_CFG bits=ffffff00 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
+500c1004 reserved-written fallback MCPWM1.TIMER0_CFG0 bits=fc000000 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
+500c1008 reserved-written fallback MCPWM1.TIMER0_CFG1 bits=ffffffe0 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
+500c100c reserved-written fallback MCPWM1.TIMER0_SYNC bits=ffe00000 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
+500c1014 reserved-written fallback MCPWM1.TIMER1_CFG0 bits=fc000000 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
+500c1018 reserved-written fallback MCPWM1.TIMER1_CFG1 bits=ffffffe0 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
+500c101c reserved-written fallback MCPWM1.TIMER1_SYNC bits=ffe00000 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
+500c1024 reserved-written fallback MCPWM1.TIMER2_CFG0 bits=fc000000 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
+500c1028 reserved-written fallback MCPWM1.TIMER2_CFG1 bits=ffffffe0 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
+500c102c reserved-written fallback MCPWM1.TIMER2_SYNC bits=ffe00000 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
+500c103c reserved-written in-model MCPWM1.GEN0_STMP_CFG bits=fffffc00 got=fffffcff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 500c103c rw-lost in-model MCPWM1.GEN0_STMP_CFG bits=00000300 got=fffffcff
-500c1040 reserved-written fallback MCPWM1.GEN0_TSTMP_A bits=ffff0000 got=ffffffff
-500c1044 reserved-written fallback MCPWM1.GEN0_TSTMP_B bits=ffff0000 got=ffffffff
-500c1048 reserved-written fallback MCPWM1.GEN0_CFG0 bits=fffffc00 got=ffffffff
-500c104c reserved-written fallback MCPWM1.GEN0_FORCE bits=ffff0000 got=ffffffff
-500c1050 reserved-written fallback MCPWM1.GEN0_A bits=ff000000 got=ffffffff
-500c1054 reserved-written fallback MCPWM1.GEN0_B bits=ff000000 got=ffffffff
-500c1058 reserved-written fallback MCPWM1.DT0_CFG bits=fffc0000 got=ffffffff
-500c105c reserved-written fallback MCPWM1.DT0_FED_CFG bits=ffff0000 got=ffffffff
-500c1060 reserved-written fallback MCPWM1.DT0_RED_CFG bits=ffff0000 got=ffffffff
-500c1064 reserved-written fallback MCPWM1.CARRIER0_CFG bits=ffffc000 got=ffffffff
-500c1068 reserved-written fallback MCPWM1.FH0_CFG0 bits=ff000000 got=ffffffff
-500c106c reserved-written fallback MCPWM1.FH0_CFG1 bits=ffffffe0 got=ffffffff
-500c1074 reserved-written in-model MCPWM1.GEN1_STMP_CFG bits=fffffc00 got=fffffcff
+500c1040 reserved-written fallback MCPWM1.GEN0_TSTMP_A bits=ffff0000 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
+500c1044 reserved-written fallback MCPWM1.GEN0_TSTMP_B bits=ffff0000 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
+500c1048 reserved-written fallback MCPWM1.GEN0_CFG0 bits=fffffc00 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
+500c104c reserved-written fallback MCPWM1.GEN0_FORCE bits=ffff0000 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
+500c1050 reserved-written fallback MCPWM1.GEN0_A bits=ff000000 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
+500c1054 reserved-written fallback MCPWM1.GEN0_B bits=ff000000 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
+500c1058 reserved-written fallback MCPWM1.DT0_CFG bits=fffc0000 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
+500c105c reserved-written fallback MCPWM1.DT0_FED_CFG bits=ffff0000 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
+500c1060 reserved-written fallback MCPWM1.DT0_RED_CFG bits=ffff0000 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
+500c1064 reserved-written fallback MCPWM1.CARRIER0_CFG bits=ffffc000 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
+500c1068 reserved-written fallback MCPWM1.FH0_CFG0 bits=ff000000 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
+500c106c reserved-written fallback MCPWM1.FH0_CFG1 bits=ffffffe0 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
+500c1074 reserved-written in-model MCPWM1.GEN1_STMP_CFG bits=fffffc00 got=fffffcff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 500c1074 rw-lost in-model MCPWM1.GEN1_STMP_CFG bits=00000300 got=fffffcff
-500c1078 reserved-written fallback MCPWM1.GEN1_TSTMP_A bits=ffff0000 got=ffffffff
-500c107c reserved-written fallback MCPWM1.GEN1_TSTMP_B bits=ffff0000 got=ffffffff
-500c1080 reserved-written fallback MCPWM1.GEN1_CFG0 bits=fffffc00 got=ffffffff
-500c1084 reserved-written fallback MCPWM1.GEN1_FORCE bits=ffff0000 got=ffffffff
-500c1088 reserved-written fallback MCPWM1.GEN1_A bits=ff000000 got=ffffffff
-500c108c reserved-written fallback MCPWM1.GEN1_B bits=ff000000 got=ffffffff
-500c1090 reserved-written fallback MCPWM1.DT1_CFG bits=fffc0000 got=ffffffff
-500c1094 reserved-written fallback MCPWM1.DT1_FED_CFG bits=ffff0000 got=ffffffff
-500c1098 reserved-written fallback MCPWM1.DT1_RED_CFG bits=ffff0000 got=ffffffff
-500c109c reserved-written fallback MCPWM1.CARRIER1_CFG bits=ffffc000 got=ffffffff
-500c10a0 reserved-written fallback MCPWM1.FH1_CFG0 bits=ff000000 got=ffffffff
-500c10a4 reserved-written fallback MCPWM1.FH1_CFG1 bits=ffffffe0 got=ffffffff
-500c10ac reserved-written in-model MCPWM1.GEN2_STMP_CFG bits=fffffc00 got=fffffcff
+500c1078 reserved-written fallback MCPWM1.GEN1_TSTMP_A bits=ffff0000 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
+500c107c reserved-written fallback MCPWM1.GEN1_TSTMP_B bits=ffff0000 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
+500c1080 reserved-written fallback MCPWM1.GEN1_CFG0 bits=fffffc00 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
+500c1084 reserved-written fallback MCPWM1.GEN1_FORCE bits=ffff0000 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
+500c1088 reserved-written fallback MCPWM1.GEN1_A bits=ff000000 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
+500c108c reserved-written fallback MCPWM1.GEN1_B bits=ff000000 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
+500c1090 reserved-written fallback MCPWM1.DT1_CFG bits=fffc0000 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
+500c1094 reserved-written fallback MCPWM1.DT1_FED_CFG bits=ffff0000 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
+500c1098 reserved-written fallback MCPWM1.DT1_RED_CFG bits=ffff0000 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
+500c109c reserved-written fallback MCPWM1.CARRIER1_CFG bits=ffffc000 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
+500c10a0 reserved-written fallback MCPWM1.FH1_CFG0 bits=ff000000 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
+500c10a4 reserved-written fallback MCPWM1.FH1_CFG1 bits=ffffffe0 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
+500c10ac reserved-written in-model MCPWM1.GEN2_STMP_CFG bits=fffffc00 got=fffffcff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 500c10ac rw-lost in-model MCPWM1.GEN2_STMP_CFG bits=00000300 got=fffffcff
-500c10b0 reserved-written fallback MCPWM1.GEN2_TSTMP_A bits=ffff0000 got=ffffffff
-500c10b4 reserved-written fallback MCPWM1.GEN2_TSTMP_B bits=ffff0000 got=ffffffff
-500c10b8 reserved-written fallback MCPWM1.GEN2_CFG0 bits=fffffc00 got=ffffffff
-500c10bc reserved-written fallback MCPWM1.GEN2_FORCE bits=ffff0000 got=ffffffff
-500c10c0 reserved-written fallback MCPWM1.GEN2_A bits=ff000000 got=ffffffff
-500c10c4 reserved-written fallback MCPWM1.GEN2_B bits=ff000000 got=ffffffff
-500c10c8 reserved-written fallback MCPWM1.DT2_CFG bits=fffc0000 got=ffffffff
-500c10cc reserved-written fallback MCPWM1.DT2_FED_CFG bits=ffff0000 got=ffffffff
-500c10d0 reserved-written fallback MCPWM1.DT2_RED_CFG bits=ffff0000 got=ffffffff
-500c10d4 reserved-written fallback MCPWM1.CARRIER2_CFG bits=ffffc000 got=ffffffff
-500c10d8 reserved-written fallback MCPWM1.FH2_CFG0 bits=ff000000 got=ffffffff
-500c10dc reserved-written fallback MCPWM1.FH2_CFG1 bits=ffffffe0 got=ffffffff
-500c10e8 reserved-written fallback MCPWM1.CAP_TIMER_CFG bits=ffffffc0 got=ffffffdf
-500c10f0 reserved-written fallback MCPWM1.CAP_CH0_CFG bits=ffffe000 got=ffffefff
-500c10f4 reserved-written fallback MCPWM1.CAP_CH1_CFG bits=ffffe000 got=ffffefff
-500c10f8 reserved-written fallback MCPWM1.CAP_CH2_CFG bits=ffffe000 got=ffffefff
+500c10b0 reserved-written fallback MCPWM1.GEN2_TSTMP_A bits=ffff0000 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
+500c10b4 reserved-written fallback MCPWM1.GEN2_TSTMP_B bits=ffff0000 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
+500c10b8 reserved-written fallback MCPWM1.GEN2_CFG0 bits=fffffc00 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
+500c10bc reserved-written fallback MCPWM1.GEN2_FORCE bits=ffff0000 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
+500c10c0 reserved-written fallback MCPWM1.GEN2_A bits=ff000000 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
+500c10c4 reserved-written fallback MCPWM1.GEN2_B bits=ff000000 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
+500c10c8 reserved-written fallback MCPWM1.DT2_CFG bits=fffc0000 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
+500c10cc reserved-written fallback MCPWM1.DT2_FED_CFG bits=ffff0000 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
+500c10d0 reserved-written fallback MCPWM1.DT2_RED_CFG bits=ffff0000 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
+500c10d4 reserved-written fallback MCPWM1.CARRIER2_CFG bits=ffffc000 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
+500c10d8 reserved-written fallback MCPWM1.FH2_CFG0 bits=ff000000 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
+500c10dc reserved-written fallback MCPWM1.FH2_CFG1 bits=ffffffe0 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
+500c10e8 reserved-written fallback MCPWM1.CAP_TIMER_CFG bits=ffffffc0 got=ffffffdf  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
+500c10f0 reserved-written fallback MCPWM1.CAP_CH0_CFG bits=ffffe000 got=ffffefff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
+500c10f4 reserved-written fallback MCPWM1.CAP_CH1_CFG bits=ffffe000 got=ffffefff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
+500c10f8 reserved-written fallback MCPWM1.CAP_CH2_CFG bits=ffffe000 got=ffffefff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 500c110c reset fallback MCPWM1.UPDATE_CFG bits=00000050 got=00000055  # open: the MCPWM model shared with the C6 drops GENn_STMP_CFG bits 8-9 and leaves reset with UPDATE_CFG 0x55; the generators' outputs the board hears are modelled
 500c110c reserved-written fallback MCPWM1.UPDATE_CFG bits=ffffff00 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 500c2000 reserved-written in-model TIMG0.T0CONFIG bits=000009ff got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
@@ -792,6 +793,9 @@
 500c8054 reserved-written in-model I2S2.TX_TDM_CTRL bits=ffe00000 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 500c8080 reset fallback I2S2.DATE bits=00300230 got=02003070  # not read by any proof (census.json of scripts/census.py)
 500c8080 rw-lost fallback I2S2.DATE bits=0fffffff got=00000000  # not read by any proof (census.json of scripts/census.py)
+500c9040 rw-lost in-model PCNT.INT_RAW bits=0000000f got=00000000  # reviewed: software cannot set a raw interrupt; the counters do
+500c9060 reset in-model PCNT.CTRL bits=00000054 got=00000055  # reviewed: the counters are held in reset from power-on, PCNT_CNT_RST_Un 1 (the test pcnt_multiple_units_pulse_count starts them itself)
+500c9060 reserved-written in-model PCNT.CTRL bits=fffef000 got=ffffffff  # reviewed: the counters are held in reset from power-on, PCNT_CNT_RST_Un 1 (the test pcnt_multiple_units_pulse_count starts them itself)
 500ca004 reset fallback UART0.INT_RAW bits=00004000 got=00004002  # not read by any proof (census.json of scripts/census.py)
 500ca00c reserved-written in-model UART0.INT_ENA bits=fff00000 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 500ca020 reserved-written fallback UART0.CONF0_SYNC bits=ff000000 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
@@ -811,28 +815,28 @@
 500d2018 reserved-written in-model USB_DEVICE.CONF0 bits=ffff0000 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 500d3000 reserved-written fallback LEDC.CH0_CONF0 bits=fffe0000 got=ffffffef  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 500d3000 wo-echo fallback LEDC.CH0_CONF0 bits=00010000 got=ffffffef  # class: a write-only (write-trigger) bit reads back what was written; ESP-IDF's HAL never reads *_CLR, *_W1TS/W1TC or trigger registers back
-500d300c reserved-written fallback LEDC.CH0_CONF1 bits=7fffffff got=ffffffff
+500d300c reserved-written fallback LEDC.CH0_CONF1 bits=7fffffff got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 500d3014 reserved-written fallback LEDC.CH1_CONF0 bits=fffe0000 got=ffffffef  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 500d3014 wo-echo fallback LEDC.CH1_CONF0 bits=00010000 got=ffffffef  # class: a write-only (write-trigger) bit reads back what was written; ESP-IDF's HAL never reads *_CLR, *_W1TS/W1TC or trigger registers back
-500d3020 reserved-written fallback LEDC.CH1_CONF1 bits=7fffffff got=ffffffff
+500d3020 reserved-written fallback LEDC.CH1_CONF1 bits=7fffffff got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 500d3028 reserved-written fallback LEDC.CH2_CONF0 bits=fffe0000 got=ffffffef  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 500d3028 wo-echo fallback LEDC.CH2_CONF0 bits=00010000 got=ffffffef  # class: a write-only (write-trigger) bit reads back what was written; ESP-IDF's HAL never reads *_CLR, *_W1TS/W1TC or trigger registers back
-500d3034 reserved-written fallback LEDC.CH2_CONF1 bits=7fffffff got=ffffffff
+500d3034 reserved-written fallback LEDC.CH2_CONF1 bits=7fffffff got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 500d303c reserved-written fallback LEDC.CH3_CONF0 bits=fffe0000 got=ffffffef  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 500d303c wo-echo fallback LEDC.CH3_CONF0 bits=00010000 got=ffffffef  # class: a write-only (write-trigger) bit reads back what was written; ESP-IDF's HAL never reads *_CLR, *_W1TS/W1TC or trigger registers back
-500d3048 reserved-written fallback LEDC.CH3_CONF1 bits=7fffffff got=ffffffff
+500d3048 reserved-written fallback LEDC.CH3_CONF1 bits=7fffffff got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 500d3050 reserved-written fallback LEDC.CH4_CONF0 bits=fffe0000 got=ffffffef  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 500d3050 wo-echo fallback LEDC.CH4_CONF0 bits=00010000 got=ffffffef  # class: a write-only (write-trigger) bit reads back what was written; ESP-IDF's HAL never reads *_CLR, *_W1TS/W1TC or trigger registers back
-500d305c reserved-written fallback LEDC.CH4_CONF1 bits=7fffffff got=ffffffff
+500d305c reserved-written fallback LEDC.CH4_CONF1 bits=7fffffff got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 500d3064 reserved-written fallback LEDC.CH5_CONF0 bits=fffe0000 got=ffffffef  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 500d3064 wo-echo fallback LEDC.CH5_CONF0 bits=00010000 got=ffffffef  # class: a write-only (write-trigger) bit reads back what was written; ESP-IDF's HAL never reads *_CLR, *_W1TS/W1TC or trigger registers back
-500d3070 reserved-written fallback LEDC.CH5_CONF1 bits=7fffffff got=ffffffff
+500d3070 reserved-written fallback LEDC.CH5_CONF1 bits=7fffffff got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 500d3078 reserved-written fallback LEDC.CH6_CONF0 bits=fffe0000 got=ffffffef  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 500d3078 wo-echo fallback LEDC.CH6_CONF0 bits=00010000 got=ffffffef  # class: a write-only (write-trigger) bit reads back what was written; ESP-IDF's HAL never reads *_CLR, *_W1TS/W1TC or trigger registers back
-500d3084 reserved-written fallback LEDC.CH6_CONF1 bits=7fffffff got=ffffffff
+500d3084 reserved-written fallback LEDC.CH6_CONF1 bits=7fffffff got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 500d308c reserved-written fallback LEDC.CH7_CONF0 bits=fffe0000 got=ffffffef  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 500d308c wo-echo fallback LEDC.CH7_CONF0 bits=00010000 got=ffffffef  # class: a write-only (write-trigger) bit reads back what was written; ESP-IDF's HAL never reads *_CLR, *_W1TS/W1TC or trigger registers back
-500d3098 reserved-written fallback LEDC.CH7_CONF1 bits=7fffffff got=ffffffff
+500d3098 reserved-written fallback LEDC.CH7_CONF1 bits=7fffffff got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 500d30a0 reserved-written fallback LEDC.TIMER0_CONF bits=f8000000 got=fbffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 500d30a8 reserved-written fallback LEDC.TIMER1_CONF bits=f8000000 got=fbffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 500d30b0 reserved-written fallback LEDC.TIMER2_CONF bits=f8000000 got=fbffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
@@ -1108,7 +1112,7 @@
 500de004 reserved-written in-model ADC.CTRL2 bits=fe000000 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 500de054 reserved-written in-model ADC.INT_RAW bits=03ffffff got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 500e0038 reset fallback GPIO.STRAP bits=00000008 got=00000008
-500e003c reset fallback GPIO.IN bits=ffffffff got=ffffffff
+500e003c reset fallback GPIO.IN bits=ffffffff got=ffffffff  # reviewed: the pads of a chip on its own float, which reads high here; the SVD gives 0
 500e0040 reset fallback GPIO.IN1 bits=007fffff got=007fffff
 500e0050 reserved-written in-model GPIO.STATUS1 bits=fe000000 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 500e0074 reserved-written in-model GPIO.PIN0 bits=fffc0060 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it

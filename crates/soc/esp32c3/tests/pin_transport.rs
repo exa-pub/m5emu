@@ -204,6 +204,8 @@ fn spi_native_matrix_and_software_chip_select_routes() {
 #[test]
 fn output_cycles_include_low_release_and_input_edges_keep_their_timestamp() {
     let mut m = esp32c3::machine([0; 6], 4 * 1024 * 1024);
+    // the CPU at the rate time counts in, so that a tick is one of both
+    m.bus.cpu_clock.set_hz(u64::MAX);
     let state = Arc::new(Mutex::new(State::default()));
     m.bus.board = Box::new(Board(state.clone()));
     m.bus.attach_board_devices();

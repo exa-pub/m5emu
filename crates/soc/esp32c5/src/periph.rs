@@ -7,6 +7,7 @@
 //! register by register against the C6 headers).
 
 use emu_core::{ClockDomain, ClockTree};
+use esp_periph::{fabric::{Clocks, Fabric, Part}, pcnt::Pcnt};
 use esp_periph::mac_time::MacTimeBlock;
 use esp_periph::regi2c::AnalogRegs;
 use esp_periph::{device_set, mmio, Device, DeviceSet, Dispatch, Misc, RegRam, WriteEffect, NO_SOURCE};
@@ -319,7 +320,7 @@ impl GpioC5 {
     /// The strapping pins latch 0x18 on a board that boots from flash: bit 4 (GPIO28, BOOT) high
     /// selects SPI boot in the ROM's `main` (bits 4:3 = 01 is download mode); GPIO27 is pulled
     /// up too on the boards here (a guess from their schematics).
-    pub fn new() -> Self { let mut g = Gpio::new(); g.func_out_sel.fill(256); g.func_in_sel.fill(0x60); g.input_select = 0x100; g.strap = 0x18; GpioC5(g) }
+    pub fn new() -> Self { let mut g = Gpio::new(); g.func_out_sel.fill(256); g.func_in_sel.fill(0x60); g.input_select = 0x100; g.constant_one = 0x40; g.strap = 0x18; GpioC5(g) }
     fn map(off: u32) -> Option<u32> {
         Some(match off {
             0x00 => 0x38,                                           // STRAP
@@ -513,7 +514,7 @@ pub struct SpiMemC5(pub SpiMem);
 impl Device for SpiMemC5 {
     fn read(&mut self, off: u32) -> u32 {
         match off {
-            0x178 => (Device::read(&mut self.0, off) & 0x03ff_ffff) | 0xfc00_0000,
+            0x178 => 0xfc00_0000,
             _ => Device::read(&mut self.0, off),
         }
     }
@@ -535,6 +536,12 @@ fn timer_group() -> TimerGroup {
 
 #[derive(emu_snap::Snap)]
 pub struct Peripherals {
+    /// the signals between the peripherals and the pads (`esp_periph::fabric`), and the I2S clocks on
+    /// them
+    pub fabric: Fabric,
+    pub i2s_clocks: Clocks,
+    /// PCNT, the pulse counters
+    pub pcnt: Pcnt,
     /// APB_SARADC (0x6000E000): the C6's one-shot controller, ADC1 channel n on GPIO n + 1
     pub adc: esp_periph::sar_adc::SarAdc,
     /// RMT (0x60006000): the C6's model (`esp32c6::periph::RmtC6`)
@@ -605,6 +612,7 @@ pub struct Peripherals {
 // Every peripheral, where it sits (4 KB block number from 0x60000000, `register/soc/reg_base.h`),
 // and its interrupt sources.
 device_set! { Peripherals; inline always; clock: (clock) CPU_HZ, [(ClockDomain::Systimer, 15), (ClockDomain::Apb, 3), (ClockDomain::RtcSlow, 1600), (ClockDomain::Cpu, 1)];
+    0x12 "PCNT" (pcnt) => [66];
     0x00 "UART0" (uart[0]) => [src::UART0];
     0x01 "UART1" (uart[1]) => [src::UART1];
     0x02 "SPI0" (spi0) => [];
@@ -662,8 +670,9 @@ impl DeviceSet for Peripherals {
     fn block_name(block: u32) -> &'static str { Peripherals::block_name(block) }
     fn misc(&self) -> &Misc { &self.misc }
     fn misc_mut(&mut self) -> &mut Misc { &mut self.misc }
-    fn pre_access(&mut self, block: u32, _off: u32, _write: bool) {
-        if block == 0x0e { self.adc.now_cycles = self.clock.cycles(); }
+    fn pre_access(&mut self, block: u32, off: u32, write: bool) {
+        if block == 0x91 && !write && matches!(off, 0x64 | 0x68) { self.show_signals(); }                   // GPIO_IN, IN1
+        if block == 0x0e { self.adc.now_cycles = self.clock.cycles(); self.show_signals(); self.adc.analog.pads = { let (high, half, _) = self.gpio.0.analog_levels(); (high, half) }; }
         if block == 0xb2 { self.rng.now = self.clock.cycles() as u32; }
         if block == 0xa1 && !self.ble.enabled() { self.ble.enable_at(self.clock.cycles() / 15); mmio::Dispatch::refresh_optional(self, 0xa1); }
     }
@@ -672,6 +681,7 @@ impl DeviceSet for Peripherals {
 impl Peripherals {
     pub fn new(mac: [u8; 6], psram_cap: u32) -> Self {
         Peripherals {
+            fabric: Fabric::new(CPU_HZ, (97, 4)), i2s_clocks: Clocks::new(5, CPU_HZ), pcnt: Pcnt::new(4, 3).with_conf3(),
             adc: esp_periph::sar_adc::SarAdc::new_c5(CPU_HZ), rmt: esp32c6::periph::RmtC6::new(CPU_HZ),
             uart: [Uart::new(UartLayout::C6), Uart::new(UartLayout::C6)], usb: UsbSerialJtag::new(CPU_HZ), systimer: Systimer::new(),
             timg: [timer_group(), timer_group()], gpio: GpioC5::new(), io_mux: IoMuxC5(RegRam::new()), i2c: esp_periph::i2c::I2c::new().with_bus_time(40_000_000),
@@ -703,9 +713,89 @@ impl Peripherals {
         }
     }
 
+    /// A register write that may change where the signals go, or a level.
+    fn signals_written(&mut self, addr: u32, v: u32) {
+        let addr = addr.wrapping_sub(PERIPH_BASE);
+        let off = addr & 0xfff;
+        match addr >> 12 {
+            0x91 => if off >= 0xd4 {
+                self.fabric.dirty = true;
+                for from in 0..2 { self.uart[from].tapped = (0..2).any(|to| self.uart_hears(to, from)); }
+            }
+            0x90 => if let Some(pin) = off.checked_sub(0x0).map(|o| o / 4).filter(|&n| n < 29) {
+                self.gpio.0.set_pad(pin as u8, v);
+                self.gpio.0.set_input_enable(pin as u8, v & 1 << 9 != 0);              // FUN_IE
+            }
+            0x06 | 0x12 | 0x14 => self.fabric.dirty = true,
+            0x96 => { self.fabric.dirty = true; self.i2s_clocked(); self.uart_clocks(); }
+            0x00 | 0x01 if off == 0x20 => self.fabric.dirty = true,          // CONF0.AUTOBAUD_EN
+            0x0c => self.i2s_clocked(),
+            0x07 => {}
+            _ => return,
+        }
+        self.settle_signals();
+    }
+    /// The clocks the I2S units put out now. MCLK is not modelled.
+    fn i2s_clocked(&mut self) {
+        for (unit, tx, bck, ws) in [(&self.i2s, true, 13, 14), (&self.i2s, false, 16, 17)] {
+            let hz = unit.side(tx).clocks_hz(if tx { unit.tx_running() } else { unit.rx_running() });
+            self.i2s_clocks.set_hz(bck - 13, hz.0);
+            self.i2s_clocks.set_hz(ws - 13, hz.1);
+        }
+    }
+    /// The UARTs' source clocks.
+    fn uart_clocks(&mut self) {
+        for n in 0..2 {
+            let hz = Uart::sclk_hz(self.pcr.read(4 + 12 * n as u32), [48_000_000, 17_500_000, 80_000_000, 0]);
+            self.uart[n].set_tx_clock(hz, CPU_HZ / 15);
+            self.uart[n].cycles_per_tick = CPU_HZ as f64 / hz.max(1) as f64;
+        }
+    }
+    /// UART `to` receives from the pad UART `from` transmits on (UnRXD_IN and UnTXD_OUT have one number).
+    fn uart_hears(&self, to: usize, from: usize) -> bool {
+        const SIGNAL: [u32; 2] = [6, 9];
+        let g = &self.gpio.0;
+        g.loops(SIGNAL[to], SIGNAL[from])
+    }
+    /// The bytes that have left a UART reach the receivers that hear it.
+    fn uart_deliver(&mut self) {
+        for from in 0..2 {
+            if self.uart[from].left.is_empty() { continue; }
+            let bytes = std::mem::take(&mut self.uart[from].left);
+            for to in 0..2 { if self.uart_hears(to, from) { self.uart[to].host_input(&bytes); } }
+        }
+    }
+    /// Let the signals between the peripherals and the pads follow what happened up to now.
+    #[inline]
+    fn settle_signals(&mut self) {
+        if self.fabric.watched() { self.settle_fabric(); } else { self.gpio.0.input_changes.clear(); }
+    }
+    /// The pads as a read finds them: signals nobody follows are only brought up to date here.
+    #[inline]
+    fn show_signals(&mut self) { if self.fabric.active() && !self.fabric.watched() { self.settle_fabric(); } }
+    #[inline(never)]
+    fn settle_fabric(&mut self) {
+        let Peripherals { fabric, gpio: GpioC5(gpio), ledc, i2s_clocks, rmt, mcpwm, pcnt, uart: [uart0, uart1], clock, .. } = self;
+        // (`soc/gpio_sig_map.h`)
+        fabric.settle(gpio, &mut [
+            Part { outputs: (0, 6), inputs: &[], device: ledc },
+            Part { outputs: (64, 2), inputs: &[(64, 2, 0)], device: &mut rmt.rmt },
+            Part { outputs: (80, 6), inputs: &[(80, 9, 0)], device: mcpwm },
+            Part { outputs: (13, 5), inputs: &[], device: i2s_clocks },
+            Part { outputs: (0, 0), inputs: &[(101, 16, 0), (76, 4, 32)], device: pcnt },
+            Part { outputs: (0, 0), inputs: &[(6, 1, 0)], device: uart0 },
+            Part { outputs: (0, 0), inputs: &[(9, 1, 0)], device: uart1 },
+        ], clock.cycles());
+        self.refresh_optional(0x14);
+    }
+
     pub fn read32(&mut self, addr: u32) -> u32 { mmio::read32(self, addr) }
     pub fn write32(&mut self, addr: u32, v: u32) {
-        if (0x6009_0000..0x6009_0000 + 4 * GPIO_PINS).contains(&addr) { self.gpio.0.set_pad(((addr - 0x6009_0000) / 4) as u8, v); }
+        self.write_register(addr, v);
+        self.signals_written(addr, v);
+    }
+
+    fn write_register(&mut self, addr: u32, v: u32) {
         // I2C0 CTR.CONF_UPGATE (0x60004004 bit 5): the controller drives the pins the matrix gives
         // I2CEXT0_SDA (signal 47) and SCL (46) (`include/soc/gpio_sig_map.h`)
         if addr == 0x6000_4004 && v & (1 << 5) != 0 && self.i2c.has_pinned_devices() {
@@ -753,6 +843,7 @@ impl Peripherals {
             let (conf, clock) = (self.pcr.read(0xa4), self.pcr.read(0xa8));
             let source = match (clock >> 20) & 3 { 0 => 48_000_000, 1 => 17_500_000, 2 => 160_000_000, _ => 0 };
             self.mcpwm.source_hz = source / (((clock >> 12) & 0xff) + 1) as u64;
+            self.mcpwm.capture_hz = self.mcpwm.source_hz;                 // `SOC_MCPWM_CAPTURE_CLK_FROM_GROUP`
             self.mcpwm.clock_enabled = conf & 3 == 1 && clock & (1 << 22) != 0 && source != 0;
             self.refresh_optional(0x14);
         }
@@ -791,6 +882,9 @@ impl Peripherals {
         if self.pmu.busy() { return self.sleep_tick(cycles); }
         Dispatch::tick(self, cycles);
         self.take_wdt_resets();
+        self.uart_deliver();
+        self.i2s_clocks.tick(cycles);
+        if self.fabric.watched() || !self.gpio.0.input_changes.is_empty() { self.settle_signals(); }
     }
     /// Time while the chip sleeps: the crystal and the PLL are off, only the LP domain counts, and
     /// a source that is active ends it (`esp_periph::pmu`).
@@ -817,7 +911,10 @@ impl Peripherals {
             }
         }
     }
-    pub fn cycles_until_timer(&self) -> u32 { Dispatch::cycles_until_deadline(self) }
+    pub fn cycles_until_timer(&self) -> u32 {
+        let clocks = self.i2s_clocks.until_ps().map_or(u32::MAX, |ps| (ps as u128 * CPU_HZ as u128 / 1_000_000_000_000).clamp(1, u32::MAX as u128) as u32);
+        Dispatch::cycles_until_deadline(self).min(clocks)
+    }
 
     /// Re-derive the CLIC's external lines from the sources; true if the hart's input may differ.
     pub fn refresh_lines(&mut self) -> bool {

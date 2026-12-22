@@ -59,6 +59,9 @@ impl GpSpi {
         match off {
             0x00 => { self.regs.write(0, v & !((1 << 23) | (1 << 24))); if v & (1 << 24) != 0 && self.pending.is_none() { self.transfer(); } }
             0x34 => self.int_ena = v, 0x38 => self.int_raw &= !v,
+            // the C3 has no DMA_INT_SET: software sets a raw bit by writing DMA_INT_RAW (the C3's
+            // `spi_ll_set_int_stat`); the other chips' drivers never write it
+            0x3c => self.int_raw |= v & 0x1f_ffff,
             // SPI_DMA_INT_SET: software sets raw bits — IDF's spi_hal_init sets TRANS_DONE so that the
             // master's ISR runs for the first queued transaction (spi_ll_set_int_stat)
             0x44 => self.int_raw |= v,

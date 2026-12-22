@@ -40,11 +40,13 @@ pub struct UartLayout {
     /// the baud detector: its enable (register, bit), LOWPULSE, HIGHPULSE, RXD_CNT, POSPULSE and
     /// NEGPULSE, and the largest time they hold
     pub autobaud: (u32, u32, [u32; 5], u32),
+    /// CONF0.LOOPBACK: what is sent comes back
+    pub loopback: u32,
 }
 impl UartLayout {
-    pub const S3: UartLayout = UartLayout { thrhd_mask: 0x3ff, rxfifo_rst: 1 << 17, rxfifo_cnt_mask: 0x3ff, autobaud: (0x20, 1 << 27, [0x28, 0x2c, 0x30, 0x70, 0x74], 0xfff) };
-    pub const C3: UartLayout = UartLayout { thrhd_mask: 0x1ff, rxfifo_rst: 1 << 17, rxfifo_cnt_mask: 0x3ff, autobaud: (0x20, 1 << 27, [0x28, 0x2c, 0x30, 0x70, 0x74], 0xfff) };
-    pub const C6: UartLayout = UartLayout { thrhd_mask: 0xff, rxfifo_rst: 1 << 22, rxfifo_cnt_mask: 0xff, autobaud: (0x20, 1 << 27, [0x7c, 0x80, 0x84, 0x74, 0x78], 0xfff) };
+    pub const S3: UartLayout = UartLayout { thrhd_mask: 0x3ff, rxfifo_rst: 1 << 17, rxfifo_cnt_mask: 0x3ff, autobaud: (0x20, 1 << 27, [0x28, 0x2c, 0x30, 0x70, 0x74], 0xfff), loopback: 1 << 14 };
+    pub const C3: UartLayout = UartLayout { thrhd_mask: 0x1ff, rxfifo_rst: 1 << 17, rxfifo_cnt_mask: 0x3ff, autobaud: (0x20, 1 << 27, [0x28, 0x2c, 0x30, 0x70, 0x74], 0xfff), loopback: 1 << 14 };
+    pub const C6: UartLayout = UartLayout { thrhd_mask: 0xff, rxfifo_rst: 1 << 22, rxfifo_cnt_mask: 0xff, autobaud: (0x20, 1 << 19, [0x7c, 0x80, 0x84, 0x74, 0x78], 0xfff), loopback: 1 << 12 };
 }
 
 /// The baud detector (AUTOBAUD_EN): counts the edges of the receive line and keeps the shortest
@@ -70,11 +72,30 @@ pub struct Uart {
     tx_busy: u64, tx_byte_ticks: u64,
     autobaud: Autobaud,
     /// bus cycles in a tick of the UART's clock, for the baud detector (three: 80 MHz of 240)
-    pub cycles_per_tick: u64,
+    pub cycles_per_tick: f64,
+    /// bytes in the transmit FIFO somebody listens to: the UART itself (LOOPBACK) or, while
+    /// `tapped`, receivers whose input the matrix takes from its transmit pad; those get `left`
+    flight: VecDeque<u8>, pub tapped: bool, pub left: Vec<u8>,
 }
 impl Uart {
     pub fn new(layout: UartLayout) -> Self {
-        Uart { tx_out: Vec::new(), int_raw: INT_ALWAYS, int_ena: 0, layout, rx: VecDeque::new(), ram: RegRam::new(), tx_clock: None, tx_busy: 0, tx_byte_ticks: 0, autobaud: Autobaud::reset(false, layout.autobaud.3), cycles_per_tick: 3 }
+        Uart { tx_out: Vec::new(), int_raw: INT_ALWAYS, int_ena: 0, layout, rx: VecDeque::new(), ram: RegRam::new(), tx_clock: None, tx_busy: 0, tx_byte_ticks: 0, autobaud: Autobaud::reset(false, layout.autobaud.3), cycles_per_tick: 3.0, flight: VecDeque::new(), tapped: false, left: Vec::new() }
+    }
+    /// The source clock `clock` selects of `sources`, after its divider (UART_CLK_CONF on the S3 and
+    /// C3, PCR_UARTn_SCLK_CONF on the C5 and C6: SCLK_DIV_NUM 19:12, _A 11:6, _B 5:0, SCLK_SEL 21:20).
+    pub fn sclk_hz(clock: u32, sources: [u64; 4]) -> u64 {
+        let (den, num, whole) = ((clock & 63) as u64, (clock >> 6 & 63) as u64, (clock >> 12 & 255) as u64 + 1);
+        let source = sources[(clock >> 20 & 3) as usize];
+        if den == 0 { source / whole } else { source * den / (whole * den + num) }
+    }
+    fn listened(&self) -> bool { self.tapped || self.ram.read(0x20) & self.layout.loopback != 0 }
+    /// The bytes that have left the FIFO by now reach who listens.
+    fn land(&mut self) {
+        while self.flight.len() > self.tx_count() as usize {
+            let b = self.flight.pop_front().unwrap();
+            if self.ram.read(0x20) & self.layout.loopback != 0 { self.host_input(&[b]); }
+            if self.tapped { self.left.push(b); }
+        }
     }
     /// Transmission takes time from now on: `sclk_hz` is the UART's source clock after the
     /// chip's divider, `tick_hz` the rate of the `Systimer` clock domain the bus ticks it in.
@@ -167,10 +188,15 @@ impl Uart {
                 self.tx_out.push(v as u8);
                 let t = self.byte_ticks();
                 if t > 0 { self.tx_byte_ticks = t; self.tx_busy = (self.tx_busy + t).min(t * RX_FIFO_SIZE as u64); }
+                if self.listened() { self.flight.push_back(v as u8); self.land(); } else { self.flight.clear(); }
             }
             0xc => self.int_ena = v,
             0x10 => { self.int_raw &= !v | INT_ALWAYS; self.refresh_rx_full(); }
-            0x20 => { if v & self.layout.rxfifo_rst != 0 { self.rx.clear(); } self.ram.write(off, v); }   // CONF0 rxfifo_rst
+            0x20 => {
+                if v & self.layout.rxfifo_rst != 0 { self.rx.clear(); }                                 // CONF0 rxfifo_rst, txfifo_rst
+                if v & self.layout.rxfifo_rst << 1 != 0 { self.flight.clear(); self.tx_busy = 0; }
+                self.ram.write(off, v);
+            }
             0x24 => { self.ram.write(off, v); self.refresh_rx_full(); }
             _ => self.ram.fallback_write(off, v),
         }
@@ -181,10 +207,10 @@ impl Uart {
 impl PadDevice for Uart {
     fn needs(&self, _: u32) -> Option<u32> { self.autobaud.on.then_some(1 << 20) }
     fn input(&mut self, _: u32, level: bool, When { at, .. }: When) {
-        let (per, max) = (self.cycles_per_tick.max(1), self.layout.autobaud.3);
+        let (per, max) = (self.cycles_per_tick, self.layout.autobaud.3);
         let a = &mut self.autobaud;
         if !a.on { return; }
-        let since = |t: Option<u64>| t.map_or(max, |t| ((at - t) / per).min(max as u64) as u32);
+        let since = |t: Option<u64>| t.map_or(max, |t| (((at - t) as f64 / per) as u64).min(max as u64) as u32);
         // a rising edge ends a low pulse; the first edge has none before it
         let pulse = usize::from(!level);
         a.min[pulse] = a.min[pulse].min(since(a.last));
@@ -203,12 +229,17 @@ impl Device for Uart {
     fn write(&mut self, off: u32, v: u32) -> WriteEffect { Uart::write(self, off, v); WriteEffect::NONE }
     fn irq_sources(&self) -> u64 { self.irq() as u64 }
     fn clock(&self) -> Option<emu_core::ClockDomain> { (self.tx_busy > 0).then_some(emu_core::ClockDomain::Systimer) }
-    fn tick(&mut self, ticks: u64) { self.tx_busy = self.tx_busy.saturating_sub(ticks); }
+    fn tick(&mut self, ticks: u64) {
+        self.tx_busy = self.tx_busy.saturating_sub(ticks);
+        if !self.flight.is_empty() { self.land(); }
+    }
     /// Only while a transmit interrupt is enabled: polled output needs no deadline.
-    fn has_deadline(&self) -> bool { self.tx_busy > 0 && self.int_ena & INT_ALWAYS != 0 }
+    fn has_deadline(&self) -> bool { self.tx_busy > 0 && (self.int_ena & INT_ALWAYS != 0 || !self.flight.is_empty()) }
     /// When TXFIFO_EMPTY (the count falls to the threshold) or TX_DONE (the line falls idle) next rises.
     fn next_deadline(&self) -> Option<u64> {
         if self.tx_busy == 0 { return None; }
+        // each byte that leaves is one that arrives
+        if !self.flight.is_empty() { return Some((self.tx_busy - 1) % self.tx_byte_ticks + 1); }
         let thrhd = ((self.ram.read(0x24) >> self.layout.thrhd_mask.count_ones()) & self.layout.thrhd_mask) as u64;
         let empty_at = self.tx_busy.saturating_sub(thrhd * self.tx_byte_ticks);
         Some(if self.int_ena & INT_TXFIFO_EMPTY != 0 && empty_at > 0 { empty_at } else { self.tx_busy })

@@ -32,6 +32,26 @@ pub fn i2s_transmit(i2s: &mut esp_periph::I2s, bytes: &[u8], pin: Option<u8>, bo
     i2s.sent(&samples, slots);
 }
 
+/// Slots on the lines from the chip's I2S transmitters to its own receivers, where the GPIO matrix
+/// loops one to the other. The two are taken to share a clock: a frame out is a frame in, its
+/// slots matched by number.
+#[derive(Default, emu_snap::Snap)]
+pub struct I2sLoop { line: [std::collections::VecDeque<i16>; 3] }
+impl I2sLoop {
+    /// `from` sent `bytes` to receiver `to`, which takes `want` slots a frame (0: it stands still).
+    pub fn send(&mut self, from: &esp_periph::I2s, bytes: &[u8], to: usize, want: usize) {
+        let queue = &mut self.line[to];
+        if want == 0 { queue.clear(); return; }
+        let (samples, slots) = from.tx_frames(bytes);
+        for frame in samples.chunks_exact(slots.max(1) as usize) { queue.extend((0..want).map(|n| frame.get(n).copied().unwrap_or(0))); }
+        // a receiver slower than the line loses the oldest
+        let excess = queue.len().saturating_sub(8192 / want * want);
+        queue.drain(..excess);
+    }
+    /// The next `n` slots at receiver `to`.
+    pub fn receive(&mut self, to: usize, n: usize) -> Vec<i16> { (0..n).map(|_| self.line[to].pop_front().unwrap_or(0)).collect() }
+}
+
 /// How often the machine takes the SoC's sound, in emulated time.
 pub const PUMPS_PER_SECOND: u64 = 20;
 

@@ -42,6 +42,8 @@ impl BoardModel for Feedback {
 #[test]
 fn gpio_reads_deliver_same_cycle_feedback_and_preserve_future_edges() {
     let mut m = machine!();
+    // the CPU at the rate time counts in, so that a tick is one of both
+    m.bus.cpu_clock.set_hz(u64::MAX);
     let b = &mut m.bus;
     b.board = Box::<Feedback>::default();
     b.attach_board_devices();
@@ -150,6 +152,8 @@ impl BoardModel for ReleaseBoard {
 #[test]
 fn board_releases_on_attachment_and_deadline() {
     let mut m = machine!();
+    // the CPU at the rate time counts in, so that a tick is one of both
+    m.bus.cpu_clock.set_hz(u64::MAX);
     let b = &mut m.bus;
     b.board = Box::new(ReleaseBoard { now: 0 });
     b.attach_board_devices();

@@ -53,14 +53,14 @@ flowchart LR
   once, where silicon's moment is undocumented; a camera frame comes every 1/30 s (a guess).
 - The DSI link is not simulated beyond the packets panels are initialised with; the D-PHY and
   the CSI-2 host are configured open loop and not modelled beyond their registers.
-- Its UARTs are the only ones of all the SoCs that take their time on the line.
 - The board's parts catch up with device time when one is due, at least every 100 µs and at
   every read of GPIO_IN, so what an expander drives after an I2C write follows within 100 µs.
 - v3 runs on the registers of silicon before v3: the differences of `hw_ver3` are not modelled
   (the 2D-DMA's channel counts aside), and v3 is counted at 360 MHz, not 400.
 - PIE: the FFT, complex-multiply, compare and the remaining instruction families stop the
   machine with their name.
-- Not modelled: the LP core, H.264, JPEG, the Ethernet MAC. USB OTG HS is the shared DWC2 model
+- Not modelled: the ETM, PARLIO, the LP core, H.264, JPEG, the Ethernet MAC, the DW-GDMA's memory
+  copies, the ADC's DMA mode. The PPA and 2D-DMA take no time. USB OTG HS is the shared DWC2 model
   (device mode and register read-back).
 
 ## Correctness
@@ -85,8 +85,7 @@ Evidence by [level](../../../CONTRIBUTING.md#evidence-levels); risks in
   handle against the esp-pacs SVD with ESP-IDF's access types (`src/regspec.txt`), the
   differences that stay in `tests/regtruth.known`; the RTC and timer-group watchdogs bite.
 - E1: 10 guesses in the code; the entries under Known discrepancies.
-- Gaps: shared CLIC and DMA from the C5 crate (R16); PMU and LP registers answer from their
-  descriptions only (R8); caches are not storage, so missing cache write-backs around DMA go
+- Gaps: shared CLIC and DMA from the C5 crate (R16); LP registers answer from their descriptions only (R8); caches are not storage, so missing cache write-backs around DMA go
   unnoticed (`tests/coherence.rs`, R17).
 
 ## Datasheets

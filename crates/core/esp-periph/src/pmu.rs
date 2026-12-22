@@ -3,16 +3,19 @@
 //! `esp_hw_support/port/<chip>/pmu_sleep.c` drives them), and the alarms of the LP timer that end
 //! most sleeps (`soc/lp_timer_reg.h`, the S31's `rtc_timer_reg.h`).
 //!
-//! While the chip sleeps, its SoC gives time to the RTC domain only. The CPU is not stopped: ESP-IDF
-//! waits for the wake-up or reject interrupt in a loop with interrupts off, which has no other effect.
+//! While the chip sleeps, its SoC holds the CPUs and gives time to the RTC domain only.
 //! Light sleep loses nothing, whatever power domains it turns off: software that powered down the CPU
-//! or the peripherals finds them as they were instead of restoring them, as after a rejected sleep. A
+//! or the peripherals finds them as they were instead of restoring them, as after a rejected sleep. On
+//! the P4 and S31 the CPUs start again from the ROM, since ESP-IDF's two cores wait for each other to
+//! have done so. A
 //! sleep that powers down the domain ESP-IDF turns off in deep sleep only (HP_AON on the C5 and C6,
 //! the HP memory on the P4, HP_ALIVE on the S31) ends in a reset with cause DEEPSLEEP.
 use crate::{Device, Gpio, RegRam, WriteEffect};
 
 /// LP_CLKRST_RESET_CAUSE after a wake-up from deep sleep (`RESET_REASON_CORE_DEEP_SLEEP`).
 pub const RST_DEEPSLEEP: u32 = 5;
+/// The same after a light sleep that powered the CPUs down alone (`RESET_REASON_CPU_PMU_PWR_DOWN`, S31).
+pub const RST_CPU_PWR_DOWN: u32 = 6;
 
 /// Where a chip's PMU has the registers, and which bit each wake-up source has in WAKEUP_ENA
 /// (`pmu_bit_defs.h`).
@@ -21,6 +24,8 @@ pub struct PmuLayout {
     /// PMU_HP_SLEEP_DIG_POWER, and the power-down bit in it that only a deep sleep has
     /// (`PMU_SLEEP_POWER_CONFIG_DEFAULT` in `pmu_param.h` with the flags of `deep_sleep_start`)
     pub dig_power: u32, pub deep: u32,
+    /// the power-down bits that take the CPUs, where a light sleep then ends in the ROM
+    pub cpus: u32,
     /// PMU_SLP_WAKEUP_CNTL0 (SLEEP_REQ 31), _STATUS0 (WAKEUP_CAUSE), HP_INT_RAW
     pub cntl0: u32, pub status0: u32, pub int_raw: u32,
     /// SLP_REJECT_EN: its register and bit
@@ -29,12 +34,12 @@ pub struct PmuLayout {
     pub stall: u32,
     pub lp_timer: u32, pub gpio: u32, pub ext1: u32, pub uart: [u32; 2], pub wifi: u32,
 }
-pub const PMU_C6: PmuLayout = PmuLayout { dig_power: 0x68, deep: 1 << 30, cntl0: 0x120, status0: 0x140, int_raw: 0x15c, reject_en: (0x124, 1 << 31), stall: u32::MAX,
+pub const PMU_C6: PmuLayout = PmuLayout { dig_power: 0x68, deep: 1 << 30, cpus: 0, cntl0: 0x120, status0: 0x140, int_raw: 0x15c, reject_en: (0x124, 1 << 31), stall: u32::MAX,
     lp_timer: 1 << 4, gpio: 1 << 2, ext1: 1 << 1, uart: [1 << 6, 1 << 7], wifi: 1 << 3 | 1 << 5 };
 pub const PMU_C5: PmuLayout = PmuLayout { cntl0: 0x124, status0: 0x144, int_raw: 0x160, reject_en: (0x128, 1 << 31), ..PMU_C6 };
-pub const PMU_P4: PmuLayout = PmuLayout { dig_power: 0x68, deep: 1 << 23, cntl0: 0x120, status0: 0x144, int_raw: 0x164, reject_en: (0x124, 1 << 31), stall: 0x200,
+pub const PMU_P4: PmuLayout = PmuLayout { dig_power: 0x68, deep: 1 << 23, cpus: 1 << 31, cntl0: 0x120, status0: 0x144, int_raw: 0x164, reject_en: (0x124, 1 << 31), stall: 0x200,
     lp_timer: 1 << 13, gpio: 1 << 2, ext1: 1 << 12, uart: [1 << 8, 1 << 7], wifi: 0 };
-pub const PMU_S31: PmuLayout = PmuLayout { dig_power: 0x80, deep: 1 << 21, cntl0: 0x150, status0: 0x170, int_raw: 0x18c, reject_en: (0x150, 1 << 30), stall: 0x1ec,
+pub const PMU_S31: PmuLayout = PmuLayout { dig_power: 0x80, deep: 1 << 21, cpus: 1 << 29 | 1 << 31, cntl0: 0x150, status0: 0x170, int_raw: 0x18c, reject_en: (0x150, 1 << 30), stall: 0x1ec,
     wifi: 1 << 22 | 1 << 23, ..PMU_P4 };
 
 const SLEEP_REJECT_INT: u32 = 1 << 30;
@@ -50,10 +55,13 @@ pub struct Pmu {
     int_raw: u32,
     wakeup_cause: u32,
     reject_cause: u32,
+    /// a light sleep that powered the TOP domain down has ended, and the CPUs with it (the chips
+    /// with two cores; the others go on, see above): the SoC takes it and starts them from the ROM
+    pub cpus_lost: bool,
 }
 
 impl Pmu {
-    pub fn new(layout: PmuLayout) -> Self { Pmu { ram: RegRam::new(), layout, requested: false, asleep: false, int_raw: 0, wakeup_cause: 0, reject_cause: 0 } }
+    pub fn new(layout: PmuLayout) -> Self { Pmu { ram: RegRam::new(), layout, requested: false, asleep: false, int_raw: 0, wakeup_cause: 0, reject_cause: 0, cpus_lost: false } }
     /// The reset of the digital core: awake, and no core stalled (a guess for the case of a core
     /// that stalled core 0 and restarted the chip, which must boot).
     pub fn digital_reset(&mut self) { self.asleep = false; self.requested = false; if self.layout.stall != u32::MAX { self.ram.write(self.layout.stall, 0); } }
@@ -82,7 +90,9 @@ impl Pmu {
         self.asleep = false;
         self.wakeup_cause = woken;
         self.int_raw |= SOC_WAKEUP_INT;
-        self.ram.read(l.dig_power) & l.deep != 0
+        let down = self.ram.read(l.dig_power);
+        self.cpus_lost = down & l.deep == 0 && down & l.cpus != 0;
+        down & l.deep != 0
     }
 }
 

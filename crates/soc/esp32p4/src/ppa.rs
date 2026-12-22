@@ -11,10 +11,10 @@
 //!   9 YUV422, 12 GRAY8), with the RX byte and RGB swaps (0x28) and alpha update (0x38). Started by
 //!   `SCAL_ROTATE_START` (bit 27).
 //! - Blend (`BLEND_TRANS_MODE` 0x34, started by `BLEND_TRANS_MODE_UPDATE` with `BLEND_EN`): the
-//!   foreground over the background by the foreground's alpha (`BLEND_COLOR_MODE` 0x24: background
+//!   foreground over the background by their alphas (`BLEND_COLOR_MODE` 0x24: background
 //!   [3:0], foreground [7:4] with A8/A4 taking their color from `BLEND_RGB` 0x48, output [11:8]);
 //!   bypass gives the background; fill gives `BLEND_TX_SIZE` (0x3C) pixels of `BLEND_FIX_PIXEL`
-//!   (0x4C) without reading anything.
+//!   (0x4C, ARGB8888) in the output's color mode without reading anything.
 //! - `INT_RAW` (0x10) bit 0 SR EOF, bit 1 blend EOF, at the end of each operation; source 96.
 //!
 //! Guesses: the order of mirror and rotation, and nearest-pixel scaling (silicon interpolates);
@@ -103,6 +103,18 @@ fn alpha(px: &mut [Px], fix: u32, mode: u32, inv: bool) {
     }
 }
 
+/// The foreground `f` over the background `b`, each with its alpha: the colors weighted by them and
+/// divided by the resulting one. The order of the roundings is a **guess** that gives the result
+/// ESP-IDF's `ppa_blend_basic_data_correctness_check` expects of silicon.
+fn over(b: Px, f: Px) -> Px {
+    let div = |n: u32, d: u32| (n + d / 2) / d;
+    let (ba, fa) = (b[3] as u32, f[3] as u32);
+    let a = fa + div(ba * (255 - fa), 255);
+    if a == 0 { return [0; 4]; }
+    let c = |i: usize| div(div(b[i] as u32 * ba, 255) * (255 - fa) + f[i] as u32 * fa, a).min(255) as u8;
+    [c(0), c(1), c(2), a as u8]
+}
+
 impl Ppa {
     fn r(&self, off: u32) -> u32 { self.regs[(off / 4) as usize] }
     /// Whether a unit was started and waits for the 2D-DMA.
@@ -151,10 +163,9 @@ impl Ppa {
         if mode & BLEND_FILL != 0 {
             let size = self.r(BLEND_TX_SIZE);
             let n = (size & 0x3fff) as usize * ((size >> 14) & 0x3fff) as usize;
-            let fix = self.r(BLEND_FIX_PIXEL).to_le_bytes();
-            let b = (bytes2(tx_cm) / 2).max(1);
-            if self.debug { eprintln!("[ppa] fill {} pixels of {:02x?}", n, &fix[..b]); }
-            return Picture { data: fix[..b].iter().copied().cycle().take(n * b).collect(), w: (size & 0x3fff) as usize, h: ((size >> 14) & 0x3fff) as usize, bytes2: bytes2(tx_cm) };
+            let fix = encode(&[self.r(BLEND_FIX_PIXEL).to_le_bytes()], tx_cm);
+            if self.debug { eprintln!("[ppa] fill {} pixels of {:02x?}", n, fix); }
+            return Picture { data: fix.iter().copied().cycle().take(n * fix.len()).collect(), w: (size & 0x3fff) as usize, h: ((size >> 14) & 0x3fff) as usize, bytes2: bytes2(tx_cm) };
         }
         let bo = self.r(BLEND_BYTE_ORDER);
         let fa = self.r(BLEND_FIX_ALPHA);
@@ -167,9 +178,7 @@ impl Ppa {
                 let mut fg = decode(&fgp.data, fg_cm, bo & 2 != 0, bo & 8 != 0, [c as u8, (c >> 8) as u8, (c >> 16) as u8, 255]);
                 alpha(&mut fg, (fa >> 8) & 0xff, (fa >> 18) & 3, fa & 1 << 21 != 0);
                 for (b, f) in bg.iter_mut().zip(fg.iter()) {
-                    let a = f[3] as u32;
-                    for i in 0..3 { b[i] = ((f[i] as u32 * a + b[i] as u32 * (255 - a)) / 255) as u8; }
-                    b[3] = (a + b[3] as u32 * (255 - a) / 255).min(255) as u8;
+                    *b = over(*b, *f);
                 }
             }
         }
@@ -274,9 +283,21 @@ mod tests {
         let out = p.process(2, &[pic(vec![0, 0, 200, 0, 0, 200], 2, 1, 6), pic(vec![0, 100, 0, 255, 0, 100, 0, 0], 2, 1, 8)]);
         assert_eq!(out.data, vec![0, 100, 0, 0, 0, 200]);
         p.write(BLEND_TX_SIZE, 3 | 1 << 14);
-        p.write(BLEND_FIX_PIXEL, 0x1234);
+        p.write(BLEND_FIX_PIXEL, 0x80ff_55aa);
         p.write(BLEND_COLOR_MODE, 2 << 8);
         p.write(BLEND_TRANS_MODE, BLEND_EN | BLEND_FILL | BLEND_UPDATE);
-        assert_eq!(p.process(2, &[]).data, vec![0x34, 0x12, 0x34, 0x12, 0x34, 0x12]);
+        assert_eq!(p.process(2, &[]).data, [0xfab5u16; 3].map(u16::to_le_bytes).concat());
+    }
+
+    /// The pixel of ESP-IDF's `ppa_blend_basic_data_correctness_check`, which silicon passes: a
+    /// background alpha scaled by 0.8, a foreground alpha inverted.
+    #[test]
+    fn blend_weighs_the_background_by_its_alpha_too() {
+        let mut p = Ppa::default();
+        p.write(BLEND_COLOR_MODE, 1);                                                   // RGB888, ARGB8888 -> ARGB8888
+        p.write(BLEND_FIX_ALPHA, 204 | 2 << 16 | 1 << 21);
+        p.write(BLEND_TRANS_MODE, BLEND_EN | BLEND_UPDATE);
+        let out = p.process(2, &[pic(vec![0x80, 0x40, 0xa0], 1, 1, 6), pic(vec![0, 0x80, 0x80, 0xc0], 1, 1, 8)]);
+        assert_eq!(out.data, vec![0x5b, 0x53, 0x96, 0xd8]);
     }
 }

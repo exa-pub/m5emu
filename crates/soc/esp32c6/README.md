@@ -36,6 +36,8 @@ the world's air; the CPU is [riscv-rv32](../../core/riscv-rv32). The devices are
   cursor's buffer, link state +24 as the time of the event's first PDU from the central, and
   receive buffer +24 as the item's state machine. Not modelled: active scanning, initiating and
   the central role, encryption, LE Coded, the per-packet interrupts (ST0 bits 27, 28), DTM.
+- Not modelled: the ETM, PARLIO, the LP core, LP_IO's pads, the ADC's DMA mode, HMAC and DS, memory
+  protection. An SPI transfer takes no time.
 - The LP timer is taken to be the C5's block with its arm register one word further, as its
   controller writes it.
 - The PHY calibrations of the C6 and C5 that wait on the modem block (`+0x418`, `+0x808..0x814`) are
@@ -46,6 +48,8 @@ the world's air; the CPU is [riscv-rv32](../../core/riscv-rv32). The devices are
 Evidence by [level](../../../CONTRIBUTING.md#evidence-levels); risks in
 [docs/risks.md](../../../docs/risks.md):
 
+- E5 (manual, nightly): ESP-IDF's on-target tests ([idf-tests.py](../../../scripts/idf-tests.py)) of
+  the drivers, FreeRTOS, interrupts, watchdogs and sleep.
 - E5 (manual): lockstep as a co-processor (P4 + C6).
 - E5 (manual): every proof of this SoC repeats byte for byte, as a branch and from a snapshot
   loaded in a new process (`regress.py --twice same+branch+snapshot`), and with the determinism

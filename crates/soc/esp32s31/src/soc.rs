@@ -56,8 +56,8 @@ impl Soc for S31 {
     /// `HP_SYS_CLKRST_HPCORE1_CTRL0`; then it runs the ROM, which jumps to its boot address
     /// (`LP_SYSTEM_REG_BOOT_ADDR_HP_CORE1`, bit 31 set).
     fn core_state(bus: &SocBus, core: usize) -> CoreState {
-        if bus.periph.stalled(core) { return CoreState::Held; }
-        if core == 0 { return CoreState::Running; }
+        if bus.periph.pmu.asleep || bus.periph.stalled(core) { return CoreState::Held; }
+        if core == 0 { return if bus.periph.core0_reset { CoreState::Reset } else { CoreState::Running }; }
         let (clk, reset) = bus.periph.clkrst.core1();
         if reset { CoreState::Reset } else if clk { CoreState::Running } else { CoreState::Held }
     }
@@ -83,6 +83,7 @@ impl esp_soc::SocBus for SocBus {
     fn receive_ethernet_frame(&mut self, frame: &[u8]) -> Result<(), String> { self.host_edit(); self.periph.wifi_mac.mac.air.receive_relay_frame(frame) }
     fn wifi_state(&self) -> String { self.periph.wifi_mac.mac.air.host_state() }
     fn cycles(&self) -> u64 { self.cycles }
+    fn cpu_cycles_in(&self, time: u64) -> u64 { self.cpu_clock.cycles_in(time) }
     fn next_deadline(&self) -> Option<u64> {
         // the timers as they read once the deferred device time is delivered
         let timer = match esp_periph::mmio::Dispatch::cycles_until_deadline_after(&self.periph, self.dtime.pending()) { u32::MAX => None, cycles => Some(cycles.max(1) as u64) };
@@ -148,6 +149,7 @@ impl esp_soc::SocBus for SocBus {
         self.flash_mmu_ctrl = crate::bus::FLASH_MMU_CTRL_RESET;
         self.psram_mmu_ctrl = 0;
         self.mmu_changed();
+        self.refresh_cpu_clock();
         self.attach_board_devices();
         self.deliver_pwm();                 // the PWM units are reset: no pin carries a signal
         cause

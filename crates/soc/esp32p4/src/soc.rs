@@ -68,13 +68,17 @@ impl<const V3: bool> Soc for P4Chip<V3> {
         for (o, p) in out.iter_mut().zip(bus.presented()) { *o = p; }
     }
     /// Core 1 runs the ROM, which waits for its boot address (`LP_SYSTEM_REG_BOOT_ADDR_HP_CORE1`).
-    fn core_state(bus: &SocBus, core: usize) -> CoreState { if bus.periph.stalled(core) { CoreState::Held } else { CoreState::Running } }
+    fn core_state(bus: &SocBus, core: usize) -> CoreState {
+        if bus.periph.cores_reset || (core == 1 && bus.periph.core1_reset) { return CoreState::Reset; }
+        if bus.periph.pmu.asleep || bus.periph.stalled(core) { CoreState::Held } else { CoreState::Running }
+    }
 }
 
 impl esp_soc::SocBus for SocBus {
     fn flush_ticks(&mut self) { self.flush_devices(); }
     fn touch_devices(&mut self) { self.dtime.touch(); }
     fn cycles(&self) -> u64 { self.cycles }
+    fn cpu_cycles_in(&self, time: u64) -> u64 { self.cpu_clock.cycles_in(time) }
     fn set_world(&mut self, clock: &world::Clock) { self.host_edit();
         self.periph.rng = esp_periph::Rng::from_seed64(clock.stream(0, "soc-rng").next_u64());
     }
@@ -145,6 +149,7 @@ impl esp_soc::SocBus for SocBus {
         self.flash_mmu.fill(0);
         self.psram_mmu.fill(0);
         self.mmu_changed();
+        self.refresh_cpu_clock();
         self.attach_board_devices();
         self.deliver_pwm();                 // the PWM units are reset: no pin carries a signal
         cause

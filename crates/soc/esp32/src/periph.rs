@@ -393,7 +393,7 @@ impl Device for Efuse {
 }
 
 /// Classic ESP32 (soc/esp32 uart_reg.h): 7-bit thresholds, an 8-bit count.
-pub const UART_LAYOUT: UartLayout = UartLayout { thrhd_mask: 0x7f, rxfifo_rst: 1 << 17, rxfifo_cnt_mask: 0xff, autobaud: (0x18, 1, [0x28, 0x2c, 0x30, 0x68, 0x6c], 0xf_ffff) };
+pub const UART_LAYOUT: UartLayout = UartLayout { thrhd_mask: 0x7f, rxfifo_rst: 1 << 17, rxfifo_cnt_mask: 0xff, autobaud: (0x18, 1, [0x28, 0x2c, 0x30, 0x68, 0x6c], 0xf_ffff), loopback: 1 << 14 };
 
 // ------------------------------------------------------------------ small blocks
 /// UART with the classic receive FIFO pointers (UART_MEM_RX_STATUS): the IDF driver computes

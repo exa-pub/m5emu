@@ -49,6 +49,12 @@ impl CpuClock {
     }
 }
 
+/// `hz` over the divider `integer + num / den` of a clock register, `den` 0 meaning no fraction.
+pub fn divided(hz: u64, integer: u32, num: u32, den: u32) -> u64 {
+    if den == 0 || num == 0 { return hz / integer.max(1) as u64; }
+    hz * den as u64 / (integer as u64 * den as u64 + num as u64)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

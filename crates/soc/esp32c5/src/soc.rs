@@ -2,7 +2,7 @@
 use crate::bus::{SocBus, CACHE_HIGH, CACHE_LOW, MMU_ENTRIES, MMU_VALID};
 use crate::periph::{self, src};
 use esp_periph::Misc;
-use esp_soc::{BoardModel, Soc};
+use esp_soc::{BoardModel, Soc, CoreState};
 use riscv_rv32::Cpu;
 
 #[derive(emu_snap::Snap)]
@@ -26,6 +26,7 @@ impl Soc for C5 {
     const ROM_ELF: &'static str = "esp32c5_rev100_rom.elf";
     const CPU_HZ: u64 = periph::CPU_HZ;
     const CORES: usize = 1;
+    fn core_state(bus: &SocBus, _core: usize) -> CoreState { if bus.periph.pmu.asleep { CoreState::Held } else { CoreState::Running } }
     const IDLE_CHUNK: u64 = 64;
     /// the ROM's initialiser table: 12-byte (dst_start, dst_end, rom_src) entries, as on the C6
     const ROM_DATA_TABLE: &'static [&'static str] = &["_data_table_start"];
@@ -77,6 +78,7 @@ impl esp_soc::SocBus for SocBus {
     fn receive_ethernet_frame(&mut self, frame: &[u8]) -> Result<(), String> { self.host_edit(); self.periph.wifi_mac.air.receive_relay_frame(frame) }
     fn wifi_state(&self) -> String { self.periph.wifi_mac.air.host_state() }
     fn cycles(&self) -> u64 { self.cycles }
+    fn cpu_cycles_in(&self, time: u64) -> u64 { self.cpu_clock.cycles_in(time) }
     fn next_deadline(&self) -> Option<u64> {
         // the timers as they read once the deferred device time is delivered
         let timer = match esp_periph::mmio::Dispatch::cycles_until_deadline_after(&self.periph, self.dtime.pending()) { u32::MAX => None, cycles => Some(cycles.max(1) as u64) };
@@ -152,6 +154,7 @@ impl esp_soc::SocBus for SocBus {
         self.mmu_index = 0;
         self.mmu_power_ctrl = 0;
         self.mmu_changed();
+        self.refresh_cpu_clock();
         self.attach_board_devices();
         let p = &self.periph;               // the PWM units are reset: no pin carries a signal
         self.pwm.deliver(self.cycles, &mut *self.board, |pin| p.pwm_output(pin));
