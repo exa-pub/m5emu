@@ -1,11 +1,19 @@
 use super::*;
-use std::net::Shutdown;
 use std::sync::mpsc;
 use std::time::Duration;
 
+/// Dropped, it closes the socket and then waits for the handler: fields drop in this order. A
+/// `shutdown` would not do: the client's side stays, and with its receive window full of what the
+/// test did not read the server's write waits for ever.
 struct Connection {
     socket: TcpStream,
-    handler: Option<std::thread::JoinHandle<()>>,
+    _handler: Handler,
+}
+
+struct Handler(Option<std::thread::JoinHandle<()>>);
+
+impl Drop for Handler {
+    fn drop(&mut self) { self.0.take().unwrap().join().unwrap(); }
 }
 
 impl Connection {
@@ -18,7 +26,7 @@ impl Connection {
             let (stream, _) = listener.accept().unwrap();
             handle_client(stream, shared);
         });
-        Self { socket, handler: Some(handler) }
+        Self { socket, _handler: Handler(Some(handler)) }
     }
 
     fn handshake(&mut self, origin: Option<&str>) {
@@ -42,13 +50,6 @@ impl Connection {
         let mut actual = vec![0; expected.len()];
         self.socket.read_exact(&mut actual).unwrap();
         assert_eq!(actual, expected);
-    }
-}
-
-impl Drop for Connection {
-    fn drop(&mut self) {
-        let _ = self.socket.shutdown(Shutdown::Both);
-        self.handler.take().unwrap().join().unwrap();
     }
 }
 
