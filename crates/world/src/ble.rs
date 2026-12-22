@@ -10,8 +10,7 @@
 //! (`esp_soc::ble`) turns them into HCI advertising reports. The world knows no chip.
 //!
 //! Timing (Core v5.4 Vol 6 Part B 4.4.2.2): an advertiser's events are `advInterval` +
-//! `advDelay` apart, the delay drawn from 0-10 ms (its mean accumulates, each draw jitters around
-//! it: `Peer::event_us`); in each event it sends the PDU on 37, 38 and
+//! `advDelay` apart, the delay drawn from 0-10 ms (`Peer::event_before`); in each event it sends the PDU on 37, 38 and
 //! 39 in turn. The gap between the channels (the PDU's airtime + 150 µs) is a **guess**: real
 //! controllers take 0.3-1 ms. Whether a PDU arrives is a draw from (seed, peer, event, channel),
 //! so asking twice or in other windows gives the same answer.
@@ -104,8 +103,10 @@ pub struct Peer {
     pub enabled: bool,
     /// the link's log-normal shadowing, drawn once (σ 5 dB, as the access point's)
     pub shadowing_db: f64,
-    /// the first advertising event
+    /// when it began to advertise
     start_us: u64,
+    /// an advertising event's number and start, from which the later ones are found (`event_before`)
+    reached: (u64, u64),
     id: u64,
 }
 
@@ -118,14 +119,23 @@ impl Peer {
     pub fn scan_rsp_pdu(&self) -> Vec<u8> { pdu(SCAN_RSP, self.random, &self.addr, &self.scan_rsp) }
     /// The channel gap within an advertising event.
     fn hop_us(&self) -> u64 { airtime_us(2 + 6 + self.adv_data.len()) + T_IFS_US }
-    /// When advertising event `k` begins. Each event follows the last by `advInterval` +
-    /// `advDelay`, so the delays add up and an advertiser drifts against a scanner's windows. A
-    /// draw for every event would make the start of event k a sum of k draws; instead the mean
-    /// delay (5 ms) accumulates and each event's own draw is its jitter around that (an
-    /// approximation: gaps of 95-115 ms for a 100 ms interval where the spec has 100-110).
-    fn event_us(&self, k: u64, seed: u64) -> u64 {
-        let delay = SplitMix64::new(seed ^ self.id.wrapping_mul(0x9e37_79b9_7f4a_7c15) ^ k.wrapping_mul(0xd1b5_4a32_d192_ed03)).below(10_001);
-        (self.start_us + k * (self.interval_us + 5_000) + delay).saturating_sub(5_000).max(self.start_us)
+    /// `advDelay` before advertising event `k`: 0-10 ms, a draw from (seed, peer, event).
+    fn delay_us(&self, k: u64, seed: u64) -> u64 {
+        SplitMix64::new(seed ^ self.id.wrapping_mul(0x9e37_79b9_7f4a_7c15) ^ k.wrapping_mul(0xd1b5_4a32_d192_ed03)).below(10_001)
+    }
+    /// The advertising events from about a second before `at_us` on: the first one's number and start, no later than
+    /// `at_us` unless it is the first of all. An event starts `advInterval` + `advDelay` after the
+    /// last, so the delays add up and no scanner stays in step with an advertiser. Only the place
+    /// reached is kept (`reached`, a second back, as windows on three channels overlap): an earlier
+    /// time walks again from the first event and finds the same ones.
+    fn event_before(&mut self, at_us: u64, seed: u64) -> (u64, u64) {
+        if self.reached.1 == 0 || self.reached.1 + 10_000 > at_us { self.reached = (0, self.start_us + self.delay_us(0, seed)); }
+        loop {
+            let (k, t) = self.reached;
+            let next = t + self.interval_us + self.delay_us(k + 1, seed);
+            if next + 1_000_000 > at_us { return (k, t); }
+            self.reached = (k + 1, next);
+        }
     }
 }
 
@@ -275,26 +285,27 @@ impl Ble {
 
     /// The advertising PDUs the device's receiver, listening on `channel` from `from_us` until
     /// `to_us`, takes in (those that begin in the window and end before it closes), in time order.
-    pub fn heard(&self, medium: &Medium, channel: u8, from_us: u64, to_us: u64) -> Vec<Heard> {
+    pub fn heard(&mut self, medium: &Medium, channel: u8, from_us: u64, to_us: u64) -> Vec<Heard> {
         let mut out = Vec::new();
         if !(37..=39).contains(&channel) || to_us <= from_us { return out; }
-        for (i, p) in self.peers.iter().enumerate().filter(|(i, p)| p.enabled && p.interval_us > 0 && !self.peer_links.iter().any(|(j, _, _)| j == i)) {
+        let (seed, links) = (self.seed, &self.peer_links);
+        for (i, p) in self.peers.iter_mut().enumerate().filter(|(i, p)| p.enabled && p.interval_us > 0 && !links.iter().any(|(j, _, _)| j == i)) {
             let offset = (channel - 37) as u64 * p.hop_us();
-            let first = from_us.saturating_sub(p.start_us + 5_001 + offset) / (p.interval_us + 5_000);
-            let mut k = first;
+            let (mut k, mut start) = p.event_before(from_us, seed);
             loop {
-                let t = p.event_us(k, self.seed) + offset;
+                let t = start + offset;
                 if t >= to_us { break; }
                 let pdu = p.adv_pdu();
                 if t >= from_us && t + airtime_us(pdu.len()) <= to_us && t >= p.start_us {
                     let rssi = Self::rssi_dbm(medium, &p.at, p.tx_dbm, p.shadowing_db, t);
                     let snr = rssi - medium.noise_narrow_dbm(channel_mhz(channel), 1.0, t);
-                    let draw = SplitMix64::new(self.seed ^ 0x5eed ^ p.id.rotate_left(29) ^ k.wrapping_mul(0x2545_f491_4f6c_dd1d) ^ channel as u64).next_u64();
+                    let draw = SplitMix64::new(seed ^ 0x5eed ^ p.id.rotate_left(29) ^ k.wrapping_mul(0x2545_f491_4f6c_dd1d) ^ channel as u64).next_u64();
                     if (draw >> 11) as f64 / (1u64 << 53) as f64 >= per(snr, pdu.len()) {
                         out.push(Heard { pdu, channel, start_us: t, rssi_dbm: rssi.round().clamp(-127.0, 20.0) as i8, peer: i });
                     }
                 }
                 k += 1;
+                start += p.interval_us + p.delay_us(k, seed);
             }
         }
         out.sort_by_key(|h| h.start_us);
@@ -613,7 +624,7 @@ impl Ble {
                 let drawn = self.shadowing_draw();
                 let shadowing_db = shadowing.unwrap_or(drawn);
                 self.peers.push(Peer { name: name.to_string(), addr, random: true, kind, at: Track::at(pos), tx_dbm: tx, interval_us: (interval_ms * 1000.0) as u64,
-                                       pdu_type, adv_data, scan_rsp, enabled: true, shadowing_db, start_us: now_us, id });
+                                       pdu_type, adv_data, scan_rsp, enabled: true, shadowing_db, start_us: now_us, reached: (0, 0), id });
                 let p = self.peers.last().unwrap();
                 Ok(format!("{name}: {:?} {} at {},{}, {} dBm every {} ms, {:.0} dBm at the device", kind, addr_str(&p.addr), pos.x, pos.y, tx, interval_ms,
                            Self::rssi_dbm(medium, &p.at, tx, shadowing_db, now_us)))
@@ -671,12 +682,29 @@ mod tests {
             assert!((9..=10).contains(&h.len()), "ten events in a second on channel {ch}: {}", h.len());
             let pl = 40.05 + 20.0 * 5f64.log10();
             assert!(h.iter().all(|x| x.rssi_dbm == (-pl).round() as i8 && x.pdu[0] & 15 == ADV_NONCONN_IND));
-            for w in h.windows(2) { let d = w[1].start_us - w[0].start_us; assert!((95_000..=115_000).contains(&d), "advDelay keeps events 95-115 ms apart: {d}"); }
+            for w in h.windows(2) { let d = w[1].start_us - w[0].start_us; assert!((100_000..=110_000).contains(&d), "advInterval + advDelay: {d}"); }
         }
         // the same answer for the same window, split or whole
         let whole = b.heard(&m, 38, 0, 1_000_000);
         let mut halves = b.heard(&m, 38, 0, 500_000); halves.extend(b.heard(&m, 38, 500_000, 1_000_000));
-        assert_eq!(whole.len(), halves.len());
+        assert_eq!(whole.iter().map(|h| h.start_us).collect::<Vec<_>>(), halves.iter().map(|h| h.start_us).collect::<Vec<_>>());
+        // and after a look further on
+        b.heard(&m, 38, 40_000_000, 40_100_000);
+        assert_eq!(b.heard(&m, 38, 0, 1_000_000).len(), whole.len());
+    }
+
+    /// Core v5.4 Vol 6 Part B 4.4.2.2.1: advDelay is drawn for each event and the next follows from
+    /// it, which keeps an advertiser from staying in step with a scanner. A 100 ms advertiser with a
+    /// fixed mean of 105 ms would keep its place in ESP-IDF's scan cycles of 15 and 35 ms.
+    #[test]
+    fn an_advertiser_does_not_stay_in_step_with_a_scanner() {
+        let (mut b, m) = world();
+        b.command(&["B1", "beacon", "at", "1,0", "interval=100"], &m, 0).unwrap();
+        for cycle in [15_000, 35_000] {
+            let mut places = [0; 5];
+            for h in b.heard(&m, 37, 0, 100_000_000) { places[(h.start_us % cycle * 5 / cycle) as usize] += 1; }
+            assert!(places.iter().all(|n| (140..=240).contains(n)), "of 950 events, about 190 in each fifth of the cycle: {places:?}");
+        }
     }
 
     #[test]
