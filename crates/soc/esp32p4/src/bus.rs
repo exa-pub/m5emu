@@ -322,6 +322,8 @@ impl SocBus {
         if p.pmu.requested() || p.cores_reset || p.spi_exec || !p.gpio.changes.is_empty() || !p.gpio.input_changes.is_empty() || p.spi2.dma_tx_pending.is_some() || p.spi2.has_pending_transfer()
             || !p.rmt.0.done.is_empty() { return 0; }
         let mut b = p.cycles_until_timer() as u64;
+        // a transmitter fed by DMA: well before 48 symbols are gone
+        if p.rmt.0.is_running() && p.rmt.0.dma_room().is_some() { b = b.min(2_000); }
         let mut at = |c: Option<u64>| if let Some(c) = c { b = b.min(c) };
         at(p.usb.cycles_until_sof());
         for i2s in &p.i2s { at(i2s.cycles_until_tx_frame()); at(i2s.cycles_until_rx_frame()); }
@@ -568,6 +570,29 @@ impl SocBus {
         v.iter().take(16).map(|(pc, n)| format!("[emu] pcs {:#010x}: {}", pc, n)).collect::<Vec<_>>().join("\n")
     }
 
+    /// The RMT's channels with DMA (AHB DMA peripheral 10, `SOC_GDMA_TRIG_PERIPH_RMT0`): symbols into the
+    /// transmitter's memory as it has room, received ones out, the end of a reception as the list's end.
+    fn rmt_dma_step(&mut self) {
+        const RMT: u32 = 10;
+        if let (Some(room), Some(ch)) = (self.periph.rmt.0.dma_room(), self.periph.ahb_dma.inner.gdma.out_channel_for(RMT)) {
+            let mut c = self.periph.ahb_dma.inner.gdma.out[ch];
+            let before = c.int_raw;
+            let bytes = c.pull(self, room * 4, false);
+            self.periph.ahb_dma.inner.gdma.out[ch] = c;
+            self.irq_dirty |= c.int_raw != before;
+            self.periph.rmt.0.dma_symbols(bytes.chunks_exact(4).map(|w| u32::from_le_bytes(w.try_into().unwrap())));
+        }
+        if let Some((words, end)) = self.periph.rmt.0.dma_received() {
+            if let Some(ch) = self.periph.ahb_dma.inner.gdma.in_channel_for(RMT) {
+                let bytes: Vec<u8> = words.iter().flat_map(|w| w.to_le_bytes()).collect();
+                let mut c = self.periph.ahb_dma.inner.gdma.inp[ch];
+                c.push(self, &bytes, 0, end);
+                self.periph.ahb_dma.inner.gdma.inp[ch] = c;
+                self.irq_dirty = true;
+            }
+        }
+    }
+
     fn devices(&mut self, cycles: u32) {
         if self.periph.spi_exec { self.run_spi(); }
         self.poll_sd_cards();
@@ -575,6 +600,7 @@ impl SocBus {
         self.advance_coprocessor();
         self.i2s_step(cycles as u64);
         self.periph.tick(cycles as u64);
+        self.rmt_dma_step();
         // a duty written earlier takes effect at the timer's overflow, a fade's steps at theirs
         let p = &self.periph;
         self.pwm.deliver_if_latched(p.ledc.latched, self.cycles, &mut *self.board, |pin| p.pwm_output(pin));

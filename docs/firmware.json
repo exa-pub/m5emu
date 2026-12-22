@@ -6599,7 +6599,7 @@
      "device": "esp32-p4x-function-ev-board",
      "name": "xiaozhi",
      "role": "main",
-     "seconds": 0.53,
+     "seconds": 0.535,
      "checks": [
       "console"
      ],
