@@ -1,7 +1,8 @@
 # emu-core
 
 What every SoC is built on: the `Bus` and `Core` traits, the clock tree, the software TLB and
-code-page versions (`pagemap.rs`), the block table both CPUs use (`blocks.rs`), and the JIT
+code-page versions (`pagemap.rs`), the block table both CPUs use (`blocks.rs`), their
+single-precision arithmetic with IEEE rounding modes and flags (`softfp.rs`), and the JIT
 infrastructure (`jit_x64.rs`: encoder, executable code cache, inline TLB probe, version bump,
 block linking; `jit_a64.rs` for AArch64). The contracts are in [docs/jit.md](../../../docs/jit.md):
 a block is valid while the versions of its pages hold, so every write that can change code must
@@ -23,6 +24,8 @@ Evidence by [level](../../../CONTRIBUTING.md#evidence-levels):
   the version contract is exercised by both CPUs' `jit_parity` tests, the Xtensa
   `jit_edges` (a store into the running block, code rewritten between dispatches, an instruction
   across two version pages) and (manual) lockstep.
+- E5 (manual, nightly): `softfp.rs` against QEMU through both CPUs (`qemu_fp` of
+  [riscv-rv32](../riscv-rv32), `qemu_cases` of [xtensa-lx7](../xtensa-lx7)).
 - E5 (manual): `crates/m5emu/tests/stress.rs` for cross-modifying code in the code cache.
 - E3: the clock, the bus, the page map (stores move their pages; a write past a source's end
   moves none, by property tests), the x86 code cache (code written over code that ran).

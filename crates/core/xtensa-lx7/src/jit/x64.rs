@@ -182,6 +182,8 @@ const OFF_LBEG: i32 = std::mem::offset_of!(Cpu, lbeg) as i32;
 const OFF_LEND: i32 = std::mem::offset_of!(Cpu, lend) as i32;
 const OFF_LCOUNT: i32 = std::mem::offset_of!(Cpu, lcount) as i32;
 const OFF_BR: i32 = std::mem::offset_of!(Cpu, br) as i32;
+const OFF_FCR: i32 = std::mem::offset_of!(Cpu, fcr) as i32;
+const OFF_FSR: i32 = std::mem::offset_of!(Cpu, fsr) as i32;
 const OFF_EXTRA: i32 = std::mem::offset_of!(Cpu, timing_extra) as i32;
 const OFF_PS: i32 = std::mem::offset_of!(Cpu, ps) as i32;
 const OFF_CPENABLE: i32 = std::mem::offset_of!(Cpu, cpenable) as i32;
@@ -686,8 +688,12 @@ pub fn compile(cc: &mut CodeCache, insns: &mut [BlockInsn], pc0: u32, fast: bool
                         g.a.load(RAX, fr(s)); g.a.movd_to_xmm(0, RAX); g.a.load(RCX, fr(t)); g.a.movd_to_xmm(1, RCX);
                         match i.op { AddS => g.a.addss(0, 1), SubS => g.a.subss(0, 1), _ => g.a.mulss(0, 1) }
                         g.a.movd_from_xmm(RAX, 0);
-                        // a NaN result takes the interpreter, whose NaNs are the core's (`fp`)
-                        g.a.mov(RCX, RAX); g.a.alu_imm(Alu::And, RCX, 0x7fff_ffff); g.a.alu_imm(Alu::Cmp, RCX, 0x7f80_0000); g.a.jcc(Cond::A, fb);
+                        // the host's result only where `fp::Env::host_suffices`: the interpreter
+                        // has the other rounding modes, the flags and the core's NaNs
+                        g.a.test_mem_imm(mem(CPU, OFF_FSR), crate::fp::INEXACT); g.a.jcc(Cond::E, fb);
+                        g.a.test_mem_imm(mem(CPU, OFF_FCR), 3); g.a.jcc(Cond::Ne, fb);
+                        g.a.mov(RCX, RAX); g.a.alu_imm(Alu::And, RCX, 0x7fff_ffff); g.a.alu_imm(Alu::Sub, RCX, crate::fp::PLAIN_MIN as i32);
+                        g.a.alu_imm(Alu::Cmp, RCX, crate::fp::PLAIN_SPAN as i32); g.a.jcc(Cond::Ae, fb);
                         g.a.store(fr(r), RAX);
                     }
                 }

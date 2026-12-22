@@ -19,6 +19,7 @@ pub struct PieInsn { pub name: &'static str, pub len: u8, pub mask: u32, pub val
 #[derive(Clone, Copy, PartialEq, Eq, Debug)] pub enum LdKind { None, Ip, Xp, Ldbc }
 #[derive(Clone, Copy, PartialEq, Eq, Debug)] pub enum ArithOp { Adds, Subs, Max, Min, Mul { signed: bool } }
 #[derive(Clone, Copy, PartialEq, Eq, Debug)] pub enum Cmp { Eq, Lt, Gt }
+#[derive(Clone, Copy, PartialEq, Eq, Debug)] pub enum GpioOp { Mask, Set, Clear }
 #[derive(Clone, Copy, PartialEq, Eq, Debug)] pub enum AmsMode { LdIncp, LdIncpUaup, LdR32Decp, StIncp }
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Kind {
@@ -35,7 +36,14 @@ pub enum Kind {
     Xq { store: bool },
     /// the FFT add-multiply-subtract on one pair of 16-bit lanes, with a load or a store (TRM 1.8.7-1.8.10)
     Ams(AmsMode),
-    LdQr, StQr, MvQr, Unimpl,
+    LdQr, StQr, MvQr,
+    /// complex products of two pairs of 16-bit lanes (TRM 1.8.3-1.8.5)
+    CmulPairs { ld: bool, st: bool },
+    /// {qs1, qs0} >> 8 × SAR_BYTE stored (TRM 1.8.67)
+    SrcqSt,
+    /// the dedicated GPIO bundle (TRM 1.8.3, 1.8.39, 1.8.66, 1.8.234)
+    GpioOut(GpioOp), GpioIn,
+    Unimpl,
 }
 
 /// Decode a PIE instruction word (bytes 0..3 of the fetch, little-endian). Returns the table index.
@@ -162,8 +170,16 @@ fn st<B: Bus>(cpu: &mut Cpu, bus: &mut B, a: u32, bytes: u32, v: u128) -> Result
     Ok(())
 }
 
+/// Whether user register `n` belongs to coprocessor 3, "cop_ai": those of `XCHAL_CP3_SA_LIST` in
+/// ESP-IDF v5.5, components/xtensa/esp32s3/include/xtensa/config/tie.h
+/// (https://github.com/espressif/esp-idf/blob/v5.5/components/xtensa/esp32s3/include/xtensa/config/tie.h).
+/// GPIO_OUT (12) is in no coprocessor's list.
+pub fn owns_user_register(n: u32) -> bool { n <= 18 && n != 12 }
+
 pub fn exec<B: Bus>(cpu: &mut Cpu, bus: &mut B, i: &Insn) -> Result<(), Trap> {
-    if cpu.cpenable & (1 << 3) == 0 { return Err(cpu.raise(exc::COPROCESSOR0_DISABLED + 3)); }
+    // A guess: the GPIO instructions touch no state of the coprocessor (`owns_user_register`), so
+    // they do not need it enabled
+    if cpu.cpenable & (1 << 3) == 0 && !matches!(OPS[i.imm as usize].kind, Kind::GpioOut(_) | Kind::GpioIn) { return Err(cpu.raise(exc::COPROCESSOR0_DISABLED + 3)); }
     // The optional PIE cost hypotheses are charged in the table executor only.
     if i.r & PACKED != 0 && cpu.approximate_pie_mode == 0 { return exec_packed(cpu, bus, i); }
     exec_table(cpu, bus, i)
@@ -209,8 +225,13 @@ fn exec_table<B: Bus>(cpu: &mut Cpu, bus: &mut B, i: &Insn) -> Result<(), Trap> 
         Kind::Orq => setq!(Qa, q!(Qx) | q!(Qy)),
         Kind::Xorq => setq!(Qa, q!(Qx) ^ q!(Qy)),
         Kind::Notq => setq!(Qa, !q!(Qx)),
-        Kind::Vsl32 => { let s = q!(Qs); let mut r = 0u128; for k in 0..4 { let v = lane_u(s, 32, k) as u32; set_lane(&mut r, 32, k, if sar >= 32 { 0 } else { (v << sar) as u64 }); } setq!(Qa, r); }
-        Kind::Vsr32 => { let s = q!(Qs); let mut r = 0u128; for k in 0..4 { let v = lane_u(s, 32, k) as u32; set_lane(&mut r, 32, k, if sar >= 32 { 0 } else { (v >> sar) as u64 }); } setq!(Qa, r); }
+        // by the low five bits of SAR (TRM 1.5.2.1), the right shift arithmetic
+        Kind::Vsl32 | Kind::Vsr32 => {
+            let (q, n) = (q!(Qs), sar & 31);
+            let mut r = 0u128;
+            for k in 0..4 { let v = lane(q, 32, k); set_lane(&mut r, 32, k, if p.kind == Kind::Vsl32 { v << n } else { v >> n } as u64); }
+            setq!(Qa, r);
+        }
         Kind::Slcxxp | Kind::Slci => { let sh = if p.kind == Kind::Slci { (o.get(Sar) as u32 + 1) * 8 } else { ((ar!(As) & 0xf) + 1) * 8 }; let (q0, q1) = (q!(Qs0), q!(Qs1)); let (lo, hi) = if sh >= 128 { (0, q0) } else { (q0 << sh, (q1 << sh) | (q0 >> (128 - sh))) }; setq!(Qs0, lo); setq!(Qs1, hi); if p.kind == Kind::Slcxxp { post!(Mode::Xp); } }
         Kind::Srcxxp | Kind::Srci => { let sh = if p.kind == Kind::Srci { (o.get(Sar) as u32 + 1) * 8 } else { ((ar!(As) & 0xf) + 1) * 8 }; let (q0, q1) = (q!(Qs0), q!(Qs1)); let (lo, hi) = if sh >= 128 { (q1, 0) } else { ((q0 >> sh) | (q1 << (128 - sh)), q1 >> sh) }; setq!(Qs0, lo); setq!(Qs1, hi); if p.kind == Kind::Srcxxp { post!(Mode::Xp); } }
         Kind::SrcQ { qup, ld: ldm } => {
@@ -219,7 +240,7 @@ fn exec_table<B: Bus>(cpu: &mut Cpu, bus: &mut B, i: &Insn) -> Result<(), Trap> 
             else { setq!(Qs0, r); let v = ld(cpu, bus, ar!(As), 16)?; setq!(Qu, v); post!(ldm); }
         }
         // The TRM documents these with a last operand of 0 only (sel2, bit 10 or 14, in
-        // Espressif's LLVM); what sel2 = 1 does is unknown.
+        // Espressif's LLVM); what sel2 = 1 does is unknown (QEMU and Espressif's emulator differ).
         Kind::Srcmb { .. } | Kind::SrsAccx if o.get(Sel) != 0 => return Err(Trap::Unimplemented(cpu.pc, w)),
         Kind::Srcmb { w } => { let shift = ar!(As) & if w == 8 { 0x1f } else { 0x3f }; let n = 128 / w as u32; let mut r = 0u128; for k in 0..n { let v = qacc_get(cpu, w as u32, k, true) >> shift; qacc_set(cpu, w as u32, k, v); set_lane(&mut r, w as u32, k, sat(v, w as u32) as u64); } setq!(Qu, r); }
         Kind::SrsAccx => { let v = accx_get(cpu) >> (ar!(As) & 0x3f); accx_set(cpu, v); setar!(Au, sat(v, 32) as u32); }
@@ -234,9 +255,11 @@ fn exec_table<B: Bus>(cpu: &mut Cpu, bus: &mut B, i: &Insn) -> Result<(), Trap> 
                 set_lane(&mut r, wd, k, v as u64);
             }
             let dst = if o.has(Qz) { Qz } else { Qa };
+            // the value stored is qv's before the result, should they be one register
+            if stq { st(cpu, bus, ar!(As), 16, q!(Qv))?; }
             setq!(dst, r);
             if ldq { let v = ld(cpu, bus, ar!(As), 16)?; setq!(Qu, v); post!(Mode::Incp); }
-            if stq { st(cpu, bus, ar!(As), 16, q!(Qv))?; post!(Mode::Incp); }
+            if stq { post!(Mode::Incp); }
         }
         Kind::Vcmp { cmp, w } => { let (x, y) = (q!(Qx), q!(Qy)); let wd = w as u32; let n = 128 / wd; let mut r = 0u128; for k in 0..n { let (a, b) = (lane(x, wd, k), lane(y, wd, k)); let t = match cmp { Cmp::Eq => a == b, Cmp::Lt => a < b, Cmp::Gt => a > b }; if t { set_lane(&mut r, wd, k, u64::MAX); } } setq!(Qa, r); }
         Kind::Vrelu { w } => { let wd = w as u32; let n = 128 / wd; let alpha = sext(ar!(Ax) as i64, wd); let sh = ar!(Ay) & if w == 8 { 0x1f } else { 0x3f }; let mut q = q!(Qs); for k in 0..n { let v = lane(q, wd, k); if v <= 0 { set_lane(&mut q, wd, k, ((v * alpha) >> sh) as u64); } } setq!(Qs, q); }
@@ -246,20 +269,25 @@ fn exec_table<B: Bus>(cpu: &mut Cpu, bus: &mut B, i: &Insn) -> Result<(), Trap> 
         Kind::Vmulas { signed, w, accx, ld: ldk, qup } => {
             let (x, y) = (q!(Qx), q!(Qy)); let wd = w as u32; let n = 128 / wd;
             if accx {
-                let mut sum = accx_get(cpu);
+                // unsigned sums are of 40 unsigned bits (TRM 1.8.128: max(sum, 0), 2^40 - 1)
+                let mut sum = if signed { accx_get(cpu) } else { accx_get(cpu) & 0xff_ffff_ffff };
                 for k in 0..n { sum += if signed { lane(x, wd, k) * lane(y, wd, k) } else { (lane_u(x, wd, k) * lane_u(y, wd, k)) as i64 }; }
                 accx_set(cpu, if signed { sat(sum, 40) } else { usat(sum, 40) });
             } else {
                 let aw = if w == 8 { 20 } else { 40 };
                 for k in 0..n { let prod = if signed { lane(x, wd, k) * lane(y, wd, k) } else { (lane_u(x, wd, k) * lane_u(y, wd, k)) as i64 }; let acc = qacc_get(cpu, wd, k, signed) + prod; qacc_set(cpu, wd, k, if signed { sat(acc, aw) } else { usat(acc, aw) }); }
             }
-            match ldk {
-                LdKind::None => {}
-                LdKind::Ip => { let v = ld(cpu, bus, ar!(As), 16)?; setq!(Qu, v); post!(Mode::Ip); }
-                LdKind::Xp => { let v = ld(cpu, bus, ar!(As), 16)?; setq!(Qu, v); post!(Mode::Xp); }
-                LdKind::Ldbc => { let v = ld(cpu, bus, ar!(As), (w / 8) as u32)?; let mut q = 0u128; for k in 0..n { q |= v << (k * wd); } setq!(Qu, q); setar!(As, ar!(As).wrapping_add((w / 8) as u32)); }
-            }
-            if qup { let r = src(q!(Qs0), q!(Qs1), cpu.sar_byte); setq!(Qs0, r); }
+            // the unaligned data come from qs0 and qs1 as they were before the load, which may
+            // name one of them as qu
+            let unaligned = qup.then(|| src(q!(Qs0), q!(Qs1), cpu.sar_byte));
+            let loaded = match ldk {
+                LdKind::None => None,
+                LdKind::Ip | LdKind::Xp => Some(ld(cpu, bus, ar!(As), 16)?),
+                LdKind::Ldbc => { let v = ld(cpu, bus, ar!(As), (w / 8) as u32)?; Some((0..n).fold(0u128, |q, k| q | v << (k * wd))) }
+            };
+            if let Some(r) = unaligned { setq!(Qs0, r); }
+            if let Some(v) = loaded { setq!(Qu, v); }
+            match ldk { LdKind::None => {} LdKind::Ip => post!(Mode::Ip), LdKind::Xp => post!(Mode::Xp), LdKind::Ldbc => setar!(As, ar!(As).wrapping_add((w / 8) as u32)) }
         }
         Kind::Vsmulas { w, ld: ldq } => {
             let (x, y) = (q!(Qx), q!(Qy)); let wd = w as u32; let n = 128 / wd; let t = lane(y, wd, o.get(Sel) as u32 % n); let aw = if w == 8 { 20 } else { 40 };
@@ -300,6 +328,32 @@ fn exec_table<B: Bus>(cpu: &mut Cpu, bus: &mut B, i: &Insn) -> Result<(), Trap> 
             st(cpu, bus, ar!(As), 16, v)?;
             post!(Mode::Xp);
         }
+        Kind::CmulPairs { ld: ldq, st: stq } => {
+            let (x, y, sel) = (q!(Qx), q!(Qy), o.get(Sel) as u32);
+            let mut z = q!(Qz);
+            for k in 0..2 {
+                let i = 2 * k + if sel & 1 == 1 { 4 } else { 0 };
+                let (xr, xi, yr, yi) = (lane(x, 16, i), lane(x, 16, i + 1), lane(y, 16, i), lane(y, 16, i + 1));
+                let (re, im) = if sel < 2 { (xr * yr - xi * yi, xr * yi + xi * yr) } else { (xr * yr + xi * yi, xr * yi - xi * yr) };
+                set_lane(&mut z, 16, i, (re >> sar) as u64); set_lane(&mut z, 16, i + 1, (im >> sar) as u64);
+            }
+            if stq { st(cpu, bus, ar!(As), 16, q!(Qv))?; }
+            let loaded = if ldq { Some(ld(cpu, bus, ar!(As), 16)?) } else { None };
+            setq!(Qz, z);
+            if let Some(v) = loaded { setq!(Qu, v); }
+            if ldq || stq { post!(Mode::Incp); }
+        }
+        Kind::SrcqSt => { let v = src(q!(Qs0), q!(Qs1), cpu.sar_byte); st(cpu, bus, ar!(As), 16, v)?; post!(Mode::Incp); }
+        // the outputs are state only: the GPIO matrix's CORE1_GPIO_OUT0..7 signals are not driven
+        Kind::GpioOut(op) => {
+            let out = cpu.gpio_out;
+            cpu.gpio_out = match op {
+                GpioOp::Mask => { let mask = ar!(Ax); (out & !mask | ar!(As) & mask) & 0xff }
+                GpioOp::Set => (out | o.get(Imm) as u32) & 0xff,
+                GpioOp::Clear => out & !(o.get(Imm) as u32),
+            };
+        }
+        Kind::GpioIn => setar!(Au, 0),
         Kind::LdQr => { let v = ld(cpu, bus, ar!(As).wrapping_add(o.get(Imm) as u32), 16)?; setq!(Qu, v); }
         Kind::StQr => { st(cpu, bus, ar!(As).wrapping_add(o.get(Imm) as u32), 16, q!(Qs))?; }
         Kind::MvQr => { let s = if o.has(Qs) { q!(Qs) } else { q!(Qx) }; let dst = if o.has(Qu) { Qu } else { Qa }; setq!(dst, s); }
@@ -324,12 +378,12 @@ fn exec_table<B: Bus>(cpu: &mut Cpu, bus: &mut B, i: &Insn) -> Result<(), Trap> 
         Kind::R2bfSt => {
             // TRM 1.8.14: qa0 = qx - qy per 16-bit lane; (qx + qy) >> sar4 stored, as += 16. The
             // shift is taken as arithmetic, as for the other signed FFT instructions, and the sum as
-            // 17 bits wide, the scaling being what keeps an FFT stage from overflowing (assumptions).
+            // 16 bits wide (assumptions; Espressif's emulator has both).
             let (x, y) = (q!(Qx), q!(Qy));
             let (mut d, mut sum) = (0u128, 0u128);
             for k in 0..8 {
                 set_lane(&mut d, 16, k, (lane(x, 16, k) - lane(y, 16, k)) as u64);
-                set_lane(&mut sum, 16, k, ((lane(x, 16, k) + lane(y, 16, k)) >> o.get(Sar)) as u64);
+                set_lane(&mut sum, 16, k, (sext(lane(x, 16, k) + lane(y, 16, k), 16) >> o.get(Sar)) as u64);
             }
             st(cpu, bus, ar!(As), 16, sum)?;
             setq!(Qa0, d);
@@ -360,8 +414,9 @@ fn exec_table<B: Bus>(cpu: &mut Cpu, bus: &mut B, i: &Insn) -> Result<(), Trap> 
         }
         Kind::Ams(mode) => {
             // TRM 1.8.7-1.8.10: the lane pair (lo, hi) each variant works on, the butterfly with the
-            // twiddle factors in qm. Sums and products are taken at full width before the shift
-            // and cut to 16 bits after it (assumption; the TRM gives only the 16-bit results).
+            // twiddle factors in qm. The sums are cut to 16 bits before the products, and those
+            // after the shift (the TRM gives 16 bits for all but the inner sums, which are an
+            // assumption; Espressif's emulator cuts them too).
             let lo = match mode { AmsMode::LdIncpUaup => 0, AmsMode::LdIncp => 2, AmsMode::LdR32Decp => 4, AmsMode::StIncp => 6 };
             let hi = lo + 1;
             let (x, y, m) = (q!(Qx), q!(Qy), q!(Qm));
@@ -369,7 +424,7 @@ fn exec_table<B: Bus>(cpu: &mut Cpu, bus: &mut B, i: &Insn) -> Result<(), Trap> 
             let t16 = |v: i64| sext(v & 0xffff, 16);
             let (t0, t1) = (t16(xl + yl), t16(xh - yh));
             let sh = sar as i64;
-            let (d, s_) = (xl - yl, xh + yh);
+            let (d, s_) = (t16(xl - yl), t16(xh + yh));
             let (t2, t3) = if o.get(Sel) == 0 { (t16((d * ml - s_ * mh) >> sh), t16((d * mh + s_ * ml) >> sh)) }
                            else { (t16((s_ * mh + d * ml) >> sh), t16((s_ * ml - d * mh) >> sh)) };
             let mut z1 = q!(Qz1);
@@ -726,7 +781,7 @@ mod tests {
                              &|c| { c.qr[1] = q(x); c.qr[2] = q(y); c.set_ar(8, base + 0x1000); });
         assert_eq!(lanes(cpu.qr[3]), [99, -202, 297, -404, 495, -606, 693, 32766]);
         let stored = u128::from_le_bytes(ram.mem[0x1000..0x1010].try_into().unwrap());
-        assert_eq!(lanes(stored), [50, -99, 151, -198, 252, -297, 353, 16384], "the sum keeps its 17th bit through the shift (assumption)");
+        assert_eq!(lanes(stored), [50, -99, 151, -198, 252, -297, 353, -16384], "the sum is cut to 16 bits before the shift (assumption)");
         assert_eq!(cpu.get_ar(8), base + 0x1010);
         // r2bf, sel2 = 0: sums and differences of the low and high halves
         let (cpu, _) = run(pie_op("ee.fft.r2bf.s16", &[(Qa0, 3), (Qa1, 4), (Qx, 1), (Qy, 2), (Sel, 0)]),
