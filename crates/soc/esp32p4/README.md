@@ -40,7 +40,7 @@ flowchart LR
 ## Known discrepancies
 
 - Core 1 runs the ROM from reset and waits for its boot address, where silicon holds it until
-  HP_SYS_CLKRST releases it (the same software-visible effect, more host time).
+  HP_SYS_CLKRST releases it.
 - The strapping register reads 0x08 (SPI boot) and the eFuse `PSRAM_CAP` codes are guesses.
 - The cache controller completes everything at once and keeps no contents.
 - LEDC: a gamma fade loads its start duty at the first timer overflow after DUTY_START and steps
@@ -68,6 +68,7 @@ flowchart LR
 Evidence by [level](../../../CONTRIBUTING.md#evidence-levels); risks in
 [docs/risks.md](../../../docs/risks.md):
 
+- E5 (manual): part of ESP-IDF's on-target tests.
 - E5 (manual): lockstep with eager device time on the chatbot and P4X xiaozhi images and both
   co-processor pairs.
 - E5 (manual): every proof of this SoC repeats byte for byte, as a branch and from a snapshot
