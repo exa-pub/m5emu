@@ -228,7 +228,7 @@ impl Rmt {
             0x90..=0x9c => self.rx_regs[((off - 0x90) / 4) as usize][3],
             0xb0..=0xbc => self.rx_regs[((off - 0xb0) / 4) as usize][2],
             0xc0 => self.sys_conf, 0xc4 => self.tx_sim, 0xcc => 0x2101271,
-            0x800..=0xbfc => self.mem[((off - 0x800) / 4) as usize],
+            0x800..=0xdfc => self.mem[((off - 0x800) / 4) as usize],
             _ => self.ram.fallback_read(off),
         }
     }
@@ -270,7 +270,7 @@ impl Rmt {
             0xa0..=0xac => { let c = &mut self.ch[((off - 0xa0) / 4) as usize]; c.tx_lim = v & !(1 << 20); if v & (1 << 20) != 0 { c.loop_count = 0; } },
             0xc0 => self.sys_conf = v,
             0xc4 => self.tx_sim = v & 0x1f,
-            0x800..=0xbfc => self.mem[((off - 0x800) / 4) as usize] = v,
+            0x800..=0xdfc => self.mem[((off - 0x800) / 4) as usize] = v,
             _ => self.ram.fallback_write(off, v),
         }
     }
