@@ -194,7 +194,7 @@ reason = "known gap: the ADC's DMA mode is not modelled"
 
 [[expected]]
 app = "spi_flash/test_apps/esp_flash"
-targets = ["esp32s3"]
+targets = ["esp32", "esp32s3"]
 tests = ["SPI flash counter test"]
 reason = "known gap: flash encryption is not modelled, and the test ends with an encrypted write"
 
@@ -206,13 +206,13 @@ reason = "the board has no HMAC key in its eFuses, which the test looks for"
 
 [[expected]]
 app = "heap/test_apps/heap_tests"
-targets = ["esp32s3"]
+targets = ["esp32", "esp32s3"]
 tests = ["heap caps minimum free bytes monitoring"]
-reason = "not analysed: the smallest free size does not fall with the allocation"
+reason = "not analysed: the assertion at line 188 of test_malloc_caps.c"
 
 [[expected]]
 app = "ulp/test_apps/ulp_fsm"
-targets = ["esp32s3"]
+targets = ["esp32", "esp32s3"]
 tests = [
   "ULP FSM addition test",
   "ULP FSM subtraction and branch test",
@@ -247,7 +247,7 @@ reason = "known gap: the ULP coprocessors are not modelled"
 
 [[expected]]
 app = "perfmon/test_apps"
-targets = ["esp32s3"]
+targets = ["esp32", "esp32s3"]
 tests = ["Start/stop/reset sanity check"]
 reason = "known gap: the performance counters do not count"
 
@@ -304,3 +304,12 @@ tests = [
   "ADC2 Calibration Speed",
 ]
 reason = "known gap: the ESP32's eFuses carry no ADC calibration, and the test asks for one"
+
+[[expected]]
+app = "heap/test_apps/heap_tests"
+targets = ["esp32"]
+tests = [
+  "Allocate D/IRAM as DRAM",
+  "Allocate D/IRAM as IRAM",
+]
+reason = "known gap: SRAM1 is not the same memory at 0x3FFE0000 and, its words reversed, at 0x400A0000"

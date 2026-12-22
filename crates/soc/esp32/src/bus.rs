@@ -938,6 +938,15 @@ impl SocBus {
     pub fn refresh_tick_budget(&mut self) {
         let cap = if self.periph.rtc.sleep.asleep { ASLEEP_TICK_DEFER } else if self.cadence_active() { MAX_TICK_DEFER } else { QUIET_TICK_DEFER };
         let mut budget = self.periph.cycles_until_timer().clamp(1, cap);
+        if self.periph.rtc.sleep.asleep {
+            // everything but the RTC domain and the board stands still, what was due included
+            if let Some(deadline) = self.board.next_deadline() {
+                let until = u64::from(self.tick_pending).saturating_add(deadline.saturating_sub(self.cycles)).clamp(1, u64::from(cap));
+                budget = budget.min(until as u32);
+            }
+            self.tick_budget = budget;
+            return;
+        }
         // the air names its next event (a PPDU's end, a beacon, the network's poll): no need to
         // look before it; once it is due, look every MAX_TICK_DEFER cycles as long as it stays due
         if let Some(t) = self.periph.wifi.air.next_event_us() {
