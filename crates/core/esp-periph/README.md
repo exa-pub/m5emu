@@ -15,6 +15,7 @@ the blocks and walks their DMA descriptors.
   (so a byte store to a FIFO register pops a byte); the PMS alignment interrupt is not modelled.
 - GPIO: a pin's level-triggered interrupt shows in GPIO_STATUS and PCPU_INT for as long as its level
   holds, and clearing it there has no effect meanwhile (a guess).
+- GPIO: SPI2's IO4 to IO7 never drive their pads (inferred, `Gpio::with_quiet_signals`).
 - I2C on the ESP32-S3, C3, C5, C6, P4 and S31: a command list completes after its time on the
   wire (`I2c::with_bus_time`). Clock stretching, the setup and hold times and the glitch filter
   are not counted, and on the C6, C5 and P4, whose divider sits in the clock controller, it is
