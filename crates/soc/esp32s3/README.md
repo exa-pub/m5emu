@@ -62,7 +62,7 @@ Evidence by [level](../../../CONTRIBUTING.md#evidence-levels); risks in
   knobs (`--twice env:...`) ([CONTRIBUTING](../../../CONTRIBUTING.md#determinism));
   `crates/m5emu/tests/snapshot.rs` at three points on the SenseCAP Watcher.
 - E5 (manual, nightly): its CPU against Espressif's QEMU, 10^6 instructions (`-cpu esp32s3`,
-  without the FPU and the PIE), see [xtensa-lx7](../../core/xtensa-lx7/README.md#qemu-oracle).
+  and its FPU and PIE case by case), see [xtensa-lx7](../../core/xtensa-lx7/README.md#qemu-oracle).
 - E4: 309 proofs ran on it (194 with console checks, 266 with a golden picture). Blocks reached through a model (proofs): EFUSE 309, EXTMEM 309, GPIO 309, I2C_MST 309, INTERRUPT 309, IO_MUX 309, RTC 309, SHA 309, SPI0 309, SPI1 309, SYSTEM 309, SYSTIMER 309, TIMG0 309, UART0 309, UART1 309, USB_SERIAL_JTAG 309, WDEV 309, TIMG1 306, GDMA 290, FE 223, WIFI_MAC 223, WIFI_MAC2 220, I2S0 214, I2C0 194, LEDC 161, SPI3 125, SPI2 123, I2C1 112, I2S1 91, RMT 80, LCD_CAM 78, SDMMC 43, 0x60031000 24, USB_WRAP 18, USB_OTG 17, AES 10, RSA 1, UART2 1. Blocks without a model (register RAM): APB_CTRL 309, APB_SARADC 309, ASSIST_DEBUG 309, BB 309, FE 309, FE2 309, NRX 309, SENSITIVE 309, BT 223, UHCI0 11, 0x60042000 1. Recorded by `scripts/regress.py --coverage` ([coverage](../../../docs/coverage.json)).
 - E3: 207 unit and integration tests: the bus (`src/bus/tests.rs`), GDMA (`dma_tests.rs`,
   registers cited), cache, machine, pins, timers; the register truth test (`tests/regtruth.rs`):

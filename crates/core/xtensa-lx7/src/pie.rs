@@ -170,8 +170,16 @@ fn st<B: Bus>(cpu: &mut Cpu, bus: &mut B, a: u32, bytes: u32, v: u128) -> Result
     Ok(())
 }
 
+/// Whether user register `n` belongs to coprocessor 3, "cop_ai": those of `XCHAL_CP3_SA_LIST` in
+/// ESP-IDF v5.5, components/xtensa/esp32s3/include/xtensa/config/tie.h
+/// (https://github.com/espressif/esp-idf/blob/v5.5/components/xtensa/esp32s3/include/xtensa/config/tie.h).
+/// GPIO_OUT (12) is in no coprocessor's list.
+pub fn owns_user_register(n: u32) -> bool { n <= 18 && n != 12 }
+
 pub fn exec<B: Bus>(cpu: &mut Cpu, bus: &mut B, i: &Insn) -> Result<(), Trap> {
-    if cpu.cpenable & (1 << 3) == 0 { return Err(cpu.raise(exc::COPROCESSOR0_DISABLED + 3)); }
+    // A guess: the GPIO instructions touch no state of the coprocessor (`owns_user_register`), so
+    // they do not need it enabled
+    if cpu.cpenable & (1 << 3) == 0 && !matches!(OPS[i.imm as usize].kind, Kind::GpioOut(_) | Kind::GpioIn) { return Err(cpu.raise(exc::COPROCESSOR0_DISABLED + 3)); }
     // The optional PIE cost hypotheses are charged in the table executor only.
     if i.r & PACKED != 0 && cpu.approximate_pie_mode == 0 { return exec_packed(cpu, bus, i); }
     exec_table(cpu, bus, i)

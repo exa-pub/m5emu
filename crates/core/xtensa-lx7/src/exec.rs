@@ -724,6 +724,9 @@ pub(crate) fn exec_insn<B: Bus>(cpu: &mut Cpu, bus: &mut B, i: &Insn) -> Result<
             if matches!(immu, sr::CONFIGID0 | sr::INTERRUPT) || cpu.write_sr(immu, v).is_none() { return Err(cpu.raise(exc::ILLEGAL)); }
             cpu.ar[p] = old;
         }
+        // The PIE's user registers are coprocessor 3's: FreeRTOS switches the unit's state when a
+        // task's first access raises, be it a WUR.SAR_BYTE
+        Rur | Wur if crate::pie::owns_user_register(immu) && cpu.cpenable & (1 << 3) == 0 => return Err(cpu.raise(exc::COPROCESSOR0_DISABLED + 3)),
         Rur => { if immu == 232 || immu == 233 { cp0!(); } let v = match cpu.read_ur(immu) { Some(v) => v, None => return Err(cpu.raise(exc::ILLEGAL)) }; set!(r, v); }
         Wur => { if immu == 232 || immu == 233 { cp0!(); } let v = ar!(t); if cpu.write_ur(immu, v).is_none() { return Err(cpu.raise(exc::ILLEGAL)); } }
         Rer => set!(t, 0),

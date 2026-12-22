@@ -28,17 +28,17 @@ build() { # app library chip idf-tag [sdkconfig defaults]
     [ -f "$CACHE/$1.bin" ] && return
     docker run --rm -v "$CACHE:/w" -u "$(id -u):$(id -g)" -e HOME=/tmp "espressif/idf:$4" sh -c "
         cd /w/$2/test_app && idf.py -B /tmp/b -DSDKCONFIG=/tmp/sdkconfig -DIDF_TARGET=$3 ${5:+-DSDKCONFIG_DEFAULTS='$5'} build > /w/$1.log 2>&1 &&
-        cd /tmp/b && esptool.py --chip $3 merge_bin -o /w/$1.bin @flash_args >> /w/$1.log 2>&1" >/dev/null || { echo "$1: the build failed: $CACHE/$1.log"; exit 1; }
+        cd /tmp/b && esptool.py --chip $3 merge_bin -o /w/$1.bin @flash_args >> /w/$1.log 2>&1" >/dev/null 2>&1 || { echo "$1: the build failed: $CACHE/$1.log"; exit 1; }
 }
 
 run() { # app device what the app prints last, what a failure looks like
     for jit in "" --no-jit; do
         out=$CACHE/$1${jit:+.nojit}.out
         "$M5EMU" --device "$2" --no-web --fast --no-internet --seconds "${SECONDS_MAX:-600}" --script "$CACHE/$1.script" $jit "$CACHE/$1.bin" > "$out" 2>&1 || true
-        passed=$(grep -aoE "passed=[0-9]+|:PASS" "$out" | awk -F= '{n += NF > 1 ? $2 : 1} END {print n + 0}')
-        if ! grep -aqF "$3" "$out" || grep -aqE "failed=[1-9]|:FAIL|Guru Meditation|not implemented" "$out"; then
-            echo "$1${jit:+ $jit}: FAIL ($passed passed): $out"; status=1
-        else echo "$1${jit:+ $jit}: ok, $passed passed"; fi
+        summary=$(grep -aoE "TEST_SUMMARY: passed=[0-9]+, failed=[0-9]+|[0-9]+ Tests [0-9]+ Failures" "$out" | tail -1)
+        if ! grep -aqF "$3" "$out" || grep -aqE "failed=[1-9]|[1-9][0-9]* Failures|:FAIL|Guru Meditation|not implemented" "$out"; then
+            echo "$1${jit:+ $jit}: FAIL (${summary:-did not finish}): $out"; status=1
+        else echo "$1${jit:+ $jit}: ok, $summary"; fi
     done
 }
 
@@ -58,8 +58,11 @@ for app; do
     case $app in
         *-s3) build "$app" $lib esp32s3 v5.5; run "$app" esp32-s3-korvo-2 "$end" ;;
         *-p4) build "$app" $lib esp32p4 v6.1; run "$app" corep4x "$end" ;;
-        nn-p4v1)     # silicon before v3 has the older PIE, xespv2p1
-            build "$app" $lib esp32p4 v5.5 "sdkconfig.defaults;sdkconfig.defaults.esp32p4;sdkconfig.ci.p4_rev_lt_v3"; run "$app" tab5 "$end" ;;
+        # silicon before v3 has the older PIE, xespv2p1. Not with ESP-IDF v5.5: its context switch
+        # (portasm.S `pie_save_regs`) leaves out q3 and swaps SAR and FFT_BIT_WIDTH, so the app's
+        # two tasks that preempt each other spoil each other's vectors
+        nn-p4v1)
+            build "$app" $lib esp32p4 v6.1 "sdkconfig.defaults;sdkconfig.defaults.esp32p4;sdkconfig.ci.p4_rev_lt_v3"; run "$app" tab5 "$end" ;;
     esac
 done
 exit $status
