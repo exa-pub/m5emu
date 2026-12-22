@@ -160,7 +160,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        target: [esp32, esp32s3]
+        include:
+          - { target: esp32, subset: nightly }
+          - { target: esp32s3, subset: nightly }
+          - { target: esp32c3, subset: nightly-riscv }
+          - { target: esp32c6, subset: nightly-riscv }
     env:
       M5EMU_ROM: ${{ github.workspace }}/rom
     steps:
@@ -189,7 +193,7 @@ jobs:
         # the ESP-IDF image takes 12 GB unpacked, when an app is not in the cache
         run: |
           sudo rm -rf /usr/share/dotnet /usr/local/lib/android
-          python3 scripts/idf-tests.py ${{ matrix.target }} --subset nightly -j 4
+          python3 scripts/idf-tests.py ${{ matrix.target }} --subset ${{ matrix.subset }} -j 4
 
       - name: Logs of a failure
         if: failure()

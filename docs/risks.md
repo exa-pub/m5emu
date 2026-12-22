@@ -16,7 +16,9 @@ and code comments cite them; a risk that is closed leaves the list.
   - Against esp-nn's and esp-dsp's C (`scripts/simd-libs.sh`): what their assembly uses, about two
     thirds of the S3's PIE and a quarter of the P4's, `esp.lp.setup` alone of the hardware loops,
     and P4 silicon before v3 as far as esp-nn goes.
-  - Without any: the CLIC, the other hardware-loop instructions beyond their encoding, Xtensa
+  - Against ESP-IDF's on-target tests (`scripts/idf-tests.py`): the RISC-V chips' interrupt
+    controllers, as FreeRTOS, shared and nested interrupts and the watchdogs use them.
+  - Without any: the other hardware-loop instructions beyond their encoding, Xtensa
     timer, edge and NMI interrupts, PIE accesses that fault, the S31's own PIE instructions.
 - **R8** Registers without a model answer from their descriptions; the radio blocks have no
   description, and the super watchdog is not modelled.
@@ -47,3 +49,5 @@ and code comments cite them; a risk that is closed leaves the list.
   boards are not run, nor is the radio tested. What fails is in `scripts/idf-tests/expected.toml`;
   on the ESP32 and S3, TWAI, touch, the ULPs, SPI slaves and the ADC's DMA have no model, and an SPI
   transfer takes no time.
+- **R32** Memory protection (the RISC-V chips' PMP and PMA) is not modelled: a firmware that a fault
+  would stop runs on.
