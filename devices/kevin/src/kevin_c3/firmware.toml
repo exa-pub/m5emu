@@ -43,8 +43,8 @@ script = """
 0.0 world device at 60,0
 """
 console = ["upload: connected to the sink"]
-log = ["the station's data frames by rate (Mbit/s): 26.0: "]
-notes = "60 m from the access point the station sends at the rate its library writes into the queue's PLCP1 word (26.0 Mbit/s and the steps its rate control takes), not at the link's rate."
+log = ["the station's data frames by rate (Mbit/s): 52.0: "]
+notes = "60 m from the access point the station sends at the rate its library writes into the queue's PLCP1 word (52.0, 39.0 and 26.0 Mbit/s, the steps its rate control takes), not at the link's rate."
 
 
 # ESP-IDF's own roaming example: no published firmware for the board roams, and one that joins a
