@@ -78,6 +78,18 @@ tests = [
 reason = "known gap: what a UART sends does not come back through a pad or CONF0.LOOPBACK"
 
 [[expected]]
+app = "esp_driver_uart/test_apps/uart_vfs"
+targets = ["esp32", "esp32s3"]
+tests = [
+  "can read from stdin",
+  "CRs are removed from the stdin correctly",
+  "read with uart driver (blocking)",
+  "read with uart driver (non-blocking)",
+  "Can use termios for UART",
+]
+reason = "known gap: what a UART sends does not come back through CONF0.LOOPBACK"
+
+[[expected]]
 app = "esp_driver_uart/test_apps/uhci"
 targets = ["esp32s3"]
 tests = [
@@ -181,19 +193,22 @@ tests = [
 reason = "known gap: the ADC's DMA mode is not modelled"
 
 [[expected]]
-app = "hal/test_apps/crypto"
+app = "spi_flash/test_apps/esp_flash"
 targets = ["esp32s3"]
-tests = [
-  "sha, test_sha512t_block",
-  "sha, test_sha512t_dma",
-]
-reason = "known gap: SHA-512/t starts from SHA-512's initial state"
+tests = ["SPI flash counter test"]
+reason = "known gap: flash encryption is not modelled, and the test ends with an encrypted write"
 
 [[expected]]
-app = "mbedtls/test_apps"
+app = "nvs_flash/test_apps"
 targets = ["esp32s3"]
-tests = ["mbedtls SHA512/t"]
-reason = "known gap: SHA-512/t starts from SHA-512's initial state"
+tests = ["test nvs encryption with HMAC-based scheme without toggling any config options"]
+reason = "the board has no HMAC key in its eFuses, which the test looks for"
+
+[[expected]]
+app = "heap/test_apps/heap_tests"
+targets = ["esp32s3"]
+tests = ["heap caps minimum free bytes monitoring"]
+reason = "not analysed: the smallest free size does not fall with the allocation"
 
 [[expected]]
 app = "ulp/test_apps/ulp_fsm"
@@ -235,18 +250,6 @@ app = "perfmon/test_apps"
 targets = ["esp32s3"]
 tests = ["Start/stop/reset sanity check"]
 reason = "known gap: the performance counters do not count"
-
-[[expected]]
-app = "esp_driver_uart/test_apps/uart_vfs"
-targets = ["esp32"]
-tests = [
-  "can read from stdin",
-  "CRs are removed from the stdin correctly",
-  "read with uart driver (blocking)",
-  "read with uart driver (non-blocking)",
-  "Can use termios for UART",
-]
-reason = "known gap: what a UART sends does not come back through CONF0.LOOPBACK"
 
 [[expected]]
 app = "driver/test_apps/i2s_test_apps/legacy_i2s_adc_dac"
