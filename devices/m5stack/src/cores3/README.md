@@ -136,6 +136,7 @@ Lines (asserted when the source is high, or a rail is on, unless marked):
 
 Guesses marked in the data:
 
+- that the other LDOs are off at power-on
 - the backlight's curve is the Core2's
 
 ## Correctness
@@ -144,4 +145,4 @@ Guesses marked in the data:
 
 - E4: 9 proofs on 2 of 2 devices ([firmware.toml](firmware.toml)), 7 with console checks, 5 with a golden (recorded here); they reached 11 of 12 modelled parts, not bmm150 ([coverage](../../../../docs/coverage.json)).
 - E3: no unit tests.
-- E1: 1 guess marked in the code.
+- E1: 2 guesses marked in the code.

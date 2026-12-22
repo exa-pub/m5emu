@@ -16,7 +16,7 @@ Hynitron touch controller, I2C. Modelled in [mod.rs](mod.rs): one model of the H
 [Evidence](../../../../../CONTRIBUTING.md#evidence-levels) counted by `scripts/catalog.py` (other bullets are kept):
 
 - E4: 5 proofs reached it (5 with console checks, 5 with a golden picture) on 4 devices, of 6 on devices that carry it ([coverage](../../../../../docs/coverage.json)).
-- E3: 4 unit tests here; not reviewed whether their expected values come from the datasheet or from the model.
+- E3: 5 unit tests here; not reviewed whether their expected values come from the datasheet or from the model.
 - E3 (robustness): `tests/fuzz.rs` sends it any I2C transaction without a panic.
 - E2: the facts under *For the model* cite pinned drivers or datasheets.
 - E1: 5 entries under [Known discrepancies](#known-discrepancies).
