@@ -1,0 +1,26 @@
+# Linux 6.8.0-155-generic (scripts/net-oracle/tcp.py loss)
+0.2 > S seq=0 win=60000 mss=1000
+0.2 < SA seq=0 ack=1 len=0
+20.3 > A seq=1 ack=1 win=60000
+40.4 app send 10000
+40.5 < A seq=1 ack=1 len=1000
+40.5 < A seq=1001 ack=1 len=1000
+40.5 < A seq=2001 ack=1 len=1000
+40.5 < A seq=3001 ack=1 len=1000
+40.5 < A seq=4001 ack=1 len=1000
+40.5 < A seq=5001 ack=1 len=1000
+40.5 < A seq=6001 ack=1 len=1000
+40.5 < A seq=7001 ack=1 len=1000
+40.5 < A seq=8001 ack=1 len=1000
+40.5 < A seq=9001 ack=1 len=1000
+60.5 > A seq=1 ack=1001 win=60000
+65.7 > A seq=1 ack=1001 win=60000
+67.8 > A seq=1 ack=1001 win=60000
+69.9 > A seq=1 ack=1001 win=60000
+69.9 < A seq=1001 ack=1 len=1000
+72.0 > A seq=1 ack=1001 win=60000
+74.1 > A seq=1 ack=1001 win=60000
+86.3 > A seq=1 ack=4001 win=60000
+86.3 < A seq=4001 ack=1 len=1000
+106.4 > A seq=1 ack=10001 win=60000
+206.5 end

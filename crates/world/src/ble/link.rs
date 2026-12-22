@@ -21,6 +21,7 @@
 //! first PDU of every event and widens its window by both ends' sleep clock accuracy times the
 //! time since that anchor (4.5.7). Every PDU's loss is decided by the caller
 //! (`world::ble::Ble`, from the medium).
+use crate::capture::{self, BlePdu, Direction};
 use std::collections::VecDeque;
 
 /// The interframe space, µs.
@@ -324,6 +325,12 @@ impl Link {
     }
     /// This end's clock runs `ppm` off the device's.
     pub fn with_drift(mut self, ppm: i32) -> Self { self.drift_ppm = ppm; self }
+    /// A PDU of the link for the captured air.
+    pub(super) fn capture(&self, dir: Direction, channel: u8, pdu: &[u8], start_us: u64, rssi_dbm: f64) {
+        let from_central = (self.role == Role::Central) == (dir == Direction::ToDevice);
+        capture::ble(BlePdu { at_us: start_us, dir, channel, phy: self.params.phy, access_address: self.params.access_address, crc_init: self.params.crc_init,
+                              from_central: Some(from_central), rssi_dbm: rssi_dbm.round().clamp(-127.0, 20.0) as i8 }, pdu);
+    }
     pub fn interval_us(&self) -> u64 { self.params.interval as u64 * UNIT_US }
     /// The airtime of a PDU of `len` bytes on the link's PHY.
     pub fn airtime_us(&self, len: usize) -> u64 { super::airtime_phy_us(len, self.params.phy) }

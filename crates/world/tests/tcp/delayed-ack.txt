@@ -1,0 +1,51 @@
+# Linux 6.8.0-155-generic (scripts/net-oracle/tcp.py delayed-ack)
+0.1 > S seq=0 win=5760 mss=1440
+0.2 < SA seq=0 ack=1 len=0
+20.3 > A seq=1 ack=1 win=5760
+40.4 > A seq=1 ack=1 win=5760 len=100
+40.5 < A seq=1 ack=101 len=0
+45.5 > A seq=101 ack=1 win=5760 len=100
+45.6 < A seq=1 ack=201 len=0
+50.7 > A seq=201 ack=1 win=5760 len=100
+50.7 < A seq=1 ack=301 len=0
+55.8 > A seq=301 ack=1 win=5760 len=100
+55.9 < A seq=1 ack=401 len=0
+60.9 > A seq=401 ack=1 win=5760 len=100
+61.0 < A seq=1 ack=501 len=0
+66.0 > A seq=501 ack=1 win=5760 len=100
+66.1 < A seq=1 ack=601 len=0
+71.2 > A seq=601 ack=1 win=5760 len=100
+71.2 < A seq=1 ack=701 len=0
+76.3 > A seq=701 ack=1 win=5760 len=100
+76.3 < A seq=1 ack=801 len=0
+81.4 > A seq=801 ack=1 win=5760 len=100
+81.4 < A seq=1 ack=901 len=0
+86.5 > A seq=901 ack=1 win=5760 len=100
+86.5 < A seq=1 ack=1001 len=0
+91.6 > A seq=1001 ack=1 win=5760 len=100
+91.6 < A seq=1 ack=1101 len=0
+96.7 > A seq=1101 ack=1 win=5760 len=100
+96.8 < A seq=1 ack=1201 len=0
+101.9 > A seq=1201 ack=1 win=5760 len=100
+101.9 < A seq=1 ack=1301 len=0
+107.0 > A seq=1301 ack=1 win=5760 len=100
+107.0 < A seq=1 ack=1401 len=0
+112.1 > A seq=1401 ack=1 win=5760 len=100
+112.1 < A seq=1 ack=1501 len=0
+117.2 > A seq=1501 ack=1 win=5760 len=100
+117.3 < A seq=1 ack=1601 len=0
+122.4 > A seq=1601 ack=1 win=5760 len=100
+162.9 < A seq=1 ack=1701 len=0
+527.6 > A seq=1701 ack=1 win=5760 len=1440
+527.6 < A seq=1 ack=3141 len=0
+532.7 > A seq=3141 ack=1 win=5760 len=1440
+532.7 < A seq=1 ack=4581 len=0
+632.8 > A seq=4581 ack=1 win=5760 len=1440
+632.9 < A seq=1 ack=6021 len=0
+733.0 > A seq=6021 ack=1 win=5760 len=1440
+733.0 < A seq=1 ack=7461 len=0
+737.9 > A seq=7461 ack=1 win=5760 len=1440
+737.9 < A seq=1 ack=8901 len=0
+741.0 > A seq=8901 ack=1 win=5760 len=1440
+741.0 < A seq=1 ack=10341 len=0
+841.1 end

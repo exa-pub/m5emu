@@ -29,6 +29,27 @@ pub(crate) fn ethernet(dst: &[u8; 6], src: &[u8; 6], ethertype: u16, payload: &[
     frame
 }
 
+/// The most an Ethernet frame carries of an IPv4 packet.
+pub(crate) const MTU: usize = 1500;
+
+/// The IPv4 packets that carry `payload`: one with DF set, or fragments of the MTU with the
+/// identification `id` (RFC 791 3.2).
+pub(crate) fn ip_packets(proto: u8, src: &[u8; 4], dst: &[u8; 4], payload: &[u8], id: u16) -> Vec<Vec<u8>> {
+    if payload.len() <= MTU - 20 { return vec![ip_packet(proto, src, dst, payload)]; }
+    let step = (MTU - 20) & !7;
+    payload.chunks(step).enumerate().map(|(i, part)| {
+        let at = i * step;
+        let more = at + part.len() < payload.len();
+        let mut p = ip_packet(proto, src, dst, part);
+        p[4..6].copy_from_slice(&id.to_be_bytes());
+        p[6..8].copy_from_slice(&((at / 8) as u16 | if more { 0x2000 } else { 0 }).to_be_bytes());
+        p[10..12].fill(0);
+        let check = checksum(&p[..20], 0);
+        p[10..12].copy_from_slice(&check.to_be_bytes());
+        p
+    }).collect()
+}
+
 /// Build an IPv4 packet without options.
 pub(crate) fn ip_packet(proto: u8, src: &[u8; 4], dst: &[u8; 4], payload: &[u8]) -> Vec<u8> {
     let total = 20 + payload.len();

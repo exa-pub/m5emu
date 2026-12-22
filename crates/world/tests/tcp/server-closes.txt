@@ -1,0 +1,16 @@
+# Linux 6.8.0-155-generic (scripts/net-oracle/tcp.py server-closes)
+0.2 > S seq=0 win=5760 mss=1440
+0.2 < SA seq=0 ack=1 len=0
+20.3 > A seq=1 ack=1 win=5760
+40.4 app close
+40.5 < FA seq=1 ack=1 len=0
+60.6 > A seq=1 ack=2 win=5760
+80.7 > FA seq=1 ack=2 win=5760
+80.8 < A seq=2 ack=2 len=0
+100.8 > FA seq=1 ack=2 win=5760
+100.9 < A seq=2 ack=2 len=0
+121.0 > S seq=4294000000 win=5760 mss=1440
+121.0 < A seq=2 ack=2 len=0
+141.1 > S seq=70000 win=5760 mss=1440
+141.2 < SA seq=0 ack=70001 len=0
+192.7 end

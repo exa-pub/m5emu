@@ -1,9 +1,7 @@
 # esp-periph
 
-Peripheral IP that Espressif chips share, written once, one module per block in [src](src):
-timers, interrupt lines, GPIO, I2C, GP-SPI, SPI0/1, I2S pacing, GDMA register state, SD/MMC
-host, SDIO slave, USB (DWC2, Serial/JTAG), RMT, LEDC, MCPWM, PCNT, SAR ADC, RTC_CNTL, RTC IO,
-watchdogs, sleep, eFuse, crypto, RNG, UART, and the signals between them and the pads (`fabric.rs`).
+Peripheral IP that Espressif chips share, written once, one module per block in [src](src), and
+the signals between them and the pads (`fabric.rs`).
 Besides them the MMIO dispatch (`mmio.rs`, `device_set!`, with register RAM
 for what no model handles) and the register truth check (`regcheck.rs`). Each SoC crate maps
 the blocks and walks their DMA descriptors.
@@ -28,6 +26,8 @@ the blocks and walks their DMA descriptors.
 - Watchdogs: the RTC watchdog and the timer groups' watchdogs (MWDT) bite on every SoC, the RTC
   watchdog also in its flash-boot mode; the timer groups' flash-boot mode and the
   super watchdog are not modelled: a firmware they would reset runs on.
+- WiFi MAC timers (`mac_time.rs`, S3, C3, C5, C6 and S31), guesses: the TBTT interrupt comes its early
+  time before the TBTT; one TSF serves every TSF index; a timer fires once per arming.
 - Sleep on the chips with a PMU (`pmu.rs`): light sleep is instant and loses no state.
 - ECC: a Jacobian result has Z = 1, not silicon's; no SM2.
 - USB OTG (the S3's): device mode in slave and buffer-DMA mode, host mode in scatter/gather DMA mode

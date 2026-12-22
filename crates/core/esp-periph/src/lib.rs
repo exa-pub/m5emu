@@ -6,6 +6,7 @@
 pub mod audit;
 pub mod device;
 pub mod mmio;
+pub mod mac_time;
 pub mod regram;
 pub mod regcheck;
 pub mod crypto;

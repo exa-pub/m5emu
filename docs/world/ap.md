@@ -53,7 +53,7 @@ The access point follows the Power Management bit of every frame the station sen
 station dozes, its unicast data wait in the power-save buffer (64 frames, mac80211's
 `STA_MAX_TX_BUFFER`; more are dropped) and the TIM of each beacon carries its AID; group data
 wait for the next DTIM beacon. A PS-Poll releases one frame (More Data set while more wait), a
-frame with PM clear releases all. The station's receiver is taken to be on all the time
+frame with PM clear releases all. What waits for a station that leaves is dropped. The station's receiver is taken to be on all the time
 (**guess**), so what it misses is up to the firmware.
 
 ## Several access points, failures and roaming
@@ -61,8 +61,12 @@ frame with PM clear releases all. The station's receiver is taken to be on all t
 `world ap NAME ...` adds an access point with its own position and channel; it starts as a copy
 of the serving one. The one the station associates with becomes the serving one. Access points
 can be switched off and on and deauthenticate with any reason code. A message 2 whose MIC does
-not verify is dropped; message 1 goes again after 100 ms and then every second, four times in
-all, then the station is deauthenticated with reason 15 ([wpa_auth.c][wpa-auth]).
+not verify is dropped, a message 4 too; message 1 goes again after 100 ms and then every second, four times in
+all, then the station is deauthenticated with reason 15 ([wpa_auth.c][wpa-auth]). `ap NAME rekey`
+runs the group key handshake, with the same retries: the new key takes the other key ID once the
+station has confirmed it. An access point does not rekey by itself (hostapd's default with CCMP
+is a day). Only open networks and WPA2-PSK (and FT-PSK) are offered: no SAE, no protected
+management frames.
 
 The `enterprise` profile runs what hostapd runs with `rrm_neighbor_report`, `bss_transition` and
 `wpa_key_mgmt=WPA-PSK FT-PSK` with `ft_psk_generate_local` ([hostapd.conf][hostapd]):

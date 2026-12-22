@@ -1,0 +1,10 @@
+# Linux 6.8.0-155-generic (scripts/net-oracle/tcp.py bad-ack)
+0.2 > S seq=0 win=5760 mss=1440
+0.3 < SA seq=0 ack=1 len=0
+20.4 > A seq=1 ack=1 win=5760
+40.6 > A seq=1 ack=5000 win=5760
+60.7 > A seq=1 ack=5000 win=5760 len=10
+80.9 > P seq=1 win=5760 len=10
+181.1 > A seq=1 ack=1 win=5760 len=10
+181.2 < A seq=1 ack=11 len=0
+281.2 end

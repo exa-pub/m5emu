@@ -33,8 +33,8 @@ algorithm and reads statistics back.
 MCS 0 to single frames at 6 and 1 Mbit/s within one frame's budget, and legacy rates for tens to
 hundreds of ms after the stall. It decoded data only at MCS 0-1 and legacy rates, so the
 table's upper entries and how the firmware climbs back above MCS 1 are not in it. The model
-stays at legacy rates longer and gives the first frame up later than the router (the numbers
-are in the [known discrepancies](../../crates/world/README.md#known-discrepancies)).
+stays at legacy rates longer than the router after a stalled ring (about 215 ms against 57-149)
+and gives the first frame up later (80-118 ms of unanswered tries against 24-46).
 
 [mt76-connac-mac-612]: https://github.com/torvalds/linux/blob/adc218676eef25575469234709c2d87185ca223a/drivers/net/wireless/mediatek/mt76/mt76_connac_mac.c
 [mtwifi-fmac]: https://github.com/hanwckf/rt-n56u/blob/23387b278a7cf728748af606760758f5d59d1451/trunk/proprietary/rt_wifi/rtpci/7.3.0.1/mt7915/mac/mt_fmac.c "MediaTek mt_wifi 7.3.0.1 for the MT7915"

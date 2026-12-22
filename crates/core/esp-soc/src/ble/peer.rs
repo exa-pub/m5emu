@@ -1,5 +1,6 @@
 //! Scriptable central and Battery Service peripheral on the packet link.
 use super::*;
+use world::capture::Direction;
 
 /// Iterate complete AD structures; zero padding or a truncated structure ends the list.
 pub fn ad_structures(mut data: &[u8]) -> impl Iterator<Item = (u8, &[u8])> {
@@ -435,6 +436,8 @@ pub struct Session {
     pub controller: Box<dyn HciController>,
     pub peer: Peer,
     cycles: u64,
+    /// when the air was last asked, for the captured packets (`world::capture`)
+    now_us: u64,
 }
 impl Default for Session {
     fn default() -> Self {
@@ -443,14 +446,14 @@ impl Default for Session {
     }
 }
 impl Session {
-    pub fn new(controller: Box<dyn HciController>, link: Link) -> Self { Self { controller, peer: Peer::new(link), cycles: 0 } }
+    pub fn new(controller: Box<dyn HciController>, link: Link) -> Self { Self { controller, peer: Peer::new(link), cycles: 0, now_us: 0 } }
     pub fn reset(&mut self) {
         self.controller.reset();
         self.peer = Peer::new(self.peer.link.clone());
         self.cycles = 0;
     }
     /// Exchange with the world's BLE peers up to `now_us` (`HciController::air_step`).
-    pub fn air_step(&mut self, air: &mut dyn world::ble::BleAir, now_us: u64) { self.controller.air_step(air, now_us); }
+    pub fn air_step(&mut self, air: &mut dyn world::ble::BleAir, now_us: u64) { self.now_us = now_us; self.controller.air_step(air, now_us); }
     pub fn advance_to(&mut self, cycles: u64) {
         self.cycles = cycles;
         for _ in 0..64 {
@@ -460,12 +463,15 @@ impl Session {
         }
     }
     pub fn send(&mut self, packet: &[u8]) {
+        world::capture::hci(self.now_us, Direction::FromDevice, packet);
         self.controller.send_h4(packet);
         self.advance_to(self.cycles);
     }
     pub fn pop_packet(&mut self) -> Option<Vec<u8>> {
         self.advance_to(self.cycles);
-        self.controller.poll_h4()
+        let packet = self.controller.poll_h4()?;
+        world::capture::hci(self.now_us, Direction::ToDevice, &packet);
+        Some(packet)
     }
     pub fn command(&mut self, command: &str) -> Result<(), String> {
         self.peer.command(command)?;

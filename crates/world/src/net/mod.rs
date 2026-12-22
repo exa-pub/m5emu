@@ -12,7 +12,9 @@ pub mod boundary;
 pub mod endpoint;
 pub mod nat;
 pub mod stack;
+pub mod tcp;
 pub(crate) mod packet;
+use crate::capture::{self, Direction};
 use packet::{checksum, ethernet, ip_packet, transport_checksum, udp_packet, GATEWAY_MAC};
 
 #[derive(emu_snap::Snap)]
@@ -40,6 +42,10 @@ pub struct VirtualNet {
     pub arp_replies: u64,
     pub pings: u64,
     pub unhandled: u64,
+    /// packets of the station's dropped for a wrong IP, TCP, UDP or ICMP checksum
+    pub bad_checksums: u64,
+    /// datagrams of the station's whose fragments are not all here yet
+    fragments: Vec<Fragments>,
     now_us: u64,
     /// the station's MAC, from its first frame: where the network's own pings go
     sta_mac: Option<[u8; 6]>,
@@ -69,6 +75,21 @@ impl Pinger {
     }
 }
 
+/// The fragments of one datagram (RFC 791 3.2): its addresses, protocol and identification, when the
+/// first came, its length once the last is here, and the parts by offset.
+#[derive(Clone, Debug, emu_snap::Snap)]
+struct Fragments { key: [u8; 11], since_us: u64, length: Option<usize>, parts: std::collections::BTreeMap<usize, Vec<u8>> }
+
+/// A datagram's missing fragments are waited for as long as Linux does (`IP_FRAG_TIME`), and this
+/// many datagrams at once.
+const FRAGMENT_TIMEOUT_US: u64 = 30_000_000;
+const MAX_FRAGMENTED: usize = 4;
+
+/// An address nothing on a network answers to: this host, loopback, multicast, reserved and
+/// broadcast (RFC 6890). The NAT forwards nothing there: it would reach the host itself, or
+/// every device around it.
+fn unroutable(ip: &[u8; 4]) -> bool { matches!(ip[0], 0 | 127 | 224..=255) }
+
 /// The identifier of the gateway's pings.
 const PING_ID: u16 = 0x4d35;
 
@@ -81,12 +102,18 @@ impl VirtualNet {
     pub fn new(log: bool) -> Self {
         VirtualNet { gw_mac: GATEWAY_MAC, gw_ip: [10, 0, 2, 2], dns_ip: [10, 0, 2, 3],
                      sta_ip: [10, 0, 2, 15], mask: [255, 255, 255, 0],
-                     log, clock: crate::Clock::default(), nat: None, endpoints: nat::Nat::endpoints(log), captive: false, dhcp_acks: 0, dns_answers: 0, ntp_answers: 0, tcp_rejects: 0, arp_replies: 0, pings: 0, unhandled: 0, now_us: 0, sta_mac: None, pinger: None }
+                     log, clock: crate::Clock::default(), nat: None, endpoints: nat::Nat::endpoints(log), captive: false, dhcp_acks: 0, dns_answers: 0, ntp_answers: 0, tcp_rejects: 0, arp_replies: 0, pings: 0, unhandled: 0, bad_checksums: 0, fragments: Vec::new(), now_us: 0, sta_mac: None, pinger: None }
     }
 
     /// Handle one Ethernet frame from the station; returns frames to send back to it.
     pub fn handle(&mut self, eth: &[u8], now_us: u64) -> Vec<Vec<u8>> {
         if eth.len() < 14 { return Vec::new(); }
+        if capture::on() { capture::ethernet(now_us, Direction::FromDevice, eth); }
+        let out = self.answer(eth, now_us);
+        if capture::on() { for f in &out { capture::ethernet(now_us, Direction::ToDevice, f); } }
+        out
+    }
+    fn answer(&mut self, eth: &[u8], now_us: u64) -> Vec<Vec<u8>> {
         self.now_us = now_us;
         let mut src = [0u8; 6]; src.copy_from_slice(&eth[6..12]);
         if src[0] & 1 == 0 { self.sta_mac = Some(src); }
@@ -103,8 +130,12 @@ impl VirtualNet {
 
     fn arp(&mut self, p: &[u8], src: &[u8; 6]) -> Vec<Vec<u8>> {
         if p.len() < 28 || be16(&p[6..8]) != 1 { return Vec::new(); }          // only requests
-        let target = &p[24..28];
-        if target == self.sta_ip { return Vec::new(); }                          // not ours to answer
+        let (sender, target) = (&p[14..18], &p[24..28]);
+        if target == self.sta_ip || target == sender { return Vec::new(); }      // not ours to answer; an announcement
+        // a probe asks whether an address is taken (RFC 5227): only the network's own are. A
+        // request to talk to any other gets the gateway, which routes there
+        let ours = target[..3] == self.gw_ip[..3] && (target == self.gw_ip || target == self.dns_ip || endpoint::is_endpoint(target.try_into().unwrap()));
+        if sender == [0; 4] && !ours { return Vec::new(); }
         let mut r = Vec::with_capacity(28);
         r.extend_from_slice(&[0, 1, 8, 0, 6, 4, 0, 2]);                          // ethernet/ipv4, reply
         r.extend_from_slice(&self.gw_mac); r.extend_from_slice(target);           // sender = the address asked for
@@ -116,7 +147,7 @@ impl VirtualNet {
 
     fn invalid_ipv4(&mut self) -> Vec<Vec<u8>> {
         self.unhandled += 1;
-        if self.log { eprintln!("[net] ignoring malformed or fragmented IPv4 packet"); }
+        if self.log { eprintln!("[net] ignoring a malformed IPv4 packet"); }
         Vec::new()
     }
 
@@ -126,8 +157,12 @@ impl VirtualNet {
         if p[0] >> 4 != 4 || ihl < 20 || p.len() < ihl { return self.invalid_ipv4(); }
         // Trust the header's total length: the frame may carry padding or a trailing FCS.
         let total = u16::from_be_bytes([p[2], p[3]]) as usize;
-        if total < ihl || total > p.len() || be16(&p[6..8]) & 0x3fff != 0 { return self.invalid_ipv4(); }
-        let (proto, mut body) = (p[9], &p[ihl..total]);
+        if total < ihl || total > p.len() { return self.invalid_ipv4(); }
+        if checksum(&p[..ihl], 0) != 0 { return self.bad_checksum("IP header"); }
+        let whole;
+        let (proto, mut body) = if be16(&p[6..8]) & 0x3fff == 0 { (p[9], &p[ihl..total]) } else {
+            match self.reassemble(p, ihl, total) { Some(b) => { whole = b; (p[9], &whole[..]) } None => return Vec::new() }
+        };
         if proto == 17 {
             if body.len() < 8 { return self.invalid_ipv4(); }
             let len = be16(&body[4..6]) as usize;
@@ -136,6 +171,10 @@ impl VirtualNet {
         }
         let mut sip = [0u8; 4]; sip.copy_from_slice(&p[12..16]);
         let mut dip = [0u8; 4]; dip.copy_from_slice(&p[16..20]);
+        // a UDP checksum of 0 is none (RFC 768)
+        let bad = match proto { 6 => transport_checksum(&sip, &dip, 6, body) != 0, 17 => be16(&body[6..8]) != 0 && transport_checksum(&sip, &dip, 17, body) != 0, 1 => checksum(body, 0) != 0, _ => false };
+        if bad { return self.bad_checksum(match proto { 6 => "TCP", 17 => "UDP", _ => "ICMP" }); }
+        let local = dip[..3] == self.gw_ip[..3];
         if self.captive && self.endpoints.portal_passed() { self.captive = false; if self.log { eprintln!("[net] captive portal: the station is through"); } }
         if self.captive {
             // names resolve to the portal
@@ -143,8 +182,8 @@ impl VirtualNet {
             // anything else to the outside is refused while the portal holds the station
             if dip[..3] != self.gw_ip[..3] && dip != [255; 4] {
                 match proto {
-                    6 if body.len() >= 20 && body[13] & 0x02 != 0 && body[13] & 0x10 == 0 => return self.tcp_reject(body, src, &sip, &dip),
-                    6 | 17 => return Vec::new(),
+                    6 => return self.tcp_reject(body, src, &sip, &dip),
+                    17 => return Vec::new(),
                     _ => {}
                 }
             }
@@ -159,20 +198,20 @@ impl VirtualNet {
             17 if body.len() >= 8 && be16(&body[2..4]) == 67 => self.dhcp(&body[8..], src),
             // with NAT the flow goes out through a host socket; DNS is redirected to the host's own
             // resolver but still looks like it came from the emulated one
-            17 if body.len() >= 8 && self.nat.is_some() => {
+            17 if body.len() >= 8 && self.nat.is_some() && (be16(&body[2..4]) == 53 || !local && !unroutable(&dip)) => {
                 let (sport, dport) = (be16(&body[0..2]), be16(&body[2..4]));
                 let (host_dst, reply_src) = if dport == 53 { (self.nat.as_ref().unwrap().resolver, dip) } else { (dip, dip) };
                 let now = self.now_us;
                 self.nat.as_mut().unwrap().udp_out(src, &sip, sport, &host_dst, &reply_src, dport, &body[8..], now);
                 Vec::new()
             }
-            6 if self.nat.is_some() => {
+            6 if self.nat.is_some() && !local && !unroutable(&dip) => {
                 let now = self.now_us;
                 self.nat.as_mut().unwrap().tcp_in(src, &sip, &dip, body, now)
             }
             17 if body.len() >= 8 && be16(&body[2..4]) == 53 => self.dns(&body[8..], src, &sip, &dip, be16(&body[0..2])),
             17 if body.len() >= 8 && be16(&body[2..4]) == 123 => self.ntp(&body[8..], src, &sip, &dip, be16(&body[0..2])),
-            6 if body.len() >= 20 && body[13] & 0x02 != 0 && body[13] & 0x10 == 0 => self.tcp_reject(body, src, &sip, &dip),
+            6 => self.tcp_reject(body, src, &sip, &dip),
             1 if body.len() >= 8 && body[0] == 0 && dip == self.gw_ip && be16(&body[4..6]) == PING_ID => {   // an answer to the gateway's ping
                 let seq = be16(&body[6..8]);
                 let now = self.now_us;
@@ -200,32 +239,41 @@ impl VirtualNet {
     /// BOOTP/DHCP: answer DISCOVER with OFFER and REQUEST with ACK.
     fn dhcp(&mut self, d: &[u8], src: &[u8; 6]) -> Vec<Vec<u8>> {
         if d.len() < 240 || d[0] != 1 || d[236..240] != [0x63, 0x82, 0x53, 0x63] { return Vec::new(); }
-        let mut msg_type = 0u8;
+        let (mut msg_type, mut asked, mut server) = (0u8, None, None);
         let mut i = 240;
         while i + 1 < d.len() {
             let (opt, len) = (d[i], d[i + 1] as usize);
             if opt == 255 { break; }
             if opt == 0 { i += 1; continue; }
             if i + 2 + len > d.len() { break; }
-            if opt == 53 && len == 1 { msg_type = d[i + 2]; }
+            let address = || <[u8; 4]>::try_from(&d[i + 2..i + 2 + len]).ok();
+            match opt { 53 if len == 1 => msg_type = d[i + 2], 50 => asked = address(), 54 => server = address(), _ => {} }
             i += 2 + len;
         }
-        let reply_type = match msg_type { 1 => 2, 3 => 5, _ => return Vec::new() };   // DISCOVER->OFFER, REQUEST->ACK
+        // DISCOVER->OFFER, REQUEST->ACK, or NAK for an address this server does not give (a lease
+        // remembered from another network, RFC 2131 4.3.2); INFORM->ACK without an address
+        if msg_type == 3 && server.is_some_and(|s| s != self.gw_ip) { return Vec::new(); }
+        let ciaddr: [u8; 4] = d[12..16].try_into().unwrap();
+        let wants = asked.or((ciaddr != [0; 4]).then_some(ciaddr));
+        let reply_type = match msg_type { 1 => 2, 3 if wants.is_some_and(|a| a != self.sta_ip) => 6, 3 | 8 => 5, _ => return Vec::new() };
 
         let mut b = vec![0u8; 240];
         b[0] = 2; b[1] = 1; b[2] = 6;                                   // BOOTREPLY, ethernet, 6-byte MAC
         b[4..8].copy_from_slice(&d[4..8]);                              // xid
         b[10..12].copy_from_slice(&d[10..12]);                          // flags
-        b[16..20].copy_from_slice(&self.sta_ip);                        // yiaddr
+        if msg_type != 8 && reply_type != 6 { b[16..20].copy_from_slice(&self.sta_ip); }   // yiaddr
+        if msg_type == 3 && reply_type == 5 { b[12..16].copy_from_slice(&ciaddr); }
         b[20..24].copy_from_slice(&self.gw_ip);                         // siaddr
         b[28..34].copy_from_slice(src);                                 // chaddr
         b[236..240].copy_from_slice(&[0x63, 0x82, 0x53, 0x63]);
         b.extend_from_slice(&[53, 1, reply_type]);
         b.extend_from_slice(&[54, 4]); b.extend_from_slice(&self.gw_ip);         // server id
-        b.extend_from_slice(&[51, 4, 0, 1, 0x51, 0x80]);                          // lease 86400 s
-        b.extend_from_slice(&[1, 4]); b.extend_from_slice(&self.mask);
-        b.extend_from_slice(&[3, 4]); b.extend_from_slice(&self.gw_ip);           // router
-        b.extend_from_slice(&[6, 4]); b.extend_from_slice(&self.dns_ip);          // DNS
+        if reply_type != 6 {
+            if msg_type != 8 { b.extend_from_slice(&[51, 4, 0, 1, 0x51, 0x80]); }                 // lease 86400 s
+            b.extend_from_slice(&[1, 4]); b.extend_from_slice(&self.mask);
+            b.extend_from_slice(&[3, 4]); b.extend_from_slice(&self.gw_ip);           // router
+            b.extend_from_slice(&[6, 4]); b.extend_from_slice(&self.dns_ip);          // DNS
+        }
         b.push(255);
         while b.len() < 300 { b.push(0); }
 
@@ -235,12 +283,12 @@ impl VirtualNet {
         udp.extend_from_slice(&b);
 
         if reply_type == 5 { self.dhcp_acks += 1; }
-        if self.log { eprintln!("[net] DHCP {} -> {} for {}.{}.{}.{}", if msg_type == 1 { "DISCOVER" } else { "REQUEST" },
-                                if reply_type == 2 { "OFFER" } else { "ACK" },
+        if self.log { eprintln!("[net] DHCP {} -> {} for {}.{}.{}.{}", match msg_type { 1 => "DISCOVER", 3 => "REQUEST", _ => "INFORM" },
+                                match reply_type { 2 => "OFFER", 5 => "ACK", _ => "NAK" },
                                 self.sta_ip[0], self.sta_ip[1], self.sta_ip[2], self.sta_ip[3]); }
         // Unicast the reply unless the client asked for a broadcast one (BOOTP flags bit 15): a
         // unicast frame travels under the pairwise key, which keeps the group key out of the picture.
-        let want_bcast = d[10] & 0x80 != 0;
+        let want_bcast = d[10] & 0x80 != 0 || reply_type == 6;
         let (l2, l3) = if want_bcast { ([0xffu8; 6], [255u8, 255, 255, 255]) } else { (*src, self.sta_ip) };
         let ip = ip_packet(17, &self.gw_ip, &l3, &udp);
         vec![self.frame(&l2, 0x0800, &ip)]
@@ -268,6 +316,7 @@ impl VirtualNet {
                 out.push(ethernet(&mac, &self.gw_mac, 0x0800, &ip_packet(1, &self.gw_ip, &self.sta_ip, &icmp)));
             }
         }
+        if capture::on() { for f in &out { capture::ethernet(now_us, Direction::ToDevice, f); } }
         out
     }
     /// When the next ping goes, if pinging.
@@ -336,20 +385,48 @@ impl VirtualNet {
         vec![self.frame(src, 0x0800, &ip_packet(17, dip, sip, &udp))]
     }
 
-    /// Nothing here speaks TCP yet, so refuse connections immediately instead of letting firmware
-    /// sit in a 30-second connect timeout. A NAT backend is what will make these work.
+    /// Nothing listens there: a reset, so that firmware does not sit in a long connect timeout.
     fn tcp_reject(&mut self, t: &[u8], src: &[u8; 6], sip: &[u8; 4], dip: &[u8; 4]) -> Vec<Vec<u8>> {
-        let (sport, dport) = (be16(&t[0..2]), be16(&t[2..4]));
-        let seq = u32::from_be_bytes([t[4], t[5], t[6], t[7]]);
-        let mut r = Vec::with_capacity(20);
-        r.extend_from_slice(&dport.to_be_bytes()); r.extend_from_slice(&sport.to_be_bytes());
-        r.extend_from_slice(&[0, 0, 0, 0]);                              // seq 0
-        r.extend_from_slice(&seq.wrapping_add(1).to_be_bytes());          // ack the SYN
-        r.extend_from_slice(&[0x50, 0x14, 0, 0, 0, 0, 0, 0]);            // RST|ACK
-        let c = transport_checksum(dip, sip, 6, &r).to_be_bytes(); r[16] = c[0]; r[17] = c[1];
-        self.tcp_rejects += 1;
-        if self.log { eprintln!("[net] TCP {}.{}.{}.{}:{} -> refused (no NAT backend yet)", dip[0], dip[1], dip[2], dip[3], dport); }
-        vec![self.frame(src, 0x0800, &ip_packet(6, dip, sip, &r))]
+        let Some(s) = tcp::Segment::parse(t) else { return self.invalid_ipv4() };
+        if s.flags & (tcp::SYN | tcp::ACK) == tcp::SYN {
+            self.tcp_rejects += 1;
+            if self.log { eprintln!("[net] TCP {}.{}.{}.{}:{} -> refused", dip[0], dip[1], dip[2], dip[3], s.dport); }
+        }
+        tcp::Ends { guest_mac: *src, guest_ip: *sip, guest_port: s.sport, dst_ip: *dip, dst_port: s.dport }.refuse(&s).into_iter().collect()
+    }
+
+    fn bad_checksum(&mut self, what: &str) -> Vec<Vec<u8>> {
+        self.bad_checksums += 1;
+        if self.log { eprintln!("[net] dropping a packet with a wrong {what} checksum"); }
+        Vec::new()
+    }
+
+    /// Take a fragment in (RFC 791 3.2): the datagram's text once all of it is here.
+    fn reassemble(&mut self, p: &[u8], ihl: usize, total: usize) -> Option<Vec<u8>> {
+        let now = self.now_us;
+        self.fragments.retain(|f| now.saturating_sub(f.since_us) < FRAGMENT_TIMEOUT_US);
+        let mut key = [0u8; 11];
+        key[..8].copy_from_slice(&p[12..20]); key[8] = p[9]; key[9..].copy_from_slice(&p[4..6]);
+        let (at, more, part) = ((be16(&p[6..8]) & 0x1fff) as usize * 8, p[6] & 0x20 != 0, &p[ihl..total]);
+        if part.is_empty() || more && part.len() % 8 != 0 || at + part.len() > 65_535 - ihl { self.unhandled += 1; return None; }
+        let i = self.fragments.iter().position(|f| f.key == key).unwrap_or_else(|| {
+            if self.fragments.len() >= MAX_FRAGMENTED { self.fragments.remove(0); }
+            self.fragments.push(Fragments { key, since_us: now, length: None, parts: Default::default() });
+            self.fragments.len() - 1
+        });
+        let f = &mut self.fragments[i];
+        if !more { f.length = Some(at + part.len()); }
+        f.parts.insert(at, part.to_vec());
+        let length = f.length?;
+        let mut whole = Vec::with_capacity(length);
+        for (&at, part) in &f.parts {
+            if at > whole.len() { return None; }                                  // a hole
+            if at + part.len() > whole.len() { whole.truncate(at); whole.extend_from_slice(part); }
+        }
+        if whole.len() < length { return None; }
+        whole.truncate(length);
+        self.fragments.remove(i);
+        Some(whole)
     }
 }
 
@@ -380,28 +457,110 @@ mod tests {
             packet[0] = 0x40 | ihl;
             assert!(net.ipv4(&packet, &[2; 6]).is_empty());
         }
-        packet[0] = 0x45;
-        packet[6] = 0x20; // fragments are not reassembled by this relay
-        assert!(net.ipv4(&packet, &[2; 6]).is_empty());
         assert_eq!(net.pings, 0);
-        assert_eq!(net.unhandled, 22);
+        assert_eq!(net.unhandled + net.bad_checksums, 21);
     }
 
     #[test]
     fn ipv4_options_df_and_frame_padding_preserve_icmp_payload() {
         let mut net = VirtualNet::new(false);
-        let request = [8, 0, 0, 0, 0x12, 0x34, 0, 1, 0x42];
+        let mut request = [8, 0, 0, 0, 0x12, 0x34, 0, 1, 0x42];
+        let check = checksum(&request, 0);
+        request[2..4].copy_from_slice(&check.to_be_bytes());
         let mut packet = ip_packet(1, &net.sta_ip, &net.gw_ip, &request);
         packet.splice(20..20, [1, 1, 0, 0]); // Four bytes of IPv4 options.
         packet[0] = 0x46;
         packet[6] = 0x40; // DF does not require fragment reassembly.
         let total = packet.len() as u16;
         packet[2..4].copy_from_slice(&total.to_be_bytes());
+        header_checksum(&mut packet, 24);
         packet.extend_from_slice(&[0; 12]); // Link-layer trailer is outside total_len.
         let reply = net.ipv4(&packet, &[2; 6]);
         assert_eq!(reply.len(), 1);
         assert_eq!(&reply[0][38..], &request[4..]);
         assert_eq!(net.unhandled, 0);
+    }
+
+    fn header_checksum(packet: &mut [u8], ihl: usize) {
+        packet[10..12].fill(0);
+        let check = checksum(&packet[..ihl], 0);
+        packet[10..12].copy_from_slice(&check.to_be_bytes());
+    }
+
+    #[test]
+    fn a_fragmented_datagram_is_put_together_in_any_order() {
+        let mut net = VirtualNet::new(false);
+        let mut echo = vec![8, 0, 0, 0, 0x12, 0x34, 0, 1];
+        echo.extend((0..4000u32).map(|i| i as u8));
+        let check = checksum(&echo, 0);
+        echo[2..4].copy_from_slice(&check.to_be_bytes());
+        let mut parts = packet::ip_packets(1, &net.sta_ip, &net.gw_ip, &echo, 7);
+        assert_eq!(parts.len(), 3);
+        parts.swap(0, 2);
+        assert!(net.ipv4(&parts[0], &[2; 6]).is_empty());
+        assert!(net.ipv4(&parts[1], &[2; 6]).is_empty());
+        assert!(net.ipv4(&parts[1], &[2; 6]).is_empty(), "a part that comes twice");
+        let reply = net.ipv4(&parts[2], &[2; 6]);
+        assert_eq!(reply.len(), 1);
+        assert_eq!(&reply[0][42..], &echo[8..]);
+        assert!(net.fragments.is_empty());
+        // parts that never become whole are bounded
+        for id in 100..200 { let p = packet::ip_packets(1, &net.sta_ip, &net.gw_ip, &echo, id); net.ipv4(&p[0], &[2; 6]); }
+        assert_eq!(net.fragments.len(), MAX_FRAGMENTED);
+    }
+
+    #[test]
+    fn a_wrong_checksum_is_dropped() {
+        let mut net = VirtualNet::new(false);
+        let mut packet = ip_packet(17, &net.sta_ip, &net.gw_ip, &udp_packet(&net.sta_ip, &net.gw_ip, 1234, 123, &[0x23; 48]));
+        assert_eq!(net.ipv4(&packet, &[2; 6]).len(), 1);
+        packet[40] ^= 1;
+        assert!(net.ipv4(&packet, &[2; 6]).is_empty());
+        packet[8] ^= 1;
+        assert!(net.ipv4(&packet, &[2; 6]).is_empty());
+        assert_eq!(net.bad_checksums, 2);
+    }
+
+    #[test]
+    fn the_nat_reaches_neither_the_host_nor_its_neighbours() {
+        let mut net = VirtualNet::new(false);
+        net.nat = Some(nat::Nat::new(false));
+        for dst in [[127, 0, 0, 1], [0, 0, 0, 0], [224, 0, 0, 251], [255; 4], [10, 0, 2, 255]] {
+            let packet = ip_packet(17, &net.sta_ip, &dst, &udp_packet(&net.sta_ip, &dst, 5353, 5353, b"x"));
+            assert!(net.ipv4(&packet, &[2; 6]).is_empty());
+        }
+        assert_eq!(net.nat.as_ref().unwrap().udp_flows, 0);
+        let mut syn = vec![0x04, 0xd2, 0, 22, 0, 0, 0, 9, 0, 0, 0, 0, 0x50, 2, 1, 0, 0, 0, 0, 0];
+        let check = transport_checksum(&net.sta_ip, &[127, 0, 0, 1], 6, &syn);
+        syn[16..18].copy_from_slice(&check.to_be_bytes());
+        let reply = net.ipv4(&ip_packet(6, &net.sta_ip, &[127, 0, 0, 1], &syn), &[2; 6]);
+        assert_eq!(reply[0][47], tcp::RST | tcp::ACK);
+        assert_eq!(net.tcp_rejects, 1);
+    }
+
+    #[test]
+    fn an_address_probe_is_answered_only_for_an_address_in_use() {
+        let mut net = VirtualNet::new(false);
+        let arp = |sender: [u8; 4], target: [u8; 4]| {
+            let mut p = vec![0, 1, 8, 0, 6, 4, 0, 1, 2, 2, 2, 2, 2, 2];
+            p.extend_from_slice(&sender); p.extend_from_slice(&[0; 6]); p.extend_from_slice(&target); p
+        };
+        assert_eq!(net.arp(&arp([10, 0, 2, 15], [10, 0, 2, 2]), &[2; 6]).len(), 1);
+        assert_eq!(net.arp(&arp([10, 0, 2, 15], [192, 168, 1, 1]), &[2; 6]).len(), 1, "the gateway routes there");
+        assert_eq!(net.arp(&arp([0; 4], [10, 0, 2, 2]), &[2; 6]).len(), 1, "taken");
+        assert!(net.arp(&arp([0; 4], [10, 0, 2, 50]), &[2; 6]).is_empty(), "free: a station may take it (RFC 5227)");
+        assert!(net.arp(&arp([10, 0, 2, 50], [10, 0, 2, 50]), &[2; 6]).is_empty(), "an announcement is no question");
+    }
+
+    #[test]
+    fn a_lease_of_another_network_is_refused() {
+        let mut net = VirtualNet::new(false);
+        let request = |options: &[u8]| { let mut d = vec![0u8; 240]; d[0] = 1; d[236..240].copy_from_slice(&[0x63, 0x82, 0x53, 0x63]); d.extend_from_slice(options); d.push(255); d };
+        let kind = |r: &[Vec<u8>]| r[0][14 + 20 + 8 + 242];
+        assert_eq!(kind(&net.dhcp(&request(&[53, 1, 3, 50, 4, 192, 168, 1, 9]), &[2; 6])), 6, "NAK");
+        assert_eq!(kind(&net.dhcp(&request(&[53, 1, 3, 50, 4, 10, 0, 2, 15]), &[2; 6])), 5, "ACK");
+        assert!(net.dhcp(&request(&[53, 1, 3, 50, 4, 10, 0, 2, 15, 54, 4, 1, 1, 1, 1]), &[2; 6]).is_empty(), "another server's offer was taken");
+        assert_eq!(net.dhcp_acks, 1);
     }
 
     #[test]

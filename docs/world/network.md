@@ -9,7 +9,8 @@ How what the host hands in is recorded and replayed is in
 
 `VirtualNet` uses QEMU's user-mode numbering: the gateway and DHCP server at 10.0.2.2, DNS at
 10.0.2.3, the station at 10.0.2.15. It answers ARP, ICMP echo and DHCP (a unicast reply unless
-the client asks for a broadcast one, so it travels under the pairwise key).
+the client asks for a broadcast one, so it travels under the pairwise key; a NAK to a request
+for an address of another network).
 
 - **DNS.** On a closed network every name resolves to 10.0.2.3, so lookups find something that
   exists there (NTP in particular); AAAA queries get an empty answer, so IPv6 is skipped. With
@@ -29,15 +30,21 @@ the client asks for a broadcast one, so it travels under the pairwise key).
 ## The NAT to the host
 
 `net/nat.rs` relays the guest's TCP and UDP flows through ordinary host sockets, read only at the
-network's poll (every 500 µs of emulated time). Its TCP behaves like a host's where that limits
-throughput: it advertises a 64 KiB window and an MSS of 1460, fills the guest's window,
-retransmits on three duplicate ACKs (RFC 5681 3.2) and probes a shut window as Linux does. It is
-still a small relay: a guest segment that does not start at the next expected byte is dropped
-whole (an overlap that also carries new bytes, or one that arrives out of order, waits for the
-guest's retransmission), its own retransmission timer is a fixed 300 ms that never backs off or
-gives up, a SYN gets no answer while all 64 flows are busy, and there is no window scaling, SACK
-or congestion control ([R19](../risks.md)). The world's servers sit behind the same relay, so it
-shapes their throughput too.
+network's poll (every 500 µs of emulated time). The world's servers sit behind the same relay.
+
+- **TCP** ends at `net/tcp.rs`, which behaves as a Linux host does: trimming and reassembly of
+  what overlaps or comes early, delayed ACKs, slow start and NewReno recovery, a measured and
+  backed-off retransmission timer that gives up, window probes, keepalive answers, challenge ACKs,
+  TIME-WAIT. A Linux kernel is the judge: `scripts/net-oracle/tcp.py` records what it answers
+  a guest (`crates/world/tests/tcp`), and a test plays the same input at the relay. There is no
+  window scaling, SACK or timestamps, which ESP-IDF's lwIP does not use by default.
+- **Limits.** 64 flows of each kind, the one quiet for longest making room; a quiet TCP connection
+  is kept for 2 h 4 min and a UDP flow for 2 min, as [RFC 5382][rfc5382] and [RFC 4787][rfc4787]
+  ask of a NAT.
+- **What does not go out**: multicast, broadcast, loopback, other addresses of the emulated subnet,
+  and packets with a wrong checksum. Fragments are put together, large datagrams for the guest
+  come in fragments. A ping to any address is answered by the network itself.
+- **A host's failed connect** is a reset, a timeout (4 s) too, where a real path stays silent.
 
 A chip with an Ethernet transport can have the host relay the station's raw Ethernet frames
 instead of the emulated subnet answering (`set_ethernet_relay`); `--record` does not keep those.
@@ -52,3 +59,6 @@ clock and servers and, when the host's network is reachable and neither `--recor
 `--replay` is given, a NAT of its own that is not recorded. A modem that carries Ethernet frames
 instead (the NT26K on its framed UART, an RNDIS dongle on the S3's USB host port) hands them to
 its network as a station does. `BoardModel::networks` hands these networks to the emulator.
+
+[rfc5382]: https://www.rfc-editor.org/rfc/rfc5382#section-5
+[rfc4787]: https://www.rfc-editor.org/rfc/rfc4787#section-4.3

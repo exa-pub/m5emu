@@ -83,5 +83,5 @@ Pins with more than one use, by the class of `scripts/pinshare.py` that explains
 
 [Evidence](../../../../CONTRIBUTING.md#evidence-levels) counted by `scripts/catalog.py` (chips: their READMEs):
 
-- E4: 4 proofs on 1 of 1 device ([firmware.toml](firmware.toml)), 4 with console checks, 0 with a golden (recorded here); they reached 1 of 1 modelled part ([coverage](../../../../docs/coverage.json)).
+- E4: 5 proofs on 1 of 1 device ([firmware.toml](firmware.toml)), 5 with console checks, 0 with a golden (recorded here); they reached 1 of 1 modelled part ([coverage](../../../../docs/coverage.json)).
 - E3: no unit tests.

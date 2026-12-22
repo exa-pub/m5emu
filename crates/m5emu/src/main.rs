@@ -64,6 +64,8 @@ options:
   --epoch SECONDS       Unix time at the start of the run, for the RTC and NTP (default: the host's clock, printed)
   --record FILE         write the seed, the epoch and everything the host's network hands in to FILE
   --replay FILE         play FILE back instead of using the host's network: the run repeats the recorded one
+  --pcap FILE           write the air (802.11, encrypted as it is there; BLE), the emulated networks and --ble's
+                        HCI to FILE as pcapng, for Wireshark or tshark (scripts/pcap-check.py)
   --sd FILE             microSD card image (default: a blank 64 MB FAT16 card); --no-sd for an empty slot
   --flash FILE          keep the flash contents in FILE across runs (created when missing)
   --lcd NAME            display controller variant, for devices built with more than one (ILI9342C, ILI9342E)
@@ -170,6 +172,7 @@ struct Options {
     epoch_ms: Option<u64>,
     record: Option<String>,
     replay: Option<String>,
+    pcap: Option<String>,
     sd: Option<String>,
     no_sd: bool,
     flash_file: Option<String>,
@@ -273,6 +276,7 @@ fn parse_args() -> Result<Options, String> {
                 if !(0.0..1e11).contains(&s) { return Err("--epoch needs Unix seconds".into()); }
                 o.epoch_ms = Some((s * 1000.0).round() as u64);
             }
+            "--pcap" => o.pcap = Some(value("--pcap")?),
             "--record" => o.record = Some(value("--record")?),
             "--replay" => o.replay = Some(value("--replay")?),
             "--sd" => o.sd = Some(value("--sd")?),
@@ -511,6 +515,7 @@ fn run_on<C: Chip>(mut o: Options, device: board_kit::Device) -> Result<(), Stri
     #[cfg(not(unix))]
     if o.branches.is_some() { return Err("--branches needs fork(), which this system does not have".into()); }
     if o.branches.is_some() && o.speaker_wav.is_some() { return Err("--speaker-wav and --branches exclude each other: every branch would write the one file".into()); }
+    if o.branches.is_some() && o.pcap.is_some() { return Err("--pcap and --branches exclude each other: every branch would write the one file".into()); }
     let rom = find_rom(o.rom.as_deref(), C::ROM_ELF)?;
     // a snapshot to start from: its seed and epoch are the run's unless the options name them
     let mut loaded = match &o.load_snapshot {
@@ -593,6 +598,7 @@ fn run_on<C: Chip>(mut o: Options, device: board_kit::Device) -> Result<(), Stri
     else if let Some(path) = &o.sd { board_command(&mut m, format!("{{\"t\":\"sd\",\"action\":\"insert\",\"path\":\"{}\"}}", esp_soc::web::json_escape(path)))?; }
     if let Some(variant) = &o.lcd { board_command(&mut m, format!("{{\"t\":\"lcd\",\"variant\":\"{}\"}}", esp_soc::web::json_escape(variant)))?; }
 
+    if let Some(path) = &o.pcap { world::capture::open(path).map_err(|e| format!("--pcap {path}: {e}"))?; }
     // the world: its seed and epoch, which the chip's RNG, the RTC and NTP take
     let (clock, boundary, journal) = world_setup(&o)?;
     m.host.input = journal;
@@ -763,6 +769,7 @@ fn run_on<C: Chip>(mut o: Options, device: board_kit::Device) -> Result<(), Stri
     }
     m.drain_console();   // nothing new: the partial lines still held back
     let speaker = m.finish_speaker();
+    if let Some(path) = &o.pcap { world::capture::finish().map_err(|e| format!("--pcap {path}: {e}"))?; }
     let report = m.bus.report();
     eprintln!("[emu] {:.3} s emulated, {} instructions, {} resets", m.seconds(), m.insns(), m.reboots);
     if !o.no_jit && m.cores[0].jit_active() {

@@ -15,8 +15,9 @@ in the [catalog](../../../docs/catalog.md).
 - UHCI0 (0x6001_4000), receive side only (`periph::UhciRx`): attached to a UART, it takes what
   the UART receives into a GDMA IN channel and ends a packet once the line has been idle
   ([uhci_struct.h](https://github.com/espressif/esp-idf/blob/03be619ec6197632c9344763bcfb13c700c1e4d9/components/soc/esp32s3/register/soc/uhci_struct.h), [uart_reg.h](https://github.com/espressif/esp-idf/blob/03be619ec6197632c9344763bcfb13c700c1e4d9/components/soc/esp32s3/register/soc/uart_reg.h#L1132-L1143), [gdma_channel.h](https://github.com/espressif/esp-idf/blob/03be619ec6197632c9344763bcfb13c700c1e4d9/components/soc/esp32s3/include/soc/gdma_channel.h)).
-- WiFi MAC timers (block 0x6003_5000, `periph::MacPmTimers`): the TSF, the TBTT interrupt and
-  the TSF timers, on which ESP-IDF's BLE/WiFi coexistence starts its WiFi slices.
+- WiFi MAC timers (block 0x6003_5000, `esp_periph::mac_time`): the TSF, the TBTT interrupt and
+  the TSF timers, by which a dozing station wakes for its beacons and on which ESP-IDF's
+  BLE/WiFi coexistence starts its WiFi slices.
 
 ## Known discrepancies
 
@@ -42,9 +43,6 @@ in the [catalog](../../../docs/catalog.md).
   other's misses. The DCache is taken to have 8 ways, cache maintenance
   (invalidate, write-back) leaves the models' contents alone, and misses do not queue behind each
   other or behind DMA. `--timing ideal` switches it off.
-- WiFi MAC timers, guesses: the TBTT interrupt comes its early time (0x6003_5030 bits 31:16)
-  before the TBTT; one TSF serves every TSF index, and the TSF timers compare with its low 32
-  bits; a timer fires once per arming.
 - LCD_CAM in RGB mode: how far a DMA restart inside a frame shifts it is a guess.
 - BLE on the chip's own controller (the C3's too): the clock counts on through a modem sleep; the scan's channel order, the active-scan
   flag, how long a connection event listens, and a central's choice of PDU and WinOffset are
