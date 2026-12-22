@@ -14,6 +14,7 @@ notes = "zip holds merged-binary.bin (10164289 B, sha256 55b922f1e699bf39944b8a5
 [[firmware.proof]]
 name = "xiaozhi"
 seconds = 8
+scroll = true
 script = """
 6.0 board {"t":"key","name":"boot","down":true}
 6.2 board {"t":"key","name":"boot","down":false}
@@ -35,5 +36,6 @@ notes = "zip holds merged-binary.bin (10164289 B, sha256 0d71c2dadbdbcf6e93402ee
 device = "es3c35p"
 name = "xiaozhi-quandong"
 seconds = 10
+scroll = true
 console = ["StateMachine: State: starting -> wifi_configuring"]
 notes = "Wi-Fi setup screen."

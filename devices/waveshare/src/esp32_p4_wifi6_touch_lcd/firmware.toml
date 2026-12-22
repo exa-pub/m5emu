@@ -267,6 +267,7 @@ notes = "Variant 4B, P4 rev3. image inside: merged-binary.bin (merged, flash 16 
 [[firmware.proof]]
 name = "xiaozhi-p4x"
 seconds = 8
+scroll = true
 args = ["--chip-rev", "3"]
 coprocessor = "esp-hosted-c6-2.13.1.bin"
 console = ["transport: Base transport is set-up", "StateMachine: State: starting -> wifi_configuring", "WifiBoard: WiFi config mode entered"]
@@ -334,6 +335,7 @@ notes = "Variant 4.3, P4 rev3. image inside: merged-binary.bin (merged, flash 16
 [[firmware.proof]]
 name = "xiaozhi"
 seconds = 8
+scroll = true
 coprocessor = "esp-hosted-c6-2.13.1.bin"
 console = ["st7701_mipi: LCD ID: 88 80 00", "transport: Base transport is set-up", "StateMachine: State: starting -> wifi_configuring", "Access Point started with SSID Xiaozhi-", "WifiBoard: WiFi config mode entered"]
 notes = "Wi-Fi configuration mode: the soft AP runs on the C6 (ESP-Hosted 2.13.1 slave, built); the OV5647 on the camera connector is not modelled."
@@ -366,6 +368,7 @@ notes = "Variant 5, P4 rev3. image inside: merged-binary.bin (merged, flash 16 M
 [[firmware.proof]]
 name = "xiaozhi"
 seconds = 8
+scroll = true
 coprocessor = "esp-hosted-c6-2.13.1.bin"
 console = ["transport: Base transport is set-up", "StateMachine: State: starting -> wifi_configuring", "Access Point started with SSID Xiaozhi-", "WifiBoard: WiFi config mode entered"]
 notes = "Wi-Fi configuration mode: the soft AP runs on the C6 (ESP-Hosted 2.13.1 slave, built); the OV5647 on the camera connector is not modelled."

@@ -17,6 +17,7 @@ notes = "zip holds merged-binary.bin (11353086 B, sha256 519b8a6959451c8c81e1478
 device = "cyber-vocat-v2.0"
 name = "xiaozhi"
 seconds = 8
+scroll = true
 script = """
 6.0 board {"t":"key","name":"boot","down":true}
 6.2 board {"t":"key","name":"boot","down":false}
@@ -39,6 +40,7 @@ notes = "zip holds merged-binary.bin (11353086 B, sha256 dfa8254ff709088c337f7a0
 device = "cyber-vocat-v2.1"
 name = "xiaozhi"
 seconds = 8
+scroll = true
 script = """
 6.0 touch 180 180 1
 6.2 touch 180 180 0

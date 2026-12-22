@@ -16698,7 +16698,7 @@
      "device": "core2-v1.3",
      "name": "downlink-jump",
      "role": "main",
-     "seconds": 21,
+     "seconds": 45,
      "checks": [
       "serial"
      ],
@@ -16711,7 +16711,7 @@
      ],
      "absent": [],
      "golden": null,
-     "notes": "A download from the world's source, the device moved at once from 2 to 90 m 1.3 s in: the access point's Minstrel-HT (as Linux v6.12 runs it, behind ath9k's status rules) walks down from 72.2 Mbit/s on the source's retransmissions, whose timer doubles each time as a Linux server's does, so the transfer resumes only 6.5 s after the jump, at up to 28.8 Mbit/s (MCS 3, short GI)."
+     "notes": "A download from the world's source, the device moved at once from 2 to 90 m 1.3 s in: the access point's Minstrel-HT (as Linux v6.12 runs it, behind ath9k's status rules) walks down from 72.2 Mbit/s on the source's retransmissions, whose timer doubles each time as a Linux server's does, so the transfer resumes after 6, 13 or 26 s, whichever retransmission first gets through, at up to 28.8 Mbit/s (MCS 3, short GI)."
     },
     {
      "device": "core2-v1.3",
@@ -34367,7 +34367,7 @@
      "log": [],
      "absent": [],
      "golden": "tests/golden/zectrix-note4/xiaozhi.png",
-     "notes": "The Wi-Fi setup screen on the e-paper: full refreshes of 2-bit codes, then partial ones (old bit, new bit) as the text changes; the temperature read back over the 3-wire data line picks the waveform."
+     "notes": "The Wi-Fi setup screen on the e-paper: full refreshes of 2-bit codes, then partial ones (old bit, new bit) as the text changes; the temperature read back over the 3-wire data line picks the waveform. The proof fails: the board's constructor calls gpio_reset_pin(18), which clears the pad's input enable (ESP-IDF f0114250e20, the build's own), after the DOWN key had set it, and Power_Init then waits for gpio_get_level(18) to be 1; that IDF's gpio.h says a pad not configured for input always reads 0. Read from the source and the register trace, not tried on a board."
     }
    ]
   },

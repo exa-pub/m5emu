@@ -31,6 +31,7 @@ notes = "image inside: merged-binary.bin (merged, flash 16 MB)"
 device = "esp32-c5-touch-lcd-1.69"
 name = "xiaozhi"
 seconds = 10
+scroll = true
 console = ["StateMachine: State: starting -> wifi_configuring"]
 notes = "Wi-Fi setup screen."
 

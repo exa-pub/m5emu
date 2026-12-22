@@ -32,6 +32,7 @@ notes = "image: merged-binary.bin (7554213 bytes, sha256 2b5dcf9d374f85a9..., me
 [[firmware.proof]]
 name = "xiaozhi"
 seconds = 15
+scroll = true
 console = ["Es8311AudioCodec: ES8311 software reset complete", "WifiConfigurationAp: Access Point started with SSID Xiaozhi-3502", "StateMachine: State: starting -> wifi_configuring"]
 
 [[firmware]]
@@ -65,5 +66,6 @@ notes = "M5Burner 'StickS3 xiaozhi voice assistant' v2.2.6; the upstream v2.6.0 
 device = "sticks3"
 name = "xiaozhi-m5burner"
 seconds = 10
+scroll = true
 console = ["Es8311AudioCodec: Es8311AudioCodec initialized", "WifiConfigurationAp: Access Point started with SSID Xiaozhi-3502", "StateMachine: State: starting -> wifi_configuring"]
 notes = "xiaozhi's Wi-Fi setup screen."

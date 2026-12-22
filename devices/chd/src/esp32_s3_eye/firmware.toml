@@ -14,4 +14,5 @@ notes = "zip holds merged-binary.bin (9651365 B, sha256 bb64577d7cd652c3672a1688
 [[firmware.proof]]
 name = "xiaozhi"
 seconds = 15
+scroll = true
 console = ["Detected OV2640 camera", "chd camera fb get OK", "Wi-Fi Configuration Mode"]

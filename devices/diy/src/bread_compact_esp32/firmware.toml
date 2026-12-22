@@ -57,6 +57,7 @@ notes = "zip holds merged-binary.bin (3415609 B, sha256 d0aabbd31cd0a14e53b6eefd
 [[firmware.proof]]
 name = "xiaozhi"
 seconds = 8
+scroll = true
 script = """
 5.0 board {"t":"key","name":"boot","down":true}
 5.2 board {"t":"key","name":"boot","down":false}

@@ -15,6 +15,7 @@ notes = "image: merged-binary.bin (10164289 bytes, sha256 fb54c83c2868a819..., m
 [[firmware.proof]]
 name = "xiaozhi"
 seconds = 15
+scroll = true
 console = ["gc2145: Detected Camera sensor PID=0x2145", "K10AudioCodec: DF-K10 AudioDevice initialized", "WifiConfigurationAp: Access Point started with SSID Xiaozhi-3502", "StateMachine: State: starting -> wifi_configuring"]
 
 [[firmware]]

@@ -30,6 +30,7 @@ notes = "image: merged-binary.bin (10164289 bytes, sha256 33c61f08797b04f5..., m
 [[firmware.proof]]
 name = "xiaozhi"
 seconds = 8
+scroll = true
 script = """
 6.0 board {"t":"key","name":"m","down":true}
 6.2 board {"t":"key","name":"m","down":false}

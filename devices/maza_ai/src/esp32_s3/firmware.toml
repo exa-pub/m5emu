@@ -14,4 +14,5 @@ notes = "zip holds merged-binary.bin (8949709 B, sha256 e37f35278ee9d46702bc1584
 [[firmware.proof]]
 name = "xiaozhi"
 seconds = 15
+scroll = true
 console = ["Wi-Fi Configuration Mode"]

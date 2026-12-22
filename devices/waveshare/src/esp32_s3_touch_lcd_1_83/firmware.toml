@@ -31,4 +31,5 @@ notes = "image inside: merged-binary.bin (merged, flash 16 MB)"
 [[firmware.proof]]
 name = "xiaozhi"
 seconds = 15
+scroll = true
 console = ["CST816S: IC id: 182", "BoxAudioCodec: BoxAudioDevice initialized", "WifiConfigurationAp: Access Point started with SSID Xiaozhi-3502", "WaveshareEsp32s3TouchLCD1inch83: Touch panel initialized successfully"]

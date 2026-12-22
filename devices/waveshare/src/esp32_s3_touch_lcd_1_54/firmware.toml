@@ -128,4 +128,5 @@ notes = "image inside: merged-binary.bin (merged, flash 16 MB)"
 device = "esp32-s3-touch-lcd-1.54"
 name = "xiaozhi"
 seconds = 15
+scroll = true
 console = ["CST816S: IC id: 180", "BoxAudioCodec: BoxAudioDevice initialized", "WifiConfigurationAp: Access Point started with SSID Xiaozhi-3502", "waveshare_esp32_s3_touch_lcd_1_54: Touch panel initialized successfully"]

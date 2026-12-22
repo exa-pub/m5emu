@@ -15,6 +15,7 @@ notes = "xiaozhi v2.6.0 has the board's source but its config.json lists no buil
 [[firmware.proof]]
 name = "xiaozhi"
 seconds = 8
+scroll = true
 script = """
 5.0 board {"t":"key","name":"boot","down":true}
 5.2 board {"t":"key","name":"boot","down":false}

@@ -64,6 +64,7 @@ notes = "image: merged-binary.bin (10052877 bytes, sha256 f9eda57e63251938..., m
 device = "cores3"
 name = "xiaozhi"
 seconds = 15
+scroll = true
 console = ["M5StackCoreS3Board: Get chip ID: 0x64", "gc0308: Detected Camera sensor PID=0x9b", "CoreS3AudioCodec: CoreS3AudioCodec initialized", "WifiConfigurationAp: Access Point started with SSID Xiaozhi-3502", "StateMachine: State: starting -> wifi_configuring"]
 
 [[firmware]]

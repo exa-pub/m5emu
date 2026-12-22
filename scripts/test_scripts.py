@@ -120,6 +120,42 @@ class Pictures(unittest.TestCase):
         self.assertIn("96x72", problems[0])
 
 
+class ScrollingLines(unittest.TestCase):
+    """A screen of 96x54 with a face that stands still and two lines that scroll at their own
+    speed, as xiaozhi's; `at` is the moment."""
+    FACE = [(40, 20, 44, 26, WHITE), (54, 20, 62, 26, RED)]
+
+    @staticmethod
+    def screen(at, line=WHITE, back=BLACK, face=FACE):
+        def text(y, speed, period):
+            marks = [((x * x * 7 + 5) % 97 + k * 97 - at * speed % period, 3) for x in range(9) for k in range(3)]
+            return [(max(0, x), y, min(96, x + n), y + 4, line) for x, n in marks if 0 < x + n and x < 96]
+        return picture(96, 54, back, face + text(4, 3, 97) + text(46, 5, 194))
+
+    def judge(self, change=lambda pic: pic, **kind):
+        golden = self.screen(1000)
+        problems = regress.scrolled([change(self.screen(at, **kind)) for at in range(150)], golden, {})[0]
+        return ["no line scrolls"] if problems is None else problems
+
+    def test_another_phase_passes(self):
+        self.assertTrue(regress.verdict(self.screen(0), self.screen(1000), {})[0])
+        self.assertEqual(regress.moving([self.screen(at) for at in range(150)]), [[4, 8], [46, 50]])
+        self.assertEqual(self.judge(), [])
+
+    def test_a_wrong_screen_fails_at_every_phase(self):
+        flip = lambda pic: (pic[0], pic[1], [b"".join(r[i:i + 3] for i in range(len(r) - 3, -1, -3)) for r in pic[2]])
+        self.assertTrue(self.judge(flip))
+        self.assertTrue(self.judge(lambda pic: (pic[0], pic[1], pic[2][::-1])))
+        self.assertTrue(self.judge(line=RED))
+        self.assertTrue(self.judge(back=RED))
+        self.assertTrue(self.judge(face=[]))
+        self.assertTrue(self.judge(lambda pic: picture(96, 54, BLACK)))
+        self.assertTrue(self.judge(line=BLACK))
+
+    def test_a_screen_that_mostly_moves_is_no_scrolling_line(self):
+        self.assertIsNone(regress.scrolled([picture(96, 54, BLACK), picture(96, 54, WHITE)], self.screen(0), {})[0])
+
+
 class QrCodes(unittest.TestCase):
     """scripts/qr.py on the code of M5Stack's UIFlow2 start page, a row of modules a number."""
     SYMBOL = [f"{int(row, 16):029b}" for row in (

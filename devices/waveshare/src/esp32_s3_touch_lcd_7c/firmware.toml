@@ -30,5 +30,6 @@ notes = "image inside: merged-binary.bin (merged, flash 32 MB)"
 [[firmware.proof]]
 name = "xiaozhi"
 seconds = 8
+scroll = true
 console = ["Wi-Fi Configuration Mode"]
 notes = "Wi-Fi setup screen on the RGB panel."

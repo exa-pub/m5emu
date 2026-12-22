@@ -15,6 +15,7 @@ notes = "zip holds merged-binary.bin (9651365 B, sha256 3a220c9b3cc47f87d6398a68
 device = "magiclick-2p5"
 name = "xiaozhi"
 seconds = 15
+scroll = true
 script = """
 13.0 board {"t":"key","name":"right","down":true}
 13.2 board {"t":"key","name":"right","down":false}
@@ -26,6 +27,7 @@ notes = "The strap on GPIO 3 reads low: PCB 2.5A, the GC9107; boots to the Wi-Fi
 device = "magiclick-2p5a1"
 name = "xiaozhi"
 seconds = 15
+scroll = true
 console = ["Using ST7735 screen", "Wi-Fi Configuration Mode"]
 notes = "The strap on GPIO 3 reads high: PCB 2.5A1, the ST7735; boots to the Wi-Fi configuration screen."
 

@@ -14,6 +14,7 @@ notes = "zip holds merged-binary.bin (9981049 B, sha256 12ab098e89b56443c0bf32d0
 [[firmware.proof]]
 name = "xiaozhi"
 seconds = 10
+scroll = true
 console = ["StateMachine: State: starting -> wifi_configuring"]
 notes = "The Wi-Fi setup screen (in Chinese, the release's default language)."
 

@@ -112,4 +112,5 @@ notes = "image: merged-binary.bin (9603233 bytes, sha256 c9168b6d8dcf2cb5..., me
 [[firmware.proof]]
 name = "xiaozhi"
 seconds = 15
+scroll = true
 console = ["Es8311AudioCodec: ES8311 software reset complete", "WifiConfigurationAp: Access Point started with SSID Xiaozhi-3502", "StateMachine: State: starting -> wifi_configuring"]

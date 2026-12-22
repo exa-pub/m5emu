@@ -40,8 +40,8 @@ the blocks and walks their DMA descriptors.
   line CRCs are not modelled (a width mismatch is a data CRC error); a command
   no card answers reports its timeout at once and CMD_DONE after the response timeout at an assumed
   400 kHz card clock.
-- Pads: only LEDC, MCPWM, RMT, UART TXD (without parity) and the I2S clocks (not MCLK) reach
-  them, and only through the GPIO matrix, not from a function of the IO MUX.
+- Pads: only LEDC, MCPWM, RMT, UART TXD (no parity) and the I2S clocks (not MCLK) reach them,
+  and only through the GPIO matrix, not the IO MUX.
 - Analog calibrations ([regi2c.rs](src/regi2c.rs)) end at once and measure nothing. MSPI sampling
   fails only at the clocks of [mspi_eye.rs](src/mspi_eye.rs). The die is always at 25 °C.
 - Not modelled on any SoC: ULP, flash encryption and secure boot.

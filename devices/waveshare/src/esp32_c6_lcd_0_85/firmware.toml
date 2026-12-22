@@ -34,5 +34,6 @@ notes = "image inside: merged-binary.bin (merged, flash 8 MB)"
 [[firmware.proof]]
 name = "xiaozhi"
 seconds = 8
+scroll = true
 console = ["State: starting -> wifi_configuring", "Wi-Fi Configuration Mode"]
 notes = "xiaozhi starts its configuration access point and shows it."

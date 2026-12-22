@@ -14,6 +14,7 @@ notes = "zip holds merged-binary.bin (10164289 B, sha256 99a54172625a52a6d3587a5
 [[firmware.proof]]
 name = "xiaozhi"
 seconds = 8
+scroll = true
 script = """
 5.0 board {"t":"key","name":"boot","down":true}
 5.2 board {"t":"key","name":"boot","down":false}
@@ -70,5 +71,6 @@ notes = "vendor build of xiaozhi, full 16 MB image; bootloader at 0x0, 16 MB fla
 device = "rymcu-bigsmart"
 name = "xiaozhi-merged"
 seconds = 10
+scroll = true
 console = ["StateMachine: State: starting -> wifi_configuring"]
 notes = "Wi-Fi setup screen."
