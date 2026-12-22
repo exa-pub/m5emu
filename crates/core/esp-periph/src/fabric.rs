@@ -13,6 +13,15 @@
 //! pads at the GPIO output register's level, as before.
 use crate::gpio::{Gpio, MAX_PINS};
 
+/// The most edges a source reports of one step of time: of a signal faster than that the oldest are
+/// dropped, in whole periods. (Device time comes in steps far shorter than this many edges of any
+/// signal a sink can follow; only a chip on a clock of a few kHz takes longer ones.)
+pub const MAX_EDGES: usize = 1 << 16;
+/// How long a source may keep edges somebody waits for, in picoseconds: they carry their own times,
+/// so what is lost is only that an interrupt they raise comes up to this much later, and a signal
+/// of tens of MHz does not cut device time into steps of a few cycles.
+pub const HOLD_PS: u64 = 1_000_000;
+
 /// A level change of a source's output `out`, `ago_ps` picoseconds before the end of the time
 /// the source was last given.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, emu_snap::Snap)]
@@ -77,11 +86,12 @@ impl Clock {
         let flips = total / self.half_ps;
         self.into_ps = total % self.half_ps;
         if self.every != 0 {
-            for k in (0..flips).rev() { self.level = !self.level; edges.push(Edge { ago_ps: self.into_ps + k * self.half_ps, out, level: self.level }); }
+            let max = MAX_EDGES as u64;
+            for k in (0..if flips > max { max - (flips & 1) } else { flips }).rev() { self.level = !self.level; edges.push(Edge { ago_ps: self.into_ps + k * self.half_ps, out, level: self.level }); }
         } else { self.level ^= flips % 2 == 1; }
     }
     /// Time until an edge a follower has to act on.
-    pub fn until_ps(&self) -> Option<u64> { self.followed().then(|| self.half_ps - self.into_ps + (self.every as u64 - 1) * self.half_ps) }
+    pub fn until_ps(&self) -> Option<u64> { self.followed().then(|| self.half_ps - self.into_ps + (self.every as u64 - 1) * self.half_ps).map(|ps| ps.max(HOLD_PS)) }
 }
 
 /// The clock outputs of a peripheral (`Clock`), output n the n-th.
@@ -297,8 +307,14 @@ mod tests {
         c.set_hz(1e6);
         c.follow(Some(4));
         assert_eq!(c.until_ps(), Some(4 * 500_000));
+        c.follow(Some(1));
+        assert_eq!(c.until_ps(), Some(HOLD_PS), "a deadline an edge would cut device time to pieces");
         c.advance(1_200_000, 2, &mut e);
         assert_eq!(e, [Edge { ago_ps: 700_000, out: 2, level: true }, Edge { ago_ps: 200_000, out: 2, level: false }]);
+        let level = c.level;
+        e.clear();
+        c.advance(1_000_001 * 500_000, 2, &mut e);
+        assert_eq!((e.len(), e.last().unwrap().level, c.level), (MAX_EDGES - 1, !level, !level));
         c.set_hz(0.0);
         assert!(!c.level && c.until_ps().is_none());
     }

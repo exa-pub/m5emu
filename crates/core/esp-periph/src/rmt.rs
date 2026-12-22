@@ -358,7 +358,7 @@ impl Rmt {
         }
         for n in 0..4 {
             while let Some((at, level)) = self.ch[n].next_level(self.now) {
-                if self.followed & 1 << n != 0 { self.edges.push(Edge { ago_ps: ((self.now - at) as u128 * 1_000_000_000_000 / self.cpu_hz as u128) as u64, out: n as u32, level }); }
+                if self.followed & 1 << n != 0 && self.edges.len() < crate::fabric::MAX_EDGES { self.edges.push(Edge { ago_ps: ((self.now - at) as u128 * 1_000_000_000_000 / self.cpu_hz as u128) as u64, out: n as u32, level }); }
             }
         }
         self.edges.sort_by_key(|e| std::cmp::Reverse(e.ago_ps));
@@ -369,7 +369,7 @@ impl Rmt {
         let tx = (0..4).filter(|&n| self.ch[n].running || self.followed & 1 << n != 0).filter_map(|n| {
             let c = &self.ch[n];
             let edge = c.plan.front().map(|p| p.0).into_iter().chain(c.chop.map(|k| k.0)).min().map(|at| at.saturating_sub(self.now).max(1));
-            if self.followed & 1 << n != 0 && edge.is_some() { edge } else if c.conf0 & (1 << 25) != 0 && n == 3 && c.fifo.is_empty() && !c.end_pending { None } else { self.ch[n].running.then(|| (-self.ch[n].acc_cycles).max(1) as u64) }
+            if self.followed & 1 << n != 0 && edge.is_some() { edge.map(|at| at.max(self.cpu_hz / 1_000_000 * crate::fabric::HOLD_PS / 1_000_000)) } else if c.conf0 & (1 << 25) != 0 && n == 3 && c.fifo.is_empty() && !c.end_pending { None } else { self.ch[n].running.then(|| (-self.ch[n].acc_cycles).max(1) as u64) }
         });
         rx.chain(tx).min()
     }

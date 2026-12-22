@@ -147,7 +147,7 @@ impl Rmt {
             }
             let c = &mut self.ch[n];
             while let Some((at, level)) = next_level(&mut c.plan, &mut c.chop, &mut c.chop_level, &mut c.level, self.now) {
-                if self.followed & 1 << n != 0 { self.edges.push(Edge { ago_ps: (self.now - at) * 12_500, out: n as u32, level }); }
+                if self.followed & 1 << n != 0 && self.edges.len() < esp_periph::fabric::MAX_EDGES { self.edges.push(Edge { ago_ps: (self.now - at) * 12_500, out: n as u32, level }); }
             }
         }
         self.edges.sort_by_key(|e| std::cmp::Reverse(e.ago_ps));
@@ -174,7 +174,7 @@ impl Rmt {
             best = Some(best.map_or(ticks, |b| b.min(ticks)));
         }
         let now = self.now;
-        let edges = self.ch.iter().enumerate().filter(|(n, _)| self.followed & 1 << n != 0).filter_map(|(_, c)| c.plan.front().map(|p| p.0).into_iter().chain(c.chop.map(|k| k.0)).min()).map(|at| at.saturating_sub(now).max(1));
+        let edges = self.ch.iter().enumerate().filter(|(n, _)| self.followed & 1 << n != 0).filter_map(|(_, c)| c.plan.front().map(|p| p.0).into_iter().chain(c.chop.map(|k| k.0)).min()).map(|at| at.saturating_sub(now).max(80 * esp_periph::fabric::HOLD_PS / 1_000_000));
         let ends = (0..8).filter(|&n| self.rx[n].on).filter_map(|n| self.rx[n].due(&self.rx_config(n))).map(|due| due.saturating_sub(now).max(1));
         best.into_iter().chain(edges).chain(ends).min()
     }
