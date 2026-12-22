@@ -929,7 +929,7 @@ impl Peripherals {
     pub fn tick(&mut self, cycles: u64) -> bool {
         if self.rtc.sleep.asleep { return self.tick_asleep(cycles); }
         let mut irq = Dispatch::tick(self, cycles);
-        for clocks in &mut self.i2s_clocks { clocks.tick(cycles * 1_000_000_000_000 / CPU_HZ); }
+        for clocks in &mut self.i2s_clocks { clocks.tick((u128::from(cycles) * 1_000_000_000_000 / u128::from(CPU_HZ)) as u64); }
         if self.fabric.active() || !self.gpio.g.input_changes.is_empty() {
             let before = (self.pcnt.irq(), self.gpio.g.irq(), self.mcpwm[0].irq_sources() | self.mcpwm[1].irq_sources(), self.rmt.irq());
             self.settle_signals();

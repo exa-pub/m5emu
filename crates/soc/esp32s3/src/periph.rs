@@ -983,7 +983,7 @@ impl Peripherals {
                 if !self.rtc.sw_reset { self.rtc.sw_reset = true; self.rtc.reset_cause = esp_periph::mwdt::reset_cause(g, system); }
             }
         }
-        self.i2s_clocks.tick(cycles * 1_000_000_000_000 / CPU_HZ);
+        self.i2s_clocks.tick((u128::from(cycles) * 1_000_000_000_000 / u128::from(CPU_HZ)) as u64);
         if self.fabric.active() || !self.gpio.input_changes.is_empty() {
             let irqs = |p: &Self| (p.pcnt.irq(), p.gpio.irq(), p.mcpwm[0].irq_sources() | p.mcpwm[1].irq_sources(), p.rmt.irq());
             let before = irqs(self);

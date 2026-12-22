@@ -107,7 +107,7 @@ why = "The Tab5 has this sensor and we do not model it (devices/m5stack/src/tab5
 
 [[complaint]]
 class = "environment"
-match = ["^(camera|Esp32Camera|EspVideo|esp_video_init|sccb|sccb_i2c|Camera|app_video|Chd-Esp32s3-Box-Board|bsp_\\w+): .*([Cc]am(era)?|sensor|video|transmit|SCCB|addr phase)", "^(ov\\d+|sc\\d+\\w*|bf3901|gc\\w+): .*([Gg]et sensor ID|read pid_h|sensor_id|Mismatch)", "Camera init(:| failed)", "^e?t sensor ID failed", "init failed with error 0x105", "^EspMosaico: read left expansion EEPROM"]
+match = ["^(camera|Esp32Camera|EspVideo|esp_video_init|sccb|sccb_i2c|Camera|app_video|Chd-Esp32s3-Box-Board|bsp_\\w+): .*([Cc]am(era)?|sensor|video|transmit|SCCB|addr phase)", "^(ov\\d+|sc\\d+\\w*|bf3901|gc\\w+): .*([Gg]et sensor ID|read pid_h|sensor_id|Mismatch)", "Camera init(:| failed)", "^[Gg]?e?t sensor ID failed", "init failed with error 0x105", "^EspMosaico: read left expansion EEPROM"]
 why = "The firmware probes every camera it knows in turn, and the board is modelled with one of them or none. https://github.com/espressif/esp-gmf/pull/48, https://github.com/espressif/arduino-esp32/issues/13140"
 
 [[complaint]]
@@ -164,6 +164,11 @@ why = "xiaozhi-esp32's board without a screen logs the chat text it would show, 
 class = "environment"
 match = ["wifi_esp32:\\d+\\]: esp_wifi_sta_get_ap_info failed: ESP_ERR_WIFI_NOT_CONNECT"]
 why = "ESPHome prints its network settings before it has joined one. https://github.com/esphome/issues/issues/5699"
+
+[[complaint]]
+class = "silicon"
+match = ["^slave_ctrl: (set|get) band_mode: \\d+$"]
+why = "ESP-Hosted's co-processor firmware traces the host's request at level W, with the value asked for (the format string beside `req_wifi_get_band_mode` in its image)."
 
 # --- where the model falls short ------------------------------------------------------------------
 
