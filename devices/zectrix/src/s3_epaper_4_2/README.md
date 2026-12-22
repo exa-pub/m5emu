@@ -54,6 +54,9 @@ Other parts: GT23SC6699 (NFC tag, I2C 0x55, power GPIO 21, field-detect GPIO 7)
   Its busy times and the demo's 16-grey mode (shown black and white) are guesses.
 - The GT23SC6699 NFC tag (0x55), the latch and the charger are not modelled; the board is taken
   to be on USB and charging.
+- xiaozhi v2.6.0 stops at start-up, waiting for GPIO 18 to read high with its input buffer off:
+  whether it does on the device is open ([R36](../../../../docs/risks.md)). So no proof shows
+  its screens (partial refreshes with old and new bits), nor sound or Wi-Fi on this board.
 - Key positions on the body are estimates.
 - Not stated: the amplifier, microphone, charger parts and the module's name.
 
@@ -107,15 +110,13 @@ Lines (asserted when the source is high, or a rail is on, unless marked):
 
 - `led`: (gpio3, active low)
 
-Guesses marked in the data:
+The state the model shows the board in:
 
 - on USB the charger says charging (GPIO 2 low), not full
-- the amplifier has no model: taken to pass the codec's output unchanged while it is on
 
 ## Correctness
 
 [Evidence](../../../../CONTRIBUTING.md#evidence-levels) counted by `scripts/catalog.py` (chips: their READMEs):
 
-- E4: 2 proofs on 1 of 1 device ([firmware.toml](firmware.toml)), 2 with console checks, 2 with a golden (recorded here); they reached 3 of 3 modelled parts ([coverage](../../../../docs/coverage.json)).
+- E4: 2 proofs on 1 of 1 device ([firmware.toml](firmware.toml)), 2 with console checks, 1 with a golden (recorded here); they reached 3 of 3 modelled parts ([coverage](../../../../docs/coverage.json)).
 - E3: no unit tests.
-- E1: 2 guesses marked in the code.

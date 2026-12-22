@@ -331,6 +331,7 @@ impl Display for Epaper {
     fn out_level(&self) -> bool { self.out_pos < self.out.len() * 8 && self.out[self.out_pos / 8] & (0x80 >> (self.out_pos % 8)) != 0 }
     /// BUSY_N: low while the controller works.
     fn busy(&self) -> Option<bool> { Some(!self.busy_now()) }
+    fn next_change(&self) -> Option<u64> { self.refresh.as_ref().map(|r| r.end).into_iter().chain((self.now < self.busy_until).then_some(self.busy_until)).min() }
     fn advance(&mut self, now_ns: u64) {
         self.now = self.now.max(now_ns);
         if self.refresh.as_ref().is_some_and(|r| self.now >= r.end) {

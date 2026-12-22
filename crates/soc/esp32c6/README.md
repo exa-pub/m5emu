@@ -36,6 +36,8 @@ the world's air; the CPU is [riscv-rv32](../../core/riscv-rv32). The devices are
   cursor's buffer, link state +24 as the time of the event's first PDU from the central, and
   receive buffer +24 as the item's state machine. Not modelled: active scanning, initiating and
   the central role, encryption, LE Coded, the per-packet interrupts (ST0 bits 27, 28), DTM.
+- Not modelled: the ETM, PARLIO, the LP core, LP_IO's pads, the ADC's DMA mode, HMAC and DS, memory
+  protection. An SPI transfer takes no time.
 - The LP timer is taken to be the C5's block with its arm register one word further, as its
   controller writes it.
 - The PHY calibrations of the C6 and C5 that wait on the modem block (`+0x418`, `+0x808..0x814`) are
@@ -46,15 +48,17 @@ the world's air; the CPU is [riscv-rv32](../../core/riscv-rv32). The devices are
 Evidence by [level](../../../CONTRIBUTING.md#evidence-levels); risks in
 [docs/risks.md](../../../docs/risks.md):
 
+- E5 (manual, nightly): ESP-IDF's on-target tests ([idf-tests.py](../../../scripts/idf-tests.py)) of
+  the drivers, FreeRTOS, interrupts, watchdogs and sleep.
 - E5 (manual): lockstep as a co-processor (P4 + C6).
 - E5 (manual): every proof of this SoC repeats byte for byte, as a branch and from a snapshot
   loaded in a new process (`regress.py --twice same+branch+snapshot`), and with the determinism
   knobs (`--twice env:...`) ([CONTRIBUTING](../../../CONTRIBUTING.md#determinism));
   `crates/m5emu/tests/snapshot.rs` at three points on the C6-Touch-LCD-1.54 and as the
   P4-WIFI6-Touch-LCD-4B's co-processor.
-- E4: 57 proofs ran on it, 24 of them as a co-processor (45 with console checks, 49 with a golden picture). Blocks reached through a model (proofs): ASSIST_DEBUG 57, CACHE 57, GDMA 57, I2C_ANA_MST 57, INTMTX 57, INTPRI 57, IO_MUX 57, LP_AON/LP_UART/LP_I2C/LP_WDT 57, PCR 57, PMU/LP_CLKRST/EFUSE/LP_TIMER 57, SPI1 57, SYSTIMER 57, TIMG0 57, TIMG1 57, UART0 57, USB_SERIAL_JTAG 57, APB_SARADC 55, LP_IO/LP_I2C_ANA/LPPERI/LP_ANA_PERI 55, SHA 55, GPIO 54, SPI0 54, MODEM_BB 47, WIFI_MAC 45, I2C0 27, I2S 26, SPI2 26, HINF 24, SLC 24, SLCHOST 24, 0x600a1000 15, 0x600ae000 15, IEEE802154 15, MODEM_SYSCON 15, LEDC 10, AES 4, RMT 2. Blocks without a model (register RAM): HP_APM 57, HP_SYSTEM 57, I2C_ANA_MST 57, LP_AON/LP_UART/LP_I2C/LP_WDT 57, LP_IO/LP_I2C_ANA/LPPERI/LP_ANA_PERI 57, LP_TEE/LP_APM/OTP_DEBUG 57, MODEM_SYSCON 57, PMU/LP_CLKRST/EFUSE/LP_TIMER 57, 0x600ad000 48, 0x600a2000 45, 0x600a7000 45, 0x600a8000 45, 0x600a5000 43, 0x600a6000 4. Recorded by `scripts/regress.py --coverage` ([coverage](../../../docs/coverage.json)).
+- E4: 58 proofs ran on it, 24 of them as a co-processor (57 with console checks, 49 with a golden picture). Blocks reached through a model (proofs): ASSIST_DEBUG 58, CACHE 58, GDMA 58, I2C_ANA_MST 58, INTMTX 58, INTPRI 58, IO_MUX 58, LP_AON/LP_UART/LP_I2C/LP_WDT 58, PCR 58, PMU/LP_CLKRST/EFUSE/LP_TIMER 58, SPI1 58, SYSTIMER 58, TIMG0 58, TIMG1 58, UART0 58, USB_SERIAL_JTAG 58, APB_SARADC 56, LP_IO/LP_I2C_ANA/LPPERI/LP_ANA_PERI 56, SHA 56, GPIO 55, SPI0 55, MODEM_BB 48, WIFI_MAC 46, I2C0 27, I2S 26, SPI2 26, HINF 24, SLC 24, SLCHOST 24, 0x600a1000 15, 0x600ae000 15, IEEE802154 15, MODEM_SYSCON 15, LEDC 10, AES 5, 0x600ad000 2, RMT 2. Blocks without a model (register RAM): HP_APM 58, HP_SYSTEM 58, I2C_ANA_MST 58, LP_AON/LP_UART/LP_I2C/LP_WDT 58, LP_IO/LP_I2C_ANA/LPPERI/LP_ANA_PERI 58, LP_TEE/LP_APM/OTP_DEBUG 58, MODEM_SYSCON 58, 0x600ad000 47, 0x600a2000 46, 0x600a7000 46, 0x600a8000 46, 0x600a5000 44, PMU/LP_CLKRST/EFUSE/LP_TIMER 41, 0x600a6000 5. Recorded by `scripts/regress.py --coverage` ([coverage](../../../docs/coverage.json)).
 - E3: 69 tests (802.15.4 radio 17, BLE 11, pins, SPI routes, WiFi, net); the register truth test
-  (`tests/regtruth.rs`): 1937 registers its models handle against the esp-pacs SVD with
+  (`tests/regtruth.rs`): 2068 registers its models handle against the esp-pacs SVD with
   ESP-IDF's access types (`src/regspec.txt`), the differences that stay in
   `tests/regtruth.known`; the RTC and timer-group watchdogs bite.
 - E3 (robustness): `tests/register_fuzz.rs`, random register traffic into the peripherals; the

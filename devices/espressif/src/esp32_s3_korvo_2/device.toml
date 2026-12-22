@@ -90,7 +90,9 @@ part = [
   # the ADF guide calls the panel an ILI9341, but esp-bsp and xiaozhi drive it as a 320-column
   # panel without swapping axes and xiaozhi's init sends the ILI9342's C8h unlock: an ILI9342C
   # (a guess). Both mirror its axes (esp-bsp `bsp_display.c` L140): it sits half a turn round.
-  { id = "lcd", chip = "ili9342c", bus = "spi", cs = { from = "io.p3", pull = "up" }, dc = 2, reset = "lcd_reset", backlight = "io.p1", glass = { base = "ILI9342C", name = "ILI9342C", width = 320, height = 240, upside_down = true }, guess = "the panel is taken to be an ILI9342C (the ADF guide says ILI9341)" },
+  # True colours without INVON: esp-bsp and the chatbot send none (xiaozhi's release build does, for
+  # another LCD: `CONFIG_ESP32S3_KORVO2_V3_LCD_ST7789`, 280 x 240).
+  { id = "lcd", chip = "ili9342c", bus = "spi", cs = { from = "io.p3", pull = "up" }, dc = 2, reset = "lcd_reset", backlight = "io.p1", glass = { base = "ILI9342C", name = "ILI9342C", width = 320, height = 240, upside_down = true, ips = false }, guess = "the panel is taken to be an ILI9342C (the ADF guide says ILI9341)" },
   # GPIO19 and 20 are the S3's own USB D- and D+ (the ADF guide's pin table: "ESP_USB_DM/DP
   # (Reserve)"); xiaozhi's RNDIS build uses them as a USB host port for a 4G dongle (78/xiaozhi-esp32
   # PR #1655). A dongle in RNDIS mode sits there, supplied with the board.
@@ -100,7 +102,8 @@ part = [
 ]
 input = [{ to = "io.p4", from = "touch.int" }]
 # the keys pull GPIO5 to the middles of esp-bsp's windows (`bsp_button.c`)
-ladder = [{ pin = 5, idle_v = 3.3, guess = "the ladder rests at 3.3 V" }]
+# R221 pulls the ladder up to 3.3 V: https://dl.espressif.com/dl/schematics/SCH_ESP32-S3-KORVO-2_V3_0_20210918.pdf
+ladder = [{ pin = 5, idle_v = 3.3 }]
 key = [
   { id = "home", touch_key = 0 },
   { id = "rec", ladder = 5, volts = 2.41 },

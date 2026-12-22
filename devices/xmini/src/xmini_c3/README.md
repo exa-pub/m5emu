@@ -99,7 +99,7 @@ Pins with more than one use, by the class of `scripts/pinshare.py` that explains
 | amp (xmini-c3-4g) | ns4150b |  | after codec | enable GPIO13 |
 | oled | ssd1306 | i2c | 0x3c |  |
 
-Guesses marked in the data:
+The state the model shows the board in:
 
 - the battery is a charged cell at 4.1 V
 
@@ -109,4 +109,3 @@ Guesses marked in the data:
 
 - E4: 3 proofs on 3 of 3 devices ([firmware.toml](firmware.toml)), 3 with console checks, 3 with a golden (recorded here); they reached 2 of 4 modelled parts, not ml307, ns4150b ([coverage](../../../../docs/coverage.json)).
 - E3: no unit tests.
-- E1: 2 guesses marked in the code.

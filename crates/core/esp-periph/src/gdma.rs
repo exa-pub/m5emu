@@ -1,7 +1,7 @@
 use crate::device::{Device, WriteEffect};
 use crate::regram::RegRam;
 
-// ------------------------------------------------------------------ GDMA (out/TX channels only for now) + I2S0 TX
+// ------------------------------------------------------------------ GDMA
 pub const GDMA_CHANNELS: usize = 5;
 pub const GDMA_CH_STRIDE: u32 = 0xC0;
 pub const DMA_ADDR_BASE: u32 = 0x3FC0_0000;
@@ -13,6 +13,8 @@ pub struct GdmaOutCh {
     pub buf_pos: u32,         // bytes consumed from the current descriptor
     pub running: bool,
     pub eof_desc: u32,
+    /// the last descriptor of a list that ran out (`next` 0): where a RESTART looks for more
+    pub tail: u32,
 }
 impl GdmaOutCh {
     pub fn irq(&self) -> bool { self.int_raw & self.int_ena != 0 }
@@ -25,7 +27,33 @@ pub struct GdmaInCh {
     pub desc: u32, pub eof_desc: u32, pub running: bool,
     pub buf_pos: u32,         // bytes filled in the current descriptor
     pub rx_eof_pos: u32,      // peripheral bytes since the last receive EOF
+    pub tail: u32,            // as `GdmaOutCh::tail`
 }
+/// INLINK_START / RESTART and OUTLINK_START / RESTART, shared by the layouts that keep the
+/// descriptor's address elsewhere (the AHB and AXI DMA).
+///
+/// START loads the descriptor at the link address. RESTART goes on from where the channel stands
+/// (S3 TRM: "mount a new outlink from the last address"), which ESP-IDF's `gdma_append` relies on:
+/// it is a read-modify-write that leaves the address field at the list's head. A channel in the
+/// middle of its list, or parked at a descriptor whose owner check failed, keeps its place: the RMT
+/// driver appends to its two-descriptor ring at every EOF (`rmt_dma_tx_eof_cb`), and
+/// 78/uart-uhci each buffer it hands back. A channel that ran off the end looks at the last
+/// descriptor's `next` again, where software hung the new ones (`spi_slave_hd.c`, append mode).
+/// Only a channel without a place (after a reset) takes the address.
+macro_rules! link_control { ($ch:ty) => { impl $ch {
+    pub fn link_start(&mut self, addr: u32) { self.desc = addr; self.tail = 0; self.buf_pos = 0; self.running = true; }
+    pub fn link_restart(&mut self, addr: u32) { if self.desc == 0 && self.tail == 0 { self.link_start(addr) } else { self.running = true; } }
+    /// Take up the list again after its end, if `next` of the last descriptor now names one.
+    fn remount(&mut self, mem: &mut dyn crate::sdmmc::DmaMemory) {
+        if self.desc != 0 || self.tail == 0 || !self.running { return; }
+        match load_desc(mem, self.tail) {
+            Some((_, d)) if d.next != 0 => { self.desc = d.next; self.tail = 0; self.buf_pos = 0; }
+            _ => self.running = false,
+        }
+    }
+} } }
+link_control!(GdmaOutCh);
+link_control!(GdmaInCh);
 impl GdmaInCh { pub fn irq(&self) -> bool { self.int_raw & self.int_ena != 0 } }
 
 #[derive(emu_snap::Snap)]
@@ -61,19 +89,12 @@ impl Gdma {
             if o < 0x60 {
                 let r = &mut self.inp[ch];
                 match o {
-                    0x00 => { r.conf0 = v & !1; if v & 1 != 0 { r.running = false; r.desc = 0; r.buf_pos = 0; r.rx_eof_pos = 0; } }   // IN_RST self-clears
+                    0x00 => { r.conf0 = v & !1; if v & 1 != 0 { r.running = false; r.desc = 0; r.tail = 0; r.buf_pos = 0; r.rx_eof_pos = 0; } }   // IN_RST self-clears
                     0x04 => r.conf1 = v, 0x10 => r.int_ena = v, 0x14 => r.int_raw &= !v,
                     0x20 => {
                         r.link = v & 0x1F_FFFF;
-                        // START loads the descriptor at INLINK_ADDR. RESTART goes on from the descriptor
-                        // the channel stopped at — after a ring's owner check failed, the one it could not
-                        // fill — and loads INLINK_ADDR only when there is none. ESP-IDF v5.5.2 relies on
-                        // that: `gdma_append` is `gdma_ll_rx_restart`, a read-modify-write that leaves the
-                        // address field at the ring's head (hal/esp32s3/gdma_ll.h L292-295), and drivers
-                        // such as 78/uart-uhci append each buffer they hand back to a circular list
-                        // (dma/gdma_link.c L210) while the channel is past its head.
-                        if v & (1 << 22) != 0 || (v & (1 << 23) != 0 && r.desc == 0) { r.desc = self.addr_base | (v & 0xF_FFFF); r.buf_pos = 0; r.rx_eof_pos = 0; r.running = true; }
-                        else if v & (1 << 23) != 0 { r.running = true; }
+                        let addr = self.addr_base | (v & 0xF_FFFF);
+                        if v & (1 << 22) != 0 { r.rx_eof_pos = 0; r.link_start(addr); } else if v & (1 << 23) != 0 { r.link_restart(addr); }
                         if v & (1 << 21) != 0 { r.running = false; }                                                                 // STOP
                     }
                     0x44 => r.pri = v, 0x48 => r.peri_sel = v & 0x3f,
@@ -83,11 +104,13 @@ impl Gdma {
             }
             let c = &mut self.out[ch];
             match o {
-                0x60 => { c.conf0 = v & !1; if v & 1 != 0 { c.running = false; c.desc = 0; c.buf_pos = 0; } }   // OUT_RST self-clears
+                0x60 => { c.conf0 = v & !1; if v & 1 != 0 { c.running = false; c.desc = 0; c.tail = 0; c.buf_pos = 0; } }   // OUT_RST self-clears
                 0x64 => c.conf1 = v, 0x70 => c.int_ena = v, 0x74 => c.int_raw &= !v,
                 0x80 => {
                     c.link = v & 0xF_FFFF;
-                    if v & (1 << 21) != 0 || v & (1 << 22) != 0 { c.desc = self.addr_base | (v & 0xF_FFFF); c.buf_pos = 0; c.running = true; if c.peri_sel == 5 && self.dbg { eprintln!("[lcd] gdma out link {} at {:#010x}", if v & (1 << 22) != 0 { "RESTART" } else { "START" }, c.desc); } }   // START / RESTART
+                    let addr = self.addr_base | (v & 0xF_FFFF);
+                    if v & (1 << 21) != 0 { c.link_start(addr); } else if v & (1 << 22) != 0 { c.link_restart(addr); }
+                    if v & (3 << 21) != 0 && c.peri_sel == 5 && self.dbg { eprintln!("[lcd] gdma out link {} at {:#010x}", if v & (1 << 22) != 0 { "RESTART" } else { "START" }, c.desc); }
                     if v & (1 << 20) != 0 { c.running = false; }                                                                                 // STOP
                 }
                 0xa4 => c.pri = v, 0xa8 => c.peri_sel = v & 0x3f,
@@ -139,6 +162,8 @@ pub const IN_DSCR_EMPTY: u32 = 1 << 4;
 /// buffer has been transmitted"; CONF1 bit 12, IN/OUT_CHECK_OWNER: "enable checking the owner
 /// attribute of the descriptor" (`gdma_reg.h`). Without it the owner bit is not looked at.
 pub const OUT_AUTO_WRBACK: u32 = 1 << 2;
+/// IN_CONF0 bit 4 (GDMA_MEM_TRANS_EN_CHn, the same place in every layout)
+pub const IN_MEM_TRANS_EN: u32 = 1 << 4;
 pub const CHECK_OWNER: u32 = 1 << 12;
 /// The most descriptors one call of a walk goes through: a list of empty buffers that loops
 /// costs this much and no more (each descriptor holds at most 4095 bytes).
@@ -166,6 +191,7 @@ impl GdmaOutCh {
     /// marked EOF (a peripheral that takes one packet). What a broken list delivered is
     /// returned, and the channel shows the error, not a completion.
     pub fn pull(&mut self, mem: &mut dyn crate::sdmmc::DmaMemory, want: usize, until_eof: bool) -> Vec<u8> {
+        self.remount(mem);
         let mut data = Vec::new();
         for _ in 0..DESCRIPTOR_BUDGET {
             if data.len() >= want || !self.running || self.desc == 0 { break; }
@@ -183,7 +209,7 @@ impl GdmaOutCh {
             self.int_raw |= OUT_DONE;
             if d.eof { self.int_raw |= OUT_EOF; self.eof_desc = d.addr; }
             self.buf_pos = 0;
-            if d.next == 0 { self.running = false; self.desc = 0; self.int_raw |= OUT_TOTAL_EOF; break; }
+            if d.next == 0 { self.running = false; self.desc = 0; self.tail = d.addr; self.int_raw |= OUT_TOTAL_EOF; break; }
             self.desc = d.next;
             if d.eof && until_eof { break; }
         }
@@ -202,6 +228,7 @@ impl GdmaInCh {
     /// stops it with IN_DSCR_ERR; no descriptor left raises IN_DSCR_EMPTY. Returns the bytes
     /// taken (the rest is lost, as from a full FIFO).
     pub fn push(&mut self, mem: &mut dyn crate::sdmmc::DmaMemory, data: &[u8], eof_every: u32, eof_at_end: bool) -> usize {
+        self.remount(mem);
         let mut pos = 0;
         let mut steps = 0;
         while pos < data.len() || (eof_at_end && pos == data.len() && self.buf_pos > 0) {
@@ -221,10 +248,98 @@ impl GdmaInCh {
             self.int_raw |= IN_DONE;
             if at_eof { self.int_raw |= IN_SUC_EOF; self.eof_desc = d.addr; self.rx_eof_pos = 0; }
             self.desc = d.next; self.buf_pos = 0;
-            if self.desc == 0 { self.running = false; }
+            if self.desc == 0 { self.running = false; self.tail = d.addr; }
             if at_eof && pos == data.len() { break; }
         }
         pos
+    }
+
+    /// The bytes the rest of the list has room for, at most `limit`.
+    fn room(&mut self, mem: &mut dyn crate::sdmmc::DmaMemory, limit: usize) -> usize {
+        self.remount(mem);
+        let (mut room, mut at, mut used) = (0, self.desc, self.buf_pos);
+        for _ in 0..DESCRIPTOR_BUDGET {
+            if room >= limit || at == 0 { break; }
+            let Some((_, d)) = load_desc(mem, at) else { break };
+            if self.conf1 & CHECK_OWNER != 0 && !d.owner_dma { break; }
+            room += d.size.saturating_sub(used) as usize;
+            (at, used) = (d.next, 0);
+            if at == self.desc { break; }
+        }
+        room.min(limit)
+    }
+}
+
+impl Gdma {
+    /// The message blocks of a SHA DMA start (`Sha::dma_pending`) from the OUT channel bound to
+    /// `peri`: DMA_BLOCK_NUM blocks hashed, the first from the initial state after DMA_START. False
+    /// while no channel is started for it. A list that breaks or is too short leaves the state as
+    /// it was, not busy.
+    pub fn sha_step(&mut self, peri: u32, sha: &mut crate::Sha, mem: &mut dyn crate::sdmmc::DmaMemory) -> bool {
+        let Some(ch) = self.out_channel_for(peri) else { return false };
+        sha.dma_pending = false;
+        let size = sha.block_bytes();
+        let want = sha.block_num as usize * size;
+        let input = self.out[ch].pull(mem, want, true);
+        if input.len() == want {
+            let mut first = sha.dma_first;
+            for block in input.chunks(size) { sha.hash_block(block, first); first = false; }
+        }
+        sha.busy = false;
+        true
+    }
+    /// An AES DMA start (`Aes::dma_pending`): the OUT list is the input, the result goes into the IN
+    /// list. False while its two channels are not started. A result the IN list has no room for
+    /// leaves the block idle instead of done.
+    pub fn aes_step(&mut self, peri: u32, aes: &mut crate::Aes, mem: &mut dyn crate::sdmmc::DmaMemory) -> bool {
+        let (Some(o), Some(i)) = (self.out_channel_for(peri), self.in_channel_for(peri)) else { return false };
+        aes.dma_pending = false;
+        let input = self.out[o].pull(mem, usize::MAX, true);
+        let output = aes.transform_blocks(&input);
+        let taken = self.inp[i].push(mem, &output, 0, true);
+        let done = taken == output.len() && !input.is_empty();
+        aes.state = if done { 2 } else { 0 };
+        if done { aes.int_raw |= 1; }
+        true
+    }
+    /// What peripheral `peri` received in one transaction of `len` bytes (missing ones read high) into
+    /// the IN list of its channel, the last descriptor closed with SUC_EOF. False without a channel.
+    pub fn receive(&mut self, peri: u32, data: &[u8], len: usize, mem: &mut dyn crate::sdmmc::DmaMemory) -> bool {
+        let Some(ch) = self.in_channel_for(peri) else { return false };
+        let mut bytes = data[..data.len().min(len)].to_vec();
+        bytes.resize(len, 0xff);
+        self.inp[ch].push(mem, &bytes, 0, true);
+        true
+    }
+    /// Channels in memory-to-memory mode with both halves started.
+    fn m2m_channels(&self) -> impl Iterator<Item = usize> + '_ {
+        (0..GDMA_CHANNELS).filter(|&i| self.inp[i].conf0 & IN_MEM_TRANS_EN != 0 && self.inp[i].running && self.out[i].running)
+    }
+    pub fn m2m_pending(&self) -> bool { self.m2m_channels().next().is_some() }
+    /// Memory to memory (IN_MEM_TRANS_EN: "enable automatic transmitting data from memory to memory
+    /// via DMA"): what the OUT half reads goes into the IN half's list, an EOF of the first closing a
+    /// descriptor of the second. The copy takes no time. When the receive list is full the channel
+    /// raises IN_DSCR_EMPTY and waits, the rest still to be read. True if anything happened.
+    pub fn m2m_step(&mut self, mem: &mut dyn crate::sdmmc::DmaMemory) -> bool {
+        let mut moved = false;
+        for i in self.m2m_channels().collect::<Vec<_>>() {
+            let (o, r) = (&mut self.out[i], &mut self.inp[i]);
+            let before = (o.int_raw, r.int_raw);
+            for _ in 0..DESCRIPTOR_BUDGET {
+                if !o.running { break; }
+                let room = r.room(mem, 1 << 16);
+                if room == 0 { r.int_raw |= if r.desc == 0 { IN_DSCR_EMPTY } else { IN_DSCR_ERR }; break; }
+                let eof_before = o.int_raw & OUT_EOF;
+                o.int_raw &= !OUT_EOF;
+                let data = o.pull(mem, room, true);
+                let eof = o.int_raw & OUT_EOF != 0;
+                o.int_raw |= eof_before;
+                r.push(mem, &data, 0, eof);
+                moved |= !data.is_empty();
+            }
+            moved |= before != (o.int_raw, r.int_raw);
+        }
+        moved
     }
 }
 
@@ -275,6 +390,62 @@ mod walk_tests {
         let mut c = out(0x100);
         c.pull(&mut m, 4, false);
         assert_eq!(c.int_raw & (OUT_DSCR_ERR | OUT_EOF | OUT_TOTAL_EOF), OUT_DSCR_ERR);
+    }
+
+    /// ESP-IDF's RMT driver keeps two descriptors in a ring and calls `gdma_append` (RESTART) at the
+    /// EOF of each, while the channel is in the other one.
+    #[test]
+    fn a_restart_keeps_the_channels_place_in_a_ring() {
+        let mut m = Ram(vec![0; 0x1000]);
+        for i in 0..8 { m.0[0x400 + i] = i as u8; }
+        desc(&mut m, 0x100, true, true, 4, 4, 0x400, 0x110);
+        desc(&mut m, 0x110, true, true, 4, 4, 0x404, 0x100);
+        let mut g = Gdma { addr_base: 0, ..Gdma::new() };
+        g.write(0x80, 1 << 21 | 0x100);
+        assert_eq!(g.out[0].pull(&mut m, 4, true), [0, 1, 2, 3]);
+        g.write(0x80, 1 << 22 | 0x100);
+        assert_eq!(g.out[0].pull(&mut m, 4, true), [4, 5, 6, 7]);
+    }
+
+    /// `spi_slave_hd.c` in append mode hangs a new descriptor on the finished list and restarts.
+    #[test]
+    fn a_restart_after_the_end_takes_up_what_was_appended() {
+        let mut m = Ram(vec![0; 0x1000]);
+        for i in 0..8 { m.0[0x400 + i] = i as u8; }
+        desc(&mut m, 0x100, true, true, 4, 4, 0x400, 0);
+        let mut g = Gdma { addr_base: 0, ..Gdma::new() };
+        g.write(0x80, 1 << 21 | 0x100);
+        assert_eq!(g.out[0].pull(&mut m, 100, false), [0, 1, 2, 3]);
+        g.write(0x80, 1 << 22 | 0x100);
+        assert!(g.out[0].pull(&mut m, 100, false).is_empty(), "nothing was appended");
+        assert!(!g.out[0].running);
+        desc(&mut m, 0x110, true, true, 4, 4, 0x404, 0);
+        m.0[0x108..0x10c].copy_from_slice(&0x110u32.to_le_bytes());
+        g.write(0x80, 1 << 22 | 0x100);
+        assert_eq!(g.out[0].pull(&mut m, 100, false), [4, 5, 6, 7]);
+    }
+
+    #[test]
+    fn memory_to_memory_carries_the_eof_and_waits_for_room() {
+        let mut m = Ram(vec![0; 0x1000]);
+        for i in 0..12 { m.0[0x400 + i] = 1 + i as u8; }
+        desc(&mut m, 0x100, true, false, 4, 4, 0x400, 0x110);
+        desc(&mut m, 0x110, true, true, 8, 8, 0x404, 0);
+        desc(&mut m, 0x200, true, false, 6, 0, 0x800, 0);
+        let mut g = Gdma { addr_base: 0, ..Gdma::new() };
+        g.write(0x00, IN_MEM_TRANS_EN);
+        g.write(0x20, 1 << 22 | 0x200);
+        g.write(0x80, 1 << 21 | 0x100);
+        assert!(g.m2m_pending() && g.m2m_step(&mut m));
+        assert_eq!(&m.0[0x800..0x808], &[1, 2, 3, 4, 5, 6, 0, 0]);
+        assert_eq!((g.inp[0].int_raw & IN_SUC_EOF, g.out[0].running), (0, true), "the receive list is full");
+        desc(&mut m, 0x210, true, false, 8, 0, 0x810, 0);
+        m.0[0x208..0x20c].copy_from_slice(&0x210u32.to_le_bytes());
+        g.write(0x20, 1 << 23 | 0x200);
+        g.m2m_step(&mut m);
+        assert_eq!(&m.0[0x810..0x818], &[7, 8, 9, 10, 11, 12, 0, 0]);
+        assert_eq!((dw0(&m, 0x210) >> 30, dw0(&m, 0x210) >> 12 & 0xfff), (1, 6), "closed with the EOF, 6 bytes");
+        assert_eq!((g.inp[0].int_raw & IN_SUC_EOF, g.out[0].int_raw & OUT_TOTAL_EOF), (IN_SUC_EOF, OUT_TOTAL_EOF));
     }
 
     #[test]

@@ -15,6 +15,7 @@ notes = "flash 16 MB (image header); built for V1 (the SH8601 and FT5x06 drivers
 [[firmware.proof]]
 name = "factory"
 seconds = 8
+console = ["Adev_Codec: Open codec device OK"]
 notes = "ESP-Brookesia's phone launcher (DrawPanel, SpecAnalyzer, MusicPlayer). Its start-up sets the brightness while the LVGL task draws its first frame; with I2C transfers that took no time the two met inside a polling SPI transaction and no frame was drawn."
 
 [[firmware]]
@@ -31,6 +32,7 @@ notes = "Variant V1 (SH8601). image inside: merged-binary.bin (merged, flash 16 
 [[firmware.proof]]
 name = "xiaozhi"
 seconds = 8
+scroll = true
 script = """
 6.0 board {"t":"key","name":"boot","down":true}
 6.2 board {"t":"key","name":"boot","down":false}
@@ -52,6 +54,7 @@ notes = "Variant V2 (CO5300). image inside: merged-binary.bin (merged, flash 16 
 [[firmware.proof]]
 name = "xiaozhi"
 seconds = 8
+scroll = true
 script = """
 6.0 board {"t":"key","name":"boot","down":true}
 6.2 board {"t":"key","name":"boot","down":false}

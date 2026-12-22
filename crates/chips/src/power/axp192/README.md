@@ -14,10 +14,13 @@ AXP192Constants.h](https://github.com/lewisxhe/XPowersLib/blob/17132a58605034281
 
 [Evidence](../../../../../CONTRIBUTING.md#evidence-levels) counted by `scripts/catalog.py` (other bullets are kept):
 
-- E4: 15 proofs reached it (7 with console checks, 11 with a golden picture) on 4 devices, of 15 on devices that carry it ([coverage](../../../../../docs/coverage.json)).
+- E4: 19 proofs reached it (15 with console checks, 15 with a golden picture) on 4 devices, of 19 on devices that carry it ([coverage](../../../../../docs/coverage.json)).
 - E3: 6 unit tests here; not reviewed whether their expected values come from the datasheet or from the model.
 - E3 (robustness): `tests/fuzz.rs` sends it any I2C transaction without a panic.
 - E2: the facts under *For the model* cite pinned drivers or datasheets.
+- E5 ([driver oracle](../../../../../tests/driver-oracle/README.md), nightly): XPowersLib and
+  M5Unified set and read every rail, the charger, the cell, the coulomb counter, the key and the
+  interrupts.
 
 ## Datasheets
 

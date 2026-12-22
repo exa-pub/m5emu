@@ -68,17 +68,24 @@ impl<const V3: bool> Soc for P4Chip<V3> {
         for (o, p) in out.iter_mut().zip(bus.presented()) { *o = p; }
     }
     /// Core 1 runs the ROM, which waits for its boot address (`LP_SYSTEM_REG_BOOT_ADDR_HP_CORE1`).
-    fn core_state(_bus: &SocBus, _core: usize) -> CoreState { CoreState::Running }
+    fn core_state(bus: &SocBus, core: usize) -> CoreState {
+        if bus.periph.cores_reset || (core == 1 && bus.periph.core1_reset) { return CoreState::Reset; }
+        if bus.periph.pmu.asleep || bus.periph.stalled(core) { CoreState::Held } else { CoreState::Running }
+    }
 }
 
 impl esp_soc::SocBus for SocBus {
     fn flush_ticks(&mut self) { self.flush_devices(); }
     fn touch_devices(&mut self) { self.dtime.touch(); }
     fn cycles(&self) -> u64 { self.cycles }
+    fn cpu_cycles_in(&self, time: u64) -> u64 { self.cpu_clock.cycles_in(time) }
+    fn set_world(&mut self, clock: &world::Clock) { self.host_edit();
+        self.periph.rng = esp_periph::Rng::from_seed64(clock.stream(0, "soc-rng").next_u64());
+    }
     fn next_deadline(&self) -> Option<u64> {
         // the timers as they read once the deferred device time is delivered
-        let timer = match esp_periph::mmio::Dispatch::cycles_until_deadline_after(&self.periph, self.dtime.pending()) { u32::MAX => None, cycles => Some(cycles.max(1) as u64) };
-        let board = self.board.next_deadline().map(|at| at.saturating_sub(self.cycles).max(1));
+        let timer = self.dtime.timer(|| esp_periph::mmio::Dispatch::cycles_until_deadline_after(&self.periph, self.dtime.pending()));
+        let board = self.dtime.board(|| self.board.next_deadline()).map(|at| at.saturating_sub(self.cycles).max(1));
         timer.into_iter().chain(board).min()
     }
     fn irq_dirty(&mut self) -> &mut bool { &mut self.irq_dirty }
@@ -89,6 +96,7 @@ impl esp_soc::SocBus for SocBus {
     fn boot_app(&mut self, app_off: usize) -> Result<u32, String> { self.host_edit();
         let image = self.flash.get(app_off..).ok_or("app offset beyond flash")?;
         let img = esp_soc::image::parse(image)?;
+        self.periph.lp.wdt.booted();
         for s in &img.segments {
             let start = app_off + s.file_off as usize;
             let end = start + s.len as usize;
@@ -121,6 +129,9 @@ impl esp_soc::SocBus for SocBus {
         p.misc.generic = old.misc.generic.into_iter().filter(|&(block, _)| block >= 0x110).collect();
         p.usb.connected = old.usb.connected;
         p.lp = old.lp;
+        if cause != esp_periph::RST_POWERON { p.pmu = old.pmu; }
+        p.pmu.digital_reset();
+        p.rng.continue_from(&old.rng);
         p.lp_adc = old.lp_adc;
         // the PLL and bias settings behind the analog I2C master are analog state: a digital
         // reset leaves them as they were (and the LP clock selection still points at the CPLL)
@@ -138,6 +149,7 @@ impl esp_soc::SocBus for SocBus {
         self.flash_mmu.fill(0);
         self.psram_mmu.fill(0);
         self.mmu_changed();
+        self.refresh_cpu_clock();
         self.attach_board_devices();
         self.deliver_pwm();                 // the PWM units are reset: no pin carries a signal
         cause
@@ -161,6 +173,8 @@ impl esp_soc::SocBus for SocBus {
         let Some(u) = self.periph.uart.get_mut(n) else { return };
         let before = u.irq();
         u.host_input(data);
+        self.periph.uart_wakes(n);
+        let u = &self.periph.uart[n];
         self.irq_dirty |= before != u.irq();
     }
     fn gpio_release_input(&mut self, pin: u8) { self.host_edit();
@@ -180,10 +194,6 @@ impl esp_soc::SocBus for SocBus {
         self.memory_resized();
         // PSRAM_CAP [15:13]: 0 none, 1 32 MB, 2 64 MB, 3 16 MB (`EFUSE_PSRAM_CAP`; a guess for the sizes)
         let cap = match bytes >> 20 { 0 => 0, 1..=16 => 3, 17..=32 => 1, _ => 2 };
-        // the AP HEX PSRAM reports its density in MR2 bits 2:0 (1 32 Mbit, 3 64, 5 128, 7 256;
-        // the decoding of ESP-IDF's hex_psram driver)
-        let density = match bytes >> 20 { 0..=4 => 1, 5..=8 => 3, 9..=16 => 5, _ => 7 };
-        for mspi in [&mut self.periph.psram0, &mut self.periph.psram1] { mspi.0.psram_mr[2] = (mspi.0.psram_mr[2] & !7) | density; }
         let w = self.periph.efuse.read(0x4c);
         self.periph.efuse.write(0x4c, (w & !(7 << 13)) | cap << 13);
         Ok(())

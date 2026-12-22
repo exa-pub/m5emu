@@ -41,6 +41,19 @@ args = ["--wifi", "ssid=M5EMU,psk=qwertyui"]
 console = ["wifi:connected with M5EMU, aid = 1, channel 6", "wifi station: got ip:10.0.2.15"]
 notes = "The station scans, authenticates, associates and completes the WPA2 handshake with the world's access point, and gets its address by DHCP: transmit completion through the S31's own transmit-state and result registers."
 
+[[firmware.proof]]
+name = "station-doze"
+seconds = 10
+screen = false
+args = ["--wifi", "ssid=M5EMU,psk=qwertyui"]
+script = """
+3.0 world net ping every 500
+9.0 world net ping off
+"""
+console = ["wifi station: got ip:10.0.2.15", "wifi:pm start, type: 1"]
+log = ["12 pings sent, 12 answered"]
+notes = "The associated station dozes between beacons (ESP-IDF's default modem sleep): the MAC's TBTT interrupt wakes it, the beacon's TIM tells it that the access point holds a ping for it, and it answers every one, after about a beacon interval."
+
 # The same example with ESP-IDF's default 2 MB flash, for which its bootloader picks 32 KB MMU pages.
 [[firmware]]
 name = "ESP-IDF v6.1 wifi/getting_started/station, 2 MB flash (built)"

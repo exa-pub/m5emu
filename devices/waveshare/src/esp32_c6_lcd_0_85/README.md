@@ -107,6 +107,9 @@ Lines (asserted when the source is high, or a rail is on, unless marked):
 Guesses marked in the data:
 
 - the ST7735 is strapped for 132 x 132, the glass at (2, 3)
+
+The state the model shows the board in:
+
 - the board runs as on USB, so the PWR key changes nothing
 - the cell reads 3.9 V
 
@@ -116,4 +119,4 @@ Guesses marked in the data:
 
 - E4: 2 proofs on 1 of 1 device ([firmware.toml](firmware.toml)), 2 with console checks, 2 with a golden (recorded here); they reached 4 of 6 modelled parts, not eta6098, ns4150b ([coverage](../../../../docs/coverage.json)).
 - E3: no unit tests.
-- E1: 3 guesses marked in the code.
+- E1: 1 guess marked in the code.

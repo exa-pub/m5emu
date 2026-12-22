@@ -76,12 +76,14 @@ ports = [
 ]
 
 # The 1.85B's PWR key works a push-button power controller and is not modelled (USB keeps the
-# board on); its resets are GPIOs, the microSD slot usable in SPI mode.
+# board on); its resets are GPIOs.
 [device.wiring]
 outputs = ["speaker"]
 bus = [
   { id = "i2s", kind = "i2s", mclk = 2, bclk = 48, ws = 38, dout = 47, din = 39 },
-  { id = "sd_spi", kind = "spi", sclk = 15, mosi = 14, miso = 16 },
+  # four data lines on the SDMMC host, as the vendor's BSP drives the slot:
+  # https://github.com/waveshareteam/ESP32-S3-Touch-LCD-1.85B/blob/5a98b8da1948340c07032a408ac0d93c47ca558f/examples/esp-idf/01_lvgl_demo/components/esp32_s3_touch_lcd_1_85B/include/bsp/esp32_s3_touch_lcd_1_85B.h#L50-L56
+  { id = "sd", kind = "sdmmc", clk = 15, cmd = 14, data = [16, 17, 12, 13] },
 ]
 input = [{ to = "gpio6", from = { from = "rtc.int", pull = "up" } }]
 
@@ -150,8 +152,7 @@ enable = "speaker"
 [[device.wiring.part]]
 id = "sd"
 chip = "sdcard"
-bus = "sd_spi"
-cs = 13
+bus = "sd"
 
 # A bare round board under a 55 mm black glass, the 45.68 mm active area in its middle; BOOT and
 # RESET on the left edge, USB-C at the bottom, the microSD slot on the right (positions
@@ -302,7 +303,7 @@ key = [{ id = "power", pin = 6 }]
 battery = { pin = 8, ratio = 0.333333333 }
 
 [device.wiring.lines]
-"power latch" = { from = "gpio7", guess = "the latch does not cut the supply" }
+"power latch" = { from = "gpio7", assumed = "the latch does not cut the supply" }
 
 [[device.wiring.part]]
 id = "lcd"
@@ -359,4 +360,4 @@ dout = 47
 id = "amp"
 part = "apa2068"
 after = "dac"
-guess = "the APA2068 is taken as always on"
+# its MUTE is pulled down (R43) and its SD up (R41): https://files.waveshare.com/wiki/ESP32-S3-Touch-LCD-1.85/ESP32-S3-Touch-LCD-1.85_V2.1.pdf

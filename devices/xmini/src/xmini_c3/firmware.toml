@@ -15,6 +15,7 @@ notes = "zip holds merged-binary.bin (8784510 B, sha256 0e95c7f1879b0c9860e95436
 [[firmware.proof]]
 name = "xiaozhi"
 seconds = 8
+scroll = true
 script = """
 5.0 board {"t":"key","name":"boot","down":true}
 5.2 board {"t":"key","name":"boot","down":false}
@@ -36,6 +37,7 @@ notes = "zip holds merged-binary.bin (8784510 B, sha256 c1b04b74e0e565bf8f1dd7e1
 [[firmware.proof]]
 name = "xiaozhi"
 seconds = 8
+scroll = true
 console = ["Wi-Fi Configuration Mode", "Set output enable to true"]
 notes = "Boots to the Wi-Fi configuration and plays its prompt. Its BOOT button runs in iot_button's power-save mode (woken from light sleep by GPIO), which the C3 model does not wake yet."
 

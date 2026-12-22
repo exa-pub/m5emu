@@ -16,6 +16,7 @@ notes = "M5Burner catalogue (https://m5burner-api.m5stack.com/api/firmware)"
 device = "sticks3"
 name = "walkie-talkie"
 seconds = 8
+console = ["INTERCOM_READY 4D3501 channel 6"]
 notes = "The walkie-talkie demo, scanning for its peer."
 
 [[firmware]]
@@ -31,6 +32,8 @@ notes = "image: merged-binary.bin (7554213 bytes, sha256 2b5dcf9d374f85a9..., me
 [[firmware.proof]]
 name = "xiaozhi"
 seconds = 15
+scroll = true
+console = ["Es8311AudioCodec: ES8311 software reset complete", "WifiConfigurationAp: Access Point started with SSID Xiaozhi-3502", "StateMachine: State: starting -> wifi_configuring"]
 
 [[firmware]]
 name = "UIFlow2.0 StickS3 v2.5.5"
@@ -46,6 +49,7 @@ notes = "M5Burner catalogue (https://m5burner-api.m5stack.com/api/firmware)"
 [[firmware.proof]]
 name = "uiflow2"
 seconds = 10
+console = ["WiFi initialized"]
 
 [[firmware]]
 name = "StickS3 xiaozhi (M5Burner)"
@@ -62,4 +66,6 @@ notes = "M5Burner 'StickS3 xiaozhi voice assistant' v2.2.6; the upstream v2.6.0 
 device = "sticks3"
 name = "xiaozhi-m5burner"
 seconds = 10
+scroll = true
+console = ["Es8311AudioCodec: Es8311AudioCodec initialized", "WifiConfigurationAp: Access Point started with SSID Xiaozhi-3502", "StateMachine: State: starting -> wifi_configuring"]
 notes = "xiaozhi's Wi-Fi setup screen."

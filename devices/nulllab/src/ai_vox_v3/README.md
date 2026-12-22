@@ -94,8 +94,11 @@ Pins with more than one use, by the class of `scripts/pinshare.py` that explains
 
 Guesses marked in the data:
 
-- on USB the charger's status output says charging
 - the NS4150B has no enable pin in the board code and is taken as always on
+
+The state the model shows the board in:
+
+- on USB the charger's status output says charging
 
 ## Correctness
 
@@ -103,4 +106,4 @@ Guesses marked in the data:
 
 - E4: 2 proofs on 1 of 1 device ([firmware.toml](firmware.toml)), 2 with console checks, 2 with a golden (recorded here); they reached 2 of 4 modelled parts, not ml307, ns4150b ([coverage](../../../../docs/coverage.json)).
 - E3: no unit tests.
-- E1: 2 guesses marked in the code.
+- E1: 1 guess marked in the code.

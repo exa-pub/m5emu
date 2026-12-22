@@ -63,12 +63,15 @@ pub struct SocBus {
     pub debug: esp_soc::DebugFlags,
     /// the PWM signal on each pin as the board last heard of it
     pub(crate) pwm: esp_soc::board::PwmPins,
+    pub(crate) i2s_loop: esp_soc::audio::I2sLoop,
     /// the software TLB and write versions of the memories (`emu_core::pagemap`): whatever changes
     /// `mmu` or a buffer's size must call `mmu_changed` or `memory_resized`
     pages: PageMap,
     /// device time not delivered yet (`esp_soc::devtime`): delivered at the devices' next
     /// deadline (`device_budget`), at a register access, and at the round after one
     pub dtime: esp_soc::devtime::DeviceTime,
+    /// what the cores' cycles take at the CPU clock firmware selected
+    pub cpu_clock: esp_soc::cpu_clock::CpuClock,
 }
 
 impl SocBus {
@@ -83,11 +86,11 @@ impl SocBus {
             mmu: [MMU_INVALID; MMU_ENTRIES],
             periph: Peripherals::new(mac), board: Box::new(esp_soc::NoBoard), uart_pins: false, board_edges: false, pins_active: false,
             cycles: 0, last_fault: None, irq_dirty: true, lines_stale: true, gpio_events: None, debug: Default::default(), pwm: esp_soc::board::PwmPins::new(22, crate::periph::CPU_HZ),
-            pages: PageMap::new(&[0; 5]), dtime: Default::default(),
+            pages: PageMap::new(&[0; 5]), dtime: Default::default(), cpu_clock: esp_soc::cpu_clock::CpuClock::new(crate::periph::CPU_HZ), i2s_loop: Default::default(),
         }.with_pages()
     }
 
-    fn with_pages(mut self) -> Self { self.memory_resized(); self }
+    fn with_pages(mut self) -> Self { self.memory_resized(); self.refresh_cpu_clock(); self }
     /// A buffer was replaced: size the version table again.
     pub fn memory_resized(&mut self) {
         let sizes = [self.sram.len(), self.irom.len(), self.drom.len(), self.rtc_slow.len(), self.flash.len()];
@@ -166,7 +169,7 @@ impl SocBus {
     /// the read changed (a FIFO popped, a flag cleared). A write gets the next round instead:
     /// what it starts (a countdown armed, a co-processor run) may not show in the deadlines.
     fn periph_read(&mut self, addr: u32, size: u32) -> u32 {
-        self.flush_devices();
+        self.deliver_devices();
         let v = self.periph_read_now(addr, size);
         self.lines_stale |= !Self::controller_only(addr);
         let b = self.device_budget();
@@ -182,7 +185,7 @@ impl SocBus {
         // no source, so it need not derive the lines while they are not stale. With per-round
         // device time (`M5EMU_EAGER_DEVICES`) every write keeps the mark, the reference.
         let before = (self.dtime.lazy() && !self.irq_dirty).then(|| self.presented());
-        self.flush_devices();
+        self.deliver_devices();
         self.periph_write_now(addr, v, size);
         if let Some(b) = before {
             if self.irq_dirty {
@@ -204,43 +207,69 @@ impl SocBus {
         [self.periph.intc.lines.pending()]
     }
 
+    /// The CPU clock SYSTEM selects (`clk_ll_cpu_get_src`, `clk_ll_cpu_get_freq_mhz_from_pll` in
+    /// ESP-IDF's `hal/esp32c3/include/hal/clk_tree_ll.h`): SYSCLK_CONF.SOC_CLK_SEL 11:10 (the
+    /// crystal, the PLL, RC_FAST) and PRE_DIV_CNT 9:0, CPU_PER_CONF.CPUPERIOD_SEL 1:0.
+    fn cpu_hz(&mut self) -> u64 {
+        let (sysclk, per) = (self.periph.read32(0x600c_0058), self.periph.read32(0x600c_0008));
+        let div = (sysclk & 0x3ff) as u64 + 1;
+        match sysclk >> 10 & 3 { 0 => 40_000_000 / div, 1 => if per & 3 == 0 { 80_000_000 } else { 160_000_000 }, _ => esp_periph::timg::RC_FAST_HZ / div }
+    }
+    /// Follow the CPU clock firmware selected.
+    pub(crate) fn refresh_cpu_clock(&mut self) {
+        let hz = self.cpu_hz();
+        if self.cpu_clock.set_hz(hz) && self.debug.has("clock") {
+            eprintln!("[clock] {:.6} s: CPU at {} MHz", self.cycles as f64 / crate::periph::CPU_HZ as f64, hz as f64 / 1e6);
+        }
+    }
+
     /// Deliver the device time collected since the last delivery (in the round-sized pieces'
     /// sum: every device's time is additive), then derive when the next one is due.
     pub fn flush_devices(&mut self) {
+        if !self.deliver_devices() { return; }
+        let b = self.device_budget();
+        self.dtime.set_budget(b);
+    }
+    /// `flush_devices` for a caller that derives the next deadline itself, or asks for the next
+    /// round: whether any time had been collected.
+    fn deliver_devices(&mut self) -> bool {
         let mut c = self.dtime.take();
-        if c == 0 { return; }
+        if c == 0 { return false; }
         self.lines_stale = true;
         while c > 0 {
             let k = c.min(u32::MAX as u64) as u32;
             if self.pins_active { self.tick_with_pins(k); } else { self.devices(k); }
             c -= k as u64;
         }
-        let b = self.device_budget();
-        self.dtime.set_budget(b);
+        true
     }
     /// The host changed something the devices see: deliver their time first, and the next round.
-    pub fn host_edit(&mut self) { self.flush_devices(); self.dtime.touch(); }
+    pub fn host_edit(&mut self) { self.deliver_devices(); self.dtime.touch(); }
 
     /// CPU cycles from now until a device could do something without a register access: change
     /// an interrupt line, memory or what the board sees. Early is fine, late is not; 0 is the
     /// next round, for work that is retried at every round and for what is not predicted (the
     /// BLE link controller's service, a transmitting RMT, the board's UART pins).
     fn device_budget(&mut self) -> u64 {
+        let board = if self.board_edges { self.board.next_deadline() } else { None };
+        self.dtime.set_board(board);
         let p = &self.periph;
-        if p.spi_exec || p.aes.dma_pending || !p.wifi.tx_pending.is_empty() || p.ble_lc.enabled() || self.uart_pins
+        if p.spi_exec || p.aes.dma_pending || p.sha.dma_pending || !p.wifi.tx_pending.is_empty() || p.ble_lc.enabled() || self.uart_pins
             || p.rmt.rmt.is_running() || !p.rmt.rmt.done.is_empty() || !p.gpio.changes.is_empty() || p.spi2.has_pending_transfer() { return 0; }
         const APB: u64 = emu_core::clock::divider(&crate::periph::Peripherals::CLOCKS, emu_core::ClockDomain::Apb);
         const SLOW: u64 = emu_core::clock::divider(&crate::periph::Peripherals::CLOCKS, emu_core::ClockDomain::RtcSlow);
         let per_us = crate::periph::CPU_HZ / 1_000_000;
         let now = self.cycles;
         let until_us = |us: u64| (us * per_us).saturating_sub(now);
-        let mut b = p.cycles_until_timer() as u64;
+        let timer = p.cycles_until_timer();
+        self.dtime.set_timer(timer);
+        let mut b = timer as u64;
         for c in [p.usb.cycles_until_sof(), p.i2s.cycles_until_tx_frame(), p.i2s.cycles_until_rx_frame(),
                   p.ledc.apb_ticks_until_event().map(|t| t.saturating_sub(1) * APB),
                   p.rtc.slow_ticks_until_wdt().map(|t| t.saturating_sub(1) * SLOW),
                   p.wifi.tx_completing.iter().map(|e| until_us(e.0)).min(),
                   p.wifi.air.has_ap().then(|| world::Air::next_event_us(&p.wifi.air).map(until_us)).flatten(),
-                  self.board_edges.then(|| self.board.next_deadline().map(|t| t.saturating_sub(now))).flatten()].into_iter().flatten() {
+                  board.map(|t| t.saturating_sub(now))].into_iter().flatten() {
             b = b.min(c);
         }
         b
@@ -269,6 +298,17 @@ impl SocBus {
         };
         let drive = (self.periph.gpio.enable, self.periph.gpio.out);
         self.periph.write32(a, v);
+        // SYSTEM_RTC_FASTMEM_CONFIG.RTC_MEM_CRC_START (bit 8): deep sleep's checksum of the RTC memory
+        // (LEN + 1 words, 30:20, from ADDR, 19:9), into RTC_FASTMEM_CRC. The ROM only compares two of
+        // them, so the polynomial is a guess.
+        if a == 0x600c_0048 && v & 1 << 8 != 0 {
+            let (from, len) = ((v >> 9 & 0x7ff) as usize * 4, ((v >> 20 & 0x7ff) as usize + 1) * 4);
+            let crc = self.rtc_slow.iter().cycle().skip(from).take(len).fold(u32::MAX, |mut c, &b| { c ^= b as u32; for _ in 0..8 { c = c >> 1 ^ if c & 1 != 0 { 0xedb8_8320 } else { 0 }; } c });
+            self.periph.system.ram.write(0x48, v | 1 << 31);
+            self.periph.system.ram.write(0x4c, crc);
+        }
+        // SYSTEM_CPU_PER_CONF, SYSTEM_SYSCLK_CONF: the CPU clock
+        if matches!(a, 0x600c_0008 | 0x600c_0058) { self.refresh_cpu_clock(); }
         // LEDC, MCPWM, the GPIO matrix, the clock gates: what the pins' PWM signals are
         if matches!(a >> 12, 0x60019 | 0x60004 | 0x600c0) { self.deliver_pwm(); }
         if a & !0xfff == 0x6001_6000 { self.pins_active = self.board_edges || self.uart_pins || self.periph.rmt.rmt.is_running(); }
@@ -284,6 +324,8 @@ impl SocBus {
         // read returns zeros — which is exactly how `E memspi: no response` showed up on a
         // non-power-on boot while a power-on boot happened to survive it.
         if self.periph.spi_exec { self.run_spi(); }
+        // a memory-to-memory channel copies as its second half starts
+        if a >> 12 == 0x6003f && self.periph.gdma.state.m2m_pending() { let mut g = std::mem::take(&mut self.periph.gdma.state); g.m2m_step(self); self.periph.gdma.state = g; }
         if a == 0x6002_4000 && self.periph.spi2.has_pending_transfer() { self.deliver_spi2_transfer(); }
         self.irq_dirty = true;
     }
@@ -344,6 +386,15 @@ impl SocBus {
         } else {
             self.board.spi_transfer(2, &transfer.tx, transfer.rx_len)
         };
+        // in full duplex the host hears its own MOSI when the matrix takes MISO from that pad
+        let looped = transfer.full_duplex && transfer.mosi && transfer.rx_len > 0 && self.periph.gpio.loops(64, 65);
+        let rx = if looped { transfer.tx[transfer.pre_len.min(transfer.tx.len())..].to_vec() } else { rx };
+        // DMA_RX_ENA: the received bytes go into the GDMA's list (peripheral 0)
+        if transfer.dma_rx && transfer.rx_len > 0 {
+            let mut g = std::mem::take(&mut self.periph.gdma.state);
+            g.receive(0, &rx, transfer.rx_len, self);
+            self.periph.gdma.state = g;
+        }
         self.periph.spi2.finish_transfer(transfer, &rx);
         self.irq_dirty = true;
     }
@@ -397,22 +448,19 @@ impl SocBus {
         true
     }
 
+    /// AES through its DMA channels (`esp_periph::Gdma::aes_step`), in the round that has both started.
     fn aes_dma_step(&mut self) {
-        let (out_ch, in_ch) = { let g = &self.periph.gdma.state; (g.out_channel_for(6), g.in_channel_for(6)) };
-        if let (Some(out_ch), Some(in_ch)) = (out_ch, in_ch) {
-            self.periph.aes.dma_pending = false;
-            let mut c = self.periph.gdma.state.out[out_ch];
-            let input = c.pull(self, usize::MAX, true);
-            self.periph.gdma.state.out[out_ch] = c;
-            let output = self.periph.aes.transform_blocks(&input);
-            let mut r = self.periph.gdma.state.inp[in_ch];
-            r.push(self, &output, 0, true);
-            self.periph.gdma.state.inp[in_ch] = r;
-        }
-        if self.periph.aes.dma_pending { return; }
-        self.periph.aes.state = 2;                                       // DONE
-        self.periph.aes.int_raw |= 1;
-        self.irq_dirty = true;
+        let (mut g, mut aes) = (std::mem::take(&mut self.periph.gdma.state), std::mem::take(&mut self.periph.aes));
+        self.irq_dirty |= g.aes_step(6, &mut aes, self);
+        self.periph.gdma.state = g;
+        self.periph.aes = aes;
+    }
+    /// The same for the SHA accelerator (`esp_periph::Gdma::sha_step`).
+    fn sha_dma_step(&mut self) {
+        let (mut g, mut sha) = (std::mem::take(&mut self.periph.gdma.state), std::mem::take(&mut self.periph.sha));
+        self.irq_dirty |= g.sha_step(7, &mut sha, self);
+        self.periph.gdma.state = g;
+        self.periph.sha = sha;
     }
 
     fn now_us(&self) -> u64 { self.cycles / (crate::periph::CPU_HZ / 1_000_000) }
@@ -422,7 +470,9 @@ impl SocBus {
         let pending = std::mem::take(&mut self.periph.wifi.tx_pending);
         for (slot, desc) in pending {
             let dw0 = self.sram32(desc); let pkt = self.sram32(desc.wrapping_add(4));
-            let len = ((dw0 >> 12) & 0xfff) as usize;
+            // the length counts the FCS, as the slot's PLCP LENGTH does (its field reads the same): the
+            // MAC writes it, memory holds whatever was there
+            let len = (((dw0 >> 12) & 0xfff) as usize).saturating_sub(4);
             let frame = self.sram_bytes(pkt, len).unwrap_or_default().to_vec();
             if self.periph.wifi.log || self.debug.has("wifi-frames") { eprintln!("[wifi] TX slot {} desc {:#010x} pkt {:#010x} {}", slot, desc, pkt, world::wifi::describe(&frame)); }
             let now_us = self.now_us();
@@ -525,7 +575,9 @@ impl SocBus {
     #[inline(never)]
     fn pending_work(&mut self) {
         if self.periph.ble_lc.enabled() {
+            let asserted = esp_periph::Device::irq_sources(&self.periph.ble_lc);
             self.periph.ble_lc.service(&mut self.sram, &mut self.periph.wifi.air);
+            self.irq_dirty |= esp_periph::Device::irq_sources(&self.periph.ble_lc) != asserted;
             // what the link controller may have written: its exchange memory
             let regions: Vec<_> = self.periph.ble_lc.em_regions(self.sram.len()).collect();
             for (at, len) in regions { self.pages.written(SRC_SRAM, at, len); }
@@ -535,6 +587,7 @@ impl SocBus {
         }
         if self.periph.spi_exec { self.run_spi(); }
         if self.periph.aes.dma_pending { self.aes_dma_step(); }
+        if self.periph.sha.dma_pending { self.sha_dma_step(); }
         if !self.periph.wifi.tx_pending.is_empty() { self.wifi_tx_step(); }
         if !self.periph.wifi.tx_completing.is_empty() { self.wifi_tx_complete(); }
         if self.periph.wifi.air.has_ap() { self.wifi_air_step(); let now_us = self.now_us(); self.periph.wifi.air.advance_to(now_us); }
@@ -551,10 +604,9 @@ impl SocBus {
             self.irq_dirty = true;
         }
         self.pins_active = self.board_edges || self.uart_pins || self.periph.rmt.rmt.is_running();
-        if self.board_edges && self.board.next_deadline().is_some_and(|cycle| cycle <= self.cycles) {
+        if self.board_edges {
             self.irq_dirty |= esp_soc::gpio::deliver_board_inputs(&mut *self.board, &mut self.periph.gpio, &mut self.gpio_events, self.cycles);
         }
-        self.periph.gpio.input_changes.clear();
         if self.uart_pins { self.receive_uart_input(); }
         1
     }
@@ -657,8 +709,9 @@ impl Bus for SocBus {
     #[inline(always)]
     fn chain_allowed(&self) -> bool { !self.irq_dirty && !esp_soc::SocBus::sw_reset(self) }
     fn tick(&mut self, cycles: u32) -> u32 {
-        self.cycles += cycles as u64;
-        if !self.dtime.tick(cycles as u64) { return 0; }
+        let time = self.cpu_clock.time_of(cycles);
+        self.cycles += time;
+        if !self.dtime.tick(time) { return 0; }
         self.flush_devices();
         1
     }
@@ -732,5 +785,24 @@ mod tests {
         let g = &bus.periph.gdma.state.out[0];
         assert!(!g.running);
         assert_eq!(g.int_raw & 0b1011, 0b1011, "OUT_DONE, OUT_EOF, OUT_TOTAL_EOF");
+    }
+
+    /// GP-SPI2's TRANS_DONE set by software in DMA_INT_RAW (`spi_ll_set_int_stat`, how ESP-IDF's driver starts its
+    /// first transaction) reaches the core once its line is enabled.
+    #[test]
+    fn spi2_interrupts_the_core() {
+        let mut bus = SocBus::new(4096, [0; 6]);
+        bus.write32(0x600c_204c, 4).unwrap();                    // SPI_INTR_2 -> line 4
+        bus.write32(0x600c_2114 + 4 * 4, 1).unwrap();            // its priority
+        bus.write32(0x6002_4034, 1 << 12).unwrap();
+        bus.write32(0x6002_403c, 1 << 12).unwrap();
+        assert_eq!(bus.periph.spi2.int_raw, 1 << 12);
+        bus.write32(0x600c_2104, 1 << 4).unwrap();               // enable
+        esp_soc::SocBus::refresh_irq(&mut bus);
+        assert_eq!(bus.periph.source_status()[0], 1 << 19);
+        assert_eq!(bus.presented()[0], Some(4));
+        bus.write32(0x6002_403c, 0).unwrap();                    // `spi_ll_clear_int_stat`
+        esp_soc::SocBus::refresh_irq(&mut bus);
+        assert_eq!(bus.presented()[0], None);
     }
 }

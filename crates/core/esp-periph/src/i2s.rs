@@ -68,6 +68,8 @@ pub struct I2s {
     pub layout: I2sLayout,
     /// the crystal, clock source 0 (40 MHz; the C5's is 48 MHz)
     pub xtal_hz: u64,
+    /// source 3: the audio PLL where the SoC gives it (the P4), 0 for an external clock, which nobody drives
+    pub apll_hz: u64,
 }
 impl I2s {
     pub fn new(cpu_hz: u64) -> Self { let mut i = Self::blank(cpu_hz); i.ram.write(0x64, 0x40); i }   // RXEOF_NUM resets to 64
@@ -111,7 +113,7 @@ impl I2s {
     }
     fn blank(cpu_hz: u64) -> Self { I2s { cpu_hz, rx_conf: 0, tx_conf: 0, int_raw: 0, int_ena: 0, ram: RegRam::new(), tx_conf1: 0, tx_clkm_conf: 0, tx_clkm_div_conf: 0, tx_tdm_ctrl: 0xffff, sample_rate: 44100, bytes_per_frame: 1, acc: 0, pcm: Vec::new(), pcm_channels: 1, frames_out: 0, tx_started_log: false,
         // reset values: RX_CONF1 BCK_DIV 6, BITS_MOD and HALF_SAMPLE_BITS and TDM_CHAN_BITS 15, MSB_SHIFT; RX_CLKM_CONF DIV_NUM 2; RX_TDM_CTRL slot 0..15 enabled
-        rx_conf1: 0x2f3c_6300, rx_clkm_conf: 2, rx_clkm_div_conf: 0x200, rx_tdm_ctrl: 0xffff, rx_acc: 0, frames_in: 0, layout: I2sLayout::S3, xtal_hz: 40_000_000 } }
+        rx_conf1: 0x2f3c_6300, rx_clkm_conf: 2, rx_clkm_div_conf: 0x200, rx_tdm_ctrl: 0xffff, rx_acc: 0, frames_in: 0, layout: I2sLayout::S3, xtal_hz: 40_000_000, apll_hz: 0 } }
     pub fn tx_running(&self) -> bool { self.tx_conf & (1 << 2) != 0 }
     /// Packed DMA sample width, independent of padding in the wire's time slots.
     pub fn sample_bytes(&self) -> usize { self.geometry(self.tx_conf, self.tx_conf1).1.div_ceil(8) as usize }
@@ -154,14 +156,14 @@ impl I2s {
     pub fn derive_rate(&self) -> Option<u32> {
         let (bck, _, half, _) = self.geometry(self.tx_conf, self.tx_conf1);
         let (bits, per) = self.tx_pdm_upsampling().map_or((2 * half, 1), |(fp, fs)| (64 * fp, fs));
-        Self::rate(self.xtal_hz, self.tx_clkm_conf, self.tx_clkm_div_conf, bck, bits, per)
+        Self::rate((self.xtal_hz, self.apll_hz), self.tx_clkm_conf, self.tx_clkm_div_conf, bck, bits, per)
     }
     /// The frame rate a clock tree (CLKM_CONF, CLKM_DIV_CONF, the BCK divider + 1 `bck`) makes
     /// of `frame_bits` / `per` bit clocks a frame. WS_WIDTH controls the WS pulse, not the frame
     /// duration: IDF programs HALF_SAMPLE_BITS = slot_bits * total_slots / 2 - 1 for standard and TDM.
-    fn rate(xtal: u64, c: u32, d: u32, bck: u64, frame_bits: u64, per: u64) -> Option<u32> {
+    fn rate((xtal, apll): (u64, u64), c: u32, d: u32, bck: u64, frame_bits: u64, per: u64) -> Option<u32> {
         if c & (1 << 26) == 0 { return None; }                                   // CLK_ACTIVE
-        let src: u64 = match (c >> 27) & 3 { 0 => xtal, 1 => 240_000_000, 2 => 160_000_000, _ => return None };   // XTAL / PLL240M / PLL160M / external
+        let src: u64 = match (c >> 27) & 3 { 0 => xtal, 1 => 240_000_000, 2 => 160_000_000, _ if apll != 0 => apll, _ => return None };   // XTAL / PLL240M / PLL160M / external, or the P4's APLL
         let n = (c & 0xff) as u64;
         if n == 0 { return None; }
         let (z, y, x, yn1) = ((d & 0x1ff) as u64, ((d >> 9) & 0x1ff) as u64, ((d >> 18) & 0x1ff) as u64, d & (1 << 27) != 0);
@@ -216,7 +218,7 @@ impl I2s {
     pub fn rx_rate(&self) -> u32 {
         let (bck, _, half, _) = self.geometry(self.rx_conf, self.rx_conf1);
         let frame_bits = match self.rx_pdm_filter() { Some(true) => 128, Some(false) => 64, None => 2 * half };
-        Self::rate(self.xtal_hz, self.rx_clkm_conf, self.rx_clkm_div_conf, bck, frame_bits, 1).unwrap_or(16_000)
+        Self::rate((self.xtal_hz, self.apll_hz), self.rx_clkm_conf, self.rx_clkm_div_conf, bck, frame_bits, 1).unwrap_or(16_000)
     }
     /// Slots in a frame on the wire (RX_TDM_TOT_CHAN_NUM + 1; one in PDM).
     pub fn rx_slots(&self) -> u8 { if self.rx_pdm() { 1 } else { (((self.rx_tdm_ctrl >> 16) & 0xf) + 1) as u8 } }
@@ -227,8 +229,10 @@ impl I2s {
     }
     /// CPU cycles until the next received frame is due (`rx_frames_due`), while receiving.
     pub fn cycles_until_rx_frame(&self) -> Option<u64> {
+        // asked at every deadline, of an idle side too: its rate only when it runs
+        if !self.rx_running() { return None; }
         let rate = self.rx_rate() as u64;
-        (self.rx_running() && rate != 0).then(|| self.cpu_hz.saturating_sub(self.rx_acc).div_ceil(rate))
+        (rate != 0).then(|| self.cpu_hz.saturating_sub(self.rx_acc).div_ceil(rate))
     }
     /// CPU cycles until the next transmitted frame is due (`frames_due`), while transmitting.
     pub fn cycles_until_tx_frame(&self) -> Option<u64> {
@@ -420,6 +424,15 @@ pub struct I2sClock {
 /// the PDM clock).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct I2sSide { pub pdm: bool, pub slave: bool, pub loopback: bool, pub rate: u32, pub bck_hz: u32 }
+
+impl I2sSide {
+    /// The frequencies of the bit clock and the word select this side puts on the pads: none
+    /// while it is stopped or a slave; in PDM the word select carries the PDM clock.
+    pub fn clocks_hz(&self, running: bool) -> (f64, f64) {
+        if !running || self.slave { return (0.0, 0.0); }
+        (self.bck_hz as f64, if self.pdm { self.bck_hz } else { self.rate } as f64)
+    }
+}
 
 /// What the board needs to know besides the data of an I2S transfer
 /// (`esp_soc::board::BoardModel::i2s_pins`): the side that moves it (`unit`, `tx`, its setup) and every pin that carries an I2S clock now.

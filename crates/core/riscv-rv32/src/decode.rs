@@ -157,6 +157,8 @@ fn decode32(pc: u32, w: u32) -> Insn {
                 (0x04, 4) if rs2 == 0 => Op::ZextH,
                 (0x30, 1) => Op::Rol, (0x30, 5) => Op::Ror,
                 (0x24, 1) => Op::Bclr, (0x24, 5) => Op::Bext, (0x34, 1) => Op::Binv, (0x14, 1) => Op::Bset,
+                // esp.addx2, esp.addx4, esp.subx2, esp.subx4, esp.sat: the PIE's in this major
+                (0x02 | 0x04 | 0x22 | 0x24, 0) | (0x20, 2) => Op::Pie,
                 _ => Op::Illegal,
             };
             mk(op, 0)
@@ -189,10 +191,10 @@ fn decode32(pc: u32, w: u32) -> Insn {
             let off12 = ((w >> 20) << 1) as i32;
             let count12 = (w >> 20) as i32;
             match f3 {
-                0 if (w >> 8) & 0x1f == 0 && rs1 == 0 => Insn::new(Op::LpStarti, id, 0, 0, pc.wrapping_add(off12 as u32) as i32, 4, w),
-                1 if (w >> 8) & 0x1f == 0 && rs1 == 0 => Insn::new(Op::LpEndi, id, 0, 0, pc.wrapping_add(off12 as u32) as i32, 4, w),
-                2 if (w >> 8) & 0x1f == 0 && w >> 20 == 0 => Insn::new(Op::LpCount, id, rs1, 0, 0, 4, w),
-                3 if (w >> 8) & 0x1f == 0 && rs1 == 0 => Insn::new(Op::LpCounti, id, 0, 0, count12, 4, w),
+                0 if (w >> 8) & 0xf == 0 && rs1 == 0 => Insn::new(Op::LpStarti, id, 0, 0, pc.wrapping_add(off12 as u32) as i32, 4, w),
+                1 if (w >> 8) & 0xf == 0 && rs1 == 0 => Insn::new(Op::LpEndi, id, 0, 0, pc.wrapping_add(off12 as u32) as i32, 4, w),
+                2 if (w >> 8) & 0xf == 0 && w >> 20 == 0 => Insn::new(Op::LpCount, id, rs1, 0, 0, 4, w),
+                3 if (w >> 8) & 0xf == 0 && rs1 == 0 => Insn::new(Op::LpCounti, id, 0, 0, count12, 4, w),
                 4 if (w >> 8) & 0xf == 0 => Insn::new(Op::LpSetup, id, rs1, 0, pc.wrapping_add(off12 as u32) as i32, 4, w),
                 5 => {
                     let off9 = (((w >> 15) & 0x1f) << 1) | (((w >> 8) & 0xf) << 6);
@@ -363,7 +365,8 @@ fn decode_zcm(c: u32) -> Insn {
             let op = match (c >> 8) & 0x1f { 0x18 => Op::CmPush, 0x1a => Op::CmPop, 0x1c => Op::CmPopretz, _ => Op::CmPopret };
             mk(op, 0, 0, (rlist | adj << 8) as i32)
         }
-        _ if (c >> 10) & 7 == 3 && (c >> 5) & 3 == 1 => mk(Op::CmMvsa01, sreg((c >> 7) & 7), sreg((c >> 2) & 7), 0),
+        // r1s' = r2s' is reserved (Zc 1.0.4, cm.mvsa01); QEMU raises illegal instruction for it
+        _ if (c >> 10) & 7 == 3 && (c >> 5) & 3 == 1 && (c >> 7) & 7 != (c >> 2) & 7 => mk(Op::CmMvsa01, sreg((c >> 7) & 7), sreg((c >> 2) & 7), 0),
         _ if (c >> 10) & 7 == 3 && (c >> 5) & 3 == 3 => mk(Op::CmMva01s, sreg((c >> 7) & 7), sreg((c >> 2) & 7), 0),
         _ if (c >> 10) & 7 == 0 => {
             let index = (c >> 2) & 0xff;

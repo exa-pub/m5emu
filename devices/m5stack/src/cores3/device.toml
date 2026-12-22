@@ -44,7 +44,11 @@ bus = [
   { id = "dvp", kind = "dvp", pclk = 45, vsync = 46, href = 38, data = [39, 40, 41, 42, 15, 16, 48, 47] },
 ]
 part = [
-  { id = "pmic", chip = "axp2101", bus = "i2c", address = 0x34 },
+  # ALDO1 and ALDO2 are on at power-on: M5Stack's voice assistant for the CoreS3 talks to the
+  # AW88298 and the ES7210 without ever switching them on (its outputs only set their voltage)
+  # https://github.com/m5stack/esphome-yaml/blob/2026.3.0/common/cores3-satellite-base.yaml#L195-L217
+  # https://github.com/m5stack/esphome-yaml/blob/2026.3.0/components/axp2101/axp2101.cpp
+  { id = "pmic", chip = "axp2101", bus = "i2c", address = 0x34, otp = [[0x90, 0x03]], guess = "that the other LDOs are off at power-on" },
   { id = "io", chip = "aw9523b", bus = "i2c", address = 0x58 },
   { id = "touch", chip = "ft6336u", bus = "i2c", address = 0x38, reset = { from = "io.p0", active = "low" } },
   { id = "rtc", chip = "bm8563", bus = "i2c", address = 0x51 },

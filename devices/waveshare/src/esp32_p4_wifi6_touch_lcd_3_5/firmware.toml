@@ -66,6 +66,7 @@ notes = "Variant P4 rev3. image inside: merged-binary.bin (merged, flash 16 MB)"
 [[firmware.proof]]
 name = "xiaozhi-p4x"
 seconds = 8
+scroll = true
 args = ["--chip-rev", "3"]
 coprocessor = "esp-hosted-c6-2.13.1.bin"
 console = ["transport: Base transport is set-up", "StateMachine: State: starting -> wifi_configuring", "WifiBoard: WiFi config mode entered"]

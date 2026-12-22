@@ -20,7 +20,7 @@ Modelled in m5emu: [mod.rs](mod.rs) (the cell, a constant-current charge and the
 
 [Evidence](../../../../../CONTRIBUTING.md#evidence-levels) counted by `scripts/catalog.py` (other bullets are kept):
 
-- E4: none: 64 proofs on devices that carry it, and none reached it ([coverage](../../../../../docs/coverage.json)).
+- E4: none: 67 proofs on devices that carry it, and none reached it ([coverage](../../../../../docs/coverage.json)).
 - E3: 2 unit tests here; not reviewed whether their expected values come from the datasheet or from the model.
 - E1: 2 entries under [Known discrepancies](#known-discrepancies).
 

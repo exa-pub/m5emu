@@ -1,0 +1,102 @@
+# Bare development boards for ESP-IDF's test apps (scripts/idf-tests.py): a module with its BOOT
+# key and nothing else on the pins, like the runners of Espressif's CI. One per SoC, by the SoC's name.
+[family]
+vendor = "Espressif"
+name = "bare module"
+
+[common]
+parts = ["wifi"]
+wiring = {}
+[common.look]
+width = 25.0
+height = 50.0
+corner = 0.0
+color = "#1d1d1f"
+screen = [0.0, 0.0, 0.0, 0.0]
+pixels = [0, 0]
+
+[[device]]
+id = "esp32"
+title = "ESP32-WROVER-E"
+summary = "ESP32 module, 4 MB flash, 8 MB PSRAM"
+chip = { soc = "esp32", package = "ESP32-D0WD-V3", module = "ESP32-WROVER-E-N4R8", flash_mb = 4, psram_mb = 8 }
+wiring = { key = [{ id = "boot", pin = 0 }] }
+
+[[device]]
+id = "esp32s3"
+title = "ESP32-S3-WROOM-1-N8R8"
+summary = "ESP32-S3 module, 8 MB flash, 8 MB octal PSRAM"
+chip = { soc = "esp32s3", package = "ESP32-S3R8", module = "ESP32-S3-WROOM-1-N8R8", flash_mb = 8, psram_mb = 8 }
+wiring = { key = [{ id = "boot", pin = 0 }] }
+
+[[device]]
+id = "esp32c3"
+title = "ESP32-C3-WROOM-02"
+summary = "ESP32-C3 module, 4 MB flash"
+chip = { soc = "esp32c3", package = "ESP32-C3", module = "ESP32-C3-WROOM-02-N4", flash_mb = 4 }
+wiring = { key = [{ id = "boot", pin = 9 }] }
+
+[[device]]
+id = "esp32c5"
+title = "ESP32-C5-WROOM-1-N8R4"
+summary = "ESP32-C5 module, 8 MB flash, 4 MB PSRAM"
+chip = { soc = "esp32c5", package = "ESP32-C5", module = "ESP32-C5-WROOM-1-N8R4", flash_mb = 8, psram_mb = 4 }
+wiring = { key = [{ id = "boot", pin = 28 }] }
+
+[[device]]
+id = "esp32c6"
+title = "ESP32-C6-WROOM-1-N8"
+summary = "ESP32-C6 module, 8 MB flash"
+chip = { soc = "esp32c6", package = "ESP32-C6", module = "ESP32-C6-WROOM-1-N8", flash_mb = 8 }
+wiring = { key = [{ id = "boot", pin = 9 }] }
+
+[[device]]
+id = "esp32p4"
+title = "ESP32-P4NRW32"
+summary = "ESP32-P4 chip, 16 MB flash, 32 MB PSRAM"
+chip = { soc = "esp32p4", package = "ESP32-P4NRW32", flash_mb = 16, psram_mb = 32 }
+wiring = { key = [{ id = "boot", pin = 35 }] }
+
+[[device]]
+id = "esp32s31"
+title = "ESP32-S31"
+summary = "ESP32-S31 chip, 16 MB flash, 16 MB PSRAM"
+chip = { soc = "esp32s31", package = "ESP32-S31", flash_mb = 16, psram_mb = 16 }
+wiring = { key = [{ id = "boot", pin = 61 }] }
+
+# the boards with an SD card of `board` in apps.toml, with the pins of ESP-IDF's
+# components/esp_driver_sdmmc/test_apps/sd_test_utils/components/sdmmc_test_boards
+[[device]]
+id = "esp32-sdspi"
+title = "ESP-WROVER-KIT"
+summary = "ESP32 module, 4 MB flash, SD card over SPI"
+parts = ["sd", "wifi"]
+chip = { soc = "esp32", package = "ESP32-D0WD-V3", module = "ESP32-WROOM-32E-N4", flash_mb = 4 }
+[device.wiring]
+key = [{ id = "boot", pin = 0 }]
+bus = [{ id = "spi", kind = "spi", sclk = 14, mosi = 15, miso = 2 }]
+part = [{ id = "sd", chip = "sdcard", bus = "spi", cs = 13 }]
+
+[[device]]
+id = "esp32s3-sdspi"
+title = "ESP32-S3 eMMC test board"
+summary = "ESP32-S3 module, 8 MB flash, SD card over SPI"
+parts = ["sd", "wifi"]
+chip = { soc = "esp32s3", package = "ESP32-S3", module = "ESP32-S3-MINI-1-N8", flash_mb = 8 }
+[device.wiring]
+key = [{ id = "boot", pin = 0 }]
+bus = [{ id = "spi", kind = "spi", sclk = 2, mosi = 4, miso = 5 }]
+part = [{ id = "sd", chip = "sdcard", bus = "spi", cs = 8 }]
+# the card detect switch, closed
+input = [{ to = "gpio21", from = "low" }]
+
+[[device]]
+id = "esp32s3-sdmmc"
+title = "ESP32-S3-USB-OTG"
+summary = "ESP32-S3 module, 8 MB flash, 4-bit SD card"
+parts = ["sd", "wifi"]
+chip = { soc = "esp32s3", package = "ESP32-S3", module = "ESP32-S3-WROOM-1-N8", flash_mb = 8 }
+[device.wiring]
+key = [{ id = "boot", pin = 0 }]
+bus = [{ id = "sd", kind = "sdmmc", clk = 36, cmd = 35, data = [37, 38, 33, 34] }]
+part = [{ id = "sd", chip = "sdcard", bus = "sd" }]

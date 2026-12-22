@@ -63,7 +63,8 @@ pub struct SocBus {
     pub last_fault: Option<(u32, bool)>,
     /// the last GDMA descriptor fault of GP-SPI2 and GP-SPI3 (`spi_host_index`)
     pub spi_dma_fault: [Option<DmaDescriptorFault>; 2],
-    /// Experimental register-derived SPI2 wire timing; disabled for baseline runs.
+    /// A GP-SPI transfer by DMA takes its time on the wire. Off, it ends at once: only for tests
+    /// that compare the two.
     pub spi2_timing: bool,
     spi_scheduled: [Option<(u64, Spi2DmaCompletion)>; 2],
     spi_pins: [Option<esp_soc::board::SpiPins>; 2],
@@ -102,6 +103,9 @@ pub struct SocBus {
     /// batch when a timer is due, a peripheral register is accessed, or the active-device
     /// backstop expires. Quiet devices allow a longer backstop.
     tick_pending: u32, tick_budget: u32,
+    /// `M5EMU_EAGER_DEVICES`: device time is delivered at every round, as `esp_soc::devtime` does
+    #[snap(skip)]
+    eager: bool,
     /// EX133 virtual quanta: stop in front of device-register accesses / one was just refused.
     pub(crate) defer_mmio: bool, pub(crate) mmio_deferred: bool, pub vq_violations: u64,
     approximate_cache: Option<crate::approximate_cache::CacheTiming>,
@@ -116,6 +120,8 @@ pub struct SocBus {
     /// the PWM signal on each pin as the board last heard of it
     pub(crate) pwm: esp_soc::board::PwmPins,
     board_edges: bool,
+    /// slots on the line to each I2S receiver from a transmitter of the chip (`i2s_loop`)
+    i2s_line: [std::collections::VecDeque<i16>; 2],
 }
 
 /// The caches' configuration as last read off the registers, and what the DCache counted.
@@ -143,6 +149,8 @@ struct CacheResource {
     wait_cycles: [u64; 2],
 }
 
+/// Asleep nothing runs but the RTC domain, whose timer names its own deadline: 1 ms for the rest.
+const ASLEEP_TICK_DEFER: u32 = 240_000;
 /// Preserve the original cadence whenever an active device lacks a deadline.
 const MAX_TICK_DEFER: u32 = 256;
 /// EX134: only quiet devices may use this longer backstop. The default stays below
@@ -175,9 +183,9 @@ impl SocBus {
             ble: Default::default(),
             sram: vec![0; SRAM_SIZE], irom: vec![0; (IROM_MASK_HIGH - IROM_MASK_LOW) as usize], drom: vec![0; (DROM_MASK_HIGH - DROM_MASK_LOW) as usize],
             rtc_fast: vec![0; 8192], rtc_slow: vec![0; 8192], flash: vec![0xff; flash_size], psram: vec![0; psram_size],
-            mmu: [MMU_INVALID; MMU_ENTRIES], periph: Peripherals::new(mac), board: Box::new(crate::board::NoBoard), uart_pins: false, cycles: 0, cpu_clock: esp_soc::cpu_clock::CpuClock::new(crate::periph::CPU_HZ), last_fault: None, spi_dma_fault: [None; 2], irq_dirty: false, gpio_events: None, debug: Default::default(), board_edges: true,
-            spi2_timing: false, spi_scheduled: [None, None], spi_pins: [None, None], spi_idle_high: [false; 2], reported_out: 0, reported_enable: 0,
-            tlb: vec![TlbEntry::EMPTY; TLB_SIZE], page_ver: Vec::new(), ver_base: [0; 7], flash_epoch: BUS_EPOCHS.fetch_add(1, std::sync::atomic::Ordering::Relaxed) << 32, code_blk: Vec::new(), tick_pending: 0, tick_budget: 0, defer_mmio: false, mmio_deferred: false, vq_violations: 0,
+            mmu: [MMU_INVALID; MMU_ENTRIES], periph: Peripherals::new(mac), board: Box::new(crate::board::NoBoard), uart_pins: false, cycles: 0, cpu_clock: esp_soc::cpu_clock::CpuClock::new(crate::periph::CPU_HZ), last_fault: None, spi_dma_fault: [None; 2], irq_dirty: false, gpio_events: None, debug: Default::default(), board_edges: true, i2s_line: Default::default(),
+            spi2_timing: true, spi_scheduled: [None, None], spi_pins: [None, None], spi_idle_high: [false; 2], reported_out: 0, reported_enable: 0,
+            tlb: vec![TlbEntry::EMPTY; TLB_SIZE], page_ver: Vec::new(), ver_base: [0; 7], flash_epoch: BUS_EPOCHS.fetch_add(1, std::sync::atomic::Ordering::Relaxed) << 32, code_blk: Vec::new(), tick_pending: 0, tick_budget: 0, eager: std::env::var_os("M5EMU_EAGER_DEVICES").is_some(), defer_mmio: false, mmio_deferred: false, vq_violations: 0,
             approximate_cache: None, approximate_cache_pending: 0, approximate_cache_fast_internal: false, approximate_cache_inline: false,
             approximate_cache_yield_miss: false,
             cache_resource: CacheResource::default(),
@@ -240,7 +248,9 @@ impl SocBus {
     /// Follow the CPU clock the SYSTEM registers select (`cache::cpu_hz`).
     pub(crate) fn refresh_cpu_clock(&mut self) {
         let hz = crate::cache::cpu_hz(&self.periph);
-        if self.cpu_clock.set_hz(hz) && self.debug.has("clock") {
+        let changed = self.cpu_clock.set_hz(hz);
+        self.periph.uart_clocks();
+        if changed && self.debug.has("clock") {
             eprintln!("[clock] {:.6} s: CPU at {} MHz", self.cycles as f64 / crate::periph::CPU_HZ as f64, hz as f64 / 1e6);
         }
     }
@@ -601,7 +611,7 @@ impl SocBus {
             if self.mmu[i] != v & 0xffff { self.mmu[i] = v & 0xffff; self.invalidate_tlb(); }
             return;
         }
-        self.flush_ticks();
+        self.deliver_ticks();
         let a = addr & !3;
         // mmio-s1: SPI2 and GDMA writes reach only those two devices' sources (and RAM, the board),
         // so they re-derive interrupt lines only when one of those sources moved.
@@ -664,10 +674,11 @@ impl SocBus {
         } else if !(0x6000_4004..=0x6000_4018).contains(&a) {
             self.irq_dirty = true;
         } else {
-            self.irq_dirty |= (old_input ^ self.periph.gpio.input) & self.periph.gpio.int_ena_pins != 0;
+            self.irq_dirty |= self.periph.fabric.watched() || (old_input ^ self.periph.gpio.input) & self.periph.gpio.int_ena_pins != 0;
         }
         if self.periph.spi_exec {
             self.periph.spi_exec = false;
+            self.periph.spi1.missed = self.periph.sampling_missed();
             self.periph.spi1.execute(&mut self.flash, &mut self.psram);
             for (m, off, len) in std::mem::take(&mut self.periph.spi1.dirty) { self.note_written(match m { crate::periph::DirtyMem::Flash => SRC_FLASH, crate::periph::DirtyMem::Psram => SRC_PSRAM }, off, len); }
         }
@@ -688,7 +699,9 @@ impl SocBus {
         let pending = std::mem::take(&mut self.periph.wifi.tx_pending);
         for (slot, desc) in pending {
             let dw0 = self.read32_unpriced(desc).unwrap_or(0); let pkt = self.read32_unpriced(desc + 4).unwrap_or(0);
-            let len = ((dw0 >> 12) & 0xfff) as usize;
+            // the length counts the FCS, as the slot's PLCP LENGTH does (its field reads the same): the
+            // MAC writes it, memory holds whatever was there
+            let len = (((dw0 >> 12) & 0xfff) as usize).saturating_sub(4);
             let mut frame = Vec::with_capacity(len);
             for i in 0..len { frame.push(self.read8_unpriced(pkt + i as u32).unwrap_or(0)); }
             if self.periph.wifi.log || self.debug.has("wifi-frames") { eprintln!("[wifi] TX slot {} desc {:#010x} pkt {:#010x} {}", slot, desc, pkt, world::wifi::describe(&frame)); }
@@ -973,7 +986,7 @@ impl Bus for SocBus {
         let time = self.cpu_clock.time_of(cycles);
         self.cycles += time;
         self.tick_pending = self.tick_pending.saturating_add(time.min(u32::MAX as u64) as u32);
-        if self.tick_pending < self.tick_budget { return 0; }
+        if self.tick_pending < self.tick_budget && !self.eager { return 0; }
         self.flush_ticks();
         u32::from(self.irq_dirty)
     }
@@ -1001,8 +1014,17 @@ impl SocBus {
     /// Refresh the cached deadline after host-side device configuration changes.
     /// Pending elapsed cycles are retained and count toward the new threshold.
     pub fn refresh_tick_budget(&mut self) {
-        let cap = if self.cadence_active() { MAX_TICK_DEFER } else { QUIET_TICK_DEFER };
+        let cap = if self.periph.sleep.asleep { ASLEEP_TICK_DEFER } else if self.cadence_active() { MAX_TICK_DEFER } else { QUIET_TICK_DEFER };
         let mut budget = self.periph.cycles_until_timer().clamp(1, cap);
+        if self.periph.sleep.asleep {
+            // everything but the RTC domain and the board stands still, what was due included
+            if let Some(deadline) = self.board.next_deadline() {
+                let until = u64::from(self.tick_pending).saturating_add(deadline.saturating_sub(self.cycles)).clamp(1, u64::from(cap));
+                budget = budget.min(until as u32);
+            }
+            self.tick_budget = budget;
+            return;
+        }
         for (deadline, _) in self.spi_scheduled.iter().flatten() {
             let until = u64::from(self.tick_pending).saturating_add(deadline.saturating_sub(self.cycles));
             budget = budget.min(until.clamp(1, u64::from(MAX_TICK_DEFER)) as u32);
@@ -1028,10 +1050,16 @@ impl SocBus {
 
     /// Deliver the deferred cycles to the device models now.
     pub fn flush_ticks(&mut self) {
-        let c = std::mem::take(&mut self.tick_pending);
-        if c == 0 { return; }
-        self.tick_impl(c);
+        if !self.deliver_ticks() { return; }
         self.refresh_tick_budget();
+    }
+    /// `flush_ticks` for a caller that derives the next deadline itself afterwards: whether any
+    /// time had been collected.
+    fn deliver_ticks(&mut self) -> bool {
+        let c = std::mem::take(&mut self.tick_pending);
+        if c == 0 { return false; }
+        self.tick_impl(c);
+        true
     }
 
     /// Tell the board which pins carry which PWM signal, where that changed.
@@ -1044,6 +1072,12 @@ impl SocBus {
         // Reads may flush before the periodic backstop. Refresh for either edge
         // of a clocked source, without breaking every block that polls MMIO.
         self.irq_dirty |= self.periph.tick(cycles as u64);
+        if self.periph.sleep.asleep {
+            // the digital part stands still; what happens on the pads can wake it
+            if self.board_edges { self.irq_dirty |= esp_soc::gpio::deliver_board_inputs(&mut *self.board, &mut self.periph.gpio, &mut self.gpio_events, self.cycles); } else { self.board.advance_to(self.cycles); }
+            if !self.periph.gpio.changes.is_empty() { self.flush_gpio_changes(); }
+            return 0;
+        }
         // a duty written earlier takes effect at the timer's overflow
         let p = &self.periph;
         self.pwm.deliver_if_latched(p.ledc.latched, self.cycles, &mut *self.board, |pin| p.pwm_output(pin));
@@ -1060,6 +1094,7 @@ impl SocBus {
         self.dma_cam_step(cycles as u64);
         self.dma_lcd_step(cycles as u64);
         if self.periph.lcd_cam.i80_busy() { self.lcd_i80_step(); }
+        self.dma_rmt_step();
         self.dma_m2m_step();
         if !self.periph.wifi.tx_pending.is_empty() { self.wifi_tx_step(); }
         if !self.periph.wifi.tx_completing.is_empty() { self.wifi_tx_complete(); }
@@ -1068,7 +1103,9 @@ impl SocBus {
         if self.periph.usb_otg.frames_due > 0 { self.usb_frames(); }
         if self.periph.ble_lc.enabled() {
             // the link controller reads its event and control structures from exchange memory
+            let asserted = esp_periph::Device::irq_sources(&self.periph.ble_lc);
             self.periph.ble_lc.service(&mut self.sram, &mut self.periph.wifi.air);
+            self.irq_dirty |= esp_periph::Device::irq_sources(&self.periph.ble_lc) != asserted;
             esp_periph::Dispatch::refresh_optional(&mut self.periph, 0x31);
             let cycles = esp_soc::SocBus::cycles(self);
             self.ble.air_host_step(&mut self.periph.wifi.air, cycles, crate::periph::CPU_HZ);

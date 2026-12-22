@@ -27,9 +27,14 @@ impl std::fmt::Debug for AnalogSource {
 pub struct AdcObservation { pub generation: u64, pub raw: u16 }
 
 #[derive(Default, emu_snap::Snap)]
-pub struct AnalogInputs { pins: HashMap<u8, AnalogSource>, raw: HashMap<u8, u16>, observed: HashMap<u8, AdcObservation>, pub cpu_hz: u64 }
+pub struct AnalogInputs { pins: HashMap<u8, AnalogSource>, raw: HashMap<u8, u16>, observed: HashMap<u8, AdcObservation>, pub cpu_hz: u64,
+    /// pads without a source here that are at 3.3 V, and half way there (`Gpio::analog_levels`)
+    pub pads: (u64, u64),
+    /// a pad at the supply reads by the calibration curve, not full scale (the C5, C6 and P4)
+    pub within_range: bool }
 impl AnalogInputs {
     pub fn new(cpu_hz: u64) -> Self { AnalogInputs { cpu_hz, ..Default::default() } }
+    pub fn within_range(mut self, on: bool) -> Self { self.within_range = on; self }
     pub fn set(&mut self, pin: u8, src: AnalogSource) { self.raw.remove(&pin); self.pins.insert(pin, src); }
     /// Replace the voltage source with a post-attenuation 12-bit count. Invalid counts leave it intact.
     pub fn set_raw(&mut self, pin: u8, raw: u16) -> bool {
@@ -39,15 +44,19 @@ impl AnalogInputs {
     pub fn observation(&self, pin: u8) -> AdcObservation { self.observed.get(&pin).copied().unwrap_or_default() }
     /// Complete one sample. Reading or replacing a source never advances its generation.
     pub fn convert(&mut self, pin: u8, now: u64, code: impl FnOnce(f32) -> u32) -> u32 {
-        let raw = self.raw.get(&pin).copied().unwrap_or_else(|| code(self.volts(pin, now)) as u16);
+        // a pad at the supply is past every attenuation's range: full scale (ESP-IDF's test
+        // "ADC oneshot basic test" expects 4095 of a pad with its pull-up on; 3350 to 3375 on the
+        // C5, C6 and P4)
+        let full = !self.within_range && !self.pins.contains_key(&pin) && pin < 64 && self.pads.0 & 1 << pin != 0;
+        let raw = self.raw.get(&pin).copied().unwrap_or_else(|| if full { 4095 } else { code(self.volts(pin, now)) as u16 });
         let sample = self.observed.entry(pin).or_default();
         sample.generation = sample.generation.wrapping_add(1); sample.raw = raw;
         u32::from(raw)
     }
-    /// Volts on `pin` at `now_cycles` (0 V for a pin nobody drives).
+    /// Volts on `pin` at `now_cycles` (for a pin without a source, its pad's level; 0 V when that floats).
     pub fn volts(&self, pin: u8, now_cycles: u64) -> f32 {
         match self.pins.get(&pin) {
-            None => 0.0,
+            None => { let on = |mask: u64| pin < 64 && mask & 1 << pin != 0; if on(self.pads.0) { 3.3 } else if on(self.pads.1) { 1.65 } else { 0.0 } }
             Some(AnalogSource::Const(v)) => *v,
             Some(AnalogSource::Wave { samples, rate_hz, start_cycles }) => {
                 if samples.is_empty() { return 0.0; }
@@ -69,5 +78,7 @@ mod tests {
         assert_eq!(a.volts(4, 600), 0.2);      // 0.1 s after the start at 10 Hz
         assert_eq!(a.volts(4, 99_000), 0.3);   // after the end: last sample
         assert_eq!(a.volts(5, 600), 0.0);      // nobody drives GPIO5
+        a.pads = (1 << 5 | 1 << 4, 1 << 6);    // pulled up; both pulls on
+        assert_eq!((a.volts(5, 600), a.volts(6, 600), a.volts(4, 600)), (3.3, 1.65, 0.2));
     }
 }

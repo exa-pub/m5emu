@@ -12,8 +12,7 @@ watchdog, OTG).
 
 ## Known discrepancies
 
-- Power-on register values (IINLIM 500 mA, ICHG 2048 mA, VREG 4208 mV, SYS_MIN 3.5 V, watchdog 40 s,
-  charging on) are guesses.
+- The BQ25896 is taken to have the SY6970's power-on register values (guess).
 - A conversion completes at once; USB input reads as an SDP port; pre-charge below 3.0 V; the NTC
   reads 25 °C as 50 % (guess).
 - No faults, input-current optimiser, HVDCP or PumpExpress; the charge current is limited by IINLIM
@@ -23,11 +22,13 @@ watchdog, OTG).
 
 [Evidence](../../../../../CONTRIBUTING.md#evidence-levels) counted by `scripts/catalog.py` (other bullets are kept):
 
-- E4: 8 proofs reached it (3 with console checks, 6 with a golden picture) on 3 devices, of 8 on devices that carry it ([coverage](../../../../../docs/coverage.json)).
+- E4: 8 proofs reached it (7 with console checks, 6 with a golden picture) on 3 devices, of 8 on devices that carry it ([coverage](../../../../../docs/coverage.json)).
 - E3: 3 unit tests here; not reviewed whether their expected values come from the datasheet or from the model.
 - E3 (robustness): `tests/fuzz.rs` sends it any I2C transaction without a panic.
 - E2: the facts under *For the model* cite pinned drivers or datasheets.
 - E1: 3 entries under [Known discrepancies](#known-discrepancies).
+- E5 ([driver oracle](../../../../../tests/driver-oracle/README.md), nightly): XPowersLib sets and
+  reads the charger and its ADC.
 
 ## Datasheets
 

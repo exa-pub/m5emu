@@ -1,15 +1,12 @@
 use super::*;
+use crate::net::tcp::{FIN, PSH};
 use std::net::TcpListener;
 
-fn flow() -> Tcp {
-    Tcp { id: 0, guest_mac: [2; 6], guest_ip: [10, 0, 2, 15], guest_port: 1234,
-        dst_ip: [127, 0, 0, 1], dst_port: 80, transport: Transport::Closed,
-        guest_write: GuestWrite::Open, host_closed: false,
-        our_seq: 100, guest_seq: 200, guest_window: WINDOW,
-        mss: MSS, to_host: VecDeque::new(), unacked: VecDeque::new(), last_activity_us: 0,
-        dup_acks: 0, persist_at_us: None, persist_backoff: 0 }
-}
+const GUEST: [u8; 4] = [10, 0, 2, 15];
+const HOST: [u8; 4] = [127, 0, 0, 1];
+const WINDOW: u16 = 65_535;
 
+/// A segment from the guest's port 1234 to port 80.
 fn segment(seq: u32, ack: u32, flags: u8, data: &[u8]) -> Vec<u8> {
     let mut seg = vec![0; 20];
     seg[..2].copy_from_slice(&1234u16.to_be_bytes());
@@ -20,6 +17,26 @@ fn segment(seq: u32, ack: u32, flags: u8, data: &[u8]) -> Vec<u8> {
     seg[14..16].copy_from_slice(&WINDOW.to_be_bytes());
     seg.extend_from_slice(data);
     seg
+}
+/// A flow that has seen the guest's SYN with sequence number 199.
+fn flow(transport: Transport) -> Tcp {
+    let syn = segment(199, 0, SYN, &[]);
+    Tcp { id: 0, conn: Conn::new(Ends { guest_mac: [2; 6], guest_ip: GUEST, guest_port: 1234, dst_ip: HOST, dst_port: 80 }, 99, &Segment::parse(&syn).unwrap()),
+          transport, host_shut: false, last_activity_us: 0 }
+}
+/// The same, past its handshake: the guest's next byte is 200, the relay's 100.
+fn open_flow(transport: Transport) -> Tcp {
+    let mut c = flow(transport);
+    c.conn.syn_ack(0);
+    c.conn.segment_in(&Segment::parse(&segment(200, 100, ACK, &[])).unwrap(), 0, &mut Vec::new());
+    c
+}
+fn guest(nat: &mut Nat, seg: &[u8], now_us: u64) -> Vec<Vec<u8>> { nat.tcp_in(&[2; 6], &GUEST, &HOST, seg, now_us) }
+/// (flags, seq, ack, payload) of a frame for the guest.
+fn read(frame: &[u8]) -> (u8, u32, u32, &[u8]) {
+    let t = &frame[34..];
+    let hl = (t[12] >> 4) as usize * 4;
+    (t[13], u32::from_be_bytes(t[4..8].try_into().unwrap()), u32::from_be_bytes(t[8..12].try_into().unwrap()), &t[hl..])
 }
 
 fn socket_pair() -> (TcpStream, TcpStream) {
@@ -40,64 +57,6 @@ fn poll_ready(nat: &mut Nat, now_us: u64) -> Vec<Vec<u8>> {
         assert!(std::time::Instant::now() < deadline, "loopback delivery timed out");
         std::thread::yield_now();
     }
-}
-
-#[test]
-fn syn_data_and_fin_share_retransmission_and_cumulative_ack() {
-    let mut c = flow();
-    for (flags, data) in [(SYN | ACK, Vec::new()), (PSH | ACK, b"hello".to_vec()), (FIN | ACK, Vec::new())] {
-        let seq = c.our_seq;
-        let frame = c.send(flags, data.clone(), 10);
-        assert!(c.retransmit(RETRANSMIT_US).is_none());
-        assert_eq!(c.retransmit(RETRANSMIT_US + 10).unwrap(), frame);
-        assert_eq!(u32::from_be_bytes(frame[38..42].try_into().unwrap()), seq);
-        assert_eq!(transport_checksum(&c.dst_ip, &c.guest_ip, 6, &frame[34..]), 0);
-        c.acknowledge(c.our_seq);
-        assert!(c.unacked.is_empty());
-    }
-    assert_eq!(c.our_seq, 107);
-}
-
-#[test]
-fn partial_and_wrapping_ack_preserve_unsent_sequence_space() {
-    let mut c = flow();
-    c.our_seq = u32::MAX - 2;
-    c.send(PSH | ACK, b"abcdef".to_vec(), 0);
-    c.send(FIN | ACK, Vec::new(), 0);
-    c.acknowledge(1000); // ACK beyond what we sent is ignored
-    assert_eq!(c.in_flight(), 7);
-    c.acknowledge(0);
-    assert_eq!(c.unacked[0].data, b"def");
-    assert_eq!(c.unacked[0].seq, 0);
-    c.acknowledge(4);
-    assert!(c.unacked.is_empty());
-}
-
-#[test]
-fn guest_fin_is_in_order_and_idempotent_including_payload() {
-    let mut c = flow();
-    c.accept(201, b"", true);
-    assert_eq!(c.guest_seq, 200);
-    c.accept(200, b"abc", true);
-    assert_eq!(c.guest_seq, 204);
-    c.accept(200, b"abc", true);
-    c.accept(203, b"", true);
-    assert_eq!(c.guest_seq, 204);
-    assert_eq!(c.to_host.make_contiguous(), b"abc");
-    assert!(c.guest_write == GuestWrite::Draining);
-}
-
-#[test]
-fn full_guest_buffer_does_not_ack_unstored_bytes_or_fin() {
-    let mut c = flow();
-    c.accept(200, &vec![7; WINDOW as usize], false);
-    let next = c.guest_seq;
-    c.accept(next, &[8], true);
-    assert_eq!(c.guest_seq, next);
-    assert_eq!(c.to_host.len(), WINDOW as usize);
-    assert!(c.guest_write == GuestWrite::Open);
-    let ack = c.segment(ACK, &[], c.our_seq);
-    assert_eq!(&ack[48..50], &[0, 0]); // advertised window
 }
 
 struct ShortWriter { bytes: Vec<u8>, allowance: usize }
@@ -125,131 +84,12 @@ fn short_write_and_would_block_preserve_exact_remaining_bytes() {
 }
 
 #[test]
-fn fin_waits_for_host_write_drain_and_remains_until_acknowledged() {
-    let (socket, mut host) = socket_pair();
-    let mut nat = Nat::new(false);
-    let mut c = flow(); c.transport = Transport::Connected(Some(socket));
-    nat.tcp.push(c);
-    let reply = nat.tcp_in(&[2; 6], &[10, 0, 2, 15], &[127, 0, 0, 1], &segment(200, 100, ACK | FIN, b"hello"), 0);
-    assert_eq!(reply.len(), 1);
-    nat.poll(1);
-    let mut received = Vec::new(); host.read_to_end(&mut received).unwrap();
-    assert_eq!(received, b"hello");
-    host.shutdown(std::net::Shutdown::Write).unwrap();
-    let sent = poll_ready(&mut nat, 2);
-    assert_eq!(sent.len(), 1);
-    assert_eq!(sent[0][47], ACK | FIN);
-    assert_eq!(nat.poll(RETRANSMIT_US + 2), sent);
-    assert_eq!(nat.tcp.len(), 1);
-    nat.tcp_in(&[2; 6], &[10, 0, 2, 15], &[127, 0, 0, 1], &segment(206, 101, ACK, &[]), RETRANSMIT_US + 3);
-    nat.poll(RETRANSMIT_US + 4);
-    assert!(matches!(nat.tcp[0].transport, Transport::TimeWait));
-    let reply = nat.tcp_in(&[2; 6], &[10, 0, 2, 15], &[127, 0, 0, 1], &segment(205, 101, ACK | FIN, &[]), RETRANSMIT_US + 5);
-    assert_eq!(reply.len(), 1);
-    assert_eq!(u32::from_be_bytes(reply[0][42..46].try_into().unwrap()), 206);
-    nat.poll(RETRANSMIT_US + 5 + TIME_WAIT_US);
-    assert!(nat.tcp.is_empty());
-}
-
-#[test]
-fn dropped_syn_ack_is_resent_on_timer_and_duplicate_syn() {
-    let (socket, _host) = socket_pair();
-    let (tx, rx) = channel(); tx.send(Ok(socket)).unwrap();
-    let mut c = flow(); c.transport = Transport::Connecting(Some(rx));
-    let mut nat = Nat::new(false); nat.tcp.push(c);
-    let syn_ack = nat.poll(0);
-    assert_eq!(syn_ack.len(), 1);
-    assert_eq!(nat.poll(RETRANSMIT_US), syn_ack);
-    assert_eq!(nat.tcp_in(&[2; 6], &[10, 0, 2, 15], &[127, 0, 0, 1], &segment(199, 0, SYN, &[]), RETRANSMIT_US + 1), syn_ack);
-    nat.tcp_in(&[2; 6], &[10, 0, 2, 15], &[127, 0, 0, 1], &segment(200, 101, ACK, &[]), RETRANSMIT_US + 2);
-    assert!(nat.poll(RETRANSMIT_US * 2).is_empty());
-}
-
-#[test]
-fn host_reads_fill_the_guests_window_and_stop_there() {
-    let (socket, mut host) = socket_pair();
-    host.write_all(&vec![7; WINDOW as usize * 2]).unwrap();
-    let mut c = flow(); c.transport = Transport::Connected(Some(socket));
-    let mut nat = Nat::new(false); nat.tcp.push(c);
-    let mut frames = poll_ready(&mut nat, 0);
-    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(1);
-    while nat.tcp[0].in_flight() < WINDOW as usize && std::time::Instant::now() < deadline { frames.extend(nat.poll(0)); }
-    assert_eq!(frames.iter().map(|frame| frame.len() - 54).sum::<usize>(), WINDOW as usize);
-    assert!(frames.iter().all(|f| f.len() - 54 <= MSS), "segments of the guest's MSS");
-    assert!(nat.poll(1).is_empty());
-    assert_eq!(nat.tcp[0].in_flight(), WINDOW as usize);
-}
-
-#[test]
-fn a_zero_window_is_probed_behind_the_window_not_with_data() {
-    let (socket, mut host) = socket_pair();
-    host.write_all(b"hello").unwrap();
-    let mut c = flow(); c.transport = Transport::Connected(Some(socket)); c.guest_window = 0;
-    let mut nat = Nat::new(false); nat.tcp.push(c);
-    assert!(nat.poll(0).is_empty(), "nothing goes into a shut window");
-    assert!(nat.poll(PERSIST_US - 1).is_empty());
-    let probe = nat.poll(PERSIST_US);
-    assert_eq!(probe.len(), 1);
-    assert_eq!(probe[0].len(), 54, "no payload");
-    assert_eq!(u32::from_be_bytes(probe[0][38..42].try_into().unwrap()), 99, "one byte behind the next sequence number");
-    assert!(nat.poll(PERSIST_US * 2).is_empty(), "the persist timer backs off");
-    // the guest's window update opens it: the data goes at the next poll
-    nat.tcp_in(&[2; 6], &[10, 0, 2, 15], &[127, 0, 0, 1], &segment(200, 100, ACK, &[]), PERSIST_US * 2 + 1);
-    let data = poll_ready(&mut nat, PERSIST_US * 2 + 2);
-    assert_eq!(&data[0][54..], b"hello");
-}
-
-#[test]
-fn three_duplicate_acks_resend_the_oldest_segment_at_once() {
-    let mut c = flow();
-    let mut nat = Nat::new(false);
-    c.transport = Transport::Connected(None);
-    let first = c.send(PSH | ACK, vec![1; 100], 0);
-    c.send(PSH | ACK, vec![2; 100], 0);
-    c.send(PSH | ACK, vec![3; 100], 0);
-    nat.tcp.push(c);
-    let dup = || segment(200, 100, ACK, &[]);
-    assert!(nat.tcp_in(&[2; 6], &[10, 0, 2, 15], &[127, 0, 0, 1], &dup(), 10).is_empty());
-    assert!(nat.tcp_in(&[2; 6], &[10, 0, 2, 15], &[127, 0, 0, 1], &dup(), 11).is_empty());
-    assert_eq!(nat.tcp_in(&[2; 6], &[10, 0, 2, 15], &[127, 0, 0, 1], &dup(), 12), vec![first], "fast retransmit");
-}
-
-#[test]
-fn the_syn_ack_announces_an_mss_and_the_guests_mss_bounds_segments() {
-    assert_eq!(guest_mss(&[2, 4, 0x05, 0xb4]), 1460);
-    assert_eq!(guest_mss(&[1, 1, 2, 4, 0x02, 0x18]), 536);
-    assert_eq!(guest_mss(&[]), DEFAULT_MSS);
-    let mut c = flow();
-    let syn_ack = c.send(SYN | ACK, Vec::new(), 0);
-    assert_eq!(syn_ack[14 + 20 + 12] >> 4, 6, "a 24-byte header");
-    assert_eq!(&syn_ack[14 + 40..14 + 44], &[2, 4, 0x05, 0xb4]);
-}
-
-#[test]
 fn connector_permits_are_bounded_until_the_worker_drops_them() {
     let counter = AtomicUsize::new(0);
     let mut permits: Vec<_> = (0..MAX_CONNECTS).map(|_| ConnectPermit::acquire(&counter).unwrap()).collect();
     assert!(ConnectPermit::acquire(&counter).is_none());
     permits.pop();
     assert!(ConnectPermit::acquire(&counter).is_some());
-}
-
-#[test]
-fn time_wait_is_evicted_only_after_a_connect_worker_is_admitted() {
-    // Final-ACK retry records cannot monopolize live-flow slots during connection churn.
-    // Inject admission results so concurrent real workers cannot affect this test.
-    let mut nat = Nat::new(false);
-    for port in 0..MAX_FLOWS {
-        let mut c = flow(); c.guest_port = port as u16; c.transport = Transport::TimeWait;
-        nat.tcp.push(c);
-    }
-    nat.tcp_in_with_connect(&[2; 6], &[10, 0, 2, 15], &[127, 0, 0, 1], &segment(199, 0, SYN, &[]), 0, |_| None);
-    assert_eq!(nat.tcp.len(), MAX_FLOWS);
-    assert!(nat.tcp.iter().all(|c| matches!(c.transport, Transport::TimeWait)));
-    let (_tx, rx) = channel();
-    nat.tcp_in_with_connect(&[2; 6], &[10, 0, 2, 15], &[127, 0, 0, 1], &segment(199, 0, SYN, &[]), 0, |_| Some(rx));
-    assert_eq!(nat.tcp.len(), MAX_FLOWS);
-    assert!(matches!(nat.tcp.last().unwrap().transport, Transport::Connecting(_)));
 }
 
 #[test]
@@ -277,19 +117,6 @@ fn udp_at_capacity_reuses_existing_flows_and_evicts_the_least_recent() {
 }
 
 #[test]
-fn short_and_invalid_tcp_headers_are_rejected() {
-    let mut nat = Nat::new(false);
-    for len in 0..64 {
-        for offset in 0..16 {
-            let mut seg = vec![0; len];
-            if len > 12 { seg[12] = offset << 4; }
-            assert!(nat.tcp_in(&[2; 6], &[10, 0, 2, 15], &[127, 0, 0, 1], &seg, 0).is_empty());
-        }
-    }
-    assert!(nat.tcp.is_empty());
-}
-
-#[test]
 fn udp_ignores_other_senders_and_preserves_dns_reply_address() {
     let resolver = UdpSocket::bind((Ipv4Addr::LOCALHOST, 0)).unwrap();
     resolver.set_read_timeout(Some(std::time::Duration::from_secs(1))).unwrap();
@@ -306,13 +133,105 @@ fn udp_ignores_other_senders_and_preserves_dns_reply_address() {
     assert_eq!(&frames[0][42..], b"answer");
 }
 
+
+#[test]
+fn a_connection_carries_both_directions_and_both_ends() {
+    let (socket, mut host) = socket_pair();
+    let mut nat = Nat::new(false);
+    nat.tcp.push(open_flow(Transport::Connected(Some(socket))));
+    assert!(guest(&mut nat, &segment(200, 100, ACK | FIN, b"hello"), 0).is_empty(), "acknowledged with what comes back, or later");
+    nat.poll(1);
+    let mut received = Vec::new(); host.read_to_end(&mut received).unwrap();
+    assert_eq!(received, b"hello", "the data, then the guest's end");
+    host.write_all(b"bye").unwrap();
+    assert_eq!(read(&poll_ready(&mut nat, 2)[0]), (PSH | ACK, 100, 206, &b"bye"[..]), "the other direction goes on");
+    host.shutdown(std::net::Shutdown::Write).unwrap();
+    assert_eq!(read(&poll_ready(&mut nat, 3)[0]), (FIN | ACK, 103, 206, &[][..]));
+    guest(&mut nat, &segment(206, 104, ACK, &[]), 4);
+    nat.poll(5);
+    assert!(matches!(nat.tcp[0].transport, Transport::TimeWait), "the host's socket is released");
+    assert_eq!(read(&guest(&mut nat, &segment(205, 104, ACK | FIN, &[]), 6)[0]).2, 206, "a FIN sent again is acknowledged again");
+    // the guest closed first: its port is free at once
+    let (_tx, rx) = channel();
+    nat.tcp_in_with_connect(&[2; 6], &GUEST, &HOST, &segment(50, 0, SYN, &[]), 7, |_| Some(rx));
+    assert_eq!(nat.tcp.len(), 1);
+    assert!(matches!(nat.tcp[0].transport, Transport::Connecting(_)));
+}
+
+#[test]
+fn the_syn_ack_follows_the_hosts_connect_and_a_refusal_resets() {
+    let (socket, _host) = socket_pair();
+    let (tx, rx) = channel(); tx.send(Ok(socket)).unwrap();
+    let mut nat = Nat::new(false);
+    nat.tcp.push(flow(Transport::Connecting(Some(rx))));
+    assert!(guest(&mut nat, &segment(199, 0, SYN, &[]), 0).is_empty(), "nothing to answer yet");
+    let syn_ack = nat.poll(0);
+    assert_eq!(read(&syn_ack[0]), (SYN | ACK, 99, 200, &[][..]));
+    let (tx, rx) = channel(); tx.send(Err(ErrorKind::ConnectionRefused.into())).unwrap();
+    let mut nat = Nat::new(false);
+    nat.tcp.push(flow(Transport::Connecting(Some(rx))));
+    assert_eq!(read(&nat.poll(0)[0]).0, RST | ACK);
+    assert!(nat.tcp.is_empty());
+    assert_eq!(nat.tcp_refused, 1);
+}
+
+#[test]
+fn a_full_table_makes_room_for_a_new_connection_once_the_host_connects() {
+    // Inject admission results so concurrent real workers cannot affect this test.
+    let mut nat = Nat::new(false);
+    for port in 0..MAX_FLOWS {
+        let mut c = open_flow(Transport::Connected(None)); c.conn.ends.guest_port = 10_000 + port as u16; c.last_activity_us = 100 - port as u64;
+        nat.tcp.push(c);
+    }
+    nat.tcp[5].transport = Transport::TimeWait;
+    nat.tcp_in_with_connect(&[2; 6], &GUEST, &HOST, &segment(199, 0, SYN, &[]), 0, |_| None);
+    assert!(nat.tcp.iter().all(|c| c.conn.ends.guest_port != 1234), "no connect to spare: nothing changes");
+    let (_tx, rx) = channel();
+    nat.tcp_in_with_connect(&[2; 6], &GUEST, &HOST, &segment(199, 0, SYN, &[]), 0, |_| Some(rx));
+    assert!(nat.tcp.iter().all(|c| c.conn.ends.guest_port != 10_005), "a connection that is over goes first");
+    nat.tcp.last_mut().unwrap().conn.ends.guest_port = 1;
+    nat.tcp.last_mut().unwrap().last_activity_us = 200;
+    let (_tx, rx) = channel();
+    nat.tcp_in_with_connect(&[2; 6], &GUEST, &HOST, &segment(199, 0, SYN, &[]), 200, |_| Some(rx));
+    assert_eq!((nat.tcp.len(), nat.tcp_evicted), (MAX_FLOWS, 1));
+    assert!(nat.tcp.iter().all(|c| c.conn.ends.guest_port != 10_000 + MAX_FLOWS as u16 - 1), "then the one quiet for longest");
+}
+
+#[test]
+fn a_quiet_connection_outlives_two_hours_and_then_a_segment_is_refused() {
+    let mut nat = Nat::new(false);
+    let (socket, _host) = socket_pair();
+    nat.tcp.push(open_flow(Transport::Connected(Some(socket))));
+    nat.poll(7_200_000_000);
+    assert_eq!(nat.tcp.len(), 1, "RFC 5382: at least 2 h 4 min");
+    nat.poll(TCP_IDLE_US);
+    assert!(nat.tcp.is_empty());
+    assert_eq!(read(&guest(&mut nat, &segment(200, 100, ACK, b"late"), TCP_IDLE_US + 1)[0]), (RST, 100, 0, &[][..]));
+}
+
+#[test]
+fn large_datagrams_come_in_fragments() {
+    let peer = UdpSocket::bind((Ipv4Addr::LOCALHOST, 0)).unwrap();
+    peer.set_read_timeout(Some(std::time::Duration::from_secs(1))).unwrap();
+    let mut nat = Nat::new(false);
+    nat.udp_out(&[2; 6], &GUEST, 1234, &HOST, &HOST, peer.local_addr().unwrap().port(), b"go", 0);
+    let mut bytes = [0; 8];
+    let (_, from) = peer.recv_from(&mut bytes).unwrap();
+    let big: Vec<u8> = (0..4000u32).map(|i| i as u8).collect();
+    peer.send_to(&big, from).unwrap();
+    let frames = poll_ready(&mut nat, 1);
+    assert_eq!(frames.iter().map(|f| f.len() - 34).collect::<Vec<_>>(), [1480, 1480, 4008 - 2960]);
+    let flags: Vec<u16> = frames.iter().map(|f| u16::from_be_bytes([f[20], f[21]])).collect();
+    assert_eq!(flags, [0x2000, 0x2000 | 185, 370]);
+    assert!(frames.iter().all(|f| crate::net::packet::checksum(&f[14..34], 0) == 0 && f[18..20] == frames[0][18..20]));
+}
+
 #[test]
 fn a_loaded_flow_list_grows_to_the_saved_one() {
     // the world's own endpoints hold flows without host sockets: a snapshot saves them, and a
     // machine that had fewer when it was built makes the missing ones on load
-    let mut saved = vec![flow(), flow()];
-    saved[1].transport = Transport::Connected(None);
-    saved[1].our_seq = 7;
+    let mut saved = vec![open_flow(Transport::TimeWait), open_flow(Transport::Connected(None))];
+    saved[1].conn.data(vec![1, 2, 3], 5);
     let mut s = emu_snap::Snapper::saver();
     emu_snap::Snap::snap(&mut saved, &mut s);
     let mut loaded: Vec<Tcp> = Vec::new();
@@ -321,5 +240,5 @@ fn a_loaded_flow_list_grows_to_the_saved_one() {
     l.finish().unwrap();
     assert_eq!(loaded.len(), 2);
     assert!(matches!(loaded[1].transport, Transport::Connected(None)));
-    assert_eq!(loaded[1].our_seq, 7);
+    assert!(!loaded[1].conn.all_acked());
 }

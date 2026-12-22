@@ -67,6 +67,8 @@ const VPAGE_MASK: usize = (1 << VPAGE_SHIFT) - 1;
 const MAX_TICK_DEFER: u32 = 256;
 /// The same while every device is quiet.
 const QUIET_TICK_DEFER: u32 = 32768;
+/// Asleep nothing runs but the RTC domain, whose timer names its own deadline: 1 ms for the rest.
+const ASLEEP_TICK_DEFER: u32 = 240_000;
 
 #[derive(emu_snap::Snap)]
 pub struct SocBus {
@@ -101,6 +103,9 @@ pub struct SocBus {
     code_blk: Vec<u8>,
     tick_pending: u32,
     tick_budget: u32,
+    /// `M5EMU_EAGER_DEVICES`: device time is delivered at every round, as `esp_soc::devtime` does
+    #[snap(skip)]
+    eager: bool,
     board_edges: bool,
     /// (output enable of pins in plain GPIO mode, output latch) as last shown to the board
     gpio_drive: (u64, u64),
@@ -110,6 +115,10 @@ pub struct SocBus {
     timing_penalty: u32,
     /// the PWM signal each pin carries, as last told to the board
     pwm: [Option<(f64, f64)>; 40],
+    /// frames on the line to each I2S receiver from a transmitter of the chip (`i2s_loop`)
+    i2s_line: [std::collections::VecDeque<[i16; 2]>; 2],
+    /// LEDC duty updates the board has been told of
+    ledc_latched: u64,
     /// the board's speaker pin, and the sound made on it
     pub speaker: esp_soc::pinaudio::PinSpeaker,
     /// audio the host has not collected yet is bounded to this many samples
@@ -126,7 +135,7 @@ impl SocBus {
             rom1: Vec::new(), rtc_fast: vec![0; RTC_SIZE as usize], rtc_slow: vec![0; RTC_SIZE as usize],
             flash: vec![0xff; flash_size], psram: vec![0; psram_size], mmu: [vec![MMU_INVALID; MMU_ENTRIES], vec![MMU_INVALID; MMU_ENTRIES]],
             periph: Peripherals::new(mac), board: Box::new(esp_soc::NoBoard), cycles: 0, cpu_clock: esp_soc::cpu_clock::CpuClock::new(CPU_HZ), last_fault: None, irq_dirty: false, gpio_events: None, debug: Default::default(),
-            tlb: vec![TlbEntry::EMPTY; TLB_ENTRIES], page_ver: Vec::new(), ver_base: [0; 8], code_blk: Vec::new(), tick_pending: 0, tick_budget: 0, board_edges: false, gpio_drive: (0, 0), ext_cache: None, timing_penalty: 0, pwm: [None; 40], speaker: esp_soc::pinaudio::PinSpeaker::new(CPU_HZ),
+            tlb: vec![TlbEntry::EMPTY; TLB_ENTRIES], page_ver: Vec::new(), ver_base: [0; 8], code_blk: Vec::new(), tick_pending: 0, tick_budget: 0, eager: std::env::var_os("M5EMU_EAGER_DEVICES").is_some(), board_edges: false, gpio_drive: (0, 0), ext_cache: None, timing_penalty: 0, pwm: [None; 40], ledc_latched: 0, i2s_line: Default::default(), speaker: esp_soc::pinaudio::PinSpeaker::new(CPU_HZ),
             audio_keep: 48_000 * 2 * 60, air_host: Default::default(),
         };
         b.set_flash_jedec();
@@ -377,7 +386,7 @@ impl SocBus {
             let mut signal = if enabled { self.periph.ledc.output(sel & 0x1ff) } else { None };
             if sel & (1 << 9) != 0 { signal = signal.map(|(hz, duty)| (hz, 1.0 - duty)); }
             // the motor-control PWM unit (its model applies the matrix inversion itself)
-            if signal.is_none() && enabled { signal = self.periph.mcpwm[0].output(&self.periph.gpio.g, pin).map(|(hz, duty)| (hz, duty as f64 / 65535.0)); }
+            if signal.is_none() && enabled { signal = self.periph.mcpwm.iter().find_map(|m| m.output(&self.periph.gpio.g, pin)).map(|(hz, duty)| (hz, duty as f64 / 65535.0)); }
             if signal != self.pwm[pin as usize] {
                 self.pwm[pin as usize] = signal;
                 self.board.pwm_changed(pin, signal);
@@ -408,7 +417,8 @@ impl SocBus {
         let g = &self.periph.gpio.g;
         let mut plain = 0u64;
         for pin in 0..40 { if g.func_out_sel[pin] & 0x1ff == periph::SIG_GPIO { plain |= 1 << pin; } }
-        let drive = (g.enable & plain, g.out);
+        let (out, enable) = g.driven();
+        let drive = (enable & plain, out);
         if g.changes.is_empty() && drive == self.gpio_drive { return; }
         self.gpio_drive = drive;
         let changes = std::mem::take(&mut self.periph.gpio.g.changes);
@@ -466,14 +476,14 @@ impl SocBus {
             if off >= 0x80 { self.periph.spi[i].w[((off - 0x80) / 4) as usize] = v; } else { self.periph.spi[i].regs.write(off, v); }
             return;
         }
-        self.flush_ticks();
+        self.deliver_ticks();
         let old_input = self.periph.gpio.g.input;
         let fx = self.periph.write32(a, v);
         // DPORT_CPU_PER_CONF, RTC_CNTL_CLK_CONF, APB_CTRL_SYSCLK_CONF: the CPU clock
         if matches!(a, 0x3ff0_003c | 0x3ff4_8070 | 0x3ff6_6000) { self.refresh_cpu_clock(); }
         if (a - PERIPH_BASE) >> 12 == 0x44 || !self.periph.gpio.g.changes.is_empty() { self.deliver_gpio_outputs(); }
         match ((a - PERIPH_BASE) >> 12, (a - PERIPH_BASE) & 0xfff) {
-            (0x59 | 0x5e, _) | (0x44, 0x530..=0x5cc) => self.deliver_pwm(),
+            (0x59 | 0x5e | 0x6c, _) | (0x44, 0x530..=0x5cc) => self.deliver_pwm(),
             // RTC_IO_PAD_DAC1 / PAD_DAC2: the DACs on GPIO 25 and 26 (XPD_DAC bit 18, the value in 19..26)
             (0x48, off @ (0x484 | 0x488)) if self.speaker.pin == Some(if off == 0x484 { 25 } else { 26 }) => {
                 let v = self.periph.read32(a);
@@ -482,6 +492,19 @@ impl SocBus {
             }
             _ => {}
         }
+        // RTC_MEM_CONF (0x3FF4_8100): START (8) runs the CRC of LEN + 1 words of RTC FAST memory from
+        // word ADDR into RTC_MEM_CRC_RES, FINISH (31) shows it is there. The ROM and ESP-IDF take
+        // it over the wake stub before a deep sleep and compare it after. Which CRC it is is a
+        // guess (CRC-32, little endian): only the hardware ever computes it.
+        if a == 0x3ff4_8100 {
+            let conf = self.periph.rtc.ram.read(0x100) & !(1 << 31);
+            if v & 1 << 8 != 0 {
+                let (from, words) = ((v >> 9 & 0x7ff) as usize * 4, (v >> 20 & 0x7ff) as usize + 1);
+                let crc = self.rtc_fast.iter().chain(std::iter::repeat(&0)).skip(from).take(words * 4).fold(!0u32, |crc, &b| (0..8).fold(crc ^ b as u32, |c, _| c >> 1 ^ if c & 1 != 0 { 0xedb8_8320 } else { 0 }));
+                self.periph.rtc.ram.write(0x104, !crc);
+                self.periph.rtc.ram.write(0x100, conf | 1 << 31);
+            } else { self.periph.rtc.ram.write(0x100, conf); }
+        }
         // a transmission the MAC was just given starts contending now
         if (a - PERIPH_BASE) >> 12 == 0x73 && !self.periph.wifi.tx_pending.is_empty() { self.refresh_tick_budget(); }
         if fx.contains(WriteEffect::SPI_EXEC) {
@@ -489,7 +512,7 @@ impl SocBus {
         }
         // GPIO output writes are frequent and move an interrupt line only through an armed input
         if (0x3FF4_4004..=0x3FF4_4018).contains(&a) {
-            self.irq_dirty |= (old_input ^ self.periph.gpio.g.input) & self.periph.gpio.g.int_ena_pins != 0;
+            self.irq_dirty |= self.periph.fabric.watched() || (old_input ^ self.periph.gpio.g.input) & self.periph.gpio.g.int_ena_pins != 0;
         } else {
             self.irq_dirty = true;
         }
@@ -525,8 +548,13 @@ impl SocBus {
         let tx = match t.tx_dma { Some(desc) => self.dma_gather(desc, t.tx_bits.div_ceil(8)), None => t.tx.clone() };
         if self.periph.spi[i].log { if let Some(desc) = t.tx_dma { eprintln!("[spi{i}] dma out from {desc:#010x}: {} bytes, {} non-zero, {:02x?}", tx.len(), tx.iter().filter(|&&b| b != 0).count(), &tx[..tx.len().min(8)]); } }
         let pins = self.spi_pins(i, t.cs);
-        let rx = self.board.spi_exchange(&SpiTransfer { host: i as u8, pins, pre: &t.pre, pre_bits: t.pre_bits, dummy_bits: t.dummy_bits, tx: &tx, tx_bits: t.tx_bits.min(tx.len() * 8),
+        let mut rx = self.board.spi_exchange(&SpiTransfer { host: i as u8, pins, pre: &t.pre, pre_bits: t.pre_bits, dummy_bits: t.dummy_bits, tx: &tx, tx_bits: t.tx_bits.min(tx.len() * 8),
                                                          rx_bits: t.rx_bits, full_duplex: t.full_duplex, cs_keep: t.cs_keep });
+        // the host's own MOSI (HSPID 10, VSPID 65) on the pad its MISO (HSPIQ 9, VSPIQ 64) comes from:
+        // in full duplex it hears what it sends
+        let (q, d) = if i == 2 { (9, 10) } else { (64, 65) };
+        let g = &self.periph.gpio.g;
+        if t.full_duplex && t.rx_bits > 0 && g.input_route(q).is_some_and(|(pin, invert)| !invert && pin < 40 && g.func_out_sel[pin as usize] & 0x3ff == d) { rx = tx.clone(); }
         if let Some(desc) = t.rx_dma { self.dma_scatter(desc, &rx); }
         self.periph.spi[i].finish_transfer(&t, &rx);
     }
@@ -676,6 +704,7 @@ impl SocBus {
             self.speaker.line(now, rate, &levels);
             return;
         }
+        if let Some(pin) = line { self.i2s_loop(i, pin, data); }
         let mut samples = self.periph.i2s[i].samples_of(data);
         if self.periph.i2s[i].serial_out() {
             if let Some(pin) = self.periph.gpio.pin_for_signal(i2s::SIG_DATA_OUT[i]) {
@@ -686,6 +715,33 @@ impl SocBus {
             }
         }
         self.periph.i2s[i].sent(&samples);
+    }
+    /// The frames unit `from` sends on `pin` (left, right as `samples_of` has them), for a running
+    /// receiver whose data input the matrix takes from the same pad. The two are taken to share a
+    /// clock: a frame out is a frame in.
+    fn i2s_loop(&mut self, from: usize, pin: u8, data: &[u8]) {
+        for to in 0..2 {
+            let sel = self.periph.gpio.g.func_in_sel[if to == 0 { 155 } else { 181 }];
+            if sel & 0x80 == 0 || (sel & 0x3f) as u8 != pin { continue; }
+            if !self.periph.i2s[to].rx_running() { self.i2s_line[to].clear(); continue; }
+            let channels = self.periph.i2s[from].channels() as usize;
+            let samples = self.periph.i2s[from].samples_of(data);
+            let queue = &mut self.i2s_line[to];
+            for f in samples.chunks_exact(channels) { queue.push_back([f[0], *f.last().unwrap()]); }
+            let excess = queue.len().saturating_sub(4096);
+            queue.drain(..excess);
+        }
+    }
+    /// Receive data from a transmitter of the chip on the same pad (`i2s_loop`), if one drives it.
+    fn i2s_looped(&mut self, i: usize, bytes: u32) -> Option<Vec<u8>> {
+        let sel = self.periph.gpio.g.func_in_sel[if i == 0 { 155 } else { 181 }];
+        let pin = (sel & 0x80 != 0).then_some((sel & 0x3f) as usize).filter(|&p| p < 40)?;
+        if !i2s::SIG_DATA_OUT.contains(&(self.periph.gpio.g.func_out_sel[pin] & 0x1ff)) { return None; }
+        let dev = &mut self.periph.i2s[i];
+        let frames = if dev.rx_layout().1 == 1 { dev.samples_needed(bytes) } else { (bytes / dev.rx_frame_bytes()) as usize };
+        let queue = &mut self.i2s_line[i];
+        let line: Vec<[i16; 2]> = (0..frames).map(|_| queue.pop_front().unwrap_or([0; 2])).collect();
+        Some(dev.receive_line(bytes, &line))
     }
     /// What the board puts on the receiver's data input for `bytes` of receive data: one sample
     /// a frame, at the receive rate. The data input is I2SnI_DATA_IN15 (soc/esp32/include/soc/
@@ -733,9 +789,11 @@ impl SocBus {
             let (size, pos) = (dw0 & 0xfff, self.periph.i2s[i].rx_pos);
             let n = bytes.min(size.saturating_sub(pos));
             if n > 0 {
-                let data = match self.i2s_tdm_sound(i, n) {
-                    Some((wire, per_word)) => self.periph.i2s[i].receive_tdm(n, &wire, per_word),
-                    None => { let sound = self.i2s_sound(i, n); self.periph.i2s[i].receive(n, &sound) }
+                let data = if let Some(data) = self.i2s_looped(i, n) { data } else {
+                    match self.i2s_tdm_sound(i, n) {
+                        Some((wire, per_word)) => self.periph.i2s[i].receive_tdm(n, &wire, per_word),
+                        None => { let sound = self.i2s_sound(i, n); self.periph.i2s[i].receive(n, &sound) }
+                    }
                 };
                 self.guest_write(buf.wrapping_add(pos), &data);
             }
@@ -762,7 +820,9 @@ impl SocBus {
     fn wifi_tx_step(&mut self) {
         for (slot, desc) in std::mem::take(&mut self.periph.wifi.tx_pending) {
             let (dw0, pkt) = (self.word(desc), self.word(desc.wrapping_add(4)));
-            let frame = self.guest_read(pkt, ((dw0 >> 12) & 0xfff) as usize);
+            // the length counts the FCS, as the slot's PLCP LENGTH does (its field reads the same): the
+            // MAC writes it, memory holds whatever was there
+            let frame = self.guest_read(pkt, (((dw0 >> 12) & 0xfff) as usize).saturating_sub(4));
             if self.periph.wifi.log || self.debug.has("wifi-frames") { eprintln!("[wifi] TX slot {} desc {:#010x} pkt {:#010x} {}", slot, desc, pkt, world::wifi::describe(&frame)); }
             let now_us = self.now_us();
             // the rate the library chose: the slot's PLCP1 word (`mac_tx_set_plcp1`, 0x3FF7_4258 - 0x3C × slot)
@@ -881,8 +941,17 @@ impl SocBus {
     /// How long device work may now be deferred: until the next timer alarm, the board's next
     /// event, or the backstop.
     pub fn refresh_tick_budget(&mut self) {
-        let cap = if self.cadence_active() { MAX_TICK_DEFER } else { QUIET_TICK_DEFER };
+        let cap = if self.periph.rtc.sleep.asleep { ASLEEP_TICK_DEFER } else if self.cadence_active() { MAX_TICK_DEFER } else { QUIET_TICK_DEFER };
         let mut budget = self.periph.cycles_until_timer().clamp(1, cap);
+        if self.periph.rtc.sleep.asleep {
+            // everything but the RTC domain and the board stands still, what was due included
+            if let Some(deadline) = self.board.next_deadline() {
+                let until = u64::from(self.tick_pending).saturating_add(deadline.saturating_sub(self.cycles)).clamp(1, u64::from(cap));
+                budget = budget.min(until as u32);
+            }
+            self.tick_budget = budget;
+            return;
+        }
         // the air names its next event (a PPDU's end, a beacon, the network's poll): no need to
         // look before it; once it is due, look every MAX_TICK_DEFER cycles as long as it stays due
         if let Some(t) = self.periph.wifi.air.next_event_us() {
@@ -931,23 +1000,39 @@ impl SocBus {
     /// Follow the CPU clock the registers select (`Peripherals::cpu_hz`).
     pub fn refresh_cpu_clock(&mut self) {
         let hz = self.periph.cpu_hz();
-        if self.cpu_clock.set_hz(hz) && self.debug.has("clock") {
+        let changed = self.cpu_clock.set_hz(hz);
+        self.periph.uart_clocks();
+        if changed && self.debug.has("clock") {
             eprintln!("[clock] {:.6} s: CPU at {} MHz", self.cycles as f64 / CPU_HZ as f64, hz as f64 / 1e6);
         }
     }
     pub fn flush_ticks(&mut self) {
         emu_core::prof!(DEVICE_TIME);
-        let c = std::mem::take(&mut self.tick_pending);
-        if c == 0 { return; }
-        self.tick_impl(c);
+        if !self.deliver_ticks() { return; }
         emu_core::prof!(TICK_BUDGET);
         self.refresh_tick_budget();
     }
+    /// `flush_ticks` for a caller that derives the next deadline itself afterwards: whether any
+    /// time had been collected.
+    fn deliver_ticks(&mut self) -> bool {
+        let c = std::mem::take(&mut self.tick_pending);
+        if c == 0 { return false; }
+        self.tick_impl(c);
+        true
+    }
     fn tick_impl(&mut self, cycles: u32) {
         { emu_core::prof!(DEVICE_SET); self.irq_dirty |= self.periph.tick(cycles as u64); }
+        if self.periph.rtc.sleep.asleep {
+            // the digital part stands still; what happens on the pads can wake it
+            if self.board_edges { self.deliver_board_inputs(); } else { self.board.advance_to(self.cycles); }
+            if !self.periph.gpio.g.changes.is_empty() { self.deliver_gpio_outputs(); }
+            return;
+        }
         emu_core::prof!(DEVICE_BOARD);
         if !self.periph.rmt.done.is_empty() { self.deliver_rmt(); }
-        self.periph.gpio.g.input_changes.clear();
+        // a duty written earlier takes effect at the timer's overflow
+        let latched = self.periph.ledc.latched();
+        if latched != self.ledc_latched { self.ledc_latched = latched; self.deliver_pwm(); }
         if self.board_edges { self.deliver_board_inputs(); } else { self.board.advance_to(self.cycles); }
         { emu_core::prof!(DEVICE_AUDIO); self.i2s_step(cycles as u64); }
         if !self.periph.wifi.tx_pending.is_empty() { self.wifi_tx_step(); }
@@ -1091,7 +1176,7 @@ impl Bus for SocBus {
         let time = self.cpu_clock.time_of(cycles);
         self.cycles += time;
         self.tick_pending = self.tick_pending.saturating_add(time.min(u32::MAX as u64) as u32);
-        if self.tick_pending < self.tick_budget { return 0; }
+        if self.tick_pending < self.tick_budget && !self.eager { return 0; }
         self.flush_ticks();
         u32::from(self.irq_dirty)
     }

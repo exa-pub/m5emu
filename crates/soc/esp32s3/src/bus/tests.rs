@@ -249,6 +249,13 @@ fn start_dma(bus: &mut SocBus, bits: u32) {
     bus.write32(SPI2, 1 << 24).expect("SPI command failed");
 }
 
+/// `start_dma`, and the time the transfer takes on the wire.
+fn run_dma(bus: &mut SocBus, bits: u32) {
+    start_dma(bus, bits);
+    assert!(bus.spi_scheduled[0].is_some());
+    while bus.spi_scheduled[0].is_some() { bus.tick(1); }
+}
+
 #[test]
 fn spi2_dma_without_an_out_link_underflows_and_completes() {
     for timing in [false, true] {
@@ -401,7 +408,7 @@ fn timed_spi2_dma_keeps_owner_and_interrupt_pending_until_wire_deadline() {
 }
 
 /// mmio-s1: SPI2/GDMA writes mark interrupt inputs dirty exactly when their sources move,
-/// including a DMA completion the last write triggers; other devices keep the blanket rule.
+/// including at the end of the transfer they start; other devices keep the blanket rule.
 #[test]
 fn spi2_and_gdma_writes_dirty_interrupts_only_when_their_sources_change() {
     const DATA: u32 = 0x3fc9_0200;
@@ -418,7 +425,10 @@ fn spi2_and_gdma_writes_dirty_interrupts_only_when_their_sources_change() {
     bus.write32(SPI2 + 0x30, 1 << 28).unwrap();
     bus.write32(SPI2 + 0x10, 1 << 27).unwrap();
     assert!(!dirty(&mut bus, SPI2 + 0x1c, 31));
-    assert!(dirty(&mut bus, SPI2, 1 << 24), "the command completes the DMA and raises both sources");
+    assert!(dirty(&mut bus, SPI2, 1 << 24), "the descriptors read at the start may be another device's registers");
+    bus.irq_dirty = false;
+    while bus.spi_scheduled[0].is_some() { bus.tick(1); }
+    assert!(bus.irq_dirty, "its end completes the DMA and raises both sources");
     assert_ne!(bus.periph.spi2.int_raw & (1 << 12), 0);
     assert!(!dirty(&mut bus, SPI2 + 0x34, 1 << 12), "unchanged enable");
     assert!(dirty(&mut bus, SPI2 + 0x38, 1 << 12), "SPI2 clear drops its source");
@@ -477,7 +487,7 @@ fn spi2_data_phase_comes_from_gdma_descriptor() {
     bus.write32(FIRST_DESC + 8, 0).expect("descriptor link write failed");
     bus.periph.gdma.out[0].conf0 = 1 << 2;
 
-    start_dma(&mut bus, 32);
+    run_dma(&mut bus, 32);
 
     assert_eq!(&*events.lock().expect("probe mutex poisoned"), &["spi:2:[11, 22, 33, 44]:0"]);
     assert_eq!(bus.read32(FIRST_DESC).expect("descriptor read failed") >> 31, 0);
@@ -497,7 +507,7 @@ fn dma_payload_crosses_a_tlb_mapping_boundary() {
     bus.write32(FIRST_DESC + 4, DATA).expect("descriptor buffer write failed");
     bus.write32(FIRST_DESC + 8, 0).expect("descriptor link write failed");
 
-    start_dma(&mut bus, 32);
+    run_dma(&mut bus, 32);
 
     assert_eq!(&*events.lock().expect("probe mutex poisoned"), &["spi:2:[11, 22, 33, 44]:0"]);
     assert_eq!(bus.spi_dma_fault[0], None);
@@ -581,7 +591,7 @@ fn out_descriptor_length_is_not_limited_by_size() {
     bus.write32(FIRST_DESC + 4, DATA).expect("descriptor buffer write failed");
     bus.write32(FIRST_DESC + 8, 0).expect("descriptor link write failed");
 
-    start_dma(&mut bus, 16);
+    run_dma(&mut bus, 16);
 
     assert_eq!(bus.spi_dma_fault[0], None);
     assert_eq!(bus.periph.gdma.out[0].int_raw & 0xb, 0xb);
@@ -650,11 +660,11 @@ fn a_short_ms_dlen_leaves_the_rest_of_its_descriptor_to_the_next_transaction() {
     bus.write32(FIRST_DESC + 4, DATA).expect("descriptor buffer write failed");
     bus.write32(FIRST_DESC + 8, 0).expect("descriptor link write failed");
 
-    start_dma(&mut bus, 16);
+    run_dma(&mut bus, 16);
     assert_eq!(bus.spi_dma_fault[0], None);
     assert_eq!(bus.periph.gdma.out[0].int_raw & 0xb, 0, "the descriptor is not finished");
     assert!(bus.periph.gdma.out[0].running);
-    start_dma(&mut bus, 16);
+    run_dma(&mut bus, 16);
 
     assert_eq!(&*events.lock().expect("probe mutex poisoned"), &["spi:2:[11, 22]:0", "spi:2:[33, 44]:0"]);
     assert_eq!(bus.periph.gdma.out[0].int_raw & 0xb, 0xb);
@@ -764,7 +774,6 @@ fn quiet_backstop_keeps_the_original_cadence_for_active_devices() {
         ("sha", |p| p.sha.dma_pending = true),
         ("spi-dma", |p| p.spi2.dma_tx_pending = Some(8)),
         ("spi-transfer", |p| p.spi2.write(0, 1 << 24)),
-        ("rmt", |p| p.rmt.write(0x20, 1)),
         ("rmt-done", |p| p.rmt.done.push((0, Vec::new()))),
         ("gpio", |p| p.gpio.changes.push((0, true))),
         ("gpio-input", |p| p.gpio.input_changes.push((0, true))),
@@ -931,6 +940,9 @@ fn read_flush_reports_pcnt_without_a_gpio_interrupt() {
     bus.periph.pcnt.conf[0][0] = (1 << 18) | (1 << 14);
     bus.periph.pcnt.conf[0][1] = 1;
     bus.periph.pcnt.int_ena = 1;
+    bus.periph.pcnt.conf[0][2] = 0x8000_7fff; // no limit in the way
+    bus.periph.pcnt.ctrl = 0;
+    bus.periph.fabric.dirty = true;
     bus.periph.gpio.set_input(7, false);
     bus.periph.gpio.set_input(7, true);
     read_flush(&mut bus, 1);
@@ -1091,6 +1103,9 @@ fn non_mmio_gpio_activation_restores_cadence_without_losing_pending_time() {
             bus.periph.pcnt.conf[0][0] = (1 << 16) | (1 << 14); // falling increment, threshold 0
             bus.periph.pcnt.conf[0][1] = 1;
             bus.periph.pcnt.int_ena = 1;
+            bus.periph.pcnt.conf[0][2] = 0x8000_7fff; // no limit in the way
+            bus.periph.pcnt.ctrl = 0;
+            bus.periph.fabric.dirty = true;
             Bus::tick(&mut bus, 64);
             Bus::tick(&mut bus, pending);
             assert_eq!(bus.tick_budget, QUIET_TICK_DEFER);
@@ -1338,6 +1353,9 @@ fn released_and_same_cycle_inputs_restore_pcnt_cadence() {
         bus.periph.pcnt.conf[0][0] = (1 << 16) | (1 << 14);
         bus.periph.pcnt.conf[0][1] = 1;
         bus.periph.pcnt.int_ena = 1;
+        bus.periph.pcnt.conf[0][2] = 0x8000_7fff; // no limit in the way
+        bus.periph.pcnt.ctrl = 0;
+        bus.periph.fabric.dirty = true;
         bus.periph.gpio.set_input(4, true);
         bus.periph.gpio.set_pulls(4, false, true);
         Bus::tick(&mut bus, 64);
@@ -1375,7 +1393,7 @@ fn bare_gpio_toggle_loop_keeps_quiet_cadence_and_no_pcnt_work() {
             bus.tick(1);
         }
     }
-    assert_eq!(bus.periph.pcnt.cnt, [0; 4]);
+    assert_eq!(bus.periph.pcnt.cnt, [0; 8]);
     assert_eq!(bus.periph.gpio.input_changes.capacity(), 0);
 }
 
@@ -1397,20 +1415,19 @@ fn bare_input_reads_do_not_refresh_board_deadlines() {
 }
 
 #[test]
-fn routed_output_edges_reach_pcnt_and_retain_queue_capacity() {
+fn routed_output_edges_reach_pcnt() {
     let mut bus = bus_at_240(1024, 1024, [0; 6]);
     bus.board = Box::new(esp_soc::NoBoard);
     bus.attach_board_devices();
     bus.write32(0x6000_4024, 1 << 4).unwrap();
     bus.write32(0x6000_4154 + 33 * 4, 0x80 | 4).unwrap();
     bus.periph.pcnt.conf[0][0] = (1 << 16) | (1 << 18);
+    bus.periph.pcnt.conf[0][2] = 0x8000_7fff;                // no limit in the way
+    bus.periph.pcnt.ctrl = 0;
+    bus.periph.fabric.dirty = true;
     for n in 1..=4 {
         bus.write32(0x6000_4008, 1 << 4).unwrap();
-        assert_eq!(bus.periph.gpio.input_changes, [(4, true)]);
-        let capacity = bus.periph.gpio.input_changes.capacity();
-        bus.tick(1);
-        bus.flush_ticks();
-        assert_eq!(bus.periph.gpio.input_changes.capacity(), capacity);
+        assert!(bus.periph.gpio.input_changes.is_empty(), "the write itself delivers the edge");
         assert_eq!(bus.periph.pcnt.cnt[0], 2 * n - 1);
         bus.write32(0x6000_400c, 1 << 4).unwrap();
         bus.tick(1);

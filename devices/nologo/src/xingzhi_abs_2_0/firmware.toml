@@ -14,3 +14,5 @@ notes = "zip holds merged-binary.bin (10164289 B, sha256 a5369a41527b005a3db33c6
 [[firmware.proof]]
 name = "xiaozhi"
 seconds = 15
+scroll = true
+console = ["Es8311AudioCodec: ES8311 software reset complete"]

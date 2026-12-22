@@ -2,7 +2,7 @@
 use crate::bus::{SocBus, DBUS_HIGH, DBUS_LOW, IBUS_HIGH, IBUS_LOW, MMU_ENTRIES, MMU_INVALID};
 use crate::periph::{self, src};
 use esp_periph::Misc;
-use esp_soc::{BoardModel, Soc};
+use esp_soc::{BoardModel, CoreState, Soc};
 use riscv_rv32::Cpu;
 
 #[derive(emu_snap::Snap)]
@@ -18,6 +18,7 @@ impl Soc for C3 {
     const ROM_ELF: &'static str = "esp32c3_rev3_rom.elf";
     const CPU_HZ: u64 = periph::CPU_HZ;
     const CORES: usize = 1;
+    fn core_state(bus: &SocBus, _core: usize) -> CoreState { if bus.periph.sleep.asleep { CoreState::Held } else { CoreState::Running } }
     const IDLE_CHUNK: u64 = 64;
     const ROM_DATA_TABLE: &'static [&'static str] = &["_data_end_btdm_rom", "_data_start"];
     // The BT controller's ROM data: ROM's `btdm_controller_rom_data_init` (0x40002c96) copies 12
@@ -84,6 +85,7 @@ impl esp_soc::SocBus for SocBus {
         self.periph.wifi.air.receive_relay_frame(frame)
     }
     fn cycles(&self) -> u64 { self.cycles }
+    fn cpu_cycles_in(&self, time: u64) -> u64 { self.cpu_clock.cycles_in(time) }
     fn report(&self) -> String {
         let i2s = &self.periph.i2s;
         let i2s = if i2s.frames_out + i2s.frames_in > 0 { format!("[emu] i2s: {} frames out at {} Hz, {} frames in", i2s.frames_out, i2s.sample_rate, i2s.frames_in) } else { String::new() };
@@ -92,7 +94,7 @@ impl esp_soc::SocBus for SocBus {
     fn next_deadline(&self) -> Option<u64> {
         if self.pins_active { return self.pin_deadline(); }
         // the timers as they read once the deferred device time is delivered
-        match self.timer_deadline() { u32::MAX => None, cycles => Some(cycles.max(1) as u64) }
+        self.timer_deadline()
     }
     fn irq_dirty(&mut self) -> &mut bool { &mut self.irq_dirty }
     fn refresh_irq(&mut self) -> bool { SocBus::refresh_lines(self); true }
@@ -103,6 +105,7 @@ impl esp_soc::SocBus for SocBus {
     fn boot_app(&mut self, app_off: usize) -> Result<u32, String> { self.host_edit();
         let image = self.flash.get(app_off..).ok_or("app offset beyond flash")?;
         let img = esp_soc::image::parse(image)?;
+        self.periph.rtc.wdt.booted();
         self.periph.system.preset_after_bootloader();
         self.periph.rtc.preset_after_bootloader();
         for s in &img.segments {
@@ -158,6 +161,9 @@ impl esp_soc::SocBus for SocBus {
         p.adc.analog = old.adc.analog;
         p.misc.log_unknown = old.misc.log_unknown;
         p.usb.connected = old.usb.connected;
+        // the RTC domain keeps its registers and its timer over a reset of the digital core; the
+        // watchdog is the new one, disarmed
+        if cause != esp_periph::RST_POWERON { p.rtc.ram = old.rtc.ram; p.rtc.slow_ticks = old.rtc.slow_ticks; }
         p.rtc.reset_cause = cause;
         // The flash chip is on the board, not in the chip: its JEDEC capacity survives a reset.
         // (Real silicon reported 4 MB on every boot; without this the emulator re-detected the
@@ -171,6 +177,7 @@ impl esp_soc::SocBus for SocBus {
         p.rtc.ram.write(0x38, cause | (cause << 6));
         self.mmu = [MMU_INVALID; MMU_ENTRIES];
         self.mmu_changed();
+        self.refresh_cpu_clock();
         self.attach_board_devices();
         self.deliver_pwm();                 // the PWM units are reset: no pin carries a signal
         cause
@@ -190,6 +197,7 @@ impl esp_soc::SocBus for SocBus {
         let before = u.irq();
         u.host_input(data);
         self.irq_dirty |= before != u.irq();
+        self.periph.sleep.uart_input |= 1 << n;
     }
     fn analog_set(&mut self, pin: u8, src: esp_periph::AnalogSource) { self.host_edit(); self.periph.adc.analog.set(pin, src); }
     fn adc_set_raw(&mut self, pin: u8, raw: u16) -> bool { self.host_edit(); pin <= 5 && self.periph.adc.analog.set_raw(pin, raw) }
@@ -245,12 +253,12 @@ impl esp_soc::SocBus for SocBus {
 impl SocBus {
     #[inline(never)]
     /// `cycles_until_timer` once the deferred device time is delivered.
-    fn timer_deadline(&self) -> u32 { esp_periph::mmio::Dispatch::cycles_until_deadline_after(&self.periph, self.dtime.pending()) }
+    fn timer_deadline(&self) -> Option<u64> { self.dtime.timer(|| esp_periph::mmio::Dispatch::cycles_until_deadline_after(&self.periph, self.dtime.pending())) }
     fn pin_deadline(&self) -> Option<u64> {
-        let timer = match self.timer_deadline() { u32::MAX => None, cycles => Some(cycles.max(1) as u64) };
+        let timer = self.timer_deadline();
         let timer = if self.periph.rmt.rmt.is_running() { Some(timer.unwrap_or(u64::MAX).min(31)) } else { timer };
         if !self.board_edges { return timer; }
-        let board = self.board.next_deadline().map(|t| t.saturating_sub(self.cycles).max(1));
+        let board = self.dtime.board(|| self.board.next_deadline()).map(|t| t.saturating_sub(self.cycles).max(1));
         match (timer, board) { (Some(a), Some(b)) => Some(a.min(b)), (a, b) => a.or(b) }
     }
 }

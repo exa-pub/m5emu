@@ -18,6 +18,9 @@ being [riscv-rv32](../../core/riscv-rv32); the devices are in the
 
 ## Known discrepancies
 
+- Not modelled: the ADC's DMA mode, dedicated GPIO, GP-SPI slaves, HMAC and DS, memory protection,
+  TWAI. An SPI transfer takes no time. A software reset of the CPU restarts the peripherals too,
+  where silicon keeps them.
 - BLE: the controller is the S3's, with [its
   discrepancies](../esp32s3/README.md#known-discrepancies).
 
@@ -26,6 +29,9 @@ being [riscv-rv32](../../core/riscv-rv32); the devices are in the
 Evidence by [level](../../../CONTRIBUTING.md#evidence-levels); risks in
 [docs/risks.md](../../../docs/risks.md):
 
+- E5 (manual, nightly): ESP-IDF's on-target tests ([idf-tests.py](../../../scripts/idf-tests.py)) of
+  the drivers, FreeRTOS, interrupts, watchdogs and sleep; what fails and why is in its
+  [expected.toml](../../../scripts/idf-tests/expected.toml).
 - E5 (manual): lockstep with eager device time on four C3 boards
   ([jit.md](../../../docs/jit.md#device-time-on-the-risc-v-buses)), the Kevin C3 among them.
 - E5 (manual): every proof of this SoC repeats byte for byte, as a branch and from a snapshot
@@ -34,7 +40,7 @@ Evidence by [level](../../../CONTRIBUTING.md#evidence-levels); risks in
   `crates/m5emu/tests/snapshot.rs` at three points on the Xmini-C3.
 - E5 (manual, nightly): its CPU against Espressif's QEMU, 10^6 instructions (`-M esp32c3`), see
   [the QEMU oracle](../../core/xtensa-lx7/README.md#qemu-oracle).
-- E4: 12 proofs ran on it (12 with console checks, 9 with a golden picture). Blocks reached through a model (proofs): APB_CTRL 12, APB_SARADC 12, EXTMEM 12, GPIO 12, INTERRUPT 12, IO_MUX 12, RTCCNTL/EFUSE 12, RTC_I2C 12, SHA 12, SPI0 12, SPI1 12, SYSTEM 12, SYSTIMER 12, TIMG0 12, TIMG1 12, UART0 12, UART1 12, USB_SERIAL_JTAG 12, 0x60033000 11, 0x60035000 11, FE 11, GDMA 11, 0x60034000 10, I2S 10, I2C0 9, LEDC 6, RMT 6, SPI2 6, AES 1, BLE_LC 1. Blocks without a model (register RAM): APB_CTRL 12, ASSIST_DEBUG 12, BB 12, FE 12, FE2 12, NRX 12, SENSITIVE 12, 0x60011000 11, UHCI0 1. Recorded by `scripts/regress.py --coverage` ([coverage](../../../docs/coverage.json)).
+- E4: 13 proofs ran on it (13 with console checks, 9 with a golden picture). Blocks reached through a model (proofs): APB_CTRL 13, APB_SARADC 13, EXTMEM 13, GPIO 13, INTERRUPT 13, IO_MUX 13, RTCCNTL/EFUSE 13, RTC_I2C 13, SHA 13, SPI0 13, SPI1 13, SYSTEM 13, SYSTIMER 13, TIMG0 13, TIMG1 13, UART0 13, UART1 13, USB_SERIAL_JTAG 13, 0x60033000 12, 0x60035000 12, FE 12, GDMA 12, 0x60034000 11, I2S 10, I2C0 9, LEDC 6, RMT 6, SPI2 6, AES 2, BLE_LC 1. Blocks without a model (register RAM): APB_CTRL 13, ASSIST_DEBUG 13, BB 13, FE 13, FE2 13, NRX 13, SENSITIVE 13, 0x60011000 12, UHCI0 1. Recorded by `scripts/regress.py --coverage` ([coverage](../../../docs/coverage.json)).
 - E3: 51 tests (pin transport, WiFi, PWM, RTC watchdog, BLE); the register truth test
   (`tests/regtruth.rs`): 1202 registers its models handle against the esp-pacs SVD with
   ESP-IDF's access types (`src/regspec.txt`), the differences that stay in

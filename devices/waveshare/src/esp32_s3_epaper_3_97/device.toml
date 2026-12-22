@@ -92,8 +92,8 @@ bus = "sd"
 id = "imu"
 chip = "qmi8658"
 bus = "i2c"
+# SDO/SA0 to ground: https://files.waveshare.com/wiki/ESP32-S3-ePaper-3.97/ESP32-S3_e-Paper-3.97-schematic.pdf
 address = 0x6b
-guess = "the QMI8658's address (0x6A and 0x6B both appear in the sources)"
 
 [[device.wiring.part]]
 id = "amp"

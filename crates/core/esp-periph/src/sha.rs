@@ -5,6 +5,8 @@ use crate::regram::RegRam;
 #[derive(emu_snap::Snap)]
 pub struct Sha { pub mode: u32, pub h: [u32; 16], pub m: [u32; 32], pub busy: bool,
                  pub block_num: u32, pub dma_pending: bool, pub dma_first: bool, pub blocks: u64, ram: RegRam, pub dbg: bool }
+const SHA512: [u64; 8] = [0x6a09e667f3bcc908, 0xbb67ae8584caa73b, 0x3c6ef372fe94f82b, 0xa54ff53a5f1d36f1,
+                          0x510e527fade682d1, 0x9b05688c2b3e6c1f, 0x1f83d9abfb41bd6b, 0x5be0cd19137e2179];
 impl Sha {
     pub fn new() -> Self { Sha { mode: 2, h: [0; 16], m: [0; 32], busy: false, block_num: 0,
                                  dma_pending: false, dma_first: false, blocks: 0, ram: RegRam::new(), dbg: false } }
@@ -29,9 +31,24 @@ impl Sha {
             // SHA-384/512: eight 64-bit words, held high half first so H_MEM reads back digest order
             3 => self.set_h64(&[0xcbbb9d5dc1059ed8, 0x629a292a367cd507, 0x9159015a3070dd17, 0x152fecd8f70e5939,
                                 0x67332667ffc00b31, 0x8eb44a8768581511, 0xdb0c2e0d64f98fa7, 0x47b5481dbefa4fa4]),
-            _ => self.set_h64(&[0x6a09e667f3bcc908, 0xbb67ae8584caa73b, 0x3c6ef372fe94f82b, 0xa54ff53a5f1d36f1,
-                                0x510e527fade682d1, 0x9b05688c2b3e6c1f, 0x1f83d9abfb41bd6b, 0x5be0cd19137e2179]),
+            // SHA-512/224 and /256: the state of SHA-512/t for the t "224" and "256"
+            5 => self.init_t(0x3232_3480, 88),
+            6 => self.init_t(0x3235_3680, 88),
+            7 => self.init_t(self.ram.read(0x04), self.ram.read(0x08) & 0x3f_ffff),
+            _ => self.set_h64(&SHA512),
         }
+    }
+    /// The initial state of SHA-512/t (FIPS 180-4, 5.3.6): SHA-512 from a state XORed with a5.. over
+    /// "SHA-512/t". T_STRING holds t's digits and the padding's first bit, T_LENGTH the length in bits
+    /// (ESP-IDF hal/sha_hal.c `sha_hal_sha512_init_hash`).
+    fn init_t(&mut self, digits: u32, bits: u32) {
+        let mut h = SHA512.map(|v| v ^ 0xa5a5_a5a5_a5a5_a5a5);
+        let mut w = [0u64; 16];
+        w[0] = u64::from_be_bytes(*b"SHA-512/");
+        w[1] = u64::from(digits) << 32;
+        w[15] = u64::from(bits);
+        sha512_block(&mut h, &w);
+        self.set_h64(&h);
     }
     fn set_h64(&mut self, v: &[u64; 8]) {
         for (i, x) in v.iter().enumerate() { self.h[2 * i] = (x >> 32) as u32; self.h[2 * i + 1] = *x as u32; }
@@ -73,7 +90,8 @@ impl Sha {
         match off {
             0x0 => self.mode = v & 7,
             0x0c => self.block_num = v & 0x3f, // SHA_DMA_BLOCK_NUM is a six-bit register.
-            0x10 => { self.init(); self.compress(); }
+            // in mode 7 (SHA-512/t) START only makes the initial state
+            0x10 => { self.init(); if self.mode != 7 { self.compress(); } }
             0x14 => self.compress(),
             0x1c => { self.busy = true; self.dma_pending = true; self.dma_first = true; }    // DMA_START
             0x20 => { self.busy = true; self.dma_pending = true; self.dma_first = false; }   // DMA_CONTINUE
@@ -184,6 +202,17 @@ mod sha_tests {
         assert_eq!(digest(3, b"abc", 48), "cb00753f45a35e8bb5a03d699ac65007272c32ab0eded1631a8b605a43ff5bed8086072ba1e7cc2358baeca134c825a7");
         assert_eq!(digest(4, b"abc", 64), "ddaf35a193617abacc417349ae204131\
 12e6fa4e89a97ea20a9eeee64b55d39a2192992a274fc1a836ba3c23a3feebbd454d4423643ce80e2a9ac94fa54ca49f");
+        assert_eq!(digest(5, b"abc", 28), "4634270f707b6a54daae7530460842e20e37ed265ceee9a43e8924aa");
+        assert_eq!(digest(6, b"abc", 32), "53048e2681941ef99b2e29b76b4c7dabe4c2d0c634fc6d46e0e2f13107e7af23");
+    }
+    #[test]
+    fn sha_512_t_starts_from_the_state_its_string_makes() {
+        let mut s = Sha::new();
+        for (off, v) in [(0x00, 7), (0x04, 0x3232_3480), (0x08, 0x58), (0x10, 1)] { s.write(off, v); }
+        let state = s.h;
+        s.write(0x00, 5);
+        s.init();
+        assert_eq!(state, s.h);
     }
 
     #[test]

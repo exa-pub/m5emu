@@ -40,27 +40,24 @@ flowchart LR
 ## Known discrepancies
 
 - Core 1 runs the ROM from reset and waits for its boot address, where silicon holds it until
-  HP_SYS_CLKRST releases it (the same software-visible effect, more host time).
+  HP_SYS_CLKRST releases it.
 - The strapping register reads 0x08 (SPI boot) and the eFuse `PSRAM_CAP` codes are guesses.
 - The cache controller completes everything at once and keeps no contents.
 - LEDC: a gamma fade loads its start duty at the first timer overflow after DUTY_START and steps
   from there; when the hardware loads it is not documented.
-- MCPWM: the C6's model, which leaves out carriers, dead time, faults and capture; its registers
-  past 0x124 read back as written.
+- MCPWM: the C6's model; its registers past 0x124 read back as written.
 - The LP ADC turns a voltage into a code by the C6's calibration curve, as none for the P4 is at
   hand; the SAR ADC's conversions are not modelled.
 - The ISP takes a new gamma curve or camera configuration (`GAMMA_UPDATE`, `CAM_UPDATE_REG`) at
   once, where silicon's moment is undocumented; a camera frame comes every 1/30 s (a guess).
 - The DSI link is not simulated beyond the packets panels are initialised with; the D-PHY and
   the CSI-2 host are configured open loop and not modelled beyond their registers.
-- Its UARTs are the only ones of all the SoCs that take their time on the line.
 - The board's parts catch up with device time when one is due, at least every 100 µs and at
   every read of GPIO_IN, so what an expander drives after an I2C write follows within 100 µs.
 - v3 runs on the registers of silicon before v3: the differences of `hw_ver3` are not modelled
   (the 2D-DMA's channel counts aside), and v3 is counted at 360 MHz, not 400.
-- PIE: the FFT, complex-multiply, compare and the remaining instruction families stop the
-  machine with their name.
-- Not modelled: the LP core, H.264, JPEG, the Ethernet MAC. USB OTG HS is the shared DWC2 model
+- Not modelled: SPI3 (its transfers never end), SPI slaves, the ETM, PARLIO, BitScrambler, the LP
+  core, H.264, JPEG, the Ethernet MAC, the DW-GDMA's memory copies, the GDMA's CRC, the ADC's DMA mode. The PPA and 2D-DMA take no time. USB OTG HS is the shared DWC2 model
   (device mode and register read-back).
 
 ## Correctness
@@ -68,6 +65,7 @@ flowchart LR
 Evidence by [level](../../../CONTRIBUTING.md#evidence-levels); risks in
 [docs/risks.md](../../../docs/risks.md):
 
+- E5 (manual): part of ESP-IDF's on-target tests.
 - E5 (manual): lockstep with eager device time on the chatbot and P4X xiaozhi images and both
   co-processor pairs.
 - E5 (manual): every proof of this SoC repeats byte for byte, as a branch and from a snapshot
@@ -76,17 +74,16 @@ Evidence by [level](../../../CONTRIBUTING.md#evidence-levels); risks in
   `crates/m5emu/tests/snapshot.rs` at three points on the P4X Function EV and the
   P4-WIFI6-Touch-LCD-4B with its C6.
 - E5 (manual, nightly): its CPU against Espressif's QEMU, 10^6 instructions (`-M esp32p4`,
-  without Zcmp, Zcmt, the PIE and hardware loops), see
+  and Zcmp, Zcmt and Zcb on `-M virt`; not the PIE and the hardware loops), see
   [the QEMU oracle](../../core/xtensa-lx7/README.md#qemu-oracle).
-- E4: 45 proofs ran on it (44 with console checks, 42 with a golden picture). Blocks reached through a model (proofs): ADC 45, CRYPTO 45, DSI 45, EFUSE 45, FLASH_SPI0 45, FLASH_SPI1 45, GPIO 45, HP_SYS 45, HP_SYS_CLKRST 45, INTMTX 45, IO_MUX 45, LP_ADC 45, LP_CLKRST 45, LP_GPIO 45, LP_I2C_ANA_MST 45, LP_SYS 45, LP_TIMER 45, LP_WDT 45, PSRAM_MSPI0 45, PSRAM_MSPI1 45, SDMMC 45, SYSTIMER 45, TIMG0 45, TIMG1 45, UART0 45, USB_SERIAL_JTAG 45, DMAC 43, LP_IOMUX 43, LEDC 40, USB2 40, AHB_DMA 39, I2C1 39, DMA2D 37, UART1 26, I2S0 23, I2S1 16, I2C0 10, AXI_DMA 8, PPA 5, SPI2 4, LP_I2C 2, RMT 2, CSI 1, ISP 1. Blocks without a model (register RAM): KEYMNG 45, LP_ANALOG_PERI 45, LP_PERI 45, LP_UART 45, PMU 45, USB_WRAP 31, UART2 29, UART3 29, UART4 29, 0x50126000 19, REGDMA 15, EMAC 5, AXI_ICM 3, JPEG 1, LP_TSENSOR 1, USB11 1, USBPHY 1. Recorded by `scripts/regress.py --coverage` ([coverage](../../../docs/coverage.json)).
+- E4: 46 proofs ran on it (45 with console checks, 43 with a golden picture). Blocks reached through a model (proofs): ADC 46, CRYPTO 46, DSI 46, EFUSE 46, FLASH_SPI0 46, FLASH_SPI1 46, GPIO 46, HP_SYS 46, HP_SYS_CLKRST 46, INTMTX 46, IO_MUX 46, LP_ADC 46, LP_CLKRST 46, LP_GPIO 46, LP_I2C_ANA_MST 46, LP_SYS 46, LP_TIMER 46, LP_WDT 46, PSRAM_MSPI0 46, PSRAM_MSPI1 46, SDMMC 46, SYSTIMER 46, TIMG0 46, TIMG1 46, UART0 46, USB_SERIAL_JTAG 46, DMAC 44, LP_IOMUX 44, LEDC 41, USB2 41, AHB_DMA 39, I2C1 39, DMA2D 38, UART1 26, I2S0 23, I2S1 16, PMU 13, I2C0 11, AXI_DMA 8, PPA 6, REGDMA 5, SPI2 4, LP_I2C 2, RMT 2, CSI 1, ISP 1, LP_TSENSOR 1. Blocks without a model (register RAM): KEYMNG 46, LP_ANALOG_PERI 46, LP_PERI 46, LP_UART 46, PMU 33, USB_WRAP 32, UART2 29, UART3 29, UART4 29, 0x50126000 19, REGDMA 11, EMAC 5, AXI_ICM 4, USB11 2, JPEG 1, USBPHY 1. Recorded by `scripts/regress.py --coverage` ([coverage](../../../docs/coverage.json)).
 - E3: 21 tests, few per model: DSI 2, CSI 2, 2D-DMA 3, PPA 4 (its output is bounded), the
   peripherals 7; `tests/coherence.rs`; `tests/register_fuzz.rs`, random register traffic into
-  the peripherals. The register truth test (`tests/regtruth.rs`): 3239 registers its models
+  the peripherals. The register truth test (`tests/regtruth.rs`): 3548 registers its models
   handle against the esp-pacs SVD with ESP-IDF's access types (`src/regspec.txt`), the
   differences that stay in `tests/regtruth.known`; the RTC and timer-group watchdogs bite.
 - E1: 10 guesses in the code; the entries under Known discrepancies.
-- Gaps: shared CLIC and DMA from the C5 crate (R16); PMU and LP registers answer from their
-  descriptions only (R8); caches are not storage, so missing cache write-backs around DMA go
+- Gaps: shared CLIC and DMA from the C5 crate (R16); LP registers answer from their descriptions only (R8); caches are not storage, so missing cache write-backs around DMA go
   unnoticed (`tests/coherence.rs`, R17).
 
 ## Datasheets

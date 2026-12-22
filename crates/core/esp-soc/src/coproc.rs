@@ -106,7 +106,7 @@ impl<S: Soc + 'static> Coprocessor for MachineCoprocessor<S> {
             self.base_cycles = self.machine.bus.cycles();
         }
     }
-    fn report(&mut self) -> String { self.machine.drain_console(); String::new() }
+    fn report(&mut self) -> String { self.machine.flush_console(); String::new() }
     fn summary(&self) -> String {
         let mut r = self.machine.bus.report();
         if self.short_turns > 0 { r += &format!("\n{} turns ended before the main chip's time ({TURN_RUNS} runs each)", self.short_turns); }

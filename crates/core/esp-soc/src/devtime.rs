@@ -19,12 +19,18 @@ pub struct DeviceTime {
     pending: u64,
     budget: u64,
     lazy: bool,
+    /// the board's next deadline as the last budget counted it
+    board: Option<u64>,
+    /// the timers' next deadline as the last budget counted it, from the last delivery
+    timer: u64,
 }
+/// A deadline nearer than this is asked of the devices, for the cycle.
+const NEAR: u64 = 4096;
 
 impl Default for DeviceTime { fn default() -> Self { Self::new() } }
 
 impl DeviceTime {
-    pub fn new() -> Self { DeviceTime { pending: 0, budget: 0, lazy: std::env::var_os("M5EMU_EAGER_DEVICES").is_none() } }
+    pub fn new() -> Self { DeviceTime { pending: 0, budget: 0, board: None, timer: 0, lazy: std::env::var_os("M5EMU_EAGER_DEVICES").is_none() } }
     /// Off: deliver at every round (the reference the lazy mode must agree with).
     pub fn set_lazy(&mut self, on: bool) { self.lazy = on; }
     pub fn lazy(&self) -> bool { self.lazy }
@@ -41,6 +47,26 @@ impl DeviceTime {
     /// After a delivery: the next one is due once `cycles` more have passed (0: the next round).
     #[inline(always)]
     pub fn set_budget(&mut self, cycles: u64) { self.budget = cycles; }
+    /// The board's next deadline (`BoardModel::next_deadline`), asked for a new budget.
+    pub fn set_board(&mut self, at: Option<u64>) { self.board = at; }
+    /// The board's next deadline without asking it, which the machine would at every round; asked
+    /// again (`live`) while something may have changed since the last budget.
+    #[inline(always)]
+    pub fn board(&self, live: impl FnOnce() -> Option<u64>) -> Option<u64> { if self.budget == 0 { live() } else { self.board } }
+    /// The timers' next deadline (`Dispatch::cycles_until_deadline`), asked for a new budget.
+    pub fn set_timer(&mut self, cycles: u32) { self.timer = if cycles == u32::MAX { u64::MAX } else { cycles as u64 }; }
+    /// Cycles until the timers' next deadline, `None` without one. While it is far and nothing was
+    /// touched since the last budget no device is asked: asking each at every round of a sleeping
+    /// chip is most of what such a chip costs.
+    #[inline(always)]
+    pub fn timer(&self, live: impl FnOnce() -> u32) -> Option<u64> {
+        if self.budget != 0 {
+            if self.timer == u64::MAX { return None; }
+            let left = self.timer.saturating_sub(self.pending);
+            if left > NEAR { return Some(left); }
+        }
+        match live() { u32::MAX => None, cycles => Some(cycles.max(1) as u64) }
+    }
     /// A register access or a host edit changed device state: deliver at the next round.
     #[inline(always)]
     pub fn touch(&mut self) { self.budget = 0; }
@@ -53,7 +79,7 @@ mod tests {
     use super::*;
     #[test]
     fn delivers_at_the_budget_or_after_a_touch() {
-        let mut t = DeviceTime { pending: 0, budget: 0, lazy: true };
+        let mut t = DeviceTime { pending: 0, budget: 0, lazy: true, board: None, timer: 0 };
         assert!(t.tick(64));
         assert_eq!(t.take(), 64);
         t.set_budget(150);

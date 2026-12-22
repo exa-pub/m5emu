@@ -38,6 +38,7 @@ notes = "flash 16 MB (image header)"
 device = "esp32-s3-touch-lcd-3.49"
 name = "xiaozhi-1.9.1"
 seconds = 10
+console = ["BoxAudioCodec: BoxAudioDevice initialized", "WifiConfigurationAp: Access Point started with SSID Xiaozhi-3502", "Application: STATE: configuring"]
 notes = "Wi-Fi setup screen of Waveshare's build."
 
 [[firmware]]
@@ -54,6 +55,8 @@ notes = "Variant V1. image inside: merged-binary.bin (merged, flash 16 MB)"
 [[firmware.proof]]
 name = "xiaozhi"
 seconds = 15
+scroll = true
+console = ["BoxAudioCodec: BoxAudioDevice initialized", "WifiConfigurationAp: Access Point started with SSID Xiaozhi-3502", "StateMachine: State: starting -> wifi_configuring"]
 
 [[firmware]]
 name = "xiaozhi v2.6.0 s3-touch-lcd-3.49-v2"
@@ -69,3 +72,5 @@ notes = "image inside: merged-binary.bin (merged, flash 16 MB)"
 [[firmware.proof]]
 name = "xiaozhi"
 seconds = 15
+scroll = true
+console = ["BoxAudioCodec: BoxAudioDevice initialized", "WifiConfigurationAp: Access Point started with SSID Xiaozhi-3502", "StateMachine: State: starting -> wifi_configuring"]

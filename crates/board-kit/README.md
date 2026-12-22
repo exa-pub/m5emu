@@ -17,6 +17,8 @@ code here.
   AtomS3 and AtomS3R panels' IDs that way and tells them apart on the devices (guess).
 - Keys on a resistor ladder (ESP32-S3-BOX-Lite, EYE, Korvo-2) put the middle of the firmware's
   voltage window on the pad; the ladder's resting voltage with no key held (3.3 V) is a guess.
+- A key or an encoder is a contact to ground on a pin the board pulls up (`pull` says otherwise): that
+  the pull-up is on the board, not only in the pad, is a guess where no schematic is cited.
 - Battery voltage on an ADC pad (`with_battery_divider`): the pad follows the cell of the board's
   power model when the page or a script changes it and at start, not as the cell drains.
 - Echo references (`Board::with_audio_reference`): the wired codec input hears the first output of
@@ -26,20 +28,24 @@ code here.
   in their READMEs).
 - The page's microphone is the sound the board's microphones hear.
 - What a part makes of the I2S clocks on its pins is partly guessed: `audio_clock` lists how.
-- A board built from data reads its `input` and camera lines from chips only: a level the
-  board derives from a SoC pin needs a hook (the data refuses it).
+- Interrupts of motion and light sensors reach no pin: their models drive none.
 
 ## Correctness
 
 Evidence by [level](../../CONTRIBUTING.md#evidence-levels):
 
 - E4: every proof runs on a `Board`.
-- E3: tests of the I2C and SPI buses, bit-banged I2C, device descriptions and that every listed
+- E5: a board looked at only when it asks against one looked at all the time, and one saved and loaded
+  against the uninterrupted one, bit for bit under random firmware and page traffic, for every device
+  (`crates/m5emu/src/board_props.rs`); there too: a supply switched off and on leaves every part as
+  new, lines settle.
+- E3: every member of every `device.toml` mistyped or misset in turn is refused by name
+  (`tests/hostile_data.rs`); tests of the I2C and SPI buses, bit-banged I2C, device descriptions and that every listed
   board command is handled; of the data interpreter (`data/tests.rs`: merging, hooks, errors,
   the curves bit for bit against the code they replaced), and over every device built from data
   (`crates/m5emu/src/devices.rs`: builds, addresses, lines, keys, switched supplies); every device crate's `describes_itself` checks its description with
   `check_family`; `crates/m5emu/src/api_spec.rs` checks every device's state and description
   and `BOARD_COMMANDS` against `api/openapi.yaml`.
-- Gaps (R9 and R14 in [docs/risks.md](../../docs/risks.md)): a clock chip that is not the board's
+- Gaps: a clock chip that is not the board's
   RTC starts at 2000-01-01, not at the epoch. Host paths in board commands from the page and the
   API are confined by the machine (`--files`), not here.

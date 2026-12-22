@@ -39,7 +39,7 @@ part = [
   { id = "mic", chip = "inmp441", i2s = "i2s_mic", din = 6 },
   { id = "4g", chip = "ml307", bus = "modem" },
 ]
-input = [{ to = "gpio38", from = "high", guess = "on USB the charger's status output says charging, so the latch does not switch the board off" }]
+input = [{ to = "gpio38", from = "high", assumed = "on USB the charger's status output says charging, so the latch does not switch the board off" }]
 key = [{ id = "boot", pin = 0 }, { id = "vol+", pin = 40 }, { id = "vol-", pin = 39 }]
 strip = [{ id = "led", pin = 48, leds = 1 }]
 
@@ -102,7 +102,7 @@ components = ["nv3023", "max98357a", "inmp441", "ml307"]
 # which is why xiaozhi sets MADCTL.MY and the BGR order for it with zero offsets
 [device.wiring]
 bus = [{ id = "spi", kind = "spi", sclk = 9, mosi = 10 }]
-part = [{ id = "lcd", chip = "nv3023", bus = "spi", cs = 14, dc = 8, reset = { from = "gpio18", active = "low" }, backlight = 13, glass = { base = "NV3023", name = "NV3023-0.85", width = 128, height = 128, rows_reversed = true, bgr_glass = true }, guess = "the glass's gate lines and colour filter run as xiaozhi's MY and BGR settings imply" }]
+part = [{ id = "lcd", chip = "nv3023", bus = "spi", cs = 14, dc = 8, reset = { from = "gpio18", active = "low" }, backlight = 13, glass = { base = "NV3023", name = "NV3023-0.85", width = 128, height = 128, rows_reversed = true, bgr_glass = true } }]
 key = [{ id = "vol+", omit = true }, { id = "vol-", omit = true }]
 
 [device.look]

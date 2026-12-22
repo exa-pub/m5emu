@@ -86,14 +86,9 @@ Pins with more than one use, by the class of `scripts/pinshare.py` that explains
 | amp | ns4150b |  | after codec | enable GPIO13 |
 | lcd | st7789 | spi | CS GPIO4 | backlight gpio2, active low, pulled up |
 
-Guesses marked in the data:
-
-- the glass's mounting is the SZPI S3's, which the same swap and mirror need
-
 ## Correctness
 
 [Evidence](../../../../CONTRIBUTING.md#evidence-levels) counted by `scripts/catalog.py` (chips: their READMEs):
 
 - E4: 1 proof on 1 of 1 device ([firmware.toml](firmware.toml)), 1 with console checks, 1 with a golden (recorded here); they reached 2 of 5 modelled parts, not ft6336u, ns4150b, qmi8658 ([coverage](../../../../docs/coverage.json)).
 - E3: no unit tests.
-- E1: 1 guess marked in the code.

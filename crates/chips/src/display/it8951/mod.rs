@@ -261,6 +261,7 @@ impl Display for It8951 {
     /// HRDY: low while unpowered, in reset and booting; then high, the controller takes words
     /// at once.
     fn busy(&self) -> Option<bool> { Some(!self.held && self.now >= self.ready_at) }
+    fn next_change(&self) -> Option<u64> { self.updates.iter().map(|u| u.end).chain((!self.held && self.now < self.ready_at).then_some(self.ready_at)).min() }
     fn set_alive(&mut self, alive: bool) {
         if self.held && alive { self.ready_at = self.now + BOOT_NS; }
         self.held = !alive;

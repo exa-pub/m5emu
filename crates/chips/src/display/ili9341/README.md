@@ -21,11 +21,13 @@ Guesses of the model:
 
 [Evidence](../../../../../CONTRIBUTING.md#evidence-levels) counted by `scripts/catalog.py` (other bullets are kept):
 
-- E4: 4 proofs reached it (3 with console checks, 4 with a golden picture) on 4 devices, of 4 on devices that carry it ([coverage](../../../../../docs/coverage.json)).
+- E4: 6 proofs reached it (6 with console checks, 6 with a golden picture) on 4 devices, of 6 on devices that carry it ([coverage](../../../../../docs/coverage.json)).
 - E3: 2 unit tests here; not reviewed whether their expected values come from the datasheet or from the model.
 - E3 (robustness): `tests/fuzz.rs` sends it any command and data stream without a panic.
 - E2: the facts under *For the model* cite pinned drivers or datasheets.
 - E1: 2 entries under [Known discrepancies](#known-discrepancies).
+- E5 ([driver oracle](../../../../../tests/driver-oracle/README.md), nightly): LovyanGFX with
+  M5GFX's board data draws and reads back in eight rotations; esp_lcd draws in eight orientations.
 
 ## Datasheets
 

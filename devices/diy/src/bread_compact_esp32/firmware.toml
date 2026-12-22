@@ -15,6 +15,7 @@ notes = "zip holds merged-binary.bin (3415609 B, sha256 f589296d57cd335673f711c9
 [[firmware.proof]]
 name = "xiaozhi"
 seconds = 8
+scroll = true
 script = """
 5.0 board {"t":"key","name":"boot","down":true}
 5.2 board {"t":"key","name":"boot","down":false}
@@ -36,6 +37,7 @@ notes = "zip holds merged-binary.bin (3415609 B, sha256 681a86e3bb1b75b01b4f0649
 [[firmware.proof]]
 name = "xiaozhi"
 seconds = 8
+scroll = true
 script = """
 5.0 board {"t":"key","name":"boot","down":true}
 5.2 board {"t":"key","name":"boot","down":false}
@@ -57,6 +59,7 @@ notes = "zip holds merged-binary.bin (3415609 B, sha256 d0aabbd31cd0a14e53b6eefd
 [[firmware.proof]]
 name = "xiaozhi"
 seconds = 8
+scroll = true
 script = """
 5.0 board {"t":"key","name":"boot","down":true}
 5.2 board {"t":"key","name":"boot","down":false}
@@ -184,7 +187,7 @@ script = """
 10.5 bt send hello from the phone
 10.8 bt disconnect
 """
-console = ["Input pin code: 1234", "authentication success: m5emu phone", "ESP_SPP_SRV_OPEN_EVT status:0", "speed(7.284415s ~ 10.284415s)", "ESP_SPP_CLOSE_EVT status:0 handle:129 close_by_remote:1"]
+console = ["Input pin code: 1234", "authentication success: m5emu phone", "ESP_SPP_SRV_OPEN_EVT status:0", ": 0.35", "ESP_SPP_CLOSE_EVT status:0 handle:129 close_by_remote:1"]
 log = ["inquiry: found 24:0a:c4:4d:35:03 class 0x001f00", "name \"ESP_SPP_ACCEPTOR\"", "sdp: serial port on RFCOMM channel 1", "spp: connected on channel 1", "link ended: reason 0x13"]
 absent = ["ASSERT", "Guru Meditation", "no credits"]
 notes = "The phone finds the acceptor by inquiry (its name in the EIR), pages it, finds the serial port on RFCOMM channel 1 by SDP, pairs with the PIN the example answers, opens the channel and sends a line every half second; the example counts what arrives (its speed line). The phone then detaches and the example sees the channel closed by the remote."

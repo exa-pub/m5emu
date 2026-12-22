@@ -94,7 +94,7 @@ part = [
 ]
 key = [{ id = "boot", pin = 9 }]
 strip = [{ id = "led", pin = 2, leds = 1 }]
-ladder = [{ pin = 3, idle_v = 2.05, guess = "the battery is a charged cell at 4.1 V" }]
+ladder = [{ pin = 3, idle_v = 2.05, assumed = "the battery is a charged cell at 4.1 V" }]
 
 [[device]]
 id = "xmini-c3-4g"
@@ -117,4 +117,4 @@ part = [
 ]
 key = [{ id = "boot", pin = 9 }]
 strip = [{ id = "led", pin = 3, leds = 1 }]
-ladder = [{ pin = 4, idle_v = 2.05, guess = "the battery is a charged cell at 4.1 V" }]
+ladder = [{ pin = 4, idle_v = 2.05, assumed = "the battery is a charged cell at 4.1 V" }]

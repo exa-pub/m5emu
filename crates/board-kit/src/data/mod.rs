@@ -8,6 +8,7 @@
 //! What the data cannot say goes into a hook: a part written in Rust in the family's crate,
 //! registered by name (`Hook`), whose outputs lines read like a chip's.
 pub mod build;
+pub mod check;
 pub mod registry;
 pub mod wiring;
 
@@ -80,6 +81,8 @@ pub struct CoprocessorSpec {
     pub sdio_slot: u8,
     pub flash_mb: u32,
     #[serde(default, skip_serializing_if = "Option::is_none")] pub guess: Option<String>,
+    /// the state of the world the model picks for this value (on USB, a charged cell), not a guess
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub assumed: Option<String>,
 }
 
 /// A bus line an IO expander's output drives (`Board::with_expander_lines`): `line`, its number
@@ -162,9 +165,19 @@ pub struct BusSpec {
     /// DAT0..DAT3 of an SD bus, D0..D7 of an i80 or DVP bus, the lines of a HUB75 connector
     #[serde(default, skip_serializing_if = "Vec::is_empty")] pub data: Vec<u8>,
     #[serde(default, skip_serializing_if = "Option::is_none")] pub guess: Option<String>,
+    /// the state of the world the model picks for this value (on USB, a charged cell), not a guess
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub assumed: Option<String>,
 }
 
 impl BusSpec {
+    /// Its pin by the member's name.
+    pub fn named(&self, name: &str) -> Option<u8> {
+        match name {
+            "sda" => self.sda, "scl" => self.scl, "sclk" => self.sclk, "mosi" => self.mosi, "miso" => self.miso, "mclk" => self.mclk, "bclk" => self.bclk, "ws" => self.ws,
+            "dout" => self.dout, "din" => self.din, "tx" => self.tx, "rx" => self.rx, "clk" => self.clk, "cmd" => self.cmd, "wr" => self.wr, "xclk" => self.xclk,
+            "pclk" => self.pclk, "vsync" => self.vsync, "href" => self.href, _ => None,
+        }
+    }
     /// The bus's pins by name, in a fixed order.
     pub fn pins(&self) -> Vec<(&'static str, u8)> {
         let named = [("sda", self.sda), ("scl", self.scl), ("sclk", self.sclk), ("mosi", self.mosi), ("miso", self.miso), ("mclk", self.mclk),
@@ -208,9 +221,6 @@ pub struct PartSpec {
     #[serde(default, skip_serializing_if = "Option::is_none")] pub te: Option<u8>,
     /// the interrupt output (active low), on a SoC pin
     #[serde(default, skip_serializing_if = "Option::is_none")] pub int: Option<u8>,
-    /// a supply switch an I2C chip sits behind: it answers on its bus only while this line is
-    /// asserted (codecs a SoC pin powers)
-    #[serde(default, skip_serializing_if = "Option::is_none")] pub bus_power: Option<Line>,
     /// `false` for a chip that plays and records whose playback the board does not loop into
     /// its capture (no echo reference between its two sides)
     #[serde(default, skip_serializing_if = "Option::is_none")] pub loopback: Option<bool>,
@@ -222,7 +232,8 @@ pub struct PartSpec {
     #[serde(default, skip_serializing_if = "Option::is_none")] pub int_from: Option<Line>,
     /// reset: asserted holds the part in reset
     #[serde(default, skip_serializing_if = "Option::is_none")] pub reset: Option<Line>,
-    /// supply: asserted while the part is supplied
+    /// supply: asserted while the part is supplied; a chip on I2C answers only then, and forgets
+    /// its registers when it goes
     #[serde(default, skip_serializing_if = "Option::is_none")] pub supply: Option<Line>,
     /// an amplifier's enable (CTRL, SD_MODE)
     #[serde(default, skip_serializing_if = "Option::is_none")] pub enable: Option<Line>,
@@ -300,6 +311,8 @@ pub struct PartSpec {
     #[serde(default, skip_serializing_if = "Option::is_none")] pub power_chip: Option<bool>,
     /// why a value of this part is a guess (it goes under the README's Known discrepancies)
     #[serde(default, skip_serializing_if = "Option::is_none")] pub guess: Option<String>,
+    /// the state of the world the model picks for this value (on USB, a charged cell), not a guess
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub assumed: Option<String>,
 }
 
 /// A glass: `base` (a panel spec's name) showing `width` × `height` of its RAM from (`x`, `y`),
@@ -337,12 +350,29 @@ pub struct MountSpec {
 /// Sources: `gpioN`; `high`, `low`; `<part>.<output>` (a power chip's rail or pin as its
 /// `PowerChip::out` names it, an IO expander's `pN`, `int` of a touch panel or expander, `on` of
 /// a power chip, an output of a hook); `key.<id>` (a key the wiring holds).
-#[derive(Clone, Debug, Deserialize, Serialize)]
+#[derive(Clone, Debug, Serialize)]
 #[serde(untagged)]
 pub enum Line {
     Pin(u8),
     Name(String),
     Spec(LineSpec),
+}
+
+/// By hand, not `untagged`: a mistake inside a table is then reported as that table's (which member
+/// is unknown), not as "no variant matches".
+impl<'de> Deserialize<'de> for Line {
+    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        struct V;
+        impl<'de> serde::de::Visitor<'de> for V {
+            type Value = Line;
+            fn expecting(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result { f.write_str("a line: a SoC pin (a number), a source or a named line (a string), or a table") }
+            fn visit_u64<E: serde::de::Error>(self, v: u64) -> Result<Line, E> { u8::try_from(v).map(Line::Pin).map_err(|_| E::custom(format!("pin {v}"))) }
+            fn visit_i64<E: serde::de::Error>(self, v: i64) -> Result<Line, E> { u8::try_from(v).map(Line::Pin).map_err(|_| E::custom(format!("pin {v}"))) }
+            fn visit_str<E: serde::de::Error>(self, v: &str) -> Result<Line, E> { Ok(Line::Name(v.to_string())) }
+            fn visit_map<A: serde::de::MapAccess<'de>>(self, m: A) -> Result<Line, A::Error> { LineSpec::deserialize(serde::de::value::MapAccessDeserializer::new(m)).map(Line::Spec) }
+        }
+        d.deserialize_any(V)
+    }
 }
 
 #[derive(Clone, Debug, Default, Deserialize, Serialize)]
@@ -365,6 +395,8 @@ pub struct LineSpec {
     /// behind an enable)
     #[serde(default, skip_serializing_if = "Option::is_none")] pub gate: Option<Box<Line>>,
     #[serde(default, skip_serializing_if = "Option::is_none")] pub guess: Option<String>,
+    /// the state of the world the model picks for this value (on USB, a charged cell), not a guess
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub assumed: Option<String>,
 }
 
 /// A named curve and its numbers: `knee` (`from_mv`, `to_mv`, `floor`), `proportional`
@@ -388,6 +420,8 @@ pub struct InputSpec {
     pub to: String,
     pub from: Line,
     #[serde(default, skip_serializing_if = "Option::is_none")] pub guess: Option<String>,
+    /// the state of the world the model picks for this value (on USB, a charged cell), not a guess
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub assumed: Option<String>,
 }
 
 /// A key of the look: between `pin` and ground (or `active = "high"`: the pin is driven high
@@ -417,6 +451,8 @@ pub struct KeySpec {
     /// position, `key.<id>` reads it, high once moved; a `pin` takes that level
     #[serde(default, skip_serializing_if = "std::ops::Not::not")] pub toggle: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")] pub guess: Option<String>,
+    /// the state of the world the model picks for this value (on USB, a charged cell), not a guess
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub assumed: Option<String>,
 }
 
 #[derive(Clone, Debug, Deserialize, Serialize)]
@@ -426,6 +462,8 @@ pub struct LadderSpec {
     /// the pad's voltage while no key is held
     pub idle_v: f32,
     #[serde(default, skip_serializing_if = "Option::is_none")] pub guess: Option<String>,
+    /// the state of the world the model picks for this value (on USB, a charged cell), not a guess
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub assumed: Option<String>,
 }
 
 #[derive(Clone, Debug, Deserialize, Serialize)]
@@ -458,6 +496,8 @@ pub struct LoadSpec {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub terms: Vec<LoadTerm>,
     #[serde(default, skip_serializing_if = "Option::is_none")] pub guess: Option<String>,
+    /// the state of the world the model picks for this value (on USB, a charged cell), not a guess
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub assumed: Option<String>,
 }
 #[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]

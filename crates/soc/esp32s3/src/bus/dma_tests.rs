@@ -240,6 +240,56 @@ impl crate::board::BoardModel for CameraBoard {
     }
 }
 
+#[derive(emu_snap::Snap)]
+struct GlassBoard(Vec<Vec<u8>>);
+impl crate::board::BoardModel for GlassBoard {
+    fn name(&self) -> &'static str { "glass-test" }
+    fn lcd_frame(&mut self, _width: u32, _height: u32, frame: &[u8]) { self.0.push(frame.to_vec()); }
+    fn report(&self) -> String { format!("{}", self.0.iter().filter(|f| f.iter().enumerate().all(|(i, b)| *b == (i % 251) as u8)).count()) }
+}
+
+/// The RGB driver with a DMA restart at every VSYNC (CONFIG_LCD_RGB_RESTART_IN_VSYNC): it resets the
+/// FIFO and starts the channel again 17 pixels into the frame buffer (IDF v5.5
+/// esp_lcd_panel_rgb.c L917-926), somewhere in the blanking. Every frame is whole all the same.
+#[test]
+fn an_rgb_frame_survives_a_dma_restart_in_the_blanking() {
+    const BYTES: u32 = 64 * 16 * 2;
+    let mut bus = SocBus::new(8192, 1024, [0; 6]);
+    bus.board = Box::new(GlassBoard(Vec::new()));
+    for i in 0..BYTES { bus.write8(FIRST_DESC + i, (i % 251) as u8).unwrap(); }
+    // the frame buffer's descriptor, looping, and the restart one behind the FIFO's 17 pixels
+    m2m_desc(&mut bus, DESC, (1 << 31) | (BYTES << 12) | BYTES, FIRST_DESC, DESC);
+    m2m_desc(&mut bus, RX_DESC, (1 << 31) | ((BYTES - 34) << 12) | (BYTES - 34), FIRST_DESC + 34, DESC);
+    let ch = &mut bus.periph.gdma.out[0];
+    ch.running = true; ch.peri_sel = 5; ch.desc = DESC;
+    let cam = &mut bus.periph.lcd_cam;
+    cam.write(0x1c, (1 << 31) | (15 << 11) | (23 << 21));       // RGB mode, 16 active lines of 24
+    cam.write(0x20, (63 << 8) | (79 << 20));                    // 64 pixels of 80
+    cam.write(0x14, (1 << 27) | (1 << 23));                     // start, two bytes a pixel
+    let (_, _, _, frame_cycles) = bus.periph.lcd_cam.lcd_geometry();
+    let blank = bus.periph.lcd_cam.lcd_blanking(frame_cycles);
+    let (step, mut serve_in, mut frames) = (frame_cycles / 97, None, 0u64);
+    while frames < 8 {
+        bus.dma_lcd_step(step);
+        if bus.periph.lcd_cam.int_raw & 1 != 0 {
+            bus.periph.lcd_cam.int_raw = 0;
+            serve_in = Some(blank / 9 * frames);                // the interrupt's latency
+            frames += 1;
+        }
+        match serve_in {
+            Some(left) if left < step => {
+                bus.periph.lcd_cam.write(0x18, 1 << 27);
+                let ch = &mut bus.periph.gdma.out[0];
+                ch.running = true; ch.desc = RX_DESC; ch.buf_pos = 0;
+                serve_in = None;
+            }
+            Some(left) => serve_in = Some(left - step),
+            None => {}
+        }
+    }
+    assert_eq!(bus.board.report(), "8", "whole frames of 8");
+}
+
 #[test]
 fn camera_untouched_lcd_cam_does_no_work() {
     #[derive(emu_snap::Snap)]

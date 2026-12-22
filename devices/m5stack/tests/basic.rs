@@ -40,7 +40,7 @@ fn the_reset_line_tells_the_glass() {
 #[test]
 fn keys_pull_their_pins_low_and_the_side_key_is_the_power_chip() {
     let mut b = board("fire");
-    assert!(b.input_levels().contains(&(PIN_KEY_A, true)));
+    assert_eq!(b.level_of(PIN_KEY_A), Some(true));
     command(&mut b, r#"{"t":"key","name":"B","down":true}"#);
     assert!(b.take_edges().iter().any(|e| e.pin == PIN_KEY_B && !e.level));
     assert_eq!(b.named_pin("c"), Some(PIN_KEY_C));

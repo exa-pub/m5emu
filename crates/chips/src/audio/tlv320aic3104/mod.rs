@@ -30,11 +30,18 @@ pub const ADDRESS: u8 = 0x18;
 #[derive(Clone, Copy, Debug, PartialEq, Eq, emu_snap::Snap)]
 pub enum Output { Headphone, LineOut }
 
-/// Reset values of page 0 (page, register, value), datasheet §10.6; others reset to 0.
+/// Reset values (page, register, value), read from the datasheet's register tables (§10.6) by
+/// machine: 143 registers; others reset to 0 or are not described.
 const DEFAULTS: &[(u8, u8, u8)] = &[
-    (0, 3, 0x10), (0, 15, 0x80), (0, 16, 0x80), (0, 17, 0xFF), (0, 18, 0xFF), (0, 19, 0x78), (0, 21, 0x78), (0, 22, 0x78),
-    (0, 24, 0x78), (0, 43, 0x80), (0, 44, 0x80), (0, 51, 0x04), (0, 58, 0x04), (0, 65, 0x04), (0, 72, 0x04),
-    (0, 102, 0x02), (0, 107, 0x30),
+    (0, 3, 0x10), (0, 4, 0x04), (0, 11, 0x01), (0, 15, 0x80), (0, 16, 0x80), (0, 17, 0xFF), (0, 18, 0xFF), (0, 19, 0x78), (0, 20, 0x78),
+    (0, 21, 0x78), (0, 22, 0x78), (0, 23, 0x78), (0, 24, 0x78), (0, 27, 0xFE), (0, 30, 0xFE), (0, 43, 0x80), (0, 44, 0x80), (0, 51, 0x04), (0, 58, 0x04), (0, 65, 0x04), (0, 72, 0x04),
+    (0, 79, 0x02), (0, 102, 0x02), (0, 107, 0x30),
+    // page 1: the coefficients of the effects filters (left 1..20, right 27..46) and de-emphasis
+    (1, 1, 0x6B), (1, 2, 0xE3), (1, 3, 0x96), (1, 4, 0x66), (1, 5, 0x67), (1, 6, 0x5D), (1, 7, 0x6B), (1, 8, 0xE3), (1, 9, 0x96), (1, 10, 0x66),
+    (1, 11, 0x67), (1, 12, 0x5D), (1, 13, 0x7D), (1, 14, 0x83), (1, 15, 0x84), (1, 16, 0xEE), (1, 17, 0x7D), (1, 18, 0x83), (1, 19, 0x84), (1, 20, 0xEE),
+    (1, 21, 0x39), (1, 22, 0x55), (1, 23, 0xF3), (1, 24, 0x2D), (1, 25, 0x53), (1, 26, 0x7E),
+    (1, 27, 0x6B), (1, 28, 0xE3), (1, 29, 0x96), (1, 30, 0x66), (1, 31, 0x67), (1, 32, 0x5D), (1, 33, 0x6B), (1, 34, 0xE3),
+    (1, 35, 0x96), (1, 36, 0x66), (1, 37, 0x67), (1, 38, 0x5D), (1, 39, 0x7D), (1, 40, 0x83), (1, 41, 0x84), (1, 42, 0xEE),
 ];
 
 #[derive(emu_snap::Snap)]

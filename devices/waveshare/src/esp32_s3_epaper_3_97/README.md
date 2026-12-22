@@ -56,7 +56,6 @@ Other parts: TF-07F (microSD (TF) slot)
 ## Known discrepancies
 
 - The TG28 is modelled as an AXP2101.
-- The QMI8658 is put at 0x6B; 0x6A and 0x6B both appear in the sources.
 - Not modelled: the microSD card (SDMMC) and the LEDs.
 
 ## Wiring
@@ -120,7 +119,6 @@ Lines (asserted when the source is high, or a rail is on, unless marked):
 
 Guesses marked in the data:
 
-- the QMI8658's address (0x6A and 0x6B both appear in the sources)
 - the TG28 is modelled as the AXP2101 its driver takes it for
 - the amplifier is taken as an NS4150B-like enable
 - the dial's keys read low while pressed
@@ -129,6 +127,6 @@ Guesses marked in the data:
 
 [Evidence](../../../../CONTRIBUTING.md#evidence-levels) counted by `scripts/catalog.py` (chips: their READMEs):
 
-- E4: 3 proofs on 1 of 1 device ([firmware.toml](firmware.toml)), 1 with console checks, 3 with a golden (recorded here); they reached 5 of 5 modelled parts ([coverage](../../../../docs/coverage.json)).
+- E4: 3 proofs on 1 of 1 device ([firmware.toml](firmware.toml)), 3 with console checks, 3 with a golden (recorded here); they reached 5 of 5 modelled parts ([coverage](../../../../docs/coverage.json)).
 - E3: no unit tests.
-- E1: 4 guesses marked in the code.
+- E1: 3 guesses marked in the code.

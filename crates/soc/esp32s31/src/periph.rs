@@ -14,9 +14,11 @@
 //! 802.11 MAC (`S31WifiMac`). The trace and bus-monitor blocks read back as written.
 
 use emu_core::{ClockDomain, ClockTree};
+use esp_periph::{fabric::{Clocks, Fabric, Part}, pcnt::Pcnt};
+use esp_periph::mac_time::MacTimeBlock;
 use esp_periph::{device_set, mmio, Device, DeviceSet, Dispatch, Misc, RegRam, WriteEffect, NO_SOURCE};
-use esp_periph::{Aes, Rsa, Sha, Efuse, Gpio, GpSpi, Ledc, LedcLayout, Rng, SpiMem, Systimer, TimerGroup, Uart, UartLayout, UsbSerialJtag};
-use esp_periph::{RST_POWERON, RST_SW_SYS};
+use esp_periph::{Aes, Rsa, Sha, Efuse, Gpio, GpSpi, Ledc, LedcLayout, Rng, SpiMem, Systimer, TimerGroup, Uart, UartLayout, uart::UartPads, UsbSerialJtag};
+use esp_periph::{RST_POWERON, RST_SW_CPU, RST_SW_SYS};
 use esp32c5::periph::{Clic, SpiMemC5};
 
 /// The model counts in cycles of a 320 MHz CPU clock (`Kconfig.cpu`: 240 or 320 MHz; ESP-IDF's
@@ -48,6 +50,8 @@ pub mod src {
     pub const GPIO: usize = 61;
     /// `ETS_MODEM_WIFI_MAC_INTR_SOURCE`
     pub const WIFI_MAC: usize = 120;
+    /// `ETS_MODEM_WIFI_PWR_INTR_SOURCE`
+    pub const WIFI_PWR: usize = 122;
     /// `CPU_INTR_FROM_CPU_0..3`: the FreeRTOS yield and cross-core calls
     pub const FROM_CPU0: usize = 65;
     pub const COUNT: usize = 169;
@@ -118,7 +122,7 @@ impl Device for HpSys {
 pub struct ClkRst { pub ram: RegRam }
 impl Default for ClkRst { fn default() -> Self { Self::new() } }
 impl ClkRst {
-    pub fn new() -> Self { let mut ram = RegRam::new(); ram.write(0x20, 1 << 2); ClkRst { ram } }
+    pub fn new() -> Self { let mut ram = RegRam::new(); ram.write(0x20, 1 << 2); ram.write(0x114, 0x921); ram.write(0x118, 8 << 1 | 1); ram.write(0x11c, 0x921); ClkRst { ram } }
     /// Core 1's clock enable and reset, from `HPCORE1_CTRL0`.
     pub fn core1(&self) -> (bool, bool) { let v = self.ram.read(0x20); (v & 2 != 0, v & 4 != 0) }
 }
@@ -128,12 +132,12 @@ impl Device for ClkRst {
         match off {
             0x14 | 0xc4 => v & !1,      // ROOT_CLK_CTRL0.SOC_CLK_UPDATE, SDIO_HOST_FUNC_CTRL0's edge update
             0x174 => v | 0x555,         // ANA_PLL_CTRL0: PLLA, CPU, SDIO, BB, MSPI and the PLL calibrations end
-            0x20 | 0xe8..=0x108 | 0x148 | 0x150 => v,
+            0x20 | 0xe8..=0x108 | 0x114..=0x11c | 0x148 | 0x150 => v,
             _ => self.ram.fallback_read(off),
         }
     }
     fn write(&mut self, off: u32, v: u32) -> WriteEffect {
-        match off { 0x14 | 0xc4 | 0x174 | 0x20 | 0xe8..=0x108 | 0x148 | 0x150 => self.ram.write(off, v), _ => self.ram.fallback_write(off, v) }
+        match off { 0x14 | 0xc4 | 0x174 | 0x20 | 0xe8..=0x108 | 0x114..=0x11c | 0x148 | 0x150 => self.ram.write(off, v), _ => self.ram.fallback_write(off, v) }
         WriteEffect::NONE
     }
 }
@@ -146,10 +150,19 @@ impl Device for ClkRst {
 /// The RTC watchdog (`esp_periph::rwdt`) is the RTC_WDT block (0x10_1000, `lp_wdt_reg.h`). Each
 /// block has its own storage.
 #[derive(emu_snap::Snap)]
-pub struct LpAon { pub rams: [RegRam; 4], pub reset_cause: u32, pub sw_reset: bool, pub slow_ticks: u64, pub time_latch: u64, pub wdt: esp_periph::rwdt::Rwdt }
+pub struct LpAon { pub rams: [RegRam; 4], pub reset_cause: u32, pub sw_reset: bool, pub slow_ticks: u64, pub time_latch: u64, pub wdt: esp_periph::rwdt::Rwdt,
+                   /// the LP timer's alarms
+                   pub alarms: esp_periph::pmu::LpAlarms }
 impl Default for LpAon { fn default() -> Self { Self::new() } }
 impl LpAon {
-    pub fn new() -> Self { LpAon { rams: Default::default(), reset_cause: RST_POWERON, sw_reset: false, slow_ticks: 0, time_latch: 0, wdt: esp32c6::periph::LpSys::new_wdt() } }
+    pub fn new() -> Self { LpAon { rams: Default::default(), reset_cause: RST_POWERON, sw_reset: false, slow_ticks: 0, time_latch: 0, wdt: esp32c6::periph::LpSys::new_wdt(), alarms: Default::default() } }
+    /// Advance the RTC counter, its alarms and the watchdog by slow-clock ticks.
+    pub fn tick_slow(&mut self, ticks: u64, asleep: bool) {
+        self.slow_ticks += ticks;
+        self.alarms.tick(self.slow_ticks);
+        let reset = if asleep { self.wdt.tick_asleep(ticks) } else { self.wdt.tick(ticks) };
+        if let Some(cause) = reset { if !self.sw_reset { self.sw_reset = true; self.reset_cause = cause; } }
+    }
     pub fn core1_boot_addr(&self) -> u32 { self.rams[0].read(0x164) }
     fn slot(off: u32) -> usize { if off >= RTC_WDT { 3 } else if off >= RTC_TIMER { 2 } else { ((off >> 12) as usize).min(1) } }
     fn ram(&self, off: u32) -> &RegRam { &self.rams[Self::slot(off)] }
@@ -168,13 +181,18 @@ impl Device for LpAon {
             o if o == RTC_TIMER + 0x10 => self.ram(off).read(off) & !(1 << 27),
             o if o == RTC_TIMER + 0x14 => self.time_latch as u32,
             o if o == RTC_TIMER + 0x18 => (self.time_latch >> 32) as u32,
+            o if (RTC_TIMER..=RTC_TIMER + 0x44).contains(&o) && self.alarms.read(o - RTC_TIMER).is_some() => self.alarms.read(o - RTC_TIMER).unwrap(),
             0x0008 | 0x0164 => self.ram(off).read(off),
             _ => self.ram(off).fallback_read(off),
         }
     }
     fn write(&mut self, off: u32, v: u32) -> WriteEffect {
         match off {
+            o if (RTC_TIMER..=RTC_TIMER + 0x44).contains(&o) && self.alarms.write(o - RTC_TIMER, v, self.slow_ticks) => {}
             0x0008 if v & 2 != 0 => { self.reset_cause = RST_SW_SYS; self.sw_reset = true; self.ram_mut(off).write(off, v & !2); }
+            // HPCORE0_RESET_CTRL.HPCORE0_SW_RESET: how `esp_restart` and a panic end. Core 0's restarts
+            // the chip here, peripherals included; core 1's does nothing, as it is stalled by then.
+            0x103c if v & 1 << 20 != 0 => { if !self.sw_reset { self.reset_cause = RST_SW_CPU; self.sw_reset = true; } self.ram_mut(off).fallback_write(off, v & !(1 << 20)); }
             o if o == RTC_TIMER + 0x10 => { if v & (1 << 27) != 0 { self.time_latch = self.slow_ticks; } self.ram_mut(off).write(off, v); }
             o if (RTC_WDT..=RTC_WDT + 0x18).contains(&o) => { self.wdt.write(o - RTC_WDT, v); }
             o if o == RTC_WDT + 0x30 => if v & (1 << 31) != 0 { self.wdt.int_raw = false; },   // LP_WDT_INT_CLR
@@ -184,12 +202,11 @@ impl Device for LpAon {
         WriteEffect::NONE
     }
     fn clock(&self) -> Option<ClockDomain> { Some(ClockDomain::RtcSlow) }
-    fn tick(&mut self, ticks: u64) {
-        self.slow_ticks += ticks;
-        if let Some(cause) = self.wdt.tick(ticks) { if !self.sw_reset { self.sw_reset = true; self.reset_cause = cause; } }
-    }
+    fn tick(&mut self, ticks: u64) { self.tick_slow(ticks, false); }
     fn has_deadline(&self) -> bool { true }
-    fn next_deadline(&self) -> Option<u64> { self.wdt.ticks_until() }
+    fn next_deadline(&self) -> Option<u64> { self.wdt.ticks_until().into_iter().chain(self.alarms.ticks_until(self.slow_ticks)).min() }
+    /// the LP timer's first alarm
+    fn irq_sources(&self) -> u64 { self.alarms.irq() as u64 }
 }
 
 /// The cache controller (`register/soc/cache_reg.h`, at 0x2C00_0000): the P4's, with the L1
@@ -234,19 +251,32 @@ pub struct S31Gpio { pub g: Gpio, ram: RegRam }
 impl S31Gpio {
     /// GPIO 0-61 (`SOC_GPIO_PIN_COUNT`)
     pub const PINS: u8 = 62;
-    pub fn new() -> Self { let mut g = Gpio::with_pins(Self::PINS); g.strap = 0x10; S31Gpio { g, ram: RegRam::new() } }
+    pub fn new() -> Self { let mut g = Gpio::with_pins(Self::PINS); g.strap = 0x10; g.input_select = 0x200; g.constant_one = 0x80; S31Gpio { g, ram: RegRam::new() } }
     /// The shared model's offset of an S31 register.
     fn map(off: u32) -> Option<u32> {
         Some(match off {
             0x00 => 0x38,
             0x04 | 0x08 | 0x0c | 0x10 | 0x14 | 0x18 => off,
             0x34 => 0x20, 0x38 => 0x24, 0x3c => 0x28, 0x40 => 0x2c, 0x44 => 0x30, 0x48 => 0x34,
-            0x64 => 0x3c, 0x68 => 0x40, 0x74 => 0x44, 0x80 => 0x50,
+            0x64 => 0x3c, 0x68 => 0x40,
+            0x74 | 0x78 | 0x7c => off - 0x74 + 0x44, 0x80 | 0x84 | 0x88 => off - 0x80 + 0x50,     // STATUS, W1TS, W1TC
+            // GPIO_INT_0 and GPIO_INT_01: what INTR0 (INT_ENA bit 0) reports; ESP-IDF v6.1 uses no other
+            // (`gpio_ll_intr_enable_on_core`), and GPIO_INTR1..3 are not modelled
+            0xa4 => 0x5c, 0xb4 => 0x68,
             0xf4..=0x1b4 => off - 0xf4 + 0x74,
             0x2f4..=0x6f0 => off - 0x2f4 + 0x154,
             0xaf4..=0xbb4 => off - 0xaf4 + 0x554,
             _ => return None,
         })
+    }
+    /// The level of peripheral input signal `sig` as the matrix routes it: GPIO_FUNCn_IN_SEL has
+    /// IN_SEL [7:0], IN_INV_SEL 8 and SIG_IN_SEL 9 (`gpio_reg.h`), the constant inputs are 80h
+    /// (one) and C0h (zero) (`gpio_pins.h`). `None` when it comes through the IO MUX.
+    fn signal_in(&self, sig: usize) -> Option<bool> {
+        let sel = *self.g.func_in_sel.get(sig)?;
+        if sel & 0x200 == 0 { return None; }
+        let level = match sel & 0xff { 0x80 => true, 0xc0 => false, pin => self.g.level(pin as u8) };
+        Some(level ^ (sel & 0x100 != 0))
     }
 }
 impl Default for S31Gpio { fn default() -> Self { Self::new() } }
@@ -262,7 +292,7 @@ impl Device for S31Gpio {
     fn write(&mut self, off: u32, v: u32) -> WriteEffect {
         match off {
             0x1b8..=0x1ec => self.g.set_pin_config(((off - 0xf4) / 4) as u8, v),
-            0xbb8..=0xbec => { if let Some(s) = self.g.func_out_sel.get_mut(((off - 0xaf4) / 4) as usize) { *s = v; } }
+            0xbb8..=0xbec => self.g.set_out_sel(((off - 0xaf4) / 4) as u8, v),
             _ => match Self::map(off) { Some(o) => self.g.write(o, v), None => self.ram.fallback_write(off, v) },
         }
         WriteEffect::NONE
@@ -295,7 +325,7 @@ impl Device for S31I2s {
 /// wafer minor [21:18], major [23:22]) reads 0.0, the revision of the S31 images in circulation
 /// (v0.0..v0.99). The shared model's C-series MAC and block-version words are cleared.
 pub fn efuse(mac: [u8; 6]) -> Efuse {
-    let mut e = Efuse::new(mac);
+    let mut e = Efuse::new(mac).with_cmd(0x1d8);
     for off in [0x44, 0x48, 0x6c] { e.write(off, 0); }
     e.write(0x50, u32::from_be_bytes([mac[2], mac[3], mac[4], mac[5]]));
     e.write(0x54, (mac[0] as u32) << 8 | mac[1] as u32);
@@ -317,6 +347,8 @@ pub struct S31AhbDma { pub dma: esp32c5::periph::AhbDma, ram: RegRam }
 impl Default for S31AhbDma { fn default() -> Self { Self::new() } }
 impl S31AhbDma {
     pub fn new() -> Self { S31AhbDma { dma: esp32c5::periph::AhbDma::new(), ram: RegRam::new() } }
+    /// The RMT's peripheral id (`SOC_GDMA_TRIG_PERIPH_RMT0`), the model's too.
+    pub const RMT: u32 = 10;
     /// The model's peripheral id for I2S port `n`.
     pub const fn i2s_peri(n: usize) -> u32 { 3 + n as u32 }
     /// The C5 offset of an S31 register, or None when it only reads back.
@@ -340,7 +372,7 @@ impl S31AhbDma {
         }
     }
     /// An S31 peripheral id as the model connects it.
-    fn peri_in(v: u32) -> u32 { match v & 0x3f { 1..=4 => Self::i2s_peri(0), 5..=8 => Self::i2s_peri(1), 0x3f => 0x3f, _ => 0x3e } }
+    fn peri_in(v: u32) -> u32 { match v & 0x3f { 1..=4 => Self::i2s_peri(0), 5..=8 => Self::i2s_peri(1), Self::RMT => Self::RMT, 0x3f => 0x3f, _ => 0x3e } }
 }
 impl Device for S31AhbDma {
     fn read(&mut self, off: u32) -> u32 {
@@ -359,39 +391,6 @@ impl Device for S31AhbDma {
         }
     }
     fn irq_sources(&self) -> u64 { Device::irq_sources(&self.dma) }
-}
-
-/// The modem's power block (`MODEM_PWR_BASE` 0x2010_D000, `include/modem/reg_base.h`). The PHY's
-/// `phy_wait_i2c_sdm_stable` (mask ROM, 0x2F82_3E76) reads a free-running counter at +0x800
-/// and gives up waiting for the sigma-delta modulator after 0x270F of its counts; the counter is
-/// taken to count microseconds (a guess: no register documentation for this block). Everything
-/// else reads back as written.
-#[derive(emu_snap::Snap)]
-pub struct ModemPwr { ram: RegRam, ticks: u64 }
-impl Default for ModemPwr { fn default() -> Self { ModemPwr { ram: RegRam::new(), ticks: 0 } } }
-impl Device for ModemPwr {
-    fn read(&mut self, off: u32) -> u32 { if off == 0x800 { (self.ticks / 16) as u32 } else { self.ram.fallback_read(off) } }
-    fn write(&mut self, off: u32, v: u32) -> WriteEffect { self.ram.fallback_write(off, v); WriteEffect::NONE }
-    /// the 16 MHz systimer clock, divided by 16 when read
-    fn clock(&self) -> Option<ClockDomain> { Some(ClockDomain::Systimer) }
-    fn tick(&mut self, ticks: u64) { self.ticks += ticks; }
-}
-
-/// The modem's analog I2C master (0x2010_F800): the C6's model, plus the RF PLL's (I2C block 0x62)
-/// calibration-done flags that the PHY's `phy_wait_rfpll_cal_end` (register 1 bit 7) and
-/// `phy_rfpll_chgp_cal` (register 14 bit 7) poll for up to 100 rounds before reporting
-/// "chgp_cal no done" (mask ROM, 0x2F82_5874 and 0x2F82_5CD4): calibrations finish at once (a
-/// guess, as on the C5/C6, whose PHY handshakes the model answers the same way).
-#[derive(emu_snap::Snap)]
-pub struct S31AnaMst(pub esp32c6::periph::AnaMst);
-impl Default for S31AnaMst { fn default() -> Self { S31AnaMst(esp32c6::periph::AnaMst::new()) } }
-impl Device for S31AnaMst {
-    fn read(&mut self, off: u32) -> u32 {
-        let v = Device::read(&mut self.0, off);
-        // a read (WR bit 24 clear) of block 0x62, register 1 or 14: bit 7 of the data in [23:16]
-        if (off == 0x00 || off == 0x04) && v & 1 << 24 == 0 && matches!(v & 0xffff, 0x0162 | 0x0e62) { v | 0x80 << 16 } else { v }
-    }
-    fn write(&mut self, off: u32, v: u32) -> WriteEffect { Device::write(&mut self.0, off, v) }
 }
 
 /// The 802.11 MAC (`DR_REG_WIFI_MAC_BASE` 0x2010_4000): the C6's model (`esp32c6::wifi::WifiMac`)
@@ -541,8 +540,23 @@ impl Device for S31Adc {
     }
 }
 
+/// A timer group at reset, clocked by the crystal.
+fn timer_group() -> TimerGroup {
+    let mut g = TimerGroup::with_wdt(2, (40, 80));
+    for i in 0..2 { g.set_timer_clock(i, 40_000_000); }
+    g
+}
+
 #[derive(emu_snap::Snap)]
 pub struct Peripherals {
+    /// a light sleep that powered the CPUs down has ended: core 0 is in reset for a round
+    pub core0_reset: bool,
+    /// the signals between the peripherals and the pads (`esp_periph::fabric`), and the I2S clocks on
+    /// them
+    pub fabric: Fabric,
+    pub i2s_clocks: Clocks,
+    /// PCNT, the pulse counters
+    pub pcnt: [Pcnt; 2],
     pub uart: [Uart; 2],
     pub usb: UsbSerialJtag,
     pub systimer: Systimer,
@@ -557,11 +571,12 @@ pub struct Peripherals {
     /// the modem's front end (MODEM_BASE 0x2010_0000): the C5's calibration handshakes
     /// (`esp32c5::modem`), the same block of the same IP generation
     pub modem: esp32c5::modem::Modem,
-    pub modem_pwr: ModemPwr,
+    /// the MAC's TSF, TBTT and TSF timers
+    pub wifi_time: MacTimeBlock,
     pub wifi_mac: S31WifiMac,
     /// the HP analog I2C master in the modem block (0x2010_F800, `DR_REG_I2C_ANA_MST_BASE`), the
     /// C6's, through which the PHY reaches its RF registers (`phy_chip_i2c_readReg`, 0x2F82_9FFA)
-    pub i2c_ana_mst: S31AnaMst,
+    pub i2c_ana_mst: esp32c6::periph::AnaMst,
     pub efuse: Efuse,
     pub flash0: SpiMemC5,
     pub flash1: SpiMemC5,
@@ -579,6 +594,9 @@ pub struct Peripherals {
     /// at 0x50, the interrupt words at 0x70, TX_LIM at 0xA0, the symbol memory `RMTMEM` at +0x800,
     /// 48 words per channel), so the S3's model (`esp_periph::Rmt`, four TX channels) as it is
     pub rmt: esp_periph::Rmt,
+    /// the SD/MMC host (0x2034_2000, `register/soc/sdmmc_reg.h`: the P4's registers), whose two
+    /// slots reach their cards through the IO MUX only (`write32`)
+    pub sdmmc: esp_periph::sdmmc::Sdmmc,
     /// LEDC0 and LEDC1 (0x2039_2000, 0x2039_C000): each the P4's LEDC (`ledc_reg.h`: the same
     /// registers to LEDC_CONF at 0x170, 8 channels, 4 timers of 20 bits), channel 0's output
     /// matrix signal 126 and 230 (`LEDCn_LS_SIG_OUT_PAD_OUT0_IDX`); their clocks are
@@ -587,13 +605,22 @@ pub struct Peripherals {
     pub aes: Aes,
     pub sha: Sha,
     pub rsa: Rsa,
+    pub ecc: esp_periph::ecc::Ecc,
     pub intmtx: IntMatrix,
     pub hp_sys: HpSys,
     pub clkrst: ClkRst,
     pub lp: LpAon,
+    /// REGDMA (`esp_periph::regdma`)
+    pub pau: esp_periph::regdma::Pau,
+    /// sleep and wake-up (`esp_periph::pmu`)
+    pub pmu: esp_periph::pmu::Pmu,
+    /// UARTs that received during the sleep, as wake-up sources
+    pub pmu_events: u32,
     pub rng: Rng,
     /// the analog I2C master (`LP_I2C_ANA_MST`, 0x2081_3000): the C6's register layout
     pub ana_mst: esp32c6::periph::AnaMst,
+    /// the temperature sensor (`TSENS`, 0x2081_8000), the P4's block
+    pub tsens: esp_periph::sar_adc::Tsens,
     pub clic: [Clic; 2],
     pub cache: Cache,
     /// trace, bus monitor, memory monitors (0x2D00_0000..0x2D00_5000)
@@ -605,10 +632,14 @@ pub struct Peripherals {
 }
 
 device_set! { Peripherals; inline always; clock: (clock) CPU_HZ, [(ClockDomain::Systimer, 20), (ClockDomain::Apb, 4), (ClockDomain::RtcSlow, 2133), (ClockDomain::Cpu, 1)];
+    0x389 "PCNT0" (pcnt[0]) => [114];
+    0x39d "PCNT1" (pcnt[1]) => [115];
     0x385 "I2C0" (i2c) => [src::I2C0];
     0x343 "AHB_DMA" (ahb_dma) => [src::AHB_DMA_OUT0, src::AHB_DMA_OUT0 + 1, src::AHB_DMA_OUT0 + 2, NO_SOURCE, NO_SOURCE, src::AHB_DMA_IN0, src::AHB_DMA_IN0 + 1, src::AHB_DMA_IN0 + 2, NO_SOURCE, NO_SOURCE];
     0x100 "MODEM0" (modem) => [];
-    0x10d "MODEM_PWR" (modem_pwr) => [];
+    // the PHY's `phy_wait_i2c_sdm_stable` (mask ROM, 0x2F82_3E76) counts µs on the free-running
+    // counter at the start of this block too, and gives up on the modulator after 0x270F
+    0x10d "WIFI_TIME" (wifi_time) delta -0x800 @ 0x800..=0xfff => [src::WIFI_PWR];
     0x104 "WIFI_MAC" (wifi_mac) => [src::WIFI_MAC];
     0x10f "I2C_ANA_MST" (i2c_ana_mst) delta -0x800 @ 0x800..=0xfff => [];
     0x387 "I2S0" (i2s[0]) => [src::I2S0];
@@ -621,6 +652,7 @@ device_set! { Peripherals; inline always; clock: (clock) CPU_HZ, [(ClockDomain::
     0x348 "AXI_DMA" (axi_dma) => [src::AXI_DMA_OUT0, src::AXI_DMA_OUT0 + 1, src::AXI_DMA_OUT0 + 2, NO_SOURCE, NO_SOURCE, src::AXI_DMA_IN0, src::AXI_DMA_IN0 + 1, src::AXI_DMA_IN0 + 2, NO_SOURCE, NO_SOURCE];
     0x396 "LCD_CAM" (lcd_cam) => [src::LCD_CAM];
     0x355 "RMT" (rmt) => [src::RMT];
+    0x342 "SDMMC" (sdmmc) => [src::SDIO_HOST];
     0x392 "LEDC0" (ledc[0]) => [src::LEDC0];
     0x39c "LEDC1" (ledc[1]) => [src::LEDC0 + 1];
     0x391 "USB_SERIAL_JTAG" (usb) => [src::USB_DEVICE];
@@ -629,9 +661,10 @@ device_set! { Peripherals; inline always; clock: (clock) CPU_HZ, [(ClockDomain::
     0x501 "FLASH_SPI1" (flash1) => [];
     0x502 "PSRAM_MSPI0" (psram0) => [];
     0x503 "PSRAM_MSPI1" (psram1) => [];
-    0x508 "AES" (aes) => [];
+    0x508 "AES" (aes) => [55];
     0x509 "SHA" (sha) => [];
-    0x50a "RSA" (rsa) => [];
+    0x50a "RSA" (rsa) => [54];
+    0x50b "ECC" (ecc) => [57];
     // T1 and WDT follow T0 as on the P4 (ESP-IDF's S31 interrupts.h is not public; guess from the gap to TG1_T0)
     0x580 "TIMG0" (timg[0]) => [src::TG0_T0, src::TG0_T0 + 1, src::TG0_T0 + 2];
     0x581 "TIMG1" (timg[1]) => [src::TG1_T0, src::TG1_T0 + 1, src::TG1_T0 + 2];
@@ -641,10 +674,14 @@ device_set! { Peripherals; inline always; clock: (clock) CPU_HZ, [(ClockDomain::
     0x586 "HP_SYS" (hp_sys) => [src::FROM_CPU0, src::FROM_CPU0 + 1, src::FROM_CPU0 + 2, src::FROM_CPU0 + 3];
     0x587 "HP_SYS_CLKRST" (clkrst) => [];
     0x700 "LP_SYS" (lp) => [];
+    // its interrupts (137, 141) are beyond the sources modelled
+    0x341 "PAU" (pau) => [116];
+    0x704 "PMU" (pmu) => [];
     0x701 "LP_AONCLKRST" alias (lp) delta 0x1000 => [];
     0x800 "RTC_TIMER" alias (lp) delta 0x10_0000 => [];
     0x801 "RTC_WDT" alias (lp) delta 0x10_1000 => [];
     0x813 "LP_I2C_ANA_MST" (ana_mst) => [];
+    0x818 "TSENS" (tsens) => [];
     0x814 "TRNG" (rng) => [];
     0x815 "ADC" (adc) => [];
     0x715 "EFUSE" (efuse) => [];
@@ -656,18 +693,27 @@ impl DeviceSet for Peripherals {
     fn block_name(block: u32) -> &'static str { Peripherals::block_name(block) }
     fn misc(&self) -> &Misc { &self.misc }
     fn misc_mut(&mut self) -> &mut Misc { &mut self.misc }
+    fn pre_access(&mut self, block: u32, off: u32, write: bool) {
+        if block == 0x583 && !write && matches!(off, 0x64 | 0x68) { self.show_signals(); }                   // GPIO_IN, IN1
+ if block == 0x814 { self.rng.now = self.clock.cycles() as u32; } }
 }
+
+/// The PCNTs' inputs: `PCNT0_SIG_CH0_IN0_IDX` and on, by channel and then by unit.
+const PCNT0_INPUTS: &[(u32, u32, u32)] = &[(63, 4, 32), (141, 1, 0), (145, 1, 1), (149, 1, 2), (153, 1, 3), (142, 1, 4), (146, 1, 5), (150, 1, 6), (154, 1, 7), (143, 1, 8), (147, 1, 9), (151, 1, 10), (155, 1, 11), (144, 1, 12), (148, 1, 13), (152, 1, 14), (156, 1, 15)];
+const PCNT1_INPUTS: &[(u32, u32, u32)] = &[(37, 4, 32), (204, 1, 0), (208, 1, 1), (72, 1, 2), (76, 1, 3), (205, 1, 4), (209, 1, 5), (73, 1, 6), (77, 1, 7), (206, 1, 8), (210, 1, 9), (74, 1, 10), (78, 1, 11), (207, 1, 12), (211, 1, 13), (75, 1, 14), (79, 1, 15)];
 
 impl Peripherals {
     pub fn new(mac: [u8; 6]) -> Self {
         Peripherals {
+            core0_reset: false,
+            fabric: Fabric::new(CPU_HZ, (251, 5)), i2s_clocks: Clocks::new(12, CPU_HZ), pcnt: [Pcnt::new(4, 4).with_conf3(), Pcnt::new(4, 4).with_conf3()],
             uart: [Uart::new(UartLayout::C6), Uart::new(UartLayout::C6)], usb: UsbSerialJtag::new(CPU_HZ), systimer: Systimer::new(),
-            timg: [TimerGroup::with_wdt(2, (40, 80)), TimerGroup::with_wdt(2, (40, 80))], gpio_s31: S31Gpio::new(), io_mux: RegRam::new(),
+            timg: [timer_group(), timer_group()], gpio_s31: S31Gpio::new(), io_mux: RegRam::new(),
             i2c: esp_periph::i2c::I2c::new().with_bus_time(40_000_000), i2c1: esp_periph::i2c::I2c::new().with_bus_time(40_000_000),
-            i2s: [S31I2s::new(), S31I2s::new()], ahb_dma: S31AhbDma::new(), modem: esp32c5::modem::Modem::new(), modem_pwr: ModemPwr::default(), wifi_mac: S31WifiMac::default(), i2c_ana_mst: S31AnaMst::default(), efuse: efuse(mac),
+            i2s: [S31I2s::new(), S31I2s::new()], ahb_dma: S31AhbDma::new(), modem: esp32c5::modem::Modem::new(), wifi_time: MacTimeBlock::new(&esp_periph::mac_time::S31, CPU_HZ), wifi_mac: S31WifiMac::default(), tsens: Default::default(), i2c_ana_mst: Default::default(), efuse: efuse(mac),
             flash0: SpiMemC5(SpiMem::new(false)), flash1: SpiMemC5(SpiMem::new(true)),
-            psram0: SpiMemC5(SpiMem::new(false)), psram1: SpiMemC5(SpiMem::new(true)),
-            spi2: GpSpi::new(), spi3: GpSpi::new(), axi_dma: esp32c5::periph::AxiDma::new(), lcd_cam: S31LcdCam::new(), adc: S31Adc::default(), rmt: esp_periph::Rmt::new(CPU_HZ), ledc: [Self::ledc(0), Self::ledc(1)], aes: Aes::new(), sha: Sha::new(), rsa: Rsa::new(), intmtx: IntMatrix::new(), hp_sys: HpSys::new(), clkrst: ClkRst::new(), lp: LpAon::new(), rng: Rng::new(), ana_mst: esp32c6::periph::AnaMst::new(),
+            psram0: SpiMemC5(SpiMem::new(false)), psram1: SpiMemC5(SpiMem { psram_mr: esp_periph::spi_mem::MR_S31, ..SpiMem::new(true) }),
+            spi2: GpSpi::new(), spi3: GpSpi::new(), axi_dma: esp32c5::periph::AxiDma::new(), lcd_cam: S31LcdCam::new(), adc: S31Adc::default(), rmt: esp_periph::Rmt::new(CPU_HZ), sdmmc: esp_periph::sdmmc::Sdmmc::new(), ledc: [Self::ledc(0), Self::ledc(1)], aes: Aes::new(), sha: Sha::new(), rsa: Rsa::new(), ecc: esp_periph::ecc::Ecc::new(esp_periph::ecc::ECC_C5), intmtx: IntMatrix::new(), hp_sys: HpSys::new(), clkrst: ClkRst::new(), lp: LpAon::new(), pmu: esp_periph::pmu::Pmu::new(esp_periph::pmu::PMU_S31), pau: esp_periph::regdma::Pau::new(esp_periph::regdma::PAU_C5), pmu_events: 0, rng: Rng::new(), ana_mst: esp32c6::periph::AnaMst::new(),
             clic: [Clic::new(3), Clic::new(3)], cache: Cache::new(), debug_blocks: RegRam::new(),
             misc: Misc::new(), spi_exec: false, clock: Self::new_clock(), last_status: [0; 4],
         }
@@ -696,8 +742,101 @@ impl Peripherals {
         }
     }
 
-    pub fn read32(&mut self, addr: u32) -> u32 { mmio::read32(self, addr) }
+    /// Core `n` is stalled by software: PMU_CPU_SW_STALL (0x1ec) holds 0x86 for it (core 0 [31:24],
+    /// core 1 [23:16], `cpu_utility_ll_stall_cpu`); HP_SYSTEM_CPU_CORESTALLED_ST (0x64) shows it.
+    pub fn stalled(&self, n: usize) -> bool { self.pmu.reg(self.pmu.layout.stall) >> (24 - 8 * n) & 0xff == 0x86 }
+
+    pub fn read32(&mut self, addr: u32) -> u32 {
+        if addr == 0x2058_6064 { return self.stalled(0) as u32 | (self.stalled(1) as u32) << 1; }
+        // SDHOST CDETECT: the card detect inputs SD_CARD_DETECT_N_1/2_PAD_IN (126/127,
+        // `gpio_sig_map.h`) as the GPIO matrix routes them
+        if addr == 0x2034_2050 { for s in 0..2 { self.sdmmc.card_detect_n[s] = self.gpio_s31.signal_in(126 + s); } }
+        mmio::read32(self, addr)
+    }
+    /// A register write that may change where the signals go, or a level.
+    fn signals_written(&mut self, addr: u32, v: u32) {
+        let addr = addr.wrapping_sub(PERIPH_BASE);
+        let off = addr & 0xfff;
+        match addr >> 12 {
+            0x583 => if off >= 0xf4 {
+                self.fabric.dirty = true;
+                self.uart_pads().route();
+            }
+            0x582 => if let Some(pin) = off.checked_sub(0x0).map(|o| o / 4).filter(|&n| n < 62) {
+                self.gpio_s31.g.set_pad(pin as u8, v);
+                self.gpio_s31.g.set_input_enable(pin as u8, v & 1 << 9 != 0);              // FUN_IE
+            }
+            0x355 | 0x389 | 0x39d => self.fabric.dirty = true,
+            0x587 => { self.fabric.dirty = true; self.i2s_clocked(); self.uart_clocks(); }
+            0x38a | 0x38b if off == 0x20 => self.fabric.dirty = true,          // CONF0.AUTOBAUD_EN
+            0x387 | 0x388 => self.i2s_clocked(),
+            0x392 | 0x39c => {}
+            _ => return,
+        }
+        self.settle_signals();
+    }
+    /// The clocks the I2S units put out now. MCLK is not modelled.
+    fn i2s_clocked(&mut self) {
+        for (unit, tx, bck, ws) in [(&self.i2s[0].i2s, true, 25, 27), (&self.i2s[0].i2s, false, 29, 30), (&self.i2s[1].i2s, true, 31, 33), (&self.i2s[1].i2s, false, 35, 36)] {
+            let hz = unit.side(tx).clocks_hz(if tx { unit.tx_running() } else { unit.rx_running() });
+            self.i2s_clocks.set_hz(bck - 25, hz.0);
+            self.i2s_clocks.set_hz(ws - 25, hz.1);
+        }
+    }
+    /// The UARTs' source clocks.
+    fn uart_clocks(&mut self) {
+        for n in 0..2 {
+            let hz = {
+            // UARTn_CTRL0: CLK_SRC_SEL 6:5, SCLK_DIV_NUM 15:8, _NUMERATOR 23:16, _DENOMINATOR 31:24
+            let c = self.clkrst.read(0x88 + 4 * n as u32);
+            esp_soc::cpu_clock::divided([40_000_000, 17_500_000, 80_000_000, 0][(c >> 5 & 3) as usize], (c >> 8 & 0xff) + 1, c >> 16 & 0xff, c >> 24)
+        };
+            self.uart[n].set_source(hz, CPU_HZ, 20);
+        }
+    }
+    /// The UARTs as the pads connect them.
+    fn uart_pads(&mut self) -> UartPads<'_, 2> {
+        let [uart0, uart1] = &mut self.uart;
+        UartPads { uarts: [uart0, uart1], gpio: &self.gpio_s31.g, signals: [10, 13] }
+    }
+    /// Let the signals between the peripherals and the pads follow what happened up to now.
+    #[inline]
+    fn settle_signals(&mut self) {
+        if self.fabric.watched() { self.settle_fabric(); } else { self.gpio_s31.g.input_changes.clear(); }
+    }
+    /// The pads as a read finds them: signals nobody follows are only brought up to date here.
+    #[inline]
+    fn show_signals(&mut self) { if self.fabric.active() && !self.fabric.watched() { self.settle_fabric(); } }
+    #[inline(never)]
+    fn settle_fabric(&mut self) {
+        let Peripherals { fabric, gpio_s31: S31Gpio { g: gpio, .. }, ledc: [ledc0, ledc1], i2s_clocks, rmt, pcnt: [pcnt0, pcnt1], uart: [uart0, uart1], clock, .. } = self;
+        // (`soc/gpio_sig_map.h`)
+        fabric.settle(gpio, &mut [
+            Part { outputs: (126, 8), inputs: &[], device: ledc0 },
+            Part { outputs: (230, 8), inputs: &[], device: ledc1 },
+            Part { outputs: (246, 4), inputs: &[(246, 4, 0)], device: rmt },
+            Part { outputs: (25, 12), inputs: &[], device: i2s_clocks },
+            Part { outputs: (0, 0), inputs: PCNT0_INPUTS, device: pcnt0 },
+            Part { outputs: (0, 0), inputs: PCNT1_INPUTS, device: pcnt1 },
+            Part { outputs: (10, 1), inputs: &[(10, 1, 0)], device: uart0 },
+            Part { outputs: (13, 1), inputs: &[(13, 1, 0)], device: uart1 },
+        ], clock.cycles());
+    }
+
     pub fn write32(&mut self, addr: u32, v: u32) {
+        self.write_register(addr, v);
+        self.signals_written(addr, v);
+    }
+
+    fn write_register(&mut self, addr: u32, v: u32) {
+        // SDHOST CMD.START: slot 0 is on GPIO 24, 25, 20 to 23 as IO MUX function 0, slot 1 on
+        // GPIO 39, 40, 35 to 38 as function 4; no signal of the matrix carries a card's lines
+        // (IDF `esp_hal_sd/esp32s31/include/soc/sdmmc_pins.h`, `sdmmc_periph.c`)
+        if addr == 0x2034_202c && v & (1 << 31) != 0 {
+            let func = |p: &Self, pin: u32| (p.io_mux.read(4 * pin) >> 12) & 7;
+            let on = [(24, 25, 0), (39, 40, 4)].map(|(clk, cmd, f)| func(self, clk) == f && func(self, cmd) == f);
+            self.sdmmc.route(|p| match (p.clk, p.cmd) { (24, 25) if on[0] => Some(0), (39, 40) if on[1] => Some(1), _ => None });
+        }
         // I2Cn CTR.TRANS_START (bit 5), before the command list runs: the controller drives the
         // pads whose GPIO_FUNCn_OUT_SEL_CFG (0xAF4 + 4n) selects its SCL and SDA signals, 68/69
         // for I2C0 and 70/71 for I2C1 (`include/soc/gpio_sig_map.h`, `register/soc/gpio_reg.h`)
@@ -710,17 +849,23 @@ impl Peripherals {
         }
         if mmio::write32(self, addr, v).contains(WriteEffect::SPI_EXEC) { self.spi_exec = true; }
         if addr == 0x2058_7148 { self.ledc_clocks(v); }
+        if (0x2058_7114..=0x2058_711c).contains(&addr) { self.timer_group_clocks(); }
         // HP_SYS_CLKRST_I2Sn_{RX,TX}_CTRL0 and _DIV_CTRL0 (0xE8..0xF4 for I2S0, 0xFC..0x108 for I2S1,
         // `hp_sys_clkrst_reg.h`): clock enable [0], source [2:1] (0 XTAL, 1 APLL, 2 RC_FAST, 3
         // external, `esp32s31/include/hal/i2s_ll.h`), divider N [10:3]; X [8:0], Y [17:9], Z [26:18],
         // YN1 [27]. The S3's model reads CLKM_CONF (DIV_NUM [7:0], ACTIVE 26, SEL [28:27]: 0 XTAL)
         // at 0x30/0x34 and DIV_CONF (z, y, x, yn1) at 0x38/0x3C of its own block, which the S31
         // uses for other registers, so they are written to the model directly.
-        if (0x2058_70e8..=0x2058_7108).contains(&addr) {
+        // The APLL's coefficients are LP_AONCLKRST_APLL_DIV (0x50, OUT_DIV [7:3]) and _APLL_SDM (0x64)
+        // (`clk_ll_apll_set_config`, `esp_hal_clock/esp32s31` of v6.1).
+        if (0x2058_70e8..=0x2058_7108).contains(&addr) || matches!(addr, 0x2070_1050 | 0x2070_1064) {
             let r = |p: &mut Self, o: u32| Device::read(&mut p.clkrst, o);
+            let (div, sdm) = (Device::read(&mut self.lp, 0x1050), Device::read(&mut self.lp, 0x1064));
+            let apll = esp_periph::regi2c::apll_hz(40_000_000, (div >> 3) & 0x1f, sdm & 0x3f_ffff);
             for (port, base) in [(0usize, 0xe8u32), (1, 0xfc)] {
                 let (rx, rxd, tx, txd) = (r(self, base), r(self, base + 4), r(self, base + 8), r(self, base + 12));
                 let sel = |c: u32| match (c >> 1) & 3 { 0 => 0, _ => 3 };
+                self.i2s[port].i2s.apll_hz = if [rx, tx].iter().any(|c| (c >> 1) & 3 == 1) { apll } else { 0 };
                 let clkm = |c: u32| ((c >> 3) & 0xff) | (c & 1) << 26 | sel(c) << 27;
                 let div = |d: u32| ((d >> 18) & 0x1ff) | ((d >> 9) & 0x1ff) << 9 | (d & 0x1ff) << 18 | ((d >> 27) & 1) << 27;
                 for (o, w) in [(0x30, clkm(rx)), (0x34, clkm(tx)), (0x38, div(rxd)), (0x3c, div(txd))] { Device::write(&mut self.i2s[port].i2s, o, w); }
@@ -728,7 +873,61 @@ impl Peripherals {
         }
     }
 
-    pub fn tick(&mut self, cycles: u64) { Dispatch::tick(self, cycles); self.take_wdt_resets(); }
+    pub fn tick(&mut self, cycles: u64) {
+        self.core0_reset = false;                            // the machine has seen it
+        if self.pmu.busy() { return self.sleep_tick(cycles); }
+        Dispatch::tick(self, cycles);
+        self.take_wdt_resets();
+        self.uart_pads().deliver();
+        self.i2s_clocks.tick(cycles);
+        if self.fabric.watched() || !self.gpio_s31.g.input_changes.is_empty() { self.settle_signals(); }
+    }
+    /// Time while the chip sleeps: the crystal and the PLL are off, only the LP domain counts, and
+    /// a source that is active ends it (`esp_periph::pmu`).
+    #[inline(never)]
+    fn sleep_tick(&mut self, cycles: u64) {
+        let mut slow = 0;
+        self.clock.advance(&Self::CLOCKS, cycles, |d, t| if d == ClockDomain::RtcSlow { slow = t });
+        self.lp.tick_slow(slow, true);
+        let l = self.pmu.layout;
+        let mut active = std::mem::take(&mut self.pmu_events);
+        if self.lp.alarms.fired() { active |= l.lp_timer; }
+        if esp_periph::pmu::gpio_wakes(&self.gpio_s31.g) { active |= l.gpio; }
+        if Dispatch::source_status(self)[3] & 1 << (src::WIFI_MAC - 96) != 0 { active |= l.wifi; }
+        let deep = self.pmu.step(active);
+        if std::mem::take(&mut self.pmu.cpus_lost) {
+            // the ROM goes to the wake stub, ESP-IDF's `rv_core_critical_regs_restore`, on this cause;
+            // core 0 lets core 1 follow (HPCORE1_CTRL0)
+            self.lp.reset_cause = if self.pmu.reg(l.dig_power) >> 31 != 0 { esp_periph::pmu::RST_DEEPSLEEP } else { esp_periph::pmu::RST_CPU_PWR_DOWN };
+            self.core0_reset = true;
+            let v = self.clkrst.ram.read(0x20);
+            self.clkrst.ram.write(0x20, v | 1 << 2);
+        }
+        if deep && !self.lp.sw_reset { self.lp.sw_reset = true; self.lp.reset_cause = esp_periph::pmu::RST_DEEPSLEEP; }
+    }
+    /// Something arrived at UART `n`: its edges wake a sleeping chip.
+    pub fn uart_wakes(&mut self, n: usize) { if self.pmu.busy() && n < 2 { self.pmu_events |= self.pmu.layout.uart[n]; } }
+    /// HP_SYS_CLKRST_TIMERGRPn_CTRL0 (0x114, 0x11C): from bit 3 for T0, T1 and the watchdog the source
+    /// [1:0] (0 XTAL, 1 RC_FAST, 2 PLL_F80M, `esp_hal_timg/esp32s31/include/hal/timer_ll.h`) and the
+    /// enable 2. TIMERGRP0_TGRT_CTRL0 (0x118): the clock the calibration measures [4:1], numbered by
+    /// `soc_clk_freq_calculation_src_t` (`soc/clk_tree_defs.h`), and its divider - 1 [20:5].
+    fn timer_group_clocks(&mut self) {
+        let hz = |c: u32| if c & 4 == 0 { 0 } else { match c & 3 { 0 => 40_000_000, 1 => 17_500_000, 2 => 80_000_000, _ => 0 } };
+        let cal = self.clkrst.ram.read(0x118);
+        let measured = match cal >> 1 & 0xf {
+            0 => 500_000_000, 1 => 480_000_000, 2 | 12 | 13 => CPU_HZ, 4 | 6 => 100_000_000, 5 | 10 => 40_000_000,
+            7 => esp_periph::timg::RC_FAST_HZ, 8 => esp_periph::RTC_SLOW_HZ,
+            _ => 0,                          // the audio PLL, the 32 kHz crystal and the UART0 pad's clock
+        } / u64::from((cal >> 5 & 0xffff) + 1);
+        for (n, off) in [(0usize, 0x114), (1, 0x11c)] {
+            let c = self.clkrst.ram.read(off) >> 3;
+            let g = &mut self.timg[n];
+            g.set_timer_clock(0, hz(c));
+            g.set_timer_clock(1, hz(c >> 3));
+            g.set_wdt_clock(hz(c >> 6));
+            g.cal_hz = [measured; 4];
+        }
+    }
     /// LEDC `n` at reset: it counts in the bus's APB ticks (a quarter of the CPU clock).
     fn ledc(n: usize) -> Ledc { let mut l = Ledc::new(LedcLayout::P4).with_signal_base([126, 230][n]); l.tick_hz = CPU_HZ / 4; l }
     /// The LEDCs' clocks from HP_SYS_CLKRST_LEDC_CTRL0 (0x148): LEDC0's reset 1, source [4:3]
@@ -748,7 +947,8 @@ impl Peripherals {
     fn take_wdt_resets(&mut self) {
         for g in 0..2 {
             if let Some(system) = self.timg[g].wdt_reset.take() {
-                if !self.lp.sw_reset { self.lp.sw_reset = true; self.lp.reset_cause = esp_periph::mwdt::reset_cause(g, system); }
+                if !self.lp.sw_reset { self.lp.sw_reset = true; // CORE_MWDT0 and 1, but one CPU_MWDT for both groups (`soc/reset_reasons.h`)
+                    self.lp.reset_cause = esp_periph::mwdt::reset_cause(if system { g } else { 0 }, system); }
             }
         }
     }
@@ -771,7 +971,10 @@ impl Peripherals {
         let (ha, va, bpp, frame_cycles) = lcd.geometry(self.lcd_clock_hz())?;
         Some(lcd.cycles_until_chunk((ha * va * bpp) as u64, frame_cycles).saturating_sub(pending))
     }
-    pub fn cycles_until_timer(&self) -> u32 { Dispatch::cycles_until_deadline(self) }
+    pub fn cycles_until_timer(&self) -> u32 {
+        let clocks = self.i2s_clocks.until_ps().map_or(u32::MAX, |ps| (ps as u128 * CPU_HZ as u128 / 1_000_000_000_000).clamp(1, u32::MAX as u128) as u32);
+        Dispatch::cycles_until_deadline(self).min(clocks)
+    }
 
     /// Re-derive both CLICs' external lines from the sources.
     pub fn refresh_lines(&mut self) -> bool {
@@ -788,6 +991,32 @@ impl Peripherals {
 #[cfg(test)]
 mod tests {
     use super::*;
+    /// `cpu_utility_ll_reset_cpu`, the last act of `esp_restart` and of a panic.
+    #[test]
+    fn a_software_reset_of_core_0_restarts_the_chip_with_its_own_cause() {
+        let mut lp = LpAon::new();
+        lp.write(0x103c, 1 << 20);
+        assert_eq!((lp.sw_reset, lp.reset_cause), (true, RST_SW_CPU));
+        assert_eq!(lp.read(0x103c) & 1 << 20, 0, "the bit is a strobe");
+    }
+    /// What `gpio_ll_get_intr_status` and `gpio_ll_clear_intr_status` of ESP-IDF v6.1 use.
+    #[test]
+    fn a_gpio_interrupt_reports_its_pin_and_is_cleared() {
+        let mut g = S31Gpio::new();
+        for (pin, status, clear) in [(5u8, 0xa4, 0x7c), (40, 0xb4, 0x88)] {
+            g.write(0xf4 + 4 * pin as u32, 1 << 13 | 1 << 7);       // INTR0, rising edge
+            g.g.set_input(pin, false);
+            g.g.set_input(pin, true);
+            assert_eq!((g.read(status), g.g.irq()), (1 << (pin % 32), true));
+            g.write(clear, 1 << (pin % 32));
+            assert_eq!((g.read(status), g.g.irq()), (0, false));
+        }
+    }
+    #[test]
+    fn the_rmt_reaches_its_dma_channel() {
+        assert_eq!(S31AhbDma::peri_in(10), S31AhbDma::RMT);
+        assert!((0..2).all(|n| S31AhbDma::i2s_peri(n) != S31AhbDma::RMT));
+    }
     #[test]
     fn the_mac_registers_of_the_s31_library_reach_the_c5_model() {
         // hal_mac_rx_get_last_dscr, hal_mac_interrupt_get_event, mac_txrx_init: unchanged

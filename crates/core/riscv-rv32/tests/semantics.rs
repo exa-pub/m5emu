@@ -306,3 +306,71 @@ fn ext_ill_names_the_fpu_and_sc_sees_the_other_core() {
     step(&mut cpu, &mut ram).unwrap();
     assert_eq!((cpu.x[13], ram.mem[0x200]), (0, 7), "SC succeeded");
 }
+
+/// ESP32-P4 TRM v1.0 § 2.7.1.3 and the register descriptions: while the unit is off its CSRs are
+/// illegal and what they hold is not valid, so another task's loop does not catch this one; the
+/// user-mode registers are the machine-mode ones.
+#[test]
+fn hardware_loops_are_off_with_their_state() {
+    // csrw mhwloop0_count, a0 (0x7C8); csrr a1, uhwloop0_count (0x8C2); nop
+    let (mut cpu, mut ram) = machine(&asm("7c851073 8c2025f3 0001 0001"), "csrw 0x7c8,a0");
+    cpu.misa = riscv_rv32::state::MISA_RV32IMAFC;
+    cpu.x[10] = 3;
+    assert!(matches!(step(&mut cpu, &mut ram), Err(Trap::Exception(2))));
+    assert_eq!((cpu.hwlp[0][2], cpu.ext_ill), (0, riscv_rv32::exec::EXT_ILL_HWLP));
+    cpu.write_csr(csr::MHWLOOP_STATE, 1);
+    cpu.pc = BASE;
+    for _ in 0..2 { step(&mut cpu, &mut ram).unwrap(); }
+    assert_eq!(cpu.x[11], 3);
+    cpu.hwlp[0] = [BASE, BASE + 8, 3];
+    cpu.write_csr(csr::MHWLOOP_STATE, 0);
+    step(&mut cpu, &mut ram).unwrap();
+    assert_eq!((cpu.pc, cpu.hwlp[0][2]), (BASE + 10, 3), "off: straight on");
+    cpu.write_csr(csr::MHWLOOP_STATE, 1);
+    cpu.pc = BASE + 8;
+    step(&mut cpu, &mut ram).unwrap();
+    assert_eq!((cpu.pc, cpu.hwlp[0][2]), (BASE, 2), "on: back to the start");
+}
+
+/// Expected values from QEMU's `virt` machine (`qemu_diff.rs`) and Zc 1.0.4: the jump table is
+/// instruction memory, and `cm.mvsa01` of one register twice is reserved.
+#[test]
+fn table_jump_faults_and_reserved_moves() {
+    let (mut cpu, mut ram) = machine(&asm("a00a ac22"), "cm.jt 2");
+    cpu.misa = riscv_rv32::state::MISA_RV32IMAFC;
+    cpu.write_csr(csr::JVT, 0x1000);
+    assert!(matches!(step(&mut cpu, &mut ram), Err(Trap::Exception(1))));
+    assert_eq!((cpu.mcause, cpu.mtval, cpu.mepc), (1, 0x1008, BASE));
+    cpu.pc = BASE + 2;
+    assert!(matches!(step(&mut cpu, &mut ram), Err(Trap::Exception(2))), "cm.mvsa01 s0,s0");
+}
+
+/// Two results in one Q register raise Espressif's cause 0x1f (release notes of its emulator,
+/// v0.49.0: measured on the P4 and the S31).
+#[test]
+fn pie_results_in_one_register_are_illegal() {
+    let (mut cpu, mut ram) = machine(&asm("8013091f"), "esp.vldhbc.16.incp q2,q2,a4");
+    cpu.pie = Some((riscv_rv32::pie::PieVersion::V2p2, Box::default()));
+    cpu.pie_state = 1;
+    assert!(matches!(step(&mut cpu, &mut ram), Err(Trap::Exception(0x1f))));
+    assert_eq!((cpu.mcause, cpu.mepc), (0x1f, BASE));
+}
+
+/// At reset the unit stores to an unaligned address and rounds a load's address down: what
+/// esp-dsp's 16-bit FFT needs of a P4 to pass its own test (`PieState::default`). With `mis_st`
+/// clear the store's address is rounded down too (esp-nn 8303c3b9, a bug it had on the chip).
+#[test]
+fn unaligned_stores_follow_cfg_and_work_at_reset() {
+    for (clear, lands) in [(false, 0x202), (true, 0x200)] {
+        let (mut cpu, mut ram) = machine(&asm("8310001f"), "esp.vst.128.ip q0,s0,0");
+        cpu.pie = Some((riscv_rv32::pie::PieVersion::V2p2, Box::default()));
+        cpu.pie_state = 1;
+        let pie = &mut cpu.pie.as_mut().unwrap().1;
+        assert_eq!(pie.cfg & 2, 0, "mis_ld is off at reset (esp-nn 538d7221)");
+        if clear { pie.cfg = 0; }
+        pie.q = [[0xaa; 16]; 8];
+        cpu.x[8] = BASE + 0x202;
+        step(&mut cpu, &mut ram).unwrap();
+        assert_eq!(ram.mem.iter().position(|&b| b == 0xaa), Some(lands), "mis_st {}", !clear);
+    }
+}

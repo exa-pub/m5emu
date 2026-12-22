@@ -56,6 +56,7 @@ impl Ch32v003 {
     }
 }
 impl IoExpander for Ch32v003 {
+    fn pins(&self) -> u8 { 8 }
     fn output(&self, n: u8) -> Option<bool> { (n < 8 && self.direction & (1 << n) != 0).then_some(self.output & (1 << n) != 0) }
     fn set_input(&mut self, n: u8, level: bool) { if n < 8 { self.external[n as usize] = Some(level); } }
     fn int_low(&self) -> bool { false }

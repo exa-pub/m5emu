@@ -19,7 +19,8 @@ pub enum ScriptAction { Gpio(u8, bool), Serial(String), Uart(usize, String), Sto
     Mic(u32, Vec<i16>),
     /// A command for the board, as the page sends it inside `{"t":"board","cmd":…}`.
     Board(crate::json::Json),
-    /// `waituart0 <timeout_s> <text>`: hold the rest of the script until UART0 prints `text` (or the
+    /// `waituart0 <timeout_s> <text>`: hold the rest of the script until UART0 prints `text`
+    /// (or one of several, separated by ` || `; or the
     /// timeout passes), then shift every later action by the time actually waited. Fields: text,
     /// timeout in cycles, the cycle the script placed it at.
     WaitUart0(String, u64, u64),
@@ -38,6 +39,9 @@ pub static CONSOLE_BYTES: std::sync::atomic::AtomicU64 = std::sync::atomic::Atom
 /// per-source backlogs the web UI replays to a late client, and what goes to stdout.
 /// `Console::all` grows to this many bytes, then drops all but its last half.
 pub const CONSOLE_KEPT: usize = 1 << 20;
+/// How long a console stays silent before the start of a line it wrote is printed, in emulated
+/// milliseconds: far more than between two bytes at any baud a console uses, or a scheduler tick.
+const CONSOLE_QUIET_MS: u64 = 50;
 
 #[derive(emu_snap::Snap)]
 pub struct Console {
@@ -51,15 +55,20 @@ pub struct Console {
     pub capture: bool,
     /// per stream (USB, UART0, UART1, UART2), the start of a line not yet printed: stdout gets
     /// whole lines, so that two consoles a firmware writes the same text to at different paces do
-    /// not cut into each other's lines; a stream that falls quiet has its partial line printed
+    /// not cut into each other's lines; a stream quiet for `CONSOLE_QUIET_MS` (a prompt) has its
+    /// partial line printed
     pub pending: [Vec<u8>; 4],
+    /// the cycle each stream last had something
+    pub heard_at: [u64; 4],
 }
 
 /// Host actions scheduled at emulated times (`--script`, and the UI's encoder detents).
 #[derive(emu_snap::Snap)]
 pub struct Script { pub events: Vec<(u64, ScriptAction)>, pub pos: usize, pub log: bool, knob_next: u64,
                    /// UART0 text seen so far (capped) and where the pending wait started looking
-                   uart0_seen: Vec<u8>, wait_mark: Option<usize> }
+                   uart0_seen: Vec<u8>, wait_mark: Option<usize>,
+                   /// the script's `stop` came: the run is over, whatever its other limits
+                   ended: bool }
 
 pub struct Realtime {
     pub enabled: bool,
@@ -184,6 +193,8 @@ pub struct Machine<S: Soc> {
     #[snap(skip)]
     pub web_restart: bool,
     button_reset: bool,
+    /// the cycle of the next look at the board's supply (`check_power`)
+    power_at: u64,
     #[snap(skip)]
     ws: WebState,
     #[snap(skip)]
@@ -262,10 +273,10 @@ impl<S: Soc> Machine<S> {
             dbg: Debug { stop_on_unimplemented: true, stop_after_exceptions: u64::MAX },
             observers: Vec::new(), probes: Wants::NONE, prev_irq: vec![0; S::CORES],
             exceptions: 0, interrupts: 0, irq_hist: vec![[0; 32]; S::CORES],
-            script: Script { events: Vec::new(), pos: 0, log: true, knob_next: 0, uart0_seen: Vec::new(), wait_mark: None }, max_cycles: u64::MAX,
+            script: Script { events: Vec::new(), pos: 0, log: true, knob_next: 0, uart0_seen: Vec::new(), wait_mark: None, ended: false }, max_cycles: u64::MAX,
             ambient: Default::default(), ambient_phase: 0, ambient_missing: Vec::new(),
-            console: Console { all: Vec::new(), usb: Vec::new(), uart0: Vec::new(), mask: 3, prefix: false, capture: false, pending: Default::default() },
-            camera_input: None, web: None, ws: WebState { pressed: HashMap::new(), held: Vec::new(), last_push_cycles: 0, push_interval: 0, uart0_sent: 0, ring_updates: 0, grid_updates: Vec::new(), px_pending: 0, px_sent: 0, px_deferred: false, cam_pushed: u64::MAX, cam_sent: false },
+            console: Console { all: Vec::new(), usb: Vec::new(), uart0: Vec::new(), mask: 3, prefix: false, capture: false, pending: Default::default(), heard_at: [0; 4] },
+            camera_input: None, web: None, power_at: 0, ws: WebState { pressed: HashMap::new(), held: Vec::new(), last_push_cycles: 0, push_interval: 0, uart0_sent: 0, ring_updates: 0, grid_updates: Vec::new(), px_pending: 0, px_sent: 0, px_deferred: false, cam_pushed: u64::MAX, cam_sent: false },
             rt: Realtime { enabled: false, wall_start: None, last_check: 0, behind: 0.0, resyncs: 0, speed: None, speed_mark: None, log: false, log_last: None, log_insns: (0, 0) },
             debug_rom: false, rom_ram_init: Vec::new(), cost: None, model_accesses: Vec::new(), approximate_jit_timing: None, approximate_jit_frontiers: false, model_ready_at: vec![0; S::CORES], model_stop: None, model_attach_error: None,
             speaker: Default::default(), speaker_out: SpeakerOut::default(),
@@ -387,16 +398,21 @@ impl<S: Soc> Machine<S> {
             if let Err(err) = self.bus.load_bytes(at, &sec.data) { eprintln!("[emu] rom image of {name} @ {at:#x}: {err}"); }
             if dbg { eprintln!("[emu] rom: {name} image ({:#x} bytes) at {at:#x}", sec.data.len()); }
         }
-        // the span of the ROM's own variables (from its lowest `.data*` section to the end of the
-        // highest), as the ROM leaves it at boot: a reset puts it back. Some of them sit beyond
-        // the sizes their sections declare (`coexist_funcs`, which ESP-IDF fills only while it
-        // reads NULL, lies past the empty `.data.interface.rom_coexist`).
-        let ram = e.sections.iter().filter(|s| s.name.starts_with(".data") && s.addr != 0 && self.bus.read8_unpriced(s.addr).is_ok());
-        let (lo, hi) = ram.fold((u32::MAX, 0u32), |(lo, hi), s| (lo.min(s.addr), hi.max(s.addr + (s.data.len() as u32).max(4))));
-        if lo < hi && hi - lo <= 0x4_0000 {
+        // the ROM's own variables, as the ROM leaves them at boot: a reset puts them back. Some of
+        // them sit beyond the sizes their sections declare (`coexist_funcs`, which ESP-IDF fills
+        // only while it reads NULL, lies past the empty `.data.interface.rom_coexist`), so `.data*`
+        // sections near each other are one span with what is between them. Far apart, as the
+        // ESP32's, the RAM between them is the application's and outlives a reset
+        // (`__NOINIT_ATTR`; ESP-IDF's test "reset reason ESP_RST_SW after restart").
+        const NEAR: u32 = 0x1000;
+        let mut ram: Vec<(u32, u32)> = e.sections.iter().filter(|s| s.name.starts_with(".data") && s.addr != 0 && self.bus.read8_unpriced(s.addr).is_ok())
+            .map(|s| (s.addr, s.addr + (s.data.len() as u32).max(4))).collect();
+        ram.sort_unstable();
+        ram.dedup_by(|next, last| { let near = next.0 <= last.1 + NEAR; if near { last.1 = last.1.max(next.1); } near });
+        for (lo, hi) in ram {
             let bytes: Vec<u8> = (lo..hi).map(|a| self.bus.read8_unpriced(a).unwrap_or(0)).collect();
             if dbg { eprintln!("[emu] rom: its RAM variables {lo:#x}..{hi:#x} are restored at every reset"); }
-            self.rom_ram_init = vec![(lo, bytes)];
+            self.rom_ram_init.push((lo, bytes));
         }
         self.symbols.extend(e.symbols);
         Ok(())
@@ -444,6 +460,43 @@ impl<S: Soc> Machine<S> {
         cause
     }
 
+    /// The board's supply went away (`HostRequest::Power`): the chip lost its state and drives no
+    /// pin. Not counted as a reset; the power-on that follows is.
+    pub fn switch_off(&mut self) {
+        self.bus.request_reset(esp_periph::RST_POWERON);
+        self.reboot();
+        self.reboots -= 1;
+        let now = self.bus.cycles();
+        self.bus.board().gpio_output_at(now, &[], 0, 0);
+    }
+
+    /// Time passes with the chip switched off, for the board's own parts (its power chip and
+    /// clock), the script and the page, until the board is switched on or the run is to stop
+    /// (`max_cycles`, `pause_at`).
+    pub fn run_switched_off(&mut self) {
+        self.web_poll_input();
+        loop {
+            let now = self.bus.cycles();
+            if now >= self.max_cycles || now >= self.pause_at { break; }
+            let limit = S::IDLE_CHUNK.min(self.bus.cpu_cycles_in(self.max_cycles - now));
+            let chunk = self.idle_budget(limit, &[]);
+            self.after_round(chunk);
+        }
+        self.drain_console();
+    }
+
+    /// The board's supply came or went since the last look: the front-end that owns the run loop
+    /// stops or starts the chip.
+    pub(crate) fn check_power(&mut self) {
+        let step = (S::CPU_HZ / 1000).max(1);
+        self.power_at = (self.bus.cycles() / step + 1) * step;
+        let powered = self.bus.board_ref().powered();
+        if powered == self.host.powered { return; }
+        self.host.powered = powered;
+        self.host.requests.push(HostRequest::Power(powered));
+        self.max_cycles = 0;
+    }
+
     /// Address of a symbol loaded from the ELFs.
     pub fn sym_addr(&self, name: &str) -> Option<u32> { self.symbols.iter().find(|(_, n)| n.as_str() == name).map(|(&a, _)| a) }
 
@@ -455,16 +508,21 @@ impl<S: Soc> Machine<S> {
     }
 
     // ------------------------------------------------------------------ console
-    pub fn drain_console(&mut self) {
+    pub fn drain_console(&mut self) { self.drain_streams(false); }
+    /// The run is over: print the lines held back unfinished too.
+    pub fn flush_console(&mut self) { self.drain_streams(true); }
+    fn drain_streams(&mut self, end: bool) {
         use std::io::Write;
         let streams = self.bus.console_take();
         let mut o = std::io::stdout();
         let (mask, prefix, capture) = (self.console.mask, self.console.prefix, self.console.capture);
-        let mut emit = |bit: u32, tag: &str, d: Vec<u8>, all: &mut Vec<u8>, pending: &mut Vec<u8>| {
+        let now = self.bus.cycles();
+        let mut emit = |bit: u32, tag: &str, d: Vec<u8>, all: &mut Vec<u8>, pending: &mut Vec<u8>, heard_at: &mut u64| {
+            if !d.is_empty() { *heard_at = now; }
             all.extend_from_slice(&d);
             if mask & bit == 0 || capture { return; }
             // whole lines only, while the stream keeps writing; what is left waits for its end
-            let quiet = d.is_empty();
+            let quiet = end || now.saturating_sub(*heard_at) >= S::CPU_HZ / 1000 * CONSOLE_QUIET_MS;
             pending.extend_from_slice(&d);
             let cut = if quiet || pending.len() > 4096 { pending.len() } else { pending.iter().rposition(|&b| b == b'\n').map_or(0, |p| p + 1) };
             if cut == 0 { return; }
@@ -487,7 +545,7 @@ impl<S: Soc> Machine<S> {
             }
             if let Some(w) = &self.web { if !d.is_empty() { w.send_text(&format!("{{\"t\":\"serial\",\"src\":\"{}\",\"data\":\"{}\"}}", src, crate::web::json_escape(&String::from_utf8_lossy(&d)))); } }
             let (bit, tag) = [(1, "[usb]  "), (2, "[uart0] "), (4, "[uart1] "), (4, "[uart2] ")][i];
-            emit(bit, tag, d, &mut self.console.all, &mut self.console.pending[i]);
+            emit(bit, tag, d, &mut self.console.all, &mut self.console.pending[i], &mut self.console.heard_at[i]);
         }
         // the end of everything printed, as the backlogs keep it: a long run does not grow without bound
         if self.console.all.len() > CONSOLE_KEPT { let cut = self.console.all.len() - CONSOLE_KEPT / 2; self.console.all.drain(..cut); }
@@ -716,7 +774,7 @@ impl<S: Soc> Machine<S> {
             self.refresh_irq();
             if self.bus.sw_reset() { self.drain_console(); return Stop::SwReset; }
             if self.bus.cycles() >= self.max_cycles { self.drain_console(); return Stop::Halted; }
-            for (i, state) in on.iter_mut().enumerate().take(S::CORES).skip(1) {
+            for (i, state) in on.iter_mut().enumerate().take(S::CORES) {
                 *state = match S::core_state(&self.bus, i) {
                     CoreState::Reset => { self.core_held[i] = true; false }
                     CoreState::Held => false,
@@ -731,7 +789,9 @@ impl<S: Soc> Machine<S> {
             if idle[..S::CORES].iter().all(|&x| x) && !slow_path {
                 // Stop at every known source of new work, including core-local timers. Device
                 // deadlines alone do not include CCOMPARE or host-script actions.
-                let limit = S::IDLE_CHUNK.min(max_insns - (n - start)).min(self.bus.cpu_cycles_in(self.max_cycles - self.bus.cycles()));
+                // (With every core held, a chip in light or deep sleep, only the bus has work.)
+                let chunk = if on[..S::CORES].contains(&true) { S::IDLE_CHUNK } else { S::CPU_HZ / 1000 };
+                let limit = chunk.min(max_insns - (n - start)).min(self.bus.cpu_cycles_in(self.max_cycles - self.bus.cycles()));
                 let chunk = self.idle_budget(limit, &on);
                 for (i, &enabled) in on.iter().enumerate().take(S::CORES) { if enabled { self.cores[i].idle_advance(chunk as u32); } }
                 n += chunk;
@@ -800,7 +860,7 @@ impl<S: Soc> Machine<S> {
             if can_batch && busy == usize::MAX {
                 let (mut enabled, mut all_busy) = (0u32, true);
                 for i in 0..S::CORES { if on[i] { enabled += 1; all_busy &= !idle[i]; } }
-                if all_busy && enabled > 1 {
+                if all_busy && enabled > 1 && on[0] {
                     let k = self.bb_quanta(max_insns - (n - start), n);
                     if k > 1 {
                         self.bb_stats[0] += 1; self.bb_stats[5] += k;
@@ -879,6 +939,7 @@ impl<S: Soc> Machine<S> {
                 round_elapsed = round_elapsed.max(elapsed + stalls[i]);
                 if i == 0 { n += quantum; }
             }
+            if !on[0] { n += quantum; }                  // core 0 stalled by the other one
             let stall = if APPROXIMATE { *stalls[..S::CORES].iter().max().unwrap() } else { 0 };
             if APPROXIMATE {
                 // Coarse lockstep approximation: both cores meet again after the slower batch.
@@ -1006,7 +1067,7 @@ impl<S: Soc> Machine<S> {
                 // batch-s1: the accesses may have moved a device deadline or a core's run state. Re-bound
                 // from this round's start (core 0 already counted it in `n`); the loop top would re-plan.
                 open = false;
-                if (1..S::CORES).any(|i| on[i] != (S::core_state(&self.bus, i) == CoreState::Running)) { break; }
+                if (0..S::CORES).any(|i| on[i] != (S::core_state(&self.bus, i) == CoreState::Running)) { break; }
                 k = self.bb_quanta(k * q, *n - q);
                 self.bus.set_defer(true);
             }
@@ -1164,7 +1225,8 @@ impl<S: Soc> Machine<S> {
                 self.drain_console();
                 let now = self.bus.cycles();
                 let mark = *self.script.wait_mark.get_or_insert(self.script.uart0_seen.len());
-                let hit = self.script.uart0_seen[mark.min(self.script.uart0_seen.len())..].windows(text.len().max(1)).any(|w| w == text.as_bytes());
+                let seen = &self.script.uart0_seen[mark.min(self.script.uart0_seen.len())..];
+                let hit = text.split(" || ").any(|t| seen.windows(t.len().max(1)).any(|w| w == t.as_bytes()));
                 if !hit && now < orig.saturating_add(timeout) {
                     self.script.events[self.script.pos].0 = now + S::CPU_HZ / 1000;   // look again in 1 ms, without spinning
                     break;
@@ -1184,12 +1246,12 @@ impl<S: Soc> Machine<S> {
                 ScriptAction::Gpio(pin, level) => { self.bus.gpio_set_input(pin, level); *self.bus.irq_dirty() = true; }
                 ScriptAction::Serial(text) => self.bus.serial_input(text.as_bytes()),
                 ScriptAction::Uart(n, text) => self.bus.uart_input(n, text.as_bytes()),
-                ScriptAction::Stop => { self.max_cycles = 0; stopped = true; }
+                ScriptAction::Stop => { self.max_cycles = 0; self.script.ended = true; stopped = true; }
                 ScriptAction::Touch(x, y, d) => { self.bus.touch_input(x, y, d); }
                 ScriptAction::Poke(a, v) => { let _ = self.bus.write32_unpriced(a, v); }
                 ScriptAction::Mic(rate, samples) => self.bus.mic_input(rate, &samples),
                 ScriptAction::Board(cmd) => {
-                    if let Err(e) = self.bus.board_command(&cmd) { eprintln!("[script] board: {e}"); }
+                    if let Err(e) = self.bus.board_command(&cmd) { eprintln!("[script] refused: board: {e}"); }
                     *self.bus.irq_dirty() = true;
                 }
                 ScriptAction::Analog(pin, mut src) => {
@@ -1198,15 +1260,18 @@ impl<S: Soc> Machine<S> {
                     self.bus.analog_set(pin, src)
                 }
                 ScriptAction::WaitUart0(..) => {}
-                ScriptAction::Ble(command) => { if let Err(error) = self.bus.ble_command(&command) { eprintln!("[ble] {error}"); } }
+                ScriptAction::Ble(command) => { if let Err(error) = self.bus.ble_command(&command) { eprintln!("[script] refused: ble: {error}"); } }
                 ScriptAction::World(command) => match self.world_command(&command) {
                     Ok(done) => if self.script.log { eprintln!("[world] {done}"); },
-                    Err(error) => eprintln!("[world] {error}"),
+                    Err(error) => eprintln!("[script] refused: world: {error}"),
                 },
             }
         }
         stopped
     }
+
+    /// The script ended the run (`stop`): its driver is not to start another.
+    pub fn script_ended(&self) -> bool { self.script.ended }
 
     /// A world command: the physical quantities here, the air and the network in the SoC's world.
     pub fn world_command(&mut self, cmd: &str) -> Result<String, String> {
@@ -1252,6 +1317,7 @@ impl<S: Soc> Machine<S> {
             let now_us = self.bus.cycles() / (S::CPU_HZ / 1_000_000);
             if now_us >= t { self.ambient_step(now_us); }
         }
+        if self.bus.cycles() >= self.power_at { self.check_power(); }
         // EX170: the cached interval filters the common not-yet-due round without the board call and
         // division; a due round re-derives it from the board before deciding, as before.
         // EX168 s4: the per-round test is two loads and a compare; the re-derivation, the push and the
@@ -1317,30 +1383,42 @@ impl<S: Soc> Machine<S> {
         for (ln, line) in text.lines().enumerate() {
             let line = line.trim(); if line.is_empty() || line.starts_with('#') { continue; }
             let mut it = line.splitn(2, char::is_whitespace);
-            let t: f64 = it.next().unwrap().parse().map_err(|_| format!("line {}: bad time", ln + 1))?;
+            // a time beyond a run's reach would only wrap (a million seconds are eleven days)
+            let time = |v: f64| (0.0..=1e6).contains(&v).then_some(v);
+            let t: f64 = it.next().unwrap().parse().ok().and_then(time).ok_or_else(|| format!("line {}: bad time", ln + 1))?;
             let after = it.next().unwrap_or("").trim_start();
             let cmd = after.split_whitespace().next().unwrap_or("");
             let rest = after[cmd.len()..].trim();
             let board = self.bus.board_ref();
-            let pin = |s: &str| -> Result<u8, String> { board.named_pin(s).map(Ok).unwrap_or_else(|| s.parse().map_err(|_| format!("line {}: bad pin {}", ln + 1, s))) };
+            let pin = |s: &str| -> Result<u8, String> { board.named_pin(s).or_else(|| s.parse().ok().filter(|&n: &u8| n < 64)).ok_or_else(|| format!("line {}: bad pin {}", ln + 1, s)) };
+            // the arguments a command takes; what is left out has a default, what is wrong has not
+            let args: Vec<&str> = rest.split_whitespace().collect();
+            let takes = |min: usize, max: usize, usage: &str| if (min..=max).contains(&args.len()) { Ok(()) } else { Err(format!("line {}: {cmd} {usage}", ln + 1)) };
+            let level = |s: Option<&&str>| match s { None | Some(&"1") => Ok(true), Some(&"0") => Ok(false), Some(o) => Err(format!("line {}: {cmd}: level {o}: 0 or 1", ln + 1)) };
             let c = (t * hz) as u64;
             // `--mutate keys-dead`: the board's keys and knob never move (esp_periph::audit)
             let dead = matches!(cmd, "press" | "release" | "knob") && esp_periph::audit::mutated(esp_periph::audit::Mutation::KeysDead);
             match cmd {
                 _ if dead => {}
-                "press" => { let mut p = rest.split_whitespace(); let pn = pin(p.next().unwrap_or(""))?; let ms: f64 = p.next().map(|x| x.parse().unwrap_or(100.0)).unwrap_or(100.0);
+                "press" => { takes(1, 2, "<pin> [ms]")?; let pn = pin(args[0])?; let ms = args.get(1).map_or(Some(100.0), |x| x.parse().ok().and_then(time)).ok_or_else(|| format!("line {}: press: bad duration", ln + 1))?;
                              ev.push((c, ScriptAction::Gpio(pn, false))); ev.push((c + (ms / 1000.0 * hz) as u64, ScriptAction::Gpio(pn, true))); }
                 "release" => ev.push((c, ScriptAction::Gpio(pin(rest)?, true))),
-                "gpio" => { let mut p = rest.split_whitespace(); let pn = pin(p.next().unwrap_or(""))?; let l = p.next().unwrap_or("1") == "1"; ev.push((c, ScriptAction::Gpio(pn, l))); }
-                "poke" => { let mut p = rest.split_whitespace(); let a = u32::from_str_radix(p.next().unwrap_or("0").trim_start_matches("0x"), 16).map_err(|e| e.to_string())?; let v = u32::from_str_radix(p.next().unwrap_or("0").trim_start_matches("0x"), 16).map_err(|e| e.to_string())?; ev.push((c, ScriptAction::Poke(a, v))); }
-                "touch" => { let mut p = rest.split_whitespace(); let x: u16 = p.next().and_then(|v| v.parse().ok()).unwrap_or(0); let y: u16 = p.next().and_then(|v| v.parse().ok()).unwrap_or(0); let d = p.next().unwrap_or("1") == "1"; ev.push((c, ScriptAction::Touch(x, y, d))); }
+                "gpio" => { takes(1, 2, "<pin> [0|1]")?; let pn = pin(args[0])?; let l = level(args.get(1))?; ev.push((c, ScriptAction::Gpio(pn, l))); }
+                "poke" => { takes(2, 2, "<address> <value>")?;
+                            let hex = |s: &str| u32::from_str_radix(s.trim_start_matches("0x"), 16).map_err(|e| format!("line {}: poke {s}: {e}", ln + 1));
+                            let (a, v) = (hex(args[0])?, hex(args[1])?); ev.push((c, ScriptAction::Poke(a, v))); }
+                "touch" => { takes(2, 3, "<x> <y> [0|1]")?;
+                             let at = |s: &str| s.parse::<u16>().map_err(|e| format!("line {}: touch {s}: {e}", ln + 1));
+                             let (x, y, d) = (at(args[0])?, at(args[1])?, level(args.get(2))?); ev.push((c, ScriptAction::Touch(x, y, d))); }
                 "serial" => ev.push((c, ScriptAction::Serial(format!("{}\r\n", rest)))),
                 // world <command>: the world around the device (positions, walls, interference)
                 "world" => ev.push((c, ScriptAction::World(rest.to_string()))),
                 // bt <command>: the world's BR/EDR phone (`bt inquire`, `bt connect`, `bt spp`, `bt play tone 440 5`, ...)
                 "bt" => ev.push((c, ScriptAction::World(format!("bt {rest}")))),
                 // mic <hz> <seconds> [amplitude 0..1]: a tone for the microphones, in 10 ms pieces as the page sends sound
-                "mic" => { let mut p = rest.split_whitespace();
+                "mic" => { takes(2, 3, "<hz> <seconds> [amplitude]")?;
+                           if args.iter().any(|a| a.parse::<f64>().is_err()) || args[1].parse::<f64>().is_ok_and(|s| !(0.0..=3600.0).contains(&s)) { return Err(format!("line {}: mic: numbers, and an hour at most", ln + 1)); }
+                           let mut p = rest.split_whitespace();
                            let mut num = |name: &str, default: Option<f64>| p.next().and_then(|x| x.parse::<f64>().ok()).or(default).ok_or_else(|| format!("line {}: mic <hz> <seconds> [amplitude]: no {name}", ln + 1));
                            let (freq, secs, amp) = (num("frequency", None)?, num("duration", None)?, num("amplitude", Some(0.5))?);
                            const RATE: u32 = 16_000;
@@ -1351,7 +1429,8 @@ impl<S: Soc> Machine<S> {
                 // the channels mixed down), in 10 ms pieces as the page sends sound
                 "micwav" => { let mut p = rest.split_whitespace();
                               let f = p.next().ok_or_else(|| format!("line {}: micwav <file.wav> [gain]", ln + 1))?;
-                              let gain: f64 = p.next().and_then(|x| x.parse().ok()).unwrap_or(1.0);
+                              takes(1, 2, "<file.wav> [gain]")?;
+                              let gain: f64 = p.next().map_or(Ok(1.0), str::parse).map_err(|e| format!("line {}: micwav: gain: {e}", ln + 1))?;
                               let bytes = std::fs::read(f).map_err(|e| format!("line {}: {f}: {e}", ln + 1))?;
                               let (rate, pcm) = wav_pcm16(&bytes).map_err(|e| format!("line {}: {f}: {e}", ln + 1))?;
                               let pcm: Vec<i16> = pcm.iter().map(|&v| (v as f64 * gain).clamp(-32768.0, 32767.0) as i16).collect();
@@ -1360,12 +1439,12 @@ impl<S: Soc> Machine<S> {
                 "key" => ev.push((c, ScriptAction::Serial(unescape(rest).map_err(|e| format!("line {}: {e}", ln + 1))?))),
                 // adc <gpio> <volts>: constant voltage on an analog pad
                 "adc" => { let mut p = rest.split_whitespace(); let pn = pin(p.next().unwrap_or(""))?;
-                           let v: f32 = p.next().and_then(|x| x.parse().ok()).ok_or_else(|| format!("line {}: adc <gpio> <volts>", ln + 1))?;
+                           let v: f32 = p.next().and_then(|x| x.parse().ok()).filter(|v: &f32| v.is_finite()).ok_or_else(|| format!("line {}: adc <gpio> <volts>", ln + 1))?;
                            ev.push((c, ScriptAction::Analog(pn, esp_periph::AnalogSource::Const(v)))); }
                 // adcwave <gpio> <file> <rate_hz>: volts (one per line / comma / whitespace separated) played from this time on
                 "adcwave" => { let mut p = rest.split_whitespace(); let pn = pin(p.next().unwrap_or(""))?;
                                let f = p.next().ok_or_else(|| format!("line {}: adcwave <gpio> <file> <rate_hz>", ln + 1))?;
-                               let rate: f64 = p.next().and_then(|x| x.parse().ok()).ok_or_else(|| format!("line {}: adcwave needs a rate in Hz", ln + 1))?;
+                               let rate: f64 = p.next().and_then(|x| x.parse().ok()).filter(|r: &f64| *r > 0.0 && r.is_finite()).ok_or_else(|| format!("line {}: adcwave needs a rate in Hz", ln + 1))?;
                                let text = std::fs::read_to_string(f).map_err(|e| format!("line {}: {}: {}", ln + 1, f, e))?;
                                let samples: Vec<f32> = text.split(|ch: char| ch == ',' || ch.is_whitespace()).filter(|s| !s.is_empty()).map(|s| s.parse::<f32>()).collect::<Result<_, _>>().map_err(|e| format!("line {}: {}: {}", ln + 1, f, e))?;
                                ev.push((c, ScriptAction::Analog(pn, esp_periph::AnalogSource::Wave { samples: std::sync::Arc::new(samples), rate_hz: rate, start_cycles: c }))); }
@@ -1373,7 +1452,10 @@ impl<S: Soc> Machine<S> {
                 "board" => ev.push((c, ScriptAction::Board(crate::json::parse_json(rest).map_err(|e| format!("line {}: board: {e}", ln + 1))?))),
                 "uart0" | "uart1" => ev.push((c, ScriptAction::Uart(if cmd == "uart0" { 0 } else { 1 }, format!("{}\r\n", rest)))),
                 "knob" => {
-                    let mut p = rest.split_whitespace(); let dir = p.next().unwrap_or("cw"); let n: usize = p.next().map(|x| x.parse().unwrap_or(1)).unwrap_or(1);
+                    takes(1, 2, "<cw|ccw> [detents]")?;
+                    let dir = args[0];
+                    if dir != "cw" && dir != "ccw" { return Err(format!("line {}: knob {dir}: cw or ccw", ln + 1)); }
+                    let n = args.get(1).map_or(Some(1), |x| x.parse::<usize>().ok().filter(|n| *n <= 1000)).ok_or_else(|| format!("line {}: knob: up to 1000 detents", ln + 1))?;
                     let (clk, dt) = board.encoder().ok_or_else(|| format!("line {}: this board has no encoder", ln + 1))?;
                     let step = (0.002 * hz) as u64;   // 2 ms per quadrature phase
                     let mut tc = c;
@@ -1387,8 +1469,9 @@ impl<S: Soc> Machine<S> {
                     if !self.bus.ble_enabled() { return Err(format!("line {}: BLE requires --ble and the application ELF", ln + 1)); }
                     ev.push((c, ScriptAction::Ble(rest.to_string())));
                 },
+                "stop" if !rest.is_empty() => return Err(format!("line {}: stop takes nothing", ln + 1)),
                 "stop" => ev.push((c, ScriptAction::Stop)),
-                "waituart0" => { let mut p = rest.splitn(2, char::is_whitespace); let to: f64 = p.next().and_then(|x| x.parse().ok()).ok_or_else(|| format!("line {}: waituart0 <timeout_s> <text>", ln + 1))?;
+                "waituart0" => { let mut p = rest.splitn(2, char::is_whitespace); let to: f64 = p.next().and_then(|x| x.parse().ok()).and_then(time).ok_or_else(|| format!("line {}: waituart0 <timeout_s> <text>", ln + 1))?;
                                  let text = p.next().unwrap_or("").trim().to_string(); if text.is_empty() { return Err(format!("line {}: waituart0 needs text", ln + 1)); }
                                  ev.push((c, ScriptAction::WaitUart0(text, (to * hz) as u64, c))); }
                 _ => return Err(format!("line {}: unknown command {}", ln + 1, cmd)),

@@ -27,7 +27,6 @@ pub const INT_IN_DSCR_EMPTY: u32 = 1 << 15;
 pub const INT_OUT_TOTAL_EOF: u32 = 1 << 16;
 const CONF_TX_START: u32 = 1 << 4;
 const CONF_RX_START: u32 = 1 << 5;
-const CONF_RX_MSB_RIGHT: u32 = 1 << 17;
 const LINK_STOP: u32 = 1 << 28;
 const LINK_START: u32 = 1 << 29;
 const LINK_RESTART: u32 = 1 << 30;
@@ -168,12 +167,16 @@ impl I2s {
         source / (n + if a > 0.0 { b / a } else { 0.0 })
     }
     fn pdm_conf(&self) -> u32 { self.ram.read(0xb4) }
-    /// Frames per second on the transmit side: BCK / (bits per channel × 2), or the PDM sample rate.
+    /// Frames per second on the transmit side: BCK / (bits per channel × 2), or the PDM sample
+    /// rate, or in LCD mode, which feeds the built-in DAC, BCK / 2 (ESP-IDF esp_driver_dac
+    /// esp32/dac_dma.c `s_dac_dma_periph_set_clock`: WS = BCK / I2S_LL_AD_BCK_FACTOR; its test
+    /// DAC_dma_convert_frequency_test counts WS).
     pub fn tx_rate(&self) -> u32 {
         let s = self.ram.read(0xb0);
         if self.pdm_conf() & 1 != 0 { return (self.ram.read(0xb8) & 0x3ff) * 100; }
         let (div, bits) = ((s & 0x3f).max(1) as f64, ((s >> 12) & 0x3f).max(8) as f64);
-        (self.clkm_hz() / div / (bits * 2.0)).round() as u32
+        let lcd = self.ram.read(0xa8) & (CONF2_LCD_EN | CONF2_CAMERA_EN) == CONF2_LCD_EN;
+        (self.clkm_hz() / div / if lcd { 2.0 } else { bits * 2.0 }).round() as u32
     }
     /// Frames per second on the receive side; a PDM microphone is decimated by 64 (128 with the 16× sinc stage).
     pub fn rx_rate(&self) -> u32 {
@@ -206,7 +209,7 @@ impl I2s {
 
     /// (transmit, receive) frames per second, derived again only when a clock register changed.
     fn rates(&mut self) -> (u32, u32) {
-        let key = [self.ram.read(0xac), self.ram.read(0xb0), self.ram.read(0xb4), self.ram.read(0xb8)];
+        let key = [self.ram.read(0xac), self.ram.read(0xb0), self.ram.read(0xb4), self.ram.read(0xb8) ^ (self.ram.read(0xa8) & CONF2_LCD_EN) << 26];
         if key != self.rates_key { self.rates_key = key; self.rates = (self.tx_rate(), self.rx_rate()); }
         self.rates
     }
@@ -350,10 +353,11 @@ impl I2s {
         let mut out = Vec::with_capacity(bytes as usize);
         let mut sound = sound.iter().copied();
         // 16-bit single channel: the chip packs two samples into each 32-bit FIFO word, the
-        // earlier one in the upper half unless CONF.RX_MSB_RIGHT is set (ESP-IDF sets it for
-        // 16-bit slots for this reason); read as little-endian 16-bit words they come out as
-        // s1 s0 s3 s2 … (measured on a Core2: project log, m5emu-patches.md §7).
-        let pairs = word == 2 && channels == 1 && self.conf() & CONF_RX_MSB_RIGHT == 0;
+        // earlier one in the upper half; read as little-endian 16-bit words they come out as
+        // s1 s0 s3 s2 … (measured on a Core2: project log, m5emu-patches.md §7). RX_MSB_RIGHT, which
+        // ESP-IDF sets for 16-bit slots, does not change that: "the data of tx/rx channels are
+        // flipped on ESP32" in ESP-IDF's test I2S_mono_stereo_loopback_test.
+        let pairs = word == 2 && channels == 1;
         for _ in 0..bytes / frame {
             let s = match (pairs, self.rx_held.take()) {
                 (true, Some(earlier)) => earlier,
@@ -364,6 +368,19 @@ impl I2s {
             self.frames_in += 1;
         }
         out
+    }
+    /// `bytes` of receive data from stereo frames on the line (left, right): both slots in a dual
+    /// layout, in a single one the slot RX_CHAN_MOD (CONF_CHAN 4:3) names, 1 the right one, else
+    /// the left (ESP-IDF `i2s_ll_rx_select_std_slot`).
+    pub fn receive_line(&mut self, bytes: u32, line: &[[i16; 2]]) -> Vec<u8> {
+        let (word, channels) = self.rx_layout();
+        if channels == 1 {
+            let right = usize::from((self.ram.read(0x2c) >> 3) & 3 == 1);
+            let sound: Vec<i16> = line.iter().map(|f| f[right]).collect();
+            return self.receive(bytes, &sound);
+        }
+        self.frames_in += line.len() as u64;
+        line.iter().flatten().flat_map(|v| { let s = v.to_le_bytes(); if word == 2 { vec![s[0], s[1]] } else { vec![0, 0, s[0], s[1]] } }).take(bytes as usize).collect()
     }
     /// `bytes` of receive data in a 32-bit layout from a TDM source's slots (`wire`, a frame's
     /// slots one after another, `per_word` of them in each 32-bit word): each word holds the slots
@@ -392,7 +409,7 @@ impl I2s {
     pub fn samples_needed(&self, bytes: u32) -> usize {
         let (word, channels) = self.rx_layout();
         let frames = bytes / (word * channels);
-        if !(word == 2 && channels == 1 && self.conf() & CONF_RX_MSB_RIGHT == 0) { return frames as usize; }
+        if !(word == 2 && channels == 1) { return frames as usize; }
         (frames.saturating_sub(self.rx_held.is_some() as u32).div_ceil(2) * 2) as usize
     }
     fn next_sample(&mut self, sound: &mut impl Iterator<Item = i16>) -> i16 {
@@ -586,11 +603,11 @@ mod tests {
         d.extend(i.receive(4, &[15, 16]));
         let as_read: Vec<i16> = d.chunks(2).map(|s| i16::from_le_bytes([s[0], s[1]])).collect();
         assert_eq!(as_read, [12, 11, 14, 13, 16, 15]);
-        // with RX_MSB_RIGHT the earlier sample is in the lower half: memory order is time order
+        // RX_MSB_RIGHT changes nothing of it (ESP-IDF's I2S_mono_stereo_loopback_test)
         let conf = i.read(0x08);
-        i.write(0x08, conf | CONF_RX_MSB_RIGHT);
+        i.write(0x08, conf | 1 << 17);
         let d = i.receive(8, &[21, 22, 23, 24]);
         let as_read: Vec<i16> = d.chunks(2).map(|s| i16::from_le_bytes([s[0], s[1]])).collect();
-        assert_eq!(as_read, [21, 22, 23, 24]);
+        assert_eq!(as_read, [22, 21, 24, 23]);
     }
 }

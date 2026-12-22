@@ -14,6 +14,7 @@ notes = "flash 4 MB (image header)"
 [[firmware.proof]]
 name = "factory"
 seconds = 8
+console = ["PCF85063A: PCF85063A initialized successfully", "Adev_Codec: Open codec device OK"]
 notes = "Clock, temperature, humidity and the microSD card's test."
 
 [[firmware]]
@@ -29,6 +30,7 @@ notes = "image inside: merged-binary.bin (merged, flash 16 MB)"
 [[firmware.proof]]
 name = "xiaozhi"
 seconds = 16
+scroll = true
 script = """
 13.0 board {"t":"key","name":"boot","down":true}
 13.2 board {"t":"key","name":"boot","down":false}

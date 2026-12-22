@@ -25,11 +25,13 @@ cell or a charger's).
 
 [Evidence](../../../../../CONTRIBUTING.md#evidence-levels) counted by `scripts/catalog.py` (other bullets are kept):
 
-- E4: 14 proofs reached it (13 with console checks, 14 with a golden picture) on 10 devices, of 26 on devices that carry it ([coverage](../../../../../docs/coverage.json)).
+- E4: 14 proofs reached it (14 with console checks, 14 with a golden picture) on 10 devices, of 27 on devices that carry it ([coverage](../../../../../docs/coverage.json)).
 - E3: 4 unit tests here; not reviewed whether their expected values come from the datasheet or from the model.
 - E3 (robustness): `tests/fuzz.rs` sends it any I2C transaction without a panic.
 - E2: the facts under *For the model* cite pinned drivers or datasheets.
 - E1: 4 entries under [Known discrepancies](#known-discrepancies).
+- E5 ([driver oracle](../../../../../tests/driver-oracle/README.md), nightly): SensorLib and
+  M5Unified read the cell and SensorLib writes a new capacity.
 
 ## Datasheets
 

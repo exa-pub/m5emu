@@ -8,29 +8,26 @@ checked: [docs/jit.md](../../../docs/jit.md).
 
 ## Known discrepancies
 
-- A CPU core leaves reset with its FPU enabled (CPENABLE = 1), on the ESP32 and the ESP32-S3. This
-  is inferred from firmware built on esp-hal, which uses the FPU registers in every interrupt
-  without enabling it, and from Arduino firmware that uses the FPU in global constructors before
-  FreeRTOS runs (LilyGO's T-CameraPlus-S3 factory image); both run on the chip. The register's reset
-  value was not read off hardware.
-- ESP32-S3 PIE: the FFT instructions (`ee.fft.r2bf.s16[.st.incp]`, `ee.fft.ams.s16.*`,
-  `ee.fft.vst.r32.decp`, `ee.bitrev`, `ee.ldxq.32` / `ee.stxq.32`) follow the TRM's pseudocode;
-  their shifts are taken as arithmetic and their intermediate sums and products at full width before
-  the result is cut to 16 bits, which the TRM leaves open.
-- Xtensa FPU (ESP32, S3): arithmetic rounds to nearest-even whatever FCR's rounding mode says, and
-  FSR's flags are never set; NaN results are QEMU's (the default NaN 0x7fc00000, which NaN operand
-  propagates), a guess that silicon agrees. The steps of a division or square root (`div0.s`,
-  `recip0.s`, `rsqrt0.s`, `sqrt0.s`, `nexp01.s`, `addexp.s`, `maddn.s`, `divn.s`) do nothing and
-  `mkdadj.s`/`mksadj.s` give the exact quotient or root, as QEMU has them: the final result is the
-  correctly rounded one, the intermediate registers are not silicon's.
-- Xtensa memory protection: the cores' region-protection TLB is not modelled (`ritlb`, `rdtlb`,
-  `pitlb`, `pdtlb` read 0; `witlb`, `wdtlb` change nothing), ATOMCTL is ignored (`s32c1i` always
-  compares and swaps), and an access with no memory behind it raises LoadProhibited or
-  StoreProhibited, which is what ESP-IDF's region protection gives for its illegal regions. The
-  ESP32's DFP-accelerator (`f64addc`, ...) and EXPSTATE (`clrb_expstate`, ..., `rur.expstate`)
-  instructions and the S3's ERACCESS register are illegal here; ESP-IDF uses none of them. A write
-  of LEND whose own next address is the old or the new LEND loops by the new one (the ISA asks for
-  an ISYNC there).
+- A CPU core leaves reset with its FPU enabled (CPENABLE = 1), on the ESP32 and the ESP32-S3:
+  inferred from esp-hal firmware, which uses FPU registers in every interrupt without enabling it,
+  and Arduino firmware that does in global constructors; both run on the chip.
+- ESP32-S3 PIE, where the TRM is silent: the butterflies' sums are cut to 16 bits before a product
+  or shift, a `.qup` form shifts the registers from before its load, a fused store stores its
+  register from before the result (as Espressif's emulator does, which its release notes say
+  matches the chip); vector shifts take five bits of SAR. FFT widths outside 3..=10 and an
+  undocumented operand of `ee.srs.accx` stop the machine; `ee.srcmb` ignores its own, a guess. GPIO_OUT drives no pin
+  and `ee.get_gpio_in` reads 0; that the GPIO instructions run while CPENABLE has the PIE off is a
+  guess (`pie::exec`).
+- Xtensa FPU: NaN results are QEMU's, a guess that silicon agrees. As in QEMU the steps of a
+  division or square root (`div0.s`, `nexp01.s`, `divn.s`, ...) do nothing and `mkdadj.s` and
+  `mksadj.s` give the exact result, so intermediate registers are not silicon's. The seeds of
+  `recip0.s` and `rsqrt0.s` are a guess in their last bit, which the Newton steps after them hide.
+- Xtensa memory protection: the region-protection TLB is not modelled (its reads give 0), ATOMCTL
+  is ignored (`s32c1i` always compares and swaps), and an access with no memory behind it raises
+  LoadProhibited or StoreProhibited, as ESP-IDF's region protection has it for illegal regions.
+- Illegal here: the ESP32's DFP accelerator and EXPSTATE instructions and the S3's ERACCESS
+  register; ESP-IDF uses none of them. A write of LEND whose own next address is the old or the
+  new LEND loops by the new one (the ISA asks for an ISYNC there).
 
 ## QEMU oracle
 
@@ -39,41 +36,45 @@ Espressif's QEMU and binutils (the nightly workflow does the same; `riscv-rv32` 
 
 ```sh
 sh scripts/qemu-oracle.sh test [DIR]    # fetch and check the pinned QEMU, write launchers, run all
-M5EMU_QEMU=DIR QEMU_DIFF_INSNS=100000 cargo test --release -p xtensa-lx7 --test qemu_diff -- --ignored --nocapture
-M5EMU_QEMU=DIR cargo test --release -p xtensa-lx7 --test objdump_diff fuzz -- --ignored --nocapture
 ```
 
-The script pins QEMU and the ESP-IDF image whose `objdump` and `as` the tests use; QEMU runs
-natively when the host has its libraries, else in that image.
+- `qemu_cases` runs batches of single instructions from random state as one guest program on
+  `-M esp32s3` (the GDB stub shows neither its FPU nor its Q registers): the FPU, the 117 PIE
+  instructions QEMU has right (`QEMU_DEPARTS`), and software interrupts of two levels.
+- `qemu_diff` steps random streams through this interpreter and QEMU's GDB stub, comparing the
+  registers after every instruction and the memory at the end; blocks and the JIT must end where
+  the interpreter did. `excluded` says what it leaves out and why.
+- `fuzz` of `objdump_diff` lists random words with objdump: both must decode or refuse them alike.
 
-- `qemu_diff` steps random streams from random state through this interpreter and QEMU's GDB
-  stub (`emu_core::oracle`), compares the registers after every instruction and the memory
-  written at the end, then runs each stream through blocks and the JIT, which must end where
-  the interpreter did. What it leaves out is in `excluded`, with the reason.
-- `fuzz` of `objdump_diff` lists random words with objdump: an instruction it decodes must
-  decode here to the same mnemonic, operands and length, a word it refuses must be illegal here.
-- Triage: a difference, keyed by mnemonic and kind (which side trapped and why, or which fields
-  differ), fails the test unless a rule in `triage` matches it. A rule's text says whose it is
-  (`ours:`, `QEMU:`, `undocumented:`, `harness:`) and its source (QEMU's file and function, the
-  ISA, ESP-IDF). A crash of QEMU is a difference too.
+## PIE from the TRM
+
+`scripts/pietrm.py` parses the "Operation" pseudocode of the TRM's PIE chapters and runs it on
+random states; `tests/pie_trm.rs` here and in [riscv-rv32](../riscv-rv32) must leave the same
+state for every instruction. Its docstring says how to get the TRM's text and regenerate the
+fixtures; its `fix` functions list the misprints and open points, each with what decided it.
 
 ## Correctness
 
 Evidence by [level](../../../CONTRIBUTING.md#evidence-levels):
 
-- E5 (manual, nightly): the [QEMU oracle](#qemu-oracle). On the ESP32: the base ISA, windows
-  and their exceptions, zero-overhead loops, MAC16, the FPU (round to nearest); on the S3 the
-  same without the FPU and the PIE, which QEMU's GDB stub cannot reach.
+- E5 (manual, nightly): the [QEMU oracle](#qemu-oracle): the base ISA, windows and their
+  exceptions, zero-overhead loops, MAC16, the FPU with its rounding modes and flags, and
+  software interrupts (EPC, EPS, PS, EXCCAUSE), through the interpreter, blocks and the JIT.
+- E5: `tests/pie_trm.rs`: all 219 PIE instructions the S3's TRM describes, against [its
+  pseudocode](#pie-from-the-trm).
 - E5: `tests/objdump_diff.rs` decodes the checked-in corpus (an app and the mask ROM) as binutils
   does; `tests/operands.rs` against GNU as;
   `tests/jit_parity.rs` runs 20,000 random programs through the x86-64 JIT and the block
   interpreter, and `tests/jit_edges.rs` the cache's edge cases three ways, each CI run.
+- E5 (manual, nightly): `scripts/simd-libs.sh`: the tests of Espressif's esp-nn and esp-dsp, each
+  kernel's assembly against its C, with tasks that preempt each other, JIT and `--no-jit`.
 - E5 (manual): lockstep of a JIT and an interpreting machine on nine ESP32 and S3 images;
   every ESP32 and S3 proof loaded from a snapshot at a random time ends as the straight run.
 - E4: the ESP32 and S3 proofs.
 - E3: `semantics`, `isa_regressions`, `pricing`, `pricing_parity`, `jit_memory`, PIE tests;
   expected values hand-written from the ISA reference.
 - E1: the [known discrepancies](#known-discrepancies).
-- Gaps: the S3's FPU and PIE and interrupts have no oracle beyond this interpreter; the AArch64
-  backend runs only in the arm64 CI job, whose parity test is still x86-only (R2 in
-  [docs/risks.md](../../../docs/risks.md)).
+- Gaps: nothing was compared with silicon. Timer, edge and NMI interrupts, WAITI's wake-up and
+  unaligned PIE accesses that fault have no oracle; the AArch64 backend runs only in the arm64 CI
+  job, instruction by instruction (`jit_single`) but in no random program, which `jit_parity`
+  has on x86-64 only (R2 in [docs/risks.md](../../../docs/risks.md)).

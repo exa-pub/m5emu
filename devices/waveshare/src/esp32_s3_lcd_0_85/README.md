@@ -118,8 +118,11 @@ Lines (asserted when the source is high, or a rail is on, unless marked):
 
 Guesses marked in the data:
 
-- the latch is shown but does not cut the supply
 - which controller it is: the images drive it as an ST7735, a GC9107 and an ST7789, none reads an ID
+
+The state the model shows the board in:
+
+- the latch is shown but does not cut the supply
 
 ## Correctness
 
@@ -127,4 +130,4 @@ Guesses marked in the data:
 
 - E4: 6 proofs on 1 of 1 device ([firmware.toml](firmware.toml)), 5 with console checks, 3 with a golden (recorded here); they reached 3 of 4 modelled parts, not ns4150b ([coverage](../../../../docs/coverage.json)).
 - E3: no unit tests.
-- E1: 2 guesses marked in the code.
+- E1: 1 guess marked in the code.

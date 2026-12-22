@@ -34,6 +34,7 @@ notes = "Variant LCD 1.83. flash 16 MB (image header)"
 [[firmware.proof]]
 name = "factory"
 seconds = 8
+console = ["CST816S: IC id: 180", "Adev_Codec: Open codec device OK"]
 notes = "The launcher on the 1.83 inch module."
 
 [[firmware]]
@@ -50,6 +51,7 @@ notes = "Variant LCD 2.0. flash 16 MB (image header)"
 [[firmware.proof]]
 name = "factory"
 seconds = 8
+console = ["CST816S: IC id: 180", "Adev_Codec: Open codec device OK"]
 notes = "The launcher on the 2 inch module."
 
 [[firmware]]
@@ -66,6 +68,7 @@ notes = "Variant LCD 2.8. flash 16 MB (image header)"
 [[firmware.proof]]
 name = "factory"
 seconds = 8
+console = ["Adev_Codec: Open codec device OK"]
 notes = "The launcher on the 2.8 inch module."
 
 [[firmware]]
@@ -82,6 +85,7 @@ notes = "Variant LCD 3.5. flash 16 MB (image header)"
 [[firmware.proof]]
 name = "factory"
 seconds = 8
+console = ["Adev_Codec: Open codec device OK"]
 notes = "The launcher on the 3.5 inch module."
 
 [[firmware]]
@@ -98,6 +102,7 @@ notes = "Variant LCD 1.83. image inside: merged-binary.bin (merged, flash 16 MB)
 [[firmware.proof]]
 name = "xiaozhi"
 seconds = 8
+scroll = true
 script = """
 6.0 board {"t":"key","name":"boot","down":true}
 6.2 board {"t":"key","name":"boot","down":false}
@@ -119,6 +124,7 @@ notes = "Variant LCD 2.0. image inside: merged-binary.bin (merged, flash 16 MB)"
 [[firmware.proof]]
 name = "xiaozhi"
 seconds = 8
+scroll = true
 script = """
 6.0 board {"t":"key","name":"boot","down":true}
 6.2 board {"t":"key","name":"boot","down":false}
@@ -140,6 +146,7 @@ notes = "Variant LCD 2.8. image inside: merged-binary.bin (merged, flash 16 MB)"
 [[firmware.proof]]
 name = "xiaozhi"
 seconds = 8
+scroll = true
 script = """
 6.0 board {"t":"key","name":"boot","down":true}
 6.2 board {"t":"key","name":"boot","down":false}
@@ -161,6 +168,7 @@ notes = "Variant LCD 3.5. image inside: merged-binary.bin (merged, flash 16 MB)"
 [[firmware.proof]]
 name = "xiaozhi"
 seconds = 8
+scroll = true
 script = """
 6.0 board {"t":"key","name":"boot","down":true}
 6.2 board {"t":"key","name":"boot","down":false}

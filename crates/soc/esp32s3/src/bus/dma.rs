@@ -42,8 +42,8 @@ pub(super) struct Spi2DmaCompletion {
 }
 
 
-/// What the LCD's async FIFO holds ahead of the pixel clock, bytes (16 words and the word on the
-/// way: a guess).
+/// What the LCD's async FIFO holds ahead of the pixel clock, bytes: 16 words and the word on the
+/// way (ESP-IDF esp_lcd_panel_rgb.c LCD_FIFO_PRESERVE_SIZE_PX).
 const LCD_FIFO_BYTES: usize = 17 * 2;
 
 /// Words of an always-out LCD stream moved per step at least: at a 20 MHz pixel clock 25 µs,
@@ -103,7 +103,7 @@ impl SocBus {
         match self.spi_dma_completion(host) {
             Ok(Some(completion)) => {
                 if self.spi2_timing {
-                    // Rough wire-time floor, assuming the normal 80 MHz SPI source.
+                    // The time on the wire, from an 80 MHz source (README, Known discrepancies).
                     // Payload is snapshotted at submission; no progressive SRAM reads yet.
                     let cycles = self.periph.gpspi(host).wire_source_cycles() * (crate::periph::CPU_HZ / 80_000_000);
                     self.spi_scheduled[spi_host_index(host)] = Some((self.cycles.saturating_add(cycles), completion));
@@ -182,6 +182,18 @@ impl SocBus {
 
     /// One GP-SPI2 transaction on the wires: what the board answers.
     fn spi_board_exchange(&mut self, host: u8, transfer: &esp_periph::gpspi::GpSpiTransfer, pins: Option<esp_soc::board::SpiPins>) -> Vec<u8> {
+        let answer = self.spi_board_answer(host, transfer, pins);
+        // the host's own MOSI on the pad its MISO comes from: in full duplex it hears what it sends
+        if transfer.full_duplex && transfer.mosi && transfer.rx_len > 0 && self.spi_looped(host) { return transfer.tx[transfer.pre_len.min(transfer.tx.len())..].to_vec(); }
+        answer
+    }
+    /// The matrix takes `host`'s MISO (FSPIQ 102, SPI3_Q 67) from a pad its MOSI (FSPID 103, SPI3_D
+    /// 68) goes to.
+    fn spi_looped(&self, host: u8) -> bool {
+        let (q, d) = if host == 2 { (102, 103) } else { (67, 68) };
+        self.periph.gpio.input_route(q).is_some_and(|(pin, invert)| !invert && (pin as usize) < 49 && self.periph.gpio.func_out_sel[pin as usize] & 0x3ff == d)
+    }
+    fn spi_board_answer(&mut self, host: u8, transfer: &esp_periph::gpspi::GpSpiTransfer, pins: Option<esp_soc::board::SpiPins>) -> Vec<u8> {
         match pins {
             // the transaction phase by phase, for boards whose devices care about dummy clocks,
             // bit counts or duplex; the default flattens it into `spi_transfer_pins`
@@ -371,7 +383,12 @@ impl SocBus {
         let sel = self.periph.gpio.func_in_sel[if which == 0 { 25 } else { 30 }];
         let pin = (sel & 0x80 != 0).then_some((sel & 0x3f) as u8).filter(|&p| p < 49);
         if pin.is_some() { self.i2s_pins(which, false); }
-        let wire = pin.and_then(|pin| self.board.i2s_input(pin, rate, slots, frames)).unwrap_or_else(|| vec![0; frames * slots as usize]);
+        // a transmitter of the chip on the same pad: its frames, as they went out
+        let looped = pin.is_some_and(|p| matches!(self.periph.gpio.func_out_sel[p as usize] & 0x1ff, 25 | 30));
+        let wire = if looped {
+            let queue = &mut self.i2s_line[which];
+            (0..frames * slots as usize).map(|_| queue.pop_front().unwrap_or(0)).collect()
+        } else { pin.and_then(|pin| self.board.i2s_input(pin, rate, slots, frames)).unwrap_or_else(|| vec![0; frames * slots as usize]) };
         let i2s = if which == 0 { &mut self.periph.i2s0 } else { &mut self.periph.i2s1 };
         let data = i2s.rx_pack(&wire);
         if self.scatter_dma_in(ch, &data, (eof != 0).then_some(eof), false).is_err() {
@@ -435,8 +452,29 @@ impl SocBus {
         bytes.truncate(bytes.len() / bpf * bpf);
         let pin = self.periph.gpio.pin_for_signal(if which == 0 { 25 } else { 30 });
         if pin.is_some() { self.i2s_pins(which, true); }
+        if let Some(pin) = pin { self.i2s_loop(which, pin, &bytes); }
         let i2s = if which == 0 { &mut self.periph.i2s0 } else { &mut self.periph.i2s1 };
         esp_soc::audio::i2s_transmit(i2s, &bytes, pin, &mut *self.board, &mut self.pwm.speaker, self.cycles);
+    }
+
+    /// The frames controller `from` sends on `pin`, for a running receiver whose data input the
+    /// matrix takes from the same pad. The two are taken to share a clock: a frame out is a frame
+    /// in, its slots matched by number.
+    fn i2s_loop(&mut self, from: usize, pin: u8, bytes: &[u8]) {
+        const DATA_IN: [usize; 2] = [25, 30];
+        for to in 0..2 {
+            let sel = self.periph.gpio.func_in_sel[DATA_IN[to]];
+            if sel & 0x80 == 0 || (sel & 0x3f) as u8 != pin { continue; }
+            let units = [&self.periph.i2s0, &self.periph.i2s1];
+            if !units[to].rx_running() { self.i2s_line[to].clear(); continue; }
+            let (samples, slots) = units[from].tx_frames(bytes);
+            let want = units[to].rx_slots() as usize;
+            let queue = &mut self.i2s_line[to];
+            for frame in samples.chunks_exact(slots.max(1) as usize) { queue.extend((0..want).map(|n| frame.get(n).copied().unwrap_or(0))); }
+            // a receiver slower than the line loses the oldest
+            let excess = queue.len().saturating_sub(8192 / want.max(1) * want);
+            queue.drain(..excess);
+        }
     }
 
     /// One DMA descriptor as the engines see it, with its first word, or the fault reading it.
@@ -611,6 +649,29 @@ impl SocBus {
     /// does an unproductive walk longer than `GDMA_DESCRIPTOR_STEP_BUDGET`. Productive copies
     /// yield at the budget and resume from their descriptor positions on the next pump.
     /// Interrupt inputs are marked for re-evaluation only when a channel's state changed.
+    /// The RMT's channels with DMA: symbols into the transmitter's memory as it has room, received
+    /// ones out, the end of a reception as the list's end.
+    pub(super) fn dma_rmt_step(&mut self) {
+        if let Some(room) = self.periph.rmt.dma_room() {
+            if let Some(ch) = self.periph.gdma.out_channel_for(crate::periph::GDMA_PERI_RMT) {
+                let mut c = self.periph.gdma.out[ch];
+                let bytes = c.pull(&mut SdmmcMemory(self), room * 4, false);
+                self.periph.gdma.out[ch] = c;
+                self.irq_dirty = true;
+                self.periph.rmt.dma_symbols(bytes.chunks_exact(4).map(|w| u32::from_le_bytes(w.try_into().unwrap())));
+            }
+        }
+        if let Some((words, end)) = self.periph.rmt.dma_received() {
+            if let Some(ch) = self.periph.gdma.in_channel_for(crate::periph::GDMA_PERI_RMT) {
+                let bytes: Vec<u8> = words.iter().flat_map(|w| w.to_le_bytes()).collect();
+                let mut c = self.periph.gdma.inp[ch];
+                c.push(&mut SdmmcMemory(self), &bytes, 0, end);
+                self.periph.gdma.inp[ch] = c;
+                self.irq_dirty = true;
+            }
+        }
+    }
+
     pub(super) fn dma_m2m_step(&mut self) {
         use crate::periph::{GdmaInCh, GdmaOutCh};
         const OUT_DONE: u32 = 1 << 0;
@@ -770,21 +831,30 @@ impl SocBus {
         self.irq_dirty = true;
     }
 
-    /// LCD RGB output: consume the GDMA out-channel bound to LCD (trigger 5) at the panel's pixel rate,
-    /// assemble frames, publish each completed frame to the board and raise LCD_VSYNC.
-    /// LCD RGB output. The LCD engine's async FIFO (16 words) is kept full ahead of the pixel clock,
-    /// so a DMA link restart mid-frame (the RGB driver skips LCD_FIFO_PRESERVE_SIZE_PX pixels then)
-    /// behaves as on silicon. Frames are published to the board and raise LCD_VSYNC.
+    /// LCD RGB output: consume the GDMA out-channel bound to LCD (trigger 5) at the panel's pixel
+    /// rate. The LCD engine's async FIFO (17 pixels) is kept full ahead of the pixel clock; a
+    /// complete frame goes to the board and raises LCD_VSYNC, then the vertical blanking passes with
+    /// the first pixels of the next frame waiting in the FIFO. That is where the RGB driver restarts
+    /// the DMA, behind those pixels (`LCD_FIFO_PRESERVE_SIZE_PX`, IDF v5.5 esp_lcd_panel_rgb.c
+    /// L917-926): AFIFO_RESET keeps them while the engine runs.
     pub(super) fn dma_lcd_step(&mut self, cycles: u64) {
         if !self.periph.lcd_cam.lcd_running() { return; }
         let (ha, va, bpp, frame_cycles) = self.periph.lcd_cam.lcd_geometry();
         let frame_bytes = (ha * va * bpp) as usize;
         if frame_bytes == 0 { return; }
         const FIFO_BYTES: usize = LCD_FIFO_BYTES;
-        self.periph.lcd_cam.lcd_acc += cycles;
-        let due = (self.periph.lcd_cam.lcd_acc as u128 * frame_bytes as u128 / frame_cycles as u128) as usize;
-        if due < 512 { return; }
-        self.periph.lcd_cam.lcd_acc = 0;
+        let blank_cycles = self.periph.lcd_cam.lcd_blanking(frame_cycles);
+        let active_cycles = (frame_cycles - blank_cycles).max(1);
+        let cam = &mut self.periph.lcd_cam;
+        cam.lcd_acc += cycles;
+        let blanked = cam.lcd_acc.min(cam.lcd_blank);
+        cam.lcd_acc -= blanked; cam.lcd_blank -= blanked;
+        // whole pieces of 512 bytes, or what is left of the frame: never past its end, so that the
+        // interrupt is served before the next frame's pixels are asked for
+        let left = frame_bytes.saturating_sub(cam.lcd_line.len());
+        let due = ((cam.lcd_acc as u128 * frame_bytes as u128 / active_cycles as u128) as usize).min(left);
+        if due < 512.min(left) { return; }
+        cam.lcd_acc -= ((due as u128 * active_cycles as u128 / frame_bytes as u128) as u64).min(cam.lcd_acc);
         let log = self.periph.lcd_cam.lcd_log;
         // 1) top the FIFO up from DMA so that it holds `due` + lookahead bytes
         if let Some(ch) = self.periph.gdma.out_channel_for(5) {
@@ -819,10 +889,10 @@ impl SocBus {
         // 2) the panel consumes `due` bytes from the FIFO
         let n = due.min(self.periph.lcd_cam.lcd_fifo.len());
         for _ in 0..n { let b = self.periph.lcd_cam.lcd_fifo.pop_front().unwrap(); self.periph.lcd_cam.lcd_line.push(b); }
-        while self.periph.lcd_cam.lcd_line.len() >= frame_bytes {
+        if self.periph.lcd_cam.lcd_line.len() >= frame_bytes {
             let frame = std::mem::take(&mut self.periph.lcd_cam.lcd_line);
             self.board.lcd_frame(ha, va, &frame[..frame_bytes]);
-            if frame.len() > frame_bytes { self.periph.lcd_cam.lcd_line.extend_from_slice(&frame[frame_bytes..]); }
+            self.periph.lcd_cam.lcd_blank = blank_cycles;
             self.periph.lcd_cam.lcd_frames += 1;
             self.periph.lcd_cam.int_raw |= 1 << 0;                                    // LCD_VSYNC_INT
             self.irq_dirty = true;

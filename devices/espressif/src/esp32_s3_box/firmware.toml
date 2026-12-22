@@ -14,6 +14,7 @@ notes = "esp-box launchpad config"
 [[firmware.proof]]
 name = "factory"
 seconds = 15
+console = ["Adev_Codec: Open codec device OK"]
 
 [[firmware]]
 name = "Demo V0.5.0 (EN)"
@@ -29,6 +30,7 @@ notes = "older esp-box GitHub release"
 device = "esp32-s3-box"
 name = "demo"
 seconds = 12
+console = ["Adev_Codec: Open codec device OK"]
 notes = "ESP-BOX's demo screen (\"Touch to return\")."
 
 [[firmware]]
@@ -45,6 +47,7 @@ notes = "image: merged-binary.bin (10164289 bytes, sha256 e19bad08784c6c3d..., m
 device = "esp32-s3-box"
 name = "xiaozhi"
 seconds = 10
+scroll = true
 console = ["StateMachine: State: starting -> wifi_configuring"]
 notes = "Wi-Fi setup screen."
 
@@ -64,3 +67,19 @@ name = "esphome"
 seconds = 15
 console = ["[I][app:"]
 notes = "ESPHome's voice assistant, idle (its waiting picture)."
+
+[[firmware]]
+name = "CircuitPython 11.0.1 (espressif_esp32s3_box)"
+kind = "circuitpython"
+format = "merged-bin"
+url = "https://downloads.circuitpython.org/bin/espressif_esp32s3_box/en_US/adafruit-circuitpython-espressif_esp32s3_box-en_US-11.0.1.bin"
+sha256 = "5ddb8972dddca83f2d292fd25ed36588e0c8d35709ced33a5793425af99d2aed"
+size = 2071488
+version = "11.0.1"
+source = "https://circuitpython.org/board/espressif_esp32s3_box/"
+
+[[firmware.proof]]
+name = "circuitpython"
+seconds = 8
+log = ["usb host: configured 303a:"]
+notes = "CircuitPython's own drivers (displayio, FourWire) and pin map: the panel's colours without inversion, the native USB console on TinyUSB."

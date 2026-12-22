@@ -130,7 +130,7 @@ const PIECE: usize = 4 << 20;
 /// holds the emulator in one step.
 const DESCRIPTORS_PER_RUN: usize = 1 << 16;
 /// DES0 bits (`sdmmc_desc_t` in ESP-IDF's `soc/esp32/register/soc/sdmmc_struct.h`, 2ef4b3a9)
-const DES0_LD: u32 = 1 << 2; const DES0_CH: u32 = 1 << 4; const DES0_ER: u32 = 1 << 5; const DES0_OWN: u32 = 1 << 31;
+const DES0_DIC: u32 = 1 << 1; const DES0_LD: u32 = 1 << 2; const DES0_CH: u32 = 1 << 4; const DES0_ER: u32 = 1 << 5; const DES0_OWN: u32 = 1 << 31;
 
 #[derive(emu_snap::Snap)]
 pub struct Sdmmc {
@@ -148,6 +148,8 @@ pub struct Sdmmc {
     /// each slot's card detect input (low: a card is in), where something drives it; else a
     /// card in the slot pulls it low
     pub card_detect_n: [Option<bool>; 2],
+    /// each slot's write protect input, as the SoC routes it
+    pub write_protect: [bool; 2],
     /// a command is waiting for its turn on the bus (`run`)
     pending: bool,
     /// a poll demand asks the IDMAC to look at its descriptors again
@@ -164,7 +166,7 @@ impl Default for Sdmmc { fn default() -> Self { Self::new() } }
 
 impl Sdmmc {
     pub fn new() -> Self {
-        let mut s = Sdmmc { regs: [0; 0x40], ext: [0; 0x40], rintsts: 0, idsts: 0, commands: 0, resp: [0; 4], cards: [None, None], board_cards: Vec::new(), routed: [None; 2], card_detect_n: [None; 2], pending: false, resume: false, transfer: None, dat1_low: [false; 2], done_in: None, debug: false };
+        let mut s = Sdmmc { regs: [0; 0x40], ext: [0; 0x40], rintsts: 0, idsts: 0, commands: 0, resp: [0; 4], cards: [None, None], board_cards: Vec::new(), routed: [None; 2], card_detect_n: [None; 2], write_protect: [false; 2], pending: false, resume: false, transfer: None, dat1_low: [false; 2], done_in: None, debug: false };
         s.reset_regs();
         s
     }
@@ -347,6 +349,9 @@ impl Sdmmc {
             // like one it cannot read (else it would find it its own again on the next lap)
             if !mem.write(addr, &(des0 & !DES0_OWN).to_le_bytes()) { self.idsts |= ID_FBE | ID_AIS; return; }
             self.regs[(BUFADDR / 4) as usize] = buf1.wrapping_add(size as u32);
+            // each finished descriptor is an interrupt unless it says not to (DIC): that is when
+            // ESP-IDF's driver hands over more of a transfer longer than its list (`sdmmc_isr`)
+            if des0 & DES0_DIC == 0 { self.idsts |= (if t.write { ID_TI } else { ID_RI }) | ID_NIS; }
             let last = des0 & DES0_LD != 0 || t.pos >= t.len;
             // chained (CH) follows des3; a ring steps over the descriptor and the skip length,
             // and back to the list's base after the one marked end of ring (ER)
@@ -387,7 +392,7 @@ impl Device for Sdmmc {
             // routed; ESP-IDF ties it to the constant zero without a detect switch, so an empty
             // slot shows a card there and its commands time out (`time_out`)
             CDETECT => (0..2).fold(0, |v, s| v | (self.card_detect_n[s].unwrap_or_else(|| !self.present(s)) as u32) << s),
-            WRTPRT => 0,
+            WRTPRT => (0..2).fold(0, |v, s| v | (self.write_protect[s] as u32) << s),
             VERID => 0x5432_270a,
             HCON => 0x0344_4cc3,
             IDSTS => self.idsts,
@@ -633,6 +638,7 @@ mod tests {
         h.write(CMD, CMD_START | CMD_RESP_EXPECT | CMD_DATA | 1 << 16 | 53);
         h.run(&mut ram);
         assert_eq!(h.read(IDSTS) & ID_DU, ID_DU, "suspended at the CPU's descriptor");
+        assert_eq!(h.read(IDSTS) & (ID_RI | ID_NIS), ID_RI | ID_NIS, "the first one is done");
         assert_eq!(h.read(RINTSTS) & INT_DTO, 0);
         desc(&mut ram, 0x140, 0x504, 4, true, 0);
         h.write(PLDMND, 1);

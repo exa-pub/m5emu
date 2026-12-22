@@ -13,9 +13,7 @@ is [riscv-rv32](../../core/riscv-rv32). The devices are in the
   ([components/soc/esp32s31](https://github.com/espressif/esp-idf/tree/2ef4b3a9efb42740056f535aa2ff3312f8434c38/components/soc/esp32s31)),
   the mask ROM `esp32s31_rev0_rom.elf` in
   [esp-rom-elfs 20260528](https://github.com/espressif/esp-rom-elfs/releases/tag/20260528) (ROM
-  revision 0; boards' xiaozhi v2.6.0 images accept chip revisions v0.0..v0.99), and the PIE
-  `xespv3p0` instructions in Espressif's LLVM
-  ([espressif/llvm-project 132eafa3](https://github.com/espressif/llvm-project/tree/132eafa3c5f28c4e78df0a51b820c2577c937e0a)).
+  revision 0; boards' xiaozhi v2.6.0 images accept chip revisions v0.0..v0.99).
   There is no technical reference manual yet, only the datasheet; documents may be preliminary.
 
 ## Design
@@ -40,8 +38,13 @@ S31 moved registers inside a block, the model says so at the block. The CPU is d
 - The two LEDCs are the P4's; their clock sources and signals are taken from ESP-IDF's driver
   for the S31 ([ledc_ll.h](https://github.com/espressif/esp-idf/blob/bd705822bf0032c862422c999a8ef7d89bdff617/components/esp_hal_ledc/esp32s31/include/hal/ledc_ll.h#L351-L375)),
   newer than the register headers.
-- Not modelled: BLE and 802.15.4, the camera (LCD_CAM's CAM side), LCD_CAM's i80 mode, the
-  four MCPWMs (their registers moved and their output signals are not contiguous).
+- The SD/MMC host is the P4's; a card is reached only through the IO MUX pads of its slot
+  ([sdmmc_pins.h](https://github.com/espressif/esp-idf/blob/2ef4b3a9efb42740056f535aa2ff3312f8434c38/components/esp_hal_sd/esp32s31/include/soc/sdmmc_pins.h)).
+- ESP-IDF's tests fail on: a pad held through deep sleep, deep sleep after a panic (the interrupt
+  watchdog ends it), the RTC watchdog's interrupt stages, the UART's XON/XOFF, SPI receives of less
+  than a byte.
+- Not modelled: SPI slaves, GPIO_INTR1..3, BLE and 802.15.4, the camera (LCD_CAM's CAM side),
+  LCD_CAM's i80 mode, the four MCPWMs (their registers moved and their output signals are not contiguous).
 
 ## Correctness
 
@@ -53,13 +56,13 @@ Evidence by [level](../../../CONTRIBUTING.md#evidence-levels); risks in
   loaded in a new process (`regress.py --twice same+branch+snapshot`), and with the determinism
   knobs (`--twice env:...`) ([CONTRIBUTING](../../../CONTRIBUTING.md#determinism));
   `crates/m5emu/tests/snapshot.rs` at three points on the Function CoreBoard.
-- E4: 7 proofs ran on it (7 with console checks, 3 with a golden picture). Blocks reached through a model (proofs): 0x20100000 7, 0x20104000 7, 0x2010d000 7, 0x2010f000 7, EFUSE 7, FLASH_SPI0 7, FLASH_SPI1 7, GPIO 7, HP_SYS 7, HP_SYS_CLKRST 7, INTMTX 7, IO_MUX 7, LP_AONCLKRST 7, LP_SYS 7, RTC_TIMER 7, SHA 7, SYSTIMER 7, TIMG0 7, TIMG1 7, TRNG 7, UART0 7, USB_SERIAL_JTAG 7, AHB_DMA 4, I2S0 4, PSRAM_MSPI0 4, PSRAM_MSPI1 4, AES 3, AXI_DMA 3, I2C0 3, RMT 3, I2C1 2, ADC 1, LCD_CAM 1, SPI2 1, SPI3 1. Blocks without a model (register RAM): 0x20105000 7, 0x20107000 7, 0x20108000 7, 0x20109000 7, 0x2010f000 7, CNNT_SYS 7, HP_ALIVE_SYS 7, HP_PERI0_PMS 7, HP_PERI1_PMS 7, KEYMNG 7, LP_ANA 7, LP_GPIO 7, LP_PERICLKRST 7, LP_PERI_PMS/LP_TEE/LP_APM 7, PMU 7, RTC_WDT 7, TEE/APM 7, TSENS 7, IOMUX_MSPI_PIN 4, 0x20106000 3. Recorded by `scripts/regress.py --coverage` ([coverage](../../../docs/coverage.json)).
-- E3: 5 tests. The register truth test (`tests/regtruth.rs`): 2389 registers its models handle
+- E4: 9 proofs ran on it (9 with console checks, 4 with a golden picture). Blocks reached through a model (proofs): 0x20100000 9, 0x20104000 9, 0x2010d000 9, 0x2010f000 9, EFUSE 9, FLASH_SPI0 9, FLASH_SPI1 9, GPIO 9, HP_SYS 9, HP_SYS_CLKRST 9, INTMTX 9, IO_MUX 9, LP_AONCLKRST 9, LP_SYS 9, RTC_TIMER 9, SHA 9, SYSTIMER 9, TIMG0 9, TIMG1 9, TRNG 9, UART0 9, USB_SERIAL_JTAG 9, AHB_DMA 5, I2S0 5, PSRAM_MSPI0 5, PSRAM_MSPI1 5, RTC_WDT 5, TSENS 5, AES 4, AXI_DMA 4, I2C0 4, PMU 4, RMT 4, I2C1 2, LCD_CAM 2, ADC 1, SDMMC 1, SPI2 1, SPI3 1. Blocks without a model (register RAM): 0x20105000 9, 0x20107000 9, 0x20108000 9, 0x20109000 9, 0x2010f000 9, CNNT_SYS 9, HP_ALIVE_SYS 9, HP_PERI0_PMS 9, HP_PERI1_PMS 9, KEYMNG 9, LP_ANA 9, LP_GPIO 9, LP_PERICLKRST 9, LP_PERI_PMS/LP_TEE/LP_APM 9, TEE/APM 9, IOMUX_MSPI_PIN 5, PMU 5, 0x20106000 4, RTC_WDT 4, TSENS 4, CNNT_IO_MUX 1, DMA2D 1. Recorded by `scripts/regress.py --coverage` ([coverage](../../../docs/coverage.json)).
+- E3: 5 tests. The register truth test (`tests/regtruth.rs`): 2696 registers its models handle
   against the esp-pacs SVD with ESP-IDF's access types (`src/regspec.txt`), the differences that
   stay in `tests/regtruth.known`; the RTC and timer-group watchdogs bite.
 - E3 (robustness): `tests/register_fuzz.rs`, random register traffic into the peripherals.
 - E1: 7 guesses in the code; the entries under Known discrepancies.
-- Gaps: TSENS and PMS blocks answer from their descriptions only (R8); evidence is thin.
+- Gaps: the PMS block answers from its description only (R8); evidence is thin.
 
 ## Datasheets
 

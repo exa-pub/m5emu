@@ -18,6 +18,9 @@ pub const FIRST: [u8; 4] = [10, 0, 2, 100];
 /// The rate of the UDP source.
 const UDP_SOURCE_BPS: u64 = 10_000_000;
 const UDP_DATAGRAM: usize = 1400;
+/// What an HTTP request's header and an echo's unread bytes may take.
+const REQUEST_MAX: usize = 16_384;
+const ECHO_MAX: usize = 65_536;
 
 /// The captive portal's address (`net captive on`).
 pub const PORTAL: [u8; 4] = [10, 0, 2, 104];
@@ -46,6 +49,8 @@ pub struct Endpoint {
     /// the HTTP request so far, and whether the response is out
     request: Vec<u8>,
     answered: bool,
+    /// the bytes of an HTTP response's body still to send, the pattern from `sent` on
+    body: u64,
     /// the UDP source's start and the bytes it has sent
     udp_start_us: Option<u64>,
     udp_datagrams: VecDeque<Vec<u8>>,
@@ -57,16 +62,25 @@ fn pattern(from: u64, buf: &mut [u8]) { for (i, b) in buf.iter_mut().enumerate()
 
 impl Endpoint {
     pub fn new(kind: Kind, udp: bool) -> Self {
-        Endpoint { kind, udp, sent: 0, out: VecDeque::new(), request: Vec::new(), answered: false, udp_start_us: None, udp_datagrams: VecDeque::new(), passed: false }
+        Endpoint { kind, udp, sent: 0, out: VecDeque::new(), request: Vec::new(), answered: false, body: 0, udp_start_us: None, udp_datagrams: VecDeque::new(), passed: false }
     }
+    /// A request's header, as far as it came; only its last bytes are kept of one that never ends.
+    fn request_in(&mut self, data: &[u8]) {
+        self.request.extend_from_slice(data);
+        if self.request.len() > REQUEST_MAX { self.request.drain(..self.request.len() - REQUEST_MAX); }
+    }
+    /// A server that says what a test wants: `n` bytes, then the end of the stream if it `closes`.
+    #[cfg(test)]
+    pub fn say(&mut self, n: usize, closes: bool) { self.out.extend(std::iter::repeat_n(0, n)); self.answered |= closes; }
     /// The guest sent `data`: how much the endpoint takes.
     pub fn write(&mut self, data: &[u8], now_us: u64) -> usize {
         match (self.kind, self.udp) {
-            (Kind::Echo, false) => self.out.extend(data),
-            (Kind::Echo, true) => self.udp_datagrams.push_back(data.to_vec()),
+            // what the guest does not take back in time stops the echo's reading
+            (Kind::Echo, false) => { let n = data.len().min(ECHO_MAX - self.out.len()); self.out.extend(&data[..n]); return n; }
+            (Kind::Echo, true) => if self.udp_datagrams.len() < 64 { self.udp_datagrams.push_back(data.to_vec()); },
             (Kind::Source, true) => { self.udp_start_us.get_or_insert(now_us); }
             (Kind::Portal, false) if !self.answered => {
-                self.request.extend_from_slice(data);
+                self.request_in(data);
                 if self.request.windows(4).any(|w| w == b"\r\n\r\n") {
                     let post = self.request.starts_with(b"POST");
                     let response: &[u8] = if post {
@@ -80,14 +94,14 @@ impl Endpoint {
                 }
             }
             (Kind::Http, false) if !self.answered => {
-                self.request.extend_from_slice(data);
+                self.request_in(data);
                 if let Some(end) = self.request.windows(4).position(|w| w == b"\r\n\r\n") {
                     let head = String::from_utf8_lossy(&self.request[..end]).into_owned();
                     let n: Option<u64> = head.split_whitespace().nth(1).and_then(|p| p.trim_start_matches('/').parse().ok());
                     let response = match n {
                         Some(n) => {
-                            let mut r = format!("HTTP/1.0 200 OK\r\nContent-Type: application/octet-stream\r\nContent-Length: {n}\r\n\r\n").into_bytes();
-                            let mut body = vec![0; n as usize]; pattern(0, &mut body); r.extend(body); r
+                            self.body = n;
+                            format!("HTTP/1.0 200 OK\r\nContent-Type: application/octet-stream\r\nContent-Length: {n}\r\n\r\n").into_bytes()
                         }
                         None => b"HTTP/1.0 404 Not Found\r\nContent-Length: 0\r\n\r\n".to_vec(),
                     };
@@ -121,6 +135,12 @@ impl Endpoint {
             Kind::Source => { pattern(self.sent, buf); self.sent += buf.len() as u64; Some(buf.len()) }
             Kind::Sink => None,
             Kind::Echo | Kind::Http | Kind::Portal => {
+                if self.out.is_empty() && self.body > 0 {
+                    let n = self.body.min(buf.len() as u64) as usize;
+                    pattern(self.sent, &mut buf[..n]);
+                    self.sent += n as u64; self.body -= n as u64;
+                    return Some(n);
+                }
                 if self.out.is_empty() { return if self.kind != Kind::Echo && self.answered { Some(0) } else { None }; }
                 let n = self.out.len().min(buf.len());
                 for (i, b) in self.out.drain(..n).enumerate() { buf[i] = b; }
@@ -152,8 +172,15 @@ mod tests {
         let n = e.read(&mut buf, 0).unwrap();
         let text = String::from_utf8_lossy(&buf[..n]);
         assert!(text.starts_with("HTTP/1.0 200 OK") && text.contains("Content-Length: 5"));
-        assert_eq!(&buf[n - 5..n], &[0, 1, 2, 3, 4]);
+        assert!(text.ends_with("\r\n\r\n"));
+        assert_eq!(e.read(&mut buf, 0), Some(5));
+        assert_eq!(&buf[..5], &[0, 1, 2, 3, 4]);
         assert_eq!(e.read(&mut buf, 0), Some(0), "then the end of the stream");
+        // a size no host has: the body is made as it goes
+        let mut e = Endpoint::new(Kind::Http, false);
+        e.write(b"GET /18446744073709551615 HTTP/1.0\r\n\r\n", 0);
+        e.read(&mut buf, 0);
+        assert_eq!(e.read(&mut buf, 0), Some(256));
     }
 
     #[test]

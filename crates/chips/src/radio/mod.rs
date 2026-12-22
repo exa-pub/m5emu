@@ -16,6 +16,8 @@ pub trait UartPart: Send + emu_snap::Snap {
     fn transmit(&mut self, now_us: u64) -> Option<(u32, Vec<u8>)>;
     /// Its supply came up or went away.
     fn set_powered(&mut self, _on: bool, _now_us: u64) {}
+    /// Its control lines: the part's name for each, and whether the part drives it.
+    fn line_names(&self) -> &'static [(&'static str, bool)] { &[] }
     /// A control input of the part that a SoC output drives (DTR, a handshake's MRDY) changed.
     fn line_in(&mut self, _name: &'static str, _level: bool, _now_us: u64) {}
     /// Changes of the part's own output lines (RI, a handshake's SRDY) since the last call: the

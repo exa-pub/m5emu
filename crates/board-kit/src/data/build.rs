@@ -1,7 +1,7 @@
 //! A `Board` assembled from a device's `wiring`.
 use super::registry::{self, Made};
 use super::wiring::{CLine, Compiler, DataWiring, Parts, RailLines, Target};
-use super::{HookDef, Level, Line, PartSpec, WiringSpec};
+use super::{check, HookDef, Level, Line, PartSpec, WiringSpec};
 use crate::{Board, DeviceInfo, I2cBus, Key, SdPins, Shared, SpiBus, TouchMount, EXT_PIN, NC, NO_PIN};
 use chips::display::{spec_named, PanelSpec};
 use chips::storage::sdcard::SdCard;
@@ -71,14 +71,9 @@ pub fn build(info: &'static DeviceInfo, hooks: &[HookDef]) -> Result<Board, Stri
         if spec.bus[b].kind != kind { return Err(format!("{}: bus {id:?} is {}, not {kind}", p.id, spec.bus[b].kind)); }
         Ok(b)
     };
+    check::buses(spec)?;
     for b in &spec.bus {
-        if !["i2c", "spi", "i2s", "uart", "sdmmc", "i80", "rgb", "dsi", "hub75", "dvp", "csi"].contains(&b.kind.as_str()) { return Err(format!("bus {}: unknown kind {:?}", b.id, b.kind)); }
-        if b.kind == "dvp" && (b.data.len() != 8 || b.pclk.is_none() || b.vsync.is_none() || b.href.is_none()) { return Err(format!("bus {}: a DVP bus has pclk, vsync, href and 8 data lines", b.id)); }
-    }
-    for p in &spec.part {
-        if let Some(d) = &p.dvp {
-            if !spec.bus.iter().any(|b| &b.id == d && b.kind == "dvp") { return Err(format!("{}: dvp {d:?}: no such dvp bus", p.id)); }
-        }
+        if b.kind == "dvp" && (b.pclk.is_none() || b.vsync.is_none() || b.href.is_none()) { return Err(format!("bus {}: a DVP bus has pclk, vsync and href", b.id)); }
     }
 
     // ---------------------------------------------------------------- the parts
@@ -86,7 +81,7 @@ pub fn build(info: &'static DeviceInfo, hooks: &[HookDef]) -> Result<Board, Stri
     let mut hook_parts: Vec<Box<dyn super::Hook>> = Vec::new();
     let mut hook_of: Vec<Option<usize>> = Vec::new();
     for p in &spec.part {
-        if spec.part.iter().filter(|q| q.id == p.id).count() > 1 { return Err(format!("part {:?} twice", p.id)); }
+        check::numbers(p)?;
         if let Some(h) = &p.hook {
             let (_, make) = hooks.iter().find(|(n, _)| n == h).ok_or_else(|| format!("{}: no hook {h:?} registered by the family", p.id))?;
             hook_of.push(Some(hook_parts.len()));
@@ -99,6 +94,18 @@ pub fn build(info: &'static DeviceInfo, hooks: &[HookDef]) -> Result<Board, Stri
         let panel = if ["ssd1306", "sh1106"].contains(&p.chip.as_str()) { Some(panel_of(info, p)?) } else { None };
         made.push(Some(registry::make(p, panel, p.size.or(info.look.touch)).map_err(|e| format!("{}: {e}", p.id))?));
     }
+    let roles: Vec<check::Role> = spec.part.iter().zip(&made).map(|(p, m)| {
+        let has = |f: fn(&Made) -> bool| m.as_ref().is_some_and(f);
+        check::Role {
+            modelled: !p.chip.is_empty(), hook: p.hook.is_some(), display: !p.chip.is_empty() && (spi_panel(spec, p) || own_display(spec, p)) || has(|m| m.display.is_some()),
+            touch: has(|m| m.touch.is_some()), camera: has(|m| m.camera.is_some()), card: p.chip == "sdcard", uart: has(|m| m.uart.is_some()),
+            i2c: has(|m| m.i2c.is_some()), spi: has(|m| m.spi.is_some()), enable: has(|m| m.enable.is_some()), monitor: has(|m| m.monitor.is_some()), leds: has(|m| m.leds.is_some()),
+            power: has(|m| m.power.is_some()), audio: p.chip == "microphone" || has(|m| m.audio_in.is_some() || m.audio_out.is_some() || m.chip_in.is_some() || m.chip_out.is_some()),
+            inputs: has(|m| !m.inputs.is_empty()),
+        }
+    }).collect();
+    check::wiring(spec, &info.chip.soc, &roles)?;
+    let has_display = roles.iter().any(|r| r.display);
     let parts = Parts {
         ids: spec.part.iter().map(|p| p.id.as_str()).collect(),
         power: made.iter().map(|m| m.as_ref().and_then(|m| m.power.clone())).collect(),
@@ -233,7 +240,7 @@ pub fn build(info: &'static DeviceInfo, hooks: &[HookDef]) -> Result<Board, Stri
         let to = if let Some(n) = inp.to.strip_prefix("gpio") { Target::Pin(n.parse().map_err(|_| format!("input to {:?}", inp.to))?) } else {
             let (part, pin) = inp.to.split_once('.').ok_or_else(|| format!("input to {:?}: gpioN or part.pN", inp.to))?;
             let j = parts.ids.iter().position(|x| *x == part).filter(|&j| parts.expander[j].is_some()).ok_or_else(|| format!("input to {:?}: no expander {part:?}", inp.to))?;
-            Target::Expander(j, pin.strip_prefix('p').and_then(|n| n.parse().ok()).ok_or_else(|| format!("input to {:?}", inp.to))?)
+            Target::Expander(j, pin.strip_prefix('p').and_then(|n| n.parse().ok()).filter(|n| parts.expander[j].as_ref().is_some_and(|e| *n < e.lock().unwrap().pins())).ok_or_else(|| format!("input to {:?}: no such pin", inp.to))?)
         };
         Ok((to, l))
     }).collect::<Result<Vec<_>, String>>()?;
@@ -258,12 +265,15 @@ pub fn build(info: &'static DeviceInfo, hooks: &[HookDef]) -> Result<Board, Stri
         let t = made[i].as_ref().and_then(|m| m.touch.clone()).ok_or_else(|| format!("{}: int_from on a part that is no touch panel", p.id))?;
         Ok((t, line(l, "int_from", p)?))
     }).collect::<Result<Vec<_>, String>>()?;
-    // chips behind a supply switch: a gate each, set while their line is asserted
-    let mut gates: Vec<(usize, crate::PowerGate, CLine)> = Vec::new();
+    // chips on I2C whose supply is switched, or an audio part's reset driven: a gate each, on while
+    // they can answer (a chip held in its hardware reset does not acknowledge: a guess for the
+    // AW88298, the only one wired so)
+    let mut gates: Vec<(usize, crate::PowerGate, Option<CLine>, Option<CLine>)> = Vec::new();
     for (i, p) in spec.part.iter().enumerate() {
-        let Some(l) = &p.bus_power else { continue };
-        if made[i].as_ref().is_none_or(|m| m.i2c_powered.is_none()) { return Err(format!("{}: bus_power on a part that is no I2C chip", p.id)); }
-        gates.push((i, crate::power_gate(false), line(l, "bus_power", p)?));
+        let Some(m) = made[i].as_ref().filter(|m| m.i2c_powered.is_some()) else { continue };
+        let audio = m.audio_in.is_some() || m.audio_out.is_some() || m.chip_in.is_some();
+        let reset = if audio { opt(&p.reset, "reset", p)? } else { None };
+        if p.supply.is_some() || reset.is_some() { gates.push((i, crate::power_gate(false), opt(&p.supply, "supply", p)?, reset)); }
     }
     let ints = made.iter_mut().map(|m| m.as_mut().and_then(|m| m.int.take())).collect();
     let outs = made.iter_mut().map(|m| m.as_mut().and_then(|m| m.outs.take().map(|o| o.0))).collect();
@@ -273,8 +283,9 @@ pub fn build(info: &'static DeviceInfo, hooks: &[HookDef]) -> Result<Board, Stri
         let [row, col] = k.cell.ok_or_else(|| format!("key {}: a keypad key needs its `cell`", k.id))?;
         Ok((k.id.as_str(), f, row, col))
     }).collect::<Result<Vec<_>, String>>()?;
-    let wiring = DataWiring::new(&c, hook_parts, held, hook_keys, latch, rails, enables, monitors, inputs, camera_lines, ext)?.with_parts(ints, outs, uart_supply, coprocessor, touch_int, gates.iter().map(|g| (g.1.clone(), g.2.clone())).collect())
+    let wiring = DataWiring::new(&c, hook_parts, held, hook_keys, latch, rails, enables, monitors, inputs, camera_lines, ext)?.with_parts(ints, outs, uart_supply, coprocessor, touch_int, gates.iter().map(|g| (g.1.clone(), g.2.clone(), g.3.clone())).collect())
         .with_hooks(hook_inputs, keypad);
+    check::unread(spec, has_display)?;
     let mut wiring = wiring;
     wiring.toggles = toggles;
     drop(c);
@@ -391,10 +402,24 @@ pub fn build(info: &'static DeviceInfo, hooks: &[HookDef]) -> Result<Board, Stri
             board = board.with_uart_shared(need(b.tx, "tx")?, need(b.rx, "rx")?, u.clone(), m.type_name);
             for l in &p.uart_lines {
                 let by_part = match l.by.as_deref() { None | Some("soc") => false, Some("part") => true, Some(o) => return Err(format!("{}: uart line {}: by {o:?}: soc or part", p.id, l.name)) };
+                let known = u.lock().unwrap().line_names();
+                if !known.contains(&(l.name.as_str(), by_part)) {
+                    return Err(format!("{}: uart line {:?} driven by the {}: {} has {known:?} (name, driven by the part)", p.id, l.name, if by_part { "part" } else { "SoC" }, p.chip));
+                }
                 board = board.with_uart_line(l.pin, &l.name, by_part);
             }
         } else if !p.uart_lines.is_empty() { return Err(format!("{}: uart_lines on a part that is no UART part", p.id)); }
         if let Some(u) = &m.usb { board = board.with_usb_shared(u.clone(), m.type_name); }
+    }
+    // what loses its registers with the board's supply: not a power chip or a fuel gauge, which the
+    // cell feeds, nor a clock, which its own does; an audio part, a camera and the parts on a
+    // UART, USB or SPI are told of their supply themselves
+    for (i, m) in made.iter_mut().enumerate() {
+        let Some(m) = m else { continue };
+        let own = m.power.is_some() || m.rtc.is_some() || m.camera.is_some() || m.uart.is_some() || m.usb.is_some() || m.spi.is_some()
+            || m.audio_in.is_some() || m.audio_out.is_some() || m.chip_in.is_some() || m.display.is_some();
+        if own { continue; }
+        if let Some(state) = m.state.take() { board = board.with_cold_start(state, gates.iter().find(|g| g.0 == i).map(|g| g.1.clone())); }
     }
     if let Some(cp) = &spec.coprocessor {
         board = board.with_coprocessor(esp_soc::coproc::CoprocessorWiring { soc: &cp.soc, enable_pin: enable_pin.unwrap_or(esp_soc::coproc::BOARD_ENABLE), sdio_slot: cp.sdio_slot, flash_mb: cp.flash_mb });
@@ -409,7 +434,7 @@ pub fn build(info: &'static DeviceInfo, hooks: &[HookDef]) -> Result<Board, Stri
                 Some(Made { chip_in: Some(f), ptr, .. }) => { let (s, name) = f(); board.with_audio_in_shared(din, s, name).chip_side_at(*ptr, true, din) }
                 _ => return Err(format!("{}: {} has no capture side for din", p.id, p.chip)),
             };
-            board = board.with_audio_clock(din, true, port_clock(spec, p)?);
+            board = board.with_audio_clock(din, true, port_clock(spec, p, din, true)?);
         }
         if let Some(dout) = p.dout {
             let after: Vec<Shared<dyn chips::audio::AudioChip + Send>> = spec.part.iter().enumerate().filter(|(_, q)| q.after.as_deref() == Some(p.id.as_str()) && q.hook.is_none())
@@ -423,7 +448,7 @@ pub fn build(info: &'static DeviceInfo, hooks: &[HookDef]) -> Result<Board, Stri
                 }
                 _ => return Err(format!("{}: {} has no playback side for dout", p.id, p.chip)),
             };
-            board = board.with_audio_clock(dout, false, port_clock(spec, p)?);
+            board = board.with_audio_clock(dout, false, port_clock(spec, p, dout, false)?);
         }
         if let Some(a) = &p.after {
             let q = spec.part.iter().find(|q| &q.id == a).ok_or_else(|| format!("{}: after {a:?}: no such part", p.id))?;
@@ -444,7 +469,7 @@ pub fn build(info: &'static DeviceInfo, hooks: &[HookDef]) -> Result<Board, Stri
         if k.active == Some(Level::High) || k.toggle || k.hook.is_some() || k.latch || k.keypad.is_some() { continue; }
         board = if let Some(e) = &k.expander {
             let j = spec.part.iter().position(|p| &p.id == e).and_then(|j| made[j].as_ref()?.expander.clone()).ok_or_else(|| format!("key {}: no expander {e:?}", k.id))?;
-            let n = k.input.ok_or_else(|| format!("key {}: no input", k.id))?;
+            let n = k.input.filter(|&n| n < j.lock().unwrap().pins()).ok_or_else(|| format!("key {}: `input` {:?}: no such pin of {e}", k.id, k.input))?;
             j.lock().unwrap().set_input(n, true);
             let e: Shared<dyn chips::io_expander::IoExpander> = j;
             board.keys.push(Key { id: &k.id, pin: NO_PIN, down: false, expander: Some((e, n)) });
@@ -459,6 +484,7 @@ pub fn build(info: &'static DeviceInfo, hooks: &[HookDef]) -> Result<Board, Stri
     for e in &spec.expander_line {
         let (part, pin) = e.from.split_once('.').and_then(|(p, n)| Some((p, n.strip_prefix('p')?.parse::<u8>().ok()?))).ok_or_else(|| format!("expander_line {}: from {:?}: part.pN", e.line, e.from))?;
         let j = spec.part.iter().position(|p| p.id == part).filter(|&j| made[j].as_ref().is_some_and(|m| m.expander.is_some())).ok_or_else(|| format!("expander_line {}: no expander {part:?}", e.line))?;
+        if made[j].as_ref().and_then(|m| m.expander.as_ref()).is_some_and(|x| pin >= x.lock().unwrap().pins()) { return Err(format!("expander_line {}: {:?}: no such pin", e.line, e.from)); }
         if e.line < EXT_PIN { return Err(format!("expander_line {}: a line's number is 64 or more", e.line)); }
         match by_expander.iter_mut().find(|x| x.0 == j) { Some(x) => x.1.push((pin, e.line)), None => by_expander.push((j, vec![(pin, e.line)])) }
     }
@@ -468,6 +494,7 @@ pub fn build(info: &'static DeviceInfo, hooks: &[HookDef]) -> Result<Board, Stri
         let Some(c) = made[i].as_ref().and_then(|m| m.leds.clone()) else { continue };
         if let Some(id) = &p.strip { board = board.with_led_chip_shared(id, c); }
     }
+    for k in held_keys.iter().filter(|k| !k.toggle) { if let Some(pin) = k.pin { if !spec.pull.iter().any(|p| p.pin == pin) { board = board.with_pull(pin, false); } } }
     for p in &spec.pull { board = board.with_pull(p.pin, p.level.high()); }
     if let Some(b) = &spec.battery { board = board.with_battery_divider(b.pin, b.ratio); }
     for (_, b) in i2c { board = board.with_i2c(b); }
@@ -475,11 +502,15 @@ pub fn build(info: &'static DeviceInfo, hooks: &[HookDef]) -> Result<Board, Stri
     Ok(board.ready())
 }
 
-/// The clock pins a part on an I2S line takes from its bus (`i2s`): a PDM microphone
-/// (`registry::PDM_MICROPHONES`) its clock from the WS pin, any other part BCLK and WS.
-fn port_clock(spec: &WiringSpec, p: &PartSpec) -> Result<crate::audio_clock::PortClock, String> {
+/// The clock pins a part on the I2S data line `pin` takes from its bus (`i2s`): a PDM microphone
+/// (`registry::PDM_MICROPHONES`) its clock from the WS pin, any other part BCLK and WS. A part
+/// on two buses (an XU316: one plays into it, it sends on the other) names one of them; the
+/// other is the one that has the data line.
+fn port_clock(spec: &WiringSpec, p: &PartSpec, pin: u8, input: bool) -> Result<crate::audio_clock::PortClock, String> {
     let Some(id) = &p.i2s else { return Ok(Default::default()) };
-    let b = spec.bus.iter().find(|b| &b.id == id && b.kind == "i2s").ok_or_else(|| format!("{}: i2s {id:?}: no such I2S bus", p.id))?;
+    let named = spec.bus.iter().find(|b| &b.id == id && b.kind == "i2s").ok_or_else(|| format!("{}: i2s {id:?}: no such I2S bus", p.id))?;
+    let line = |b: &super::BusSpec| (if input { b.din } else { b.dout }) == Some(pin);
+    let b = if line(named) { named } else { spec.bus.iter().find(|b| b.kind == "i2s" && line(b)).unwrap_or(named) };
     let pdm = registry::PDM_MICROPHONES.contains(&p.chip.as_str());
     Ok(crate::audio_clock::PortClock { ws: b.ws, bclk: if pdm { None } else { b.bclk }, pdm })
 }

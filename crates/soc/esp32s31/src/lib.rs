@@ -7,10 +7,11 @@
 //!
 //! CPU: two HP cores like the P4's, RV32IMAFC (the ROM's `Tag_RISCV_arch`:
 //! `rv32i2p1_m2p0_a2p1_f2p2_c2p0_zicsr2p0_zifencei2p0`) with Zc* (`SOC_CPU_HAS_ZC_EXTENSIONS`),
-//! Zba/Zbb/Zbs, the FPU, hardware loops and PIE v3 (`SOC_CPU_HAS_FPU`, `_HWLOOP`, `_PIE`,
-//! `soc_caps.h`), the FPU and PIE enabled lazily through `EXT_ILL` as on the P4. PIE v3
-//! (`xespv3p0`) carries the same operands per instruction name as the P4's v2p2, so the P4's
-//! semantics apply; v3-only names stop the machine with their name. The CLIC (`soc/clic_reg.h`,
+//! Zba/Zbb/Zbs, the FPU, hardware loops and, on core 1, a PIE (`SOC_CPU_HAS_FPU`, `_HWLOOP`, `_PIE`,
+//! `soc_caps.h`), the FPU and PIE enabled lazily through `EXT_ILL` as on the P4. The PIE is the P4
+//! v3's, `xespv2p2`: so ESP-IDF v6.1 builds for the chip (`Tag_RISCV_arch`), and so the PIE code of
+//! the boards' firmware is encoded, although Espressif's LLVM calls `xespv3p0`, with other
+//! encodings, the ESP32-S31's. The CLIC (`soc/clic_reg.h`,
 //! NLBITS 3) is at 0x1080_0000, where the P4's is at 0x2080_0000. Core 1 is held until the app
 //! releases it through `HP_SYS_CLKRST_HPCORE1_CTRL0` (`soc.rs`).
 pub mod bus;

@@ -21,6 +21,7 @@ notes = "Waveshare's factory test, an octal-flash build (ESP-IDF switches the fl
 [[firmware.proof]]
 name = "imu"
 seconds = 8
+console = ["QMI8658: QMI8658 initialized successfully", "Adev_Codec: Open codec device OK"]
 script = """
 5.0 board {"t":"key","name":"boot","down":true}
 5.3 board {"t":"key","name":"boot","down":false}
@@ -40,6 +41,7 @@ notes = "flash 32 MB (image header)"
 [[firmware.proof]]
 name = "xiaozhi-2.1.0"
 seconds = 10
+scroll = true
 console = ["FM6126A: FM6126A initialized successfully", "GdmaDma: Descriptor-chain DMA transfer started - running continuously", "ES7210: Enable TDM mode"]
 notes = "Waveshare's xiaozhi 2.1.0: the FM6126A's two configuration registers bit-banged on the HUB75 pins, then the panel streamed from LCD_CAM; LVGL shows the Wi-Fi setup screen (its status line scrolls)."
 
@@ -56,6 +58,7 @@ notes = "image inside: merged-binary.bin (merged, flash 16 MB)"
 [[firmware.proof]]
 name = "xiaozhi"
 seconds = 10
+scroll = true
 console = ["GdmaDma: LCD_CAM + GDMA initialized successfully", "HUB75: Driver started successfully", "StateMachine: State: starting -> wifi_configuring"]
 notes = "xiaozhi v2.6.0 (ESP-IDF v6.1) on the panel: the Wi-Fi setup screen with its hotspot name."
 

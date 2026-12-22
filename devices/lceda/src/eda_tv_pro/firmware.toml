@@ -15,6 +15,7 @@ notes = "The board's own README (main/boards/lceda-course-examples/eda-tv-pro/RE
 [[firmware.proof]]
 name = "xiaozhi"
 seconds = 10
+scroll = true
 script = """
 8.0 board {"t":"key","name":"boot","down":true}
 8.2 board {"t":"key","name":"boot","down":false}

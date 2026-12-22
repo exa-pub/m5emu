@@ -12,6 +12,8 @@ const STATION: [u8; 6] = [0xdc, 0x1e, 0xd5, 0x6e, 0x8c, 0xdc];
 fn run_ms(m: &mut esp32c6::Machine, ms: u32) { for _ in 0..ms { m.bus.tick(160_000); } }
 fn machine_with_ap() -> esp32c6::Machine {
     let mut m = esp32c6::machine(STATION, 4 << 20);
+    // the CPU at the rate time counts in, so that a tick is one of both
+    m.bus.cpu_clock.set_hz(u64::MAX);
     m.bus.periph.wifi_mac.air.attach(Some(VirtualAp::new(ApConfig::parse("").unwrap(), false)), None);
     m
 }
@@ -108,7 +110,7 @@ fn a_beacon_fills_the_next_rx_descriptor() {
 }
 
 /// A probe request leaves queue 0: the packet is an 8-byte header (the frame's length in its
-/// first word) and the frame; the queue completes, and the access point answers.
+/// first word, with room for the FCS) and the frame; the queue completes, and the access point answers.
 #[test]
 fn a_probe_request_leaves_its_tx_queue_and_is_answered() {
     let mut m = machine_with_ap();
@@ -116,9 +118,9 @@ fn a_probe_request_leaves_its_tx_queue_and_is_answered() {
     frame.extend_from_slice(&[0xff; 6]); frame.extend_from_slice(&STATION); frame.extend_from_slice(&[0xff; 6]);
     frame.extend_from_slice(&[0x10, 0x00, 0x00, 0x00]);            // sequence; wildcard SSID
     let (desc, pkt) = (0x4081_0000u32, 0x4081_0100u32);
-    m.bus.write32(pkt, frame.len() as u32).unwrap(); m.bus.write32(pkt + 4, 0).unwrap();
+    m.bus.write32(pkt, frame.len() as u32 + 4).unwrap(); m.bus.write32(pkt + 4, 0).unwrap();
     for (i, b) in frame.iter().enumerate() { m.bus.write8(pkt + 8 + i as u32, *b).unwrap(); }
-    m.bus.write32(desc, 3 << 30 | (frame.len() as u32 + 8) << 14 | 0x58).unwrap();
+    m.bus.write32(desc, 3 << 30 | (frame.len() as u32 + 12) << 14 | 0x58).unwrap();
     m.bus.write32(desc + 4, pkt).unwrap();
 
     m.bus.write32(MAC + 0xd6c, desc & 0xf_ffff | 3 << 30).unwrap(); // hal_mac_txq_enable(0)

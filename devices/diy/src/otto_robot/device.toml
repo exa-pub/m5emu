@@ -59,7 +59,7 @@ bus = [
   { id = "i2s_mic", kind = "i2s", bclk = 5, ws = 4, din = 6 },
   { id = "i2s_spk", kind = "i2s", bclk = 15, ws = 16, dout = 7 },
 ]
-input = [{ to = "gpio21", from = "low", guess = "the plain board is taken to be on USB and charging" }]
+input = [{ to = "gpio21", from = "low", assumed = "the plain board is taken to be on USB and charging" }]
 
 [[device.wiring.part]]
 id = "amp"

@@ -32,6 +32,10 @@ mod snapshot;
 mod crash;
 #[cfg(test)]
 mod api_spec;
+#[cfg(test)]
+mod board_props;
+#[cfg(test)]
+mod hostile;
 
 /// The release version when the build was given one (CI sets `M5EMU_VERSION`), else the crate's.
 const VERSION: &str = match option_env!("M5EMU_VERSION") { Some(v) => v, None => concat!(env!("CARGO_PKG_VERSION"), "-dev") };
@@ -46,7 +50,8 @@ usage: m5emu [options] [FIRMWARE | OFFSET:FILE ...]
   OFFSET:FILE           raw data for the flash at OFFSET, e.g. 0x1000:bootloader.bin
 
 options:
-  --device NAME         which device to emulate (default core2-v1.3); --list-devices prints them all
+  --device NAME         which device to emulate (default core2-v1.3); --list-devices prints them all;
+                        FILE.toml or FILE.toml:ID: a board described by a file in the schema of a device.toml
   --rom PATH            mask ROM ELF (esp32_rev300_rom.elf, esp32s3_rev0_rom.elf, ...) or the directory holding them
   --port N              web UI port (default 8080); --listen ADDR to bind elsewhere than 127.0.0.1
   --no-web              run without the web UI
@@ -63,6 +68,8 @@ options:
   --epoch SECONDS       Unix time at the start of the run, for the RTC and NTP (default: the host's clock, printed)
   --record FILE         write the seed, the epoch and everything the host's network hands in to FILE
   --replay FILE         play FILE back instead of using the host's network: the run repeats the recorded one
+  --pcap FILE           write the air (802.11, encrypted as it is there; BLE), the emulated networks and --ble's
+                        HCI to FILE as pcapng, for Wireshark or tshark (scripts/pcap-check.py)
   --sd FILE             microSD card image (default: a blank 64 MB FAT16 card); --no-sd for an empty slot
   --flash FILE          keep the flash contents in FILE across runs (created when missing)
   --lcd NAME            display controller variant, for devices built with more than one (ILI9342C, ILI9342E)
@@ -76,6 +83,8 @@ options:
   --fast                run as fast as the host allows instead of in real time (the network then lags)
   --timing MODEL        realistic (default): branches, calls and misses of the flash / PSRAM cache cost cycles;
                         ideal: every instruction takes one cycle at 240 MHz and all memory is equally fast
+  --console LIST        print only these consoles of the guest to stdout: usb, uart0, uart1, uart2
+                        (comma-separated; default all: firmware that logs to two prints twice)
   --no-jit              interpret instead of compiling the firmware to native code (same results, slower)
   --script FILE         timed input script (touch, serial ...); --screenshot FILE.png at exit
   --speaker-wav FILE    write what the speaker plays to FILE (16-bit PCM WAV), as a listener hears it: after
@@ -101,7 +110,8 @@ options:
   --log-periph          report the first access to every register nothing models, in a block without a
                         model or in a modelled device's fallback storage (in model)
   --log-periph-touch    with --log-periph, also the first access to every register (scripts/census.py)
-  --coverage FILE       write to FILE (JSON) which register blocks and board parts the run reached
+  --coverage FILE       write to FILE (JSON) which register blocks and board parts the run reached, the signals
+                        it routed to pins, the outputs it drove and the I2C addresses it called
   --mutate KIND         break one kind of hardware on purpose, to see which proofs notice (repeatable):
                         i2c-corrupt i2c-absent gpio-irq display-blank touch-dead keys-dead wifi-off
   --web-dir DIR         serve the UI from DIR instead of the built-in copy
@@ -131,7 +141,8 @@ script lines (--script): SECONDS COMMAND [ARGS], e.g. `5.0 touch 108 212 1`
   world COMMAND                                  the world around the device: positions, walls,
                                                  interference, access points, BLE peers
   ble COMMAND                                    the packet-level BLE peer (needs --ble)
-  waituart0 TIMEOUT TEXT                         wait up to TIMEOUT seconds for TEXT on UART0
+  waituart0 TIMEOUT TEXT [|| TEXT ...]           wait up to TIMEOUT seconds for TEXT, or one of several,
+                                                 on UART0
   stop                                           end the run
   bt inquire [S] | connect [ADDR] | pin DIGITS | spp | send TEXT | a2dp | play tone HZ SECONDS | stop | disconnect
                                                  the world's Bluetooth phone
@@ -165,6 +176,7 @@ struct Options {
     epoch_ms: Option<u64>,
     record: Option<String>,
     replay: Option<String>,
+    pcap: Option<String>,
     sd: Option<String>,
     no_sd: bool,
     flash_file: Option<String>,
@@ -178,6 +190,8 @@ struct Options {
     fast: bool,
     ideal_timing: bool,
     no_jit: bool,
+    /// the consoles printed, a mask as `Machine::console.mask`
+    console: Option<u32>,
     profile_jit: bool,
     script: Option<String>,
     screenshot: Option<String>,
@@ -266,6 +280,7 @@ fn parse_args() -> Result<Options, String> {
                 if !(0.0..1e11).contains(&s) { return Err("--epoch needs Unix seconds".into()); }
                 o.epoch_ms = Some((s * 1000.0).round() as u64);
             }
+            "--pcap" => o.pcap = Some(value("--pcap")?),
             "--record" => o.record = Some(value("--record")?),
             "--replay" => o.replay = Some(value("--replay")?),
             "--sd" => o.sd = Some(value("--sd")?),
@@ -275,15 +290,19 @@ fn parse_args() -> Result<Options, String> {
             "--chip-rev" => o.chip_rev = Some(match value("--chip-rev")?.as_str() { "1" => 1, "3" => 3, v => return Err(format!("--chip-rev {v}: 1 or 3")) }),
             "--mac" => {
                 let v = value("--mac")?;
-                let bytes: Vec<u8> = v.split(':').filter_map(|b| u8::from_str_radix(b, 16).ok()).collect();
-                o.mac = bytes.try_into().map_err(|_| format!("--mac {v}: expected six hexadecimal octets"))?;
+                let bytes: Result<Vec<u8>, _> = v.split(':').map(|b| u8::from_str_radix(b, 16)).collect();
+                o.mac = bytes.unwrap_or_default().try_into().map_err(|_| format!("--mac {v}: expected six hexadecimal octets"))?;
             }
             "--elf" => o.elf = Some(value("--elf")?),
             "--ble" => o.ble = true,
             "--coprocessor" => o.coprocessor = Some(value("--coprocessor")?),
-            "--seconds" => o.seconds = Some(value("--seconds")?.parse().map_err(|_| "--seconds needs a number")?),
+            "--seconds" => o.seconds = Some(value("--seconds")?.parse().ok().filter(|s| (0.0..1e9).contains(s)).ok_or("--seconds needs a number of seconds")?),
             "--fast" => o.fast = true,
             "--no-jit" => o.no_jit = true,
+            "--console" => {
+                let v = value("--console")?;
+                o.console = Some(v.split(',').try_fold(0, |m, c| Ok::<u32, String>(m | match c { "usb" => 1, "uart0" => 2, "uart1" | "uart2" => 4, _ => return Err(format!("--console {v}: usb, uart0, uart1 or uart2, comma-separated")) }))?);
+            }
             // a development build only (feature `profile`): see src/profile.rs
             "--profile-jit" => o.profile_jit = true,
             "--timing" => o.ideal_timing = match value("--timing")?.as_str() { "realistic" => false, "ideal" => true, other => return Err(format!("--timing is realistic or ideal, not {other}")) },
@@ -399,7 +418,7 @@ fn save_flash<S: Soc>(m: &Machine<S>, path: &str) {
 fn run() -> Result<(), String> {
     let o = parse_args()?;
     if let Some(areas) = &o.debug { std::env::set_var("ESP_EMU_DEBUG", areas); }
-    let device = devices::find(&o.board).ok_or_else(|| format!("unknown device {} (--list-devices)", o.board))?;
+    let device = devices::find(&o.board)?;
     match device.info.chip.soc.as_str() {
         soc if soc != "esp32p4" && o.chip_rev.is_some() => Err(format!("--chip-rev: {} is not an ESP32-P4 board", device.id())),
         "esp32" => run_on::<esp32::Esp32>(o, device),
@@ -447,6 +466,9 @@ fn drive<C: Chip>(m: &mut Machine<C>, o: &Options, boot: &mut Boot, limit: u64, 
                 Stop::Unimplemented(pc, raw) => { m.host_log(format!("instruction {raw:#08x} at {pc:#010x} ({}) is not implemented: stopped; reset to restart", m.sym(pc))); m.host.paused = true; }
                 other => { let regs = m.dump_regs(); m.host_log(format!("stopped: {other:?}\n{regs}")); m.host.paused = true; }
             }
+        } else if !m.host.paused {
+            m.max_cycles = limit;
+            m.run_switched_off();
         } else {
             m.host_idle();
             std::thread::sleep(Duration::from_millis(20));
@@ -456,7 +478,7 @@ fn drive<C: Chip>(m: &mut Machine<C>, o: &Options, boot: &mut Boot, limit: u64, 
             match request {
                 HostRequest::Pause => { m.host.paused = true; m.host_log("paused"); }
                 HostRequest::Resume => { m.host.paused = false; }
-                HostRequest::Power(false) => m.host_log("the board switched off"),
+                HostRequest::Power(false) => { m.switch_off(); m.host_log("the board switched off"); }
                 HostRequest::Power(true) => {
                     // a cold start: the chip comes out of power-on reset
                     m.bus.request_reset(chip::RST_POWERON);
@@ -478,9 +500,9 @@ fn drive<C: Chip>(m: &mut Machine<C>, o: &Options, boot: &mut Boot, limit: u64, 
                 },
             }
         }
-        if m.bus.cycles() >= limit || m.bus.cycles() >= m.pause_at { break; }
+        if m.bus.cycles() >= limit || m.bus.cycles() >= m.pause_at || m.script_ended() { break; }
         // with nobody to resume it, a stopped machine is the end of the run
-        if !o.web && (m.host.paused || !m.host.powered) { break; }
+        if !o.web && m.host.paused { break; }
         if let Some(path) = &o.flash_file { if saved_at.elapsed() > Duration::from_secs(5) { save_flash(m, path); *saved_at = std::time::Instant::now(); } }
     }
     Ok(())
@@ -500,6 +522,7 @@ fn run_on<C: Chip>(mut o: Options, device: board_kit::Device) -> Result<(), Stri
     #[cfg(not(unix))]
     if o.branches.is_some() { return Err("--branches needs fork(), which this system does not have".into()); }
     if o.branches.is_some() && o.speaker_wav.is_some() { return Err("--speaker-wav and --branches exclude each other: every branch would write the one file".into()); }
+    if o.branches.is_some() && o.pcap.is_some() { return Err("--pcap and --branches exclude each other: every branch would write the one file".into()); }
     let rom = find_rom(o.rom.as_deref(), C::ROM_ELF)?;
     // a snapshot to start from: its seed and epoch are the run's unless the options name them
     let mut loaded = match &o.load_snapshot {
@@ -539,6 +562,7 @@ fn run_on<C: Chip>(mut o: Options, device: board_kit::Device) -> Result<(), Stri
     }
     if !o.ideal_timing { C::realistic_timing(&mut m, true)?; }
     for core in &mut m.cores { core.set_jit(!o.no_jit); }
+    if let Some(mask) = o.console { m.console.mask = mask; }
     // (M5EMU_INTERPRET_BLOCKS keeps the RISC-V cores off native code on purpose)
     if !o.no_jit && m.cores[0].jit_available() && !m.cores[0].jit_active() && std::env::var_os("M5EMU_INTERPRET_BLOCKS").is_none() {
         m.host_log("no native code: the host refused executable memory, so the CPU is interpreted");
@@ -581,6 +605,7 @@ fn run_on<C: Chip>(mut o: Options, device: board_kit::Device) -> Result<(), Stri
     else if let Some(path) = &o.sd { board_command(&mut m, format!("{{\"t\":\"sd\",\"action\":\"insert\",\"path\":\"{}\"}}", esp_soc::web::json_escape(path)))?; }
     if let Some(variant) = &o.lcd { board_command(&mut m, format!("{{\"t\":\"lcd\",\"variant\":\"{}\"}}", esp_soc::web::json_escape(variant)))?; }
 
+    if let Some(path) = &o.pcap { world::capture::open(path).map_err(|e| format!("--pcap {path}: {e}"))?; }
     // the world: its seed and epoch, which the chip's RNG, the RTC and NTP take
     let (clock, boundary, journal) = world_setup(&o)?;
     m.host.input = journal;
@@ -672,6 +697,7 @@ fn run_on<C: Chip>(mut o: Options, device: board_kit::Device) -> Result<(), Stri
         emu_snap::Snap::snap(&mut m, &mut loader);
         loader.finish().map_err(|e| format!("{path}: {e}"))?;
         boot = boot_mode(&m);
+        m.host.powered = m.bus.board_ref().powered();
         m.host_log(format!("{path}: the machine as it was at {:.6} s", m.seconds()));
         if let Some(script) = &o.script {
             m.load_script(&std::fs::read_to_string(script).map_err(|e| format!("{script}: {e}"))?)?;
@@ -749,8 +775,9 @@ fn run_on<C: Chip>(mut o: Options, device: board_kit::Device) -> Result<(), Stri
             std::fs::write(file, bytes).map_err(|e| format!("{file}: {e}"))?;
         }
     }
-    m.drain_console();   // nothing new: the partial lines still held back
+    m.flush_console();
     let speaker = m.finish_speaker();
+    if let Some(path) = &o.pcap { world::capture::finish().map_err(|e| format!("--pcap {path}: {e}"))?; }
     let report = m.bus.report();
     eprintln!("[emu] {:.3} s emulated, {} instructions, {} resets", m.seconds(), m.insns(), m.reboots);
     if !o.no_jit && m.cores[0].jit_active() {
@@ -762,7 +789,7 @@ fn run_on<C: Chip>(mut o: Options, device: board_kit::Device) -> Result<(), Stri
     if let Some(path) = &o.coverage { write_coverage(path, device.id(), C::NAME, m.bus.board_ref().coverage()).map_err(|e| format!("{path}: {e}"))?; }
     // a headless run that stopped before its end (an unimplemented instruction, a fault, no
     // firmware to run) did not do what it was asked: whoever runs it must not take it for a pass
-    if !o.web && limit != u64::MAX && m.bus.cycles() < limit {
+    if !o.web && limit != u64::MAX && m.bus.cycles() < limit && !m.script_ended() {
         return Err(format!("the run stopped at {:.3} s, before its end at {:.3} s ({})", m.seconds(), limit as f64 / C::CPU_HZ as f64,
                            m.host.log.last().and_then(|l| l.lines().next()).unwrap_or("no reason logged")));
     }
@@ -783,7 +810,15 @@ fn write_coverage(path: &str, device: &str, soc: &str, board: Vec<(String, u64)>
         socs.entry(s).or_default().push(format!("\"{}\": \"{how}\"", esc(&block)));
     }
     let socs: Vec<String> = socs.iter().map(|(s, b)| format!("\"{}\": {{{}}}", esc(s), b.join(", "))).collect();
-    std::fs::write(path, format!("{{\"device\": \"{}\", \"soc\": \"{}\", \"parts\": {{{}}}, \"blocks\": {{{}}}}}\n", esc(device), esc(soc), parts.join(", "), socs.join(", ")))
+    let pairs = |set: &std::collections::BTreeSet<(u8, u32)>| set.iter().map(|(p, s)| format!("[{p}, {s}]")).collect::<Vec<_>>().join(", ");
+    let pins: Vec<String> = esp_periph::audit::pins().iter().map(|(pads, p)| format!("\"{pads}\": {{\"outputs\": [{}], \"inputs\": [{}], \"driven\": {{{}}}}}", pairs(&p.outputs), pairs(&p.inputs),
+        p.driven.iter().map(|(p, l)| format!("\"{p}\": {l}")).collect::<Vec<_>>().join(", "))).collect();
+    let i2c: Vec<String> = esp_periph::audit::i2c_calls().iter().map(|((pins, a), (ack, nack))| {
+        let pins = pins.map_or("null".to_string(), |(a, b)| format!("[{a}, {b}]"));
+        format!("[{pins}, {a}, {ack}, {nack}]")
+    }).collect();
+    std::fs::write(path, format!("{{\"device\": \"{}\", \"soc\": \"{}\", \"parts\": {{{}}}, \"blocks\": {{{}}}, \"pins\": {{{}}}, \"i2c\": [{}]}}\n",
+                                 esc(device), esc(soc), parts.join(", "), socs.join(", "), pins.join(", "), i2c.join(", ")))
 }
 
 fn main() {

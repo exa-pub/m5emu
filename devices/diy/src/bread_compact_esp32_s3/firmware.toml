@@ -15,6 +15,7 @@ notes = "zip holds merged-binary.bin (8949709 B, sha256 c0d6af1234300a1ca96129ca
 [[firmware.proof]]
 name = "xiaozhi"
 seconds = 8
+scroll = true
 script = """
 5.0 board {"t":"key","name":"boot","down":true}
 5.2 board {"t":"key","name":"boot","down":false}
@@ -36,6 +37,7 @@ notes = "zip holds merged-binary.bin (8949709 B, sha256 91097aeab4e9aca12319dd78
 [[firmware.proof]]
 name = "xiaozhi"
 seconds = 8
+scroll = true
 script = """
 5.0 board {"t":"key","name":"boot","down":true}
 5.2 board {"t":"key","name":"boot","down":false}
@@ -57,6 +59,7 @@ notes = "zip holds merged-binary.bin (9603233 B, sha256 fb3f0b8bf251693d71111426
 [[firmware.proof]]
 name = "xiaozhi"
 seconds = 8
+scroll = true
 script = """
 5.0 board {"t":"key","name":"boot","down":true}
 5.2 board {"t":"key","name":"boot","down":false}
@@ -78,6 +81,7 @@ notes = "zip holds merged-binary.bin (9651365 B, sha256 49fb60dfc3fefb2ea1df730e
 [[firmware.proof]]
 name = "xiaozhi"
 seconds = 8
+scroll = true
 script = """
 5.0 board {"t":"key","name":"boot","down":true}
 5.2 board {"t":"key","name":"boot","down":false}
@@ -99,6 +103,7 @@ notes = "zip holds merged-binary.bin (8949709 B, sha256 c3c831b832c64bb42dfda2d3
 [[firmware.proof]]
 name = "4g"
 seconds = 4
+scroll = true
 console = ["Detected modem: ML307R-DL-MBRH0S00", "PDP Context 1 IP: 10.0.2.15", "HTTP connection created, ID: 0, protocol: https, host: api.tenclass.net", "HTTP request error: Connection to server failed", "Check new version failed, retry in 10 seconds (1/10)"]
 notes = "The ML307R answers on the UART (through UHCI and GDMA): it is found at 115200 baud, moved to 921600, registers and brings up its PDP context; the OTA check goes out through the module's HTTP client into its operator's network, which is closed in the suite, so the connection is refused and the firmware retries."
 
@@ -116,6 +121,7 @@ notes = "zip holds merged-binary.bin (8949709 B, sha256 75615adf10e8c683b54d8bec
 [[firmware.proof]]
 name = "4g"
 seconds = 4
+scroll = true
 console = ["Detected modem: ML307R-DL-MBRH0S00", "PDP Context 1 IP: 10.0.2.15", "HTTP connection created, ID: 0, protocol: https, host: api.tenclass.net", "HTTP request error: Connection to server failed", "Check new version failed, retry in 10 seconds (1/10)"]
 notes = "The ML307R answers on the UART (through UHCI and GDMA): it is found at 115200 baud, moved to 921600, registers and brings up its PDP context; the OTA check goes out through the module's HTTP client into its operator's network, which is closed in the suite, so the connection is refused and the firmware retries."
 
@@ -133,6 +139,7 @@ notes = "zip holds merged-binary.bin (8949709 B, sha256 60c30fa429f9d6b90b350963
 [[firmware.proof]]
 name = "4g"
 seconds = 4
+scroll = true
 console = ["Detected baud rate: 3000000", "Cellular data link up", "netif \"eth\" Got IP Address", "Network event: Connecting -> Connected", "Check new version failed, retry in 10 seconds (1/10)"]
 notes = "The NT26K answers on the framed UART (AT and Ethernet frames, MRDY/SRDY handshake): it registers, its data device comes up after the handshake frame, the SoC's netif gets its address by DHCP from the operator's network, and the OTA check goes out over lwIP; the suite's network is closed, so the connection is refused and the firmware retries."
 

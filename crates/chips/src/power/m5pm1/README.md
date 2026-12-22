@@ -16,14 +16,14 @@ and input voltages).
 
 ## Known discrepancies
 
-- Reset values (DCDC and LDO on, GPIOs inputs, USB source, VBAT 4.1 V, VIN 5.0 V) are guesses; the
+- The USB source, VBAT 4.1 V and VIN 5.0 V are guesses (reset values are the user manual's); the
   power key, sleep, watchdog, PWM and interrupts are registers only.
 
 ## Correctness
 
 [Evidence](../../../../../CONTRIBUTING.md#evidence-levels) counted by `scripts/catalog.py` (other bullets are kept):
 
-- E4: 11 proofs reached it (5 with console checks, 10 with a golden picture) on 4 devices, of 11 on devices that carry it ([coverage](../../../../../docs/coverage.json)).
+- E4: 11 proofs reached it (11 with console checks, 10 with a golden picture) on 4 devices, of 11 on devices that carry it ([coverage](../../../../../docs/coverage.json)).
 - E3: 1 unit test here; not reviewed whether their expected values come from the datasheet or from the model.
 - E3 (robustness): `tests/fuzz.rs` sends it any I2C transaction without a panic.
 - E2: the facts under *For the model* cite pinned drivers or datasheets.

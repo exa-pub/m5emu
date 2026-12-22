@@ -51,7 +51,6 @@ v2.6.0 has no build of it, so [firmware.toml](firmware.toml) builds it.
 
 ## Known discrepancies
 
-- The glass's mounting and its need for INVON are what the fork's swap, mirror and table imply.
 - The power latch (GPIO 21) and the charger are not modelled (the box stays on, not charging).
 - The box's size and the places on it are estimates (no drawing or photo with dimensions).
 - No schematic, BOM or listing found: the microphone part, the amplifier's wattage, the speaker
@@ -106,7 +105,6 @@ Lines (asserted when the source is high, or a rail is on, unless marked):
 Guesses marked in the data:
 
 - the echo reference: no schematic is published
-- the glass's mounting is what xiaozhi's swap and mirror imply
 
 ## Correctness
 
@@ -114,4 +112,4 @@ Guesses marked in the data:
 
 - E4: 1 proof on 1 of 1 device ([firmware.toml](firmware.toml)), 1 with console checks, 1 with a golden (recorded here); they reached 3 of 4 modelled parts, not ns4150b ([coverage](../../../../docs/coverage.json)).
 - E3: no unit tests.
-- E1: 2 guesses marked in the code.
+- E1: 1 guess marked in the code.

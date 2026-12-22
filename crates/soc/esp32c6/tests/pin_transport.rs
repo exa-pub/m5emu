@@ -156,6 +156,8 @@ fn board_reset_deadlines_interrupts_and_output_enable() {
     b.refresh_irq();
     assert_eq!(b.periph.intc.lines.pending(), None);
     b.reboot([0; 6]);
+    // the CPU at the rate time counts in, so that a tick is one of both
+    b.cpu_clock.set_hz(u64::MAX);
     assert!(!read_i2c(b).0);
     route(b, 6, 7);
     assert_eq!(read_i2c(b), (true, 0xa5));

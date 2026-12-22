@@ -54,20 +54,20 @@ the verdict, branches, snapshots, coverage and mutation.
 
 A proof must fail when what it claims breaks, so its verdict is strict: the run must reach its
 end; console lines are the firmware's, never the emulator's; a golden must tell a working screen
-from a dead one. Do not weaken a check to make a proof pass: a proof that fails strictly is a
-model bug to fix or a proof to strengthen.
+from a dead one; `scripts/complaints.toml` must explain what the firmware complains of. A proof
+that fails strictly is a model bug to fix or a proof to strengthen, never a check to weaken.
 
-Before delivering a change to the core, a SoC, a chip or a device, run the proofs of what it
-touches and say what failed. A change meant to alter a picture comes with its golden, written
-with `--update` and looked at. A new device comes with a proof.
+Before delivering a change, run the proofs of what it touches and say what
+failed. A change that alters a picture comes with its golden, written
+with `--update` and looked at. A new device needs a proof.
 
 ## Evidence levels
 
 Every crate, SoC, chip and device family README has a `## Correctness` section: one line per
 level that applies, naming what proves it.
 
-- **E5** a differential test against an independent oracle (binutils, QEMU, the interpreter, the
-  uninterrupted run, a capture from hardware).
+- **E5** a differential test against an independent oracle (binutils, QEMU, a vendor's driver, the
+  interpreter, the uninterrupted run, ESP-IDF's tests, a capture).
 - **E4** firmware proofs with console checks or a golden picture.
 - **E3** unit tests; say whether their expected values come from a source or from the model.
 - **E2** behaviour cited to a pinned source (datasheet, TRM, vendor driver), untested.

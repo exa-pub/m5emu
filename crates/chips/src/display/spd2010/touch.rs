@@ -39,10 +39,14 @@ pub struct Spd2010Touch {
     pub state: State,
     fingers: Fingers<10>,
     packet: Option<Vec<(usize, u16, u16, u8)>>,
+    /// the host has read it: a clear of the one before leaves it, and TINT comes back for it
+    seen: bool,
     /// TINT, cleared by the host
     tint: bool,
     reg: [u8; 2],
     written: Vec<u8>,
+    /// the block as the read under way found it, and the place in it
+    block: Vec<u8>,
     pos: usize,
     irq: Irq,
     next_scan: u64,
@@ -53,13 +57,14 @@ impl Default for Spd2010Touch { fn default() -> Self { Self::new() } }
 
 impl Spd2010Touch {
     pub fn new() -> Self {
-        Spd2010Touch { state: State::Bios, fingers: Fingers::default(), packet: None, tint: true, reg: [0; 2], written: Vec::new(), pos: 0, irq: Irq::default(), next_scan: 0, in_reset: false }
+        Spd2010Touch { state: State::Bios, fingers: Fingers::default(), packet: None, seen: false, tint: true, reg: [0; 2], written: Vec::new(), block: Vec::new(), pos: 0, irq: Irq::default(), next_scan: 0, in_reset: false }
     }
     fn snapshot(&mut self, lifted: Option<usize>) {
         if self.state != State::Running { return; }
         let mut p: Vec<(usize, u16, u16, u8)> = self.fingers.touches().into_iter().map(|(i, x, y)| (i, x, y, 0x20)).collect();
         if let Some(i) = lifted { let f = self.fingers.f[i]; p.push((i, f.x, f.y, 0)); }
         self.packet = Some(p);
+        self.seen = false;
         self.tint = true;
     }
     fn block(&self) -> Vec<u8> {
@@ -88,7 +93,7 @@ impl Spd2010Touch {
     }
     fn command(&mut self, w: &[u8]) {
         match w {
-            [0x02, 0x00, 0x01, 0x00] => { self.tint = false; if self.packet.is_some() { self.packet = None; } }
+            [0x02, 0x00, 0x01, 0x00] => { self.tint = false; if self.seen { self.packet = None; } }
             [0x04, 0x00, 0x01, 0x00] if self.state == State::Bios => { self.state = State::Cpu; self.tint = true; }
             [0x46, 0x00, 0x00, 0x00] if self.state == State::Cpu => self.state = State::Running,
             _ => {}
@@ -110,18 +115,23 @@ impl Spd2010Touch {
         if now >= self.next_scan {
             self.next_scan = now + SCAN_NS;
             if self.fingers.any() && self.packet.is_none() { self.snapshot(None); }
+            if self.packet.is_some() { self.tint = true; }
         }
     }
 }
 
 impl I2cDevice for Spd2010Touch {
-    fn start(&mut self, read: bool) -> bool { if !read { self.written.clear(); } self.pos = 0; !self.in_reset }
+    fn start(&mut self, read: bool) -> bool {
+        if read { self.block = self.block(); if self.reg == [0x00, 0x03] { self.seen = true; } } else { self.written.clear(); }
+        self.pos = 0;
+        !self.in_reset
+    }
     fn write(&mut self, b: u8) -> bool {
         self.written.push(b);
         if self.written.len() == 2 { self.reg = [self.written[0], self.written[1]]; }
         true
     }
-    fn read(&mut self) -> u8 { let v = self.block().get(self.pos).copied().unwrap_or(0); self.pos += 1; v }
+    fn read(&mut self) -> u8 { let v = self.block.get(self.pos).copied().unwrap_or(0); self.pos += 1; v }
     fn stop(&mut self) {
         if self.written.len() == 4 { let w = std::mem::take(&mut self.written); self.command(&w); }
         self.written.clear();
@@ -192,5 +202,21 @@ mod tests {
         t.touch(0, 0, 0, false);
         driver_read(&mut t);
         assert_eq!(driver_read(&mut t), vec![], "running, empty: cleared");
+    }
+
+    /// The finger leaves after the host read the points and before it cleared them.
+    #[test]
+    fn a_lift_between_a_read_and_its_clear_is_reported() {
+        let mut t = Spd2010Touch::new();
+        t.set_reset(true); t.set_reset(false);
+        for _ in 0..2 { driver_read(&mut t); }
+        t.touch(0, 100, 130, true);
+        read(&mut t, &[0x00, 0x03], 10).unwrap();
+        t.touch(0, 100, 130, false);
+        write(&mut t, &[0x02, 0x00, 0x01, 0x00]);
+        assert!(!t.int_low(), "the clear releases the line");
+        t.advance(10_000_000);
+        assert!(t.int_low(), "and it falls again for the lift");
+        assert_eq!(driver_read(&mut t), vec![(0, 100, 130, 0)]);
     }
 }

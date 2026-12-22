@@ -62,6 +62,7 @@ impl Soc for S3 {
     /// Core 0 is always running. SYSTEM_CORE_1_CONTROL_0 controls core 1's clock gate, reset,
     /// and run-stall state.
     fn core_state(bus: &SocBus, core: usize) -> CoreState {
+        if bus.periph.sleep.asleep { return CoreState::Held; }
         if core == 0 { return CoreState::Running; }
         let (clk, reset, stall) = bus.periph.core1_control();
         if reset { CoreState::Reset } else if clk && !stall { CoreState::Running } else { CoreState::Held }
@@ -141,6 +142,7 @@ impl esp_soc::SocBus for SocBus {
     fn boot_app(&mut self, app_off: usize) -> Result<u32, String> {
         let image = self.flash.get(app_off..).ok_or("app offset beyond flash")?;
         let img = esp_soc::image::parse(image)?;
+        self.periph.rtc.wdt.booted();
         self.periph.system.preset_after_bootloader();
         self.periph.rtc.preset_after_bootloader();
         self.refresh_cpu_clock();
@@ -190,13 +192,27 @@ impl esp_soc::SocBus for SocBus {
         p.lcd_cam.frame_cycles = old.lcd_cam.frame_cycles;
         p.efuse = old.efuse;
         p.rtc.analog = old.rtc.analog;
-        p.gpio.restore_external(&old.gpio);
-        p.gpio.strap = old.gpio.strap;
+        // A reset of the CPU alone (its cause: software 12, a watchdog's CPU stage 11, 13, 17)
+        // leaves the digital peripherals running: pads keep their levels and a PWM goes on
+        // (ESP-IDF's test `LEDC continue work after software reset`). The others are reset here
+        // too, which on the chip ESP-IDF's `esp_restart_noos` does through their reset bits.
+        if matches!(cause, 11 | 12 | 13 | 17) {
+            p.gpio = old.gpio;
+            p.io_mux = old.io_mux;
+            p.ledc = old.ledc;
+            p.mcpwm = old.mcpwm;
+        } else {
+            p.gpio.restore_external(&old.gpio);
+            p.gpio.strap = old.gpio.strap;
+        }
         p.misc.log_unknown = old.misc.log_unknown;
         p.spi0.jedec = old.spi0.jedec; p.spi1.jedec = old.spi1.jedec;   // the flash chip is not reset: its ID keeps the --flash-mb capacity
-        p.spi1.psram_mode = old.spi1.psram_mode;                        // nor is the PSRAM die
+        p.spi1.psram_mode = old.spi1.psram_mode; p.spi1.psram_mr = old.spi1.psram_mr;   // nor is the PSRAM die
         p.rtc.ram = old.rtc.ram; p.rtc.slow_ticks = old.rtc.slow_ticks;
         p.rtc.ram.write(0x38, cause | (cause << 6));
+        p.rtc_io = old.rtc_io;
+        p.rtc_io.apply(&p.rtc.ram, 0x400, &mut p.gpio);
+        p.apply_holds();
         // the watchdog (`p.rtc.wdt`) is the new one: disarmed by the reset; the ROM re-arms it
         p.route_usb_phy();                              // RTC_CNTL_USB_CONF survives the reset
         p.i2s0.pcm = old.i2s0.pcm; p.i2s0.pcm_channels = old.i2s0.pcm_channels; p.i2s0.frames_out = old.i2s0.frames_out; p.i2s1.pcm = old.i2s1.pcm; p.i2s1.pcm_channels = old.i2s1.pcm_channels; p.i2s1.frames_out = old.i2s1.frames_out;   // keep the captured audio continuous
@@ -232,6 +248,7 @@ impl esp_soc::SocBus for SocBus {
     }
     fn uart_input(&mut self, n: usize, data: &[u8]) {
         let Some(u) = self.periph.uart.get_mut(n) else { return };
+        if n < 2 && !data.is_empty() { self.periph.sleep.uart_input |= 1 << n; }
         let before = u.irq();
         u.host_input(data);
         self.irq_dirty |= before != u.irq();
@@ -257,7 +274,12 @@ impl esp_soc::SocBus for SocBus {
         let cap = bytes.trailing_zeros() as u8; self.periph.spi1.jedec[2] = cap; self.periph.spi0.jedec[2] = cap;
         self.rebuild_page_table();
     }
-    fn set_psram_size(&mut self, bytes: usize) -> Result<(), String> { self.psram = vec![0; bytes]; self.rebuild_page_table(); Ok(()) }
+    fn set_psram_size(&mut self, bytes: usize) -> Result<(), String> {
+        self.psram = vec![0; bytes];
+        self.periph.spi1.psram_mr = if bytes >= 16 << 20 { esp_periph::spi_mem::MR_OCTAL_1V8 } else { esp_periph::spi_mem::MR_OCTAL_3V };
+        self.rebuild_page_table();
+        Ok(())
+    }
     fn set_psram_mode(&mut self, mode: esp_periph::PsramMode) { self.periph.spi1.psram_mode = mode; }
     fn set_strap(&mut self, v: u32) { self.periph.gpio.strap = v; }
     fn set_reset_cause(&mut self, c: u32) { self.periph.rtc.ram.write(0x38, c | (c << 6)); }

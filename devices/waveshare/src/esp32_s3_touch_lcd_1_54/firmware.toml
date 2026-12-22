@@ -111,6 +111,7 @@ status_notes = "on the ESP32-S3-LCD-1.54 (no touch panel) the backlight's set-up
 device = "esp32-s3-touch-lcd-1.54"
 name = "brookesia"
 seconds = 10
+console = ["CST816S: IC id: 180", "PCF85063A: PCF85063A initialized successfully", "Adev_Codec: Open codec device OK"]
 notes = "ESP-Brookesia's launcher."
 
 [[firmware]]
@@ -127,3 +128,5 @@ notes = "image inside: merged-binary.bin (merged, flash 16 MB)"
 device = "esp32-s3-touch-lcd-1.54"
 name = "xiaozhi"
 seconds = 15
+scroll = true
+console = ["CST816S: IC id: 180", "BoxAudioCodec: BoxAudioDevice initialized", "WifiConfigurationAp: Access Point started with SSID Xiaozhi-3502", "waveshare_esp32_s3_touch_lcd_1_54: Touch panel initialized successfully"]

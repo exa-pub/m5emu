@@ -23,11 +23,13 @@ Everest Semiconductor four-channel audio ADC, I2C + I2S/TDM. I2C address 0x40-0x
 
 [Evidence](../../../../../CONTRIBUTING.md#evidence-levels) counted by `scripts/catalog.py` (other bullets are kept):
 
-- E4: 140 proofs reached it (96 with console checks, 132 with a golden picture) on 74 devices, of 169 on devices that carry it ([coverage](../../../../../docs/coverage.json)).
+- E4: 143 proofs reached it (142 with console checks, 134 with a golden picture) on 74 devices, of 177 on devices that carry it ([coverage](../../../../../docs/coverage.json)).
 - E3: 4 unit tests here; not reviewed whether their expected values come from the datasheet or from the model.
 - E3 (robustness): `tests/fuzz.rs` sends it any I2C transaction without a panic.
 - E2: the facts under *For the model* cite pinned drivers or datasheets.
 - E1: 1 entry under [Known discrepancies](#known-discrepancies).
+- E5 ([driver oracle](../../../../../tests/driver-oracle/README.md), nightly): esp_codec_dev
+  selects microphones, their gains in decibels and the TDM frame.
 
 ## Datasheets
 

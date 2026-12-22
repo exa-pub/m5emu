@@ -16,10 +16,12 @@ drivers serve.
 
 [Evidence](../../../../../CONTRIBUTING.md#evidence-levels) counted by `scripts/catalog.py` (other bullets are kept):
 
-- E4: 21 proofs reached it (14 with console checks, 21 with a golden picture) on 12 devices, of 22 on devices that carry it ([coverage](../../../../../docs/coverage.json)).
+- E4: 23 proofs reached it (22 with console checks, 23 with a golden picture) on 12 devices, of 26 on devices that carry it ([coverage](../../../../../docs/coverage.json)).
 - E3: no unit tests.
 - E3 (robustness): `tests/fuzz.rs` sends it any command and data stream without a panic.
 - E2: the facts under *For the model* cite pinned drivers or datasheets.
+- E5 ([driver oracle](../../../../../tests/driver-oracle/README.md), nightly): LovyanGFX with
+  M5GFX's board data draws and reads back in eight rotations.
 
 ## Datasheets
 

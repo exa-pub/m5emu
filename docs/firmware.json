@@ -2,12 +2,12 @@
  "schema": 1,
  "generated_by": "python3 scripts/catalog.py",
  "summary": {
-  "images": 477,
+  "images": 510,
   "devices": 252,
   "families": 182,
   "boards_documented": 1,
   "status": {
-   "proven": 447,
+   "proven": 480,
    "partial": 0,
    "firmware-bug": 29,
    "not-run": 1,
@@ -15,56 +15,56 @@
   },
   "soc": {
    "esp32": {
-    "images": 49,
-    "proven": 48,
+    "images": 56,
+    "proven": 55,
     "partial": 0,
     "firmware-bug": 1,
     "not-run": 0,
     "not-emulated": 0
    },
    "esp32c3": {
-    "images": 14,
-    "proven": 12,
+    "images": 15,
+    "proven": 13,
     "partial": 0,
     "firmware-bug": 2,
     "not-run": 0,
     "not-emulated": 0
    },
    "esp32c5": {
-    "images": 13,
-    "proven": 13,
+    "images": 16,
+    "proven": 16,
     "partial": 0,
     "firmware-bug": 0,
     "not-run": 0,
     "not-emulated": 0
    },
    "esp32c6": {
-    "images": 39,
-    "proven": 39,
+    "images": 41,
+    "proven": 41,
     "partial": 0,
     "firmware-bug": 0,
     "not-run": 0,
     "not-emulated": 0
    },
    "esp32p4": {
-    "images": 52,
-    "proven": 36,
+    "images": 53,
+    "proven": 37,
     "partial": 0,
     "firmware-bug": 16,
     "not-run": 0,
     "not-emulated": 0
    },
    "esp32s3": {
-    "images": 303,
-    "proven": 292,
+    "images": 321,
+    "proven": 310,
     "partial": 0,
     "firmware-bug": 10,
     "not-run": 1,
     "not-emulated": 0
    },
    "esp32s31": {
-    "images": 7,
-    "proven": 7,
+    "images": 8,
+    "proven": 8,
     "partial": 0,
     "firmware-bug": 0,
     "not-run": 0,
@@ -72,20 +72,36 @@
    }
   },
   "kind": {
+   "circuitpython": {
+    "images": 14,
+    "proven": 14,
+    "partial": 0,
+    "firmware-bug": 0,
+    "not-run": 0,
+    "not-emulated": 0
+   },
    "coprocessor": {
-    "images": 12,
-    "proven": 12,
+    "images": 13,
+    "proven": 13,
     "partial": 0,
     "firmware-bug": 0,
     "not-run": 0,
     "not-emulated": 0
    },
    "demo": {
-    "images": 56,
-    "proven": 55,
+    "images": 59,
+    "proven": 58,
     "partial": 0,
     "firmware-bug": 0,
     "not-run": 1,
+    "not-emulated": 0
+   },
+   "esp-claw": {
+    "images": 12,
+    "proven": 12,
+    "partial": 0,
+    "firmware-bug": 0,
+    "not-run": 0,
     "not-emulated": 0
    },
    "esphome": {
@@ -107,6 +123,14 @@
    "sscma": {
     "images": 1,
     "proven": 1,
+    "partial": 0,
+    "firmware-bug": 0,
+    "not-run": 0,
+    "not-emulated": 0
+   },
+   "tactility": {
+    "images": 3,
+    "proven": 3,
     "partial": 0,
     "firmware-bug": 0,
     "not-run": 0,
@@ -4848,6 +4872,93 @@
    ]
   },
   {
+   "id": "dfrobot/esp32_s3_ai_camera/esp-claw-edge_agent.bin",
+   "vendor": "dfrobot",
+   "family": "esp32_s3_ai_camera",
+   "name": "ESP-Claw v0.2.0 (dfrobot_ai_camera)",
+   "kind": "esp-claw",
+   "version": "0.2.0",
+   "chips": [
+    "esp32s3"
+   ],
+   "format": "app-bin",
+   "offset": 131072,
+   "file": "esp-claw-edge_agent.bin",
+   "url": "https://v0-2-0.versions.esp-claw.com/firmware/master/dfrobot_ai_camera/Serial%20JTAG/edge_agent.bin",
+   "build": null,
+   "source": "https://github.com/espressif/esp-claw",
+   "origin": "v0-2-0.versions.esp-claw.com",
+   "page": "https://github.com/espressif/esp-claw",
+   "sha256": "d8d7227ad43019a97d2a5881eac18a4f25e1876dd4431c781d198accf6d7af08",
+   "size": 3704160,
+   "parts": [
+    {
+     "offset": 0,
+     "url": "https://v0-2-0.versions.esp-claw.com/firmware/master/dfrobot_ai_camera/Serial%20JTAG/bootloader/bootloader.bin",
+     "file": "esp-claw-bootloader.bin",
+     "sha256": "2b5999a573f4076d5b5c14d0fc98cd681f65ecf49f9daf17bf71d33d84e3462f"
+    },
+    {
+     "offset": 36864,
+     "url": "https://v0-2-0.versions.esp-claw.com/firmware/master/dfrobot_ai_camera/Serial%20JTAG/partition_table/partition-table.bin",
+     "file": "esp-claw-partition-table.bin",
+     "sha256": "46a6c00b7e1e00a9880e2c0dc458da5f1c33fe62d13ae838dfb8f944fa431024"
+    },
+    {
+     "offset": 65536,
+     "url": "https://v0-2-0.versions.esp-claw.com/firmware/master/dfrobot_ai_camera/Serial%20JTAG/ota_data_initial.bin",
+     "file": "esp-claw-ota_data_initial.bin",
+     "sha256": "7d2c7ac4888bfd75cd5f56e8d61f69595121183afc81556c876732fd3782c62f"
+    },
+    {
+     "offset": 10616832,
+     "url": "https://v0-2-0.versions.esp-claw.com/firmware/master/dfrobot_ai_camera/Serial%20JTAG/system.bin",
+     "file": "esp-claw-system.bin",
+     "sha256": "c5022fa80a49b5b872838b7d6d68dc2a1a0caf7523d64e1ed6fb46c0fe8baf87"
+    },
+    {
+     "offset": 13279232,
+     "url": "https://v0-2-0.versions.esp-claw.com/firmware/master/dfrobot_ai_camera/Serial%20JTAG/storage.bin",
+     "file": "esp-claw-storage.bin",
+     "sha256": "b3ea5a0851ece1e453dcf979d0901066a57ad2c3409216e1ca8bcbbe5a572549"
+    }
+   ],
+   "members": [],
+   "notes": null,
+   "status": "proven",
+   "status_notes": null,
+   "status_link": null,
+   "devices": [
+    {
+     "id": "dfrobot-esp32-s3-ai-camera",
+     "status": "proven",
+     "proofs": [
+      "esp-claw"
+     ]
+    }
+   ],
+   "proofs": [
+    {
+     "device": "dfrobot-esp32-s3-ai-camera",
+     "name": "esp-claw",
+     "role": "main",
+     "seconds": 10,
+     "checks": [
+      "camera"
+     ],
+     "console": [
+      "App Claw runtime started",
+      "URL=http://192.168.4.1/",
+      "Successfully initialized camera device"
+     ],
+     "log": [],
+     "absent": [],
+     "golden": null,
+     "notes": "ESP-Claw's agent on esp_board_manager's own description of the board: it mounts the microSD over SPI, opens the camera's DVP port and the PDM microphone; its access point and provisioning page come up."
+    }
+   ]
+  },
+  {
    "id": "dfrobot/unihiker_k10/v2.6.0_dfrobot-df-k10.zip",
    "vendor": "dfrobot",
    "family": "unihiker_k10",
@@ -4889,13 +5000,108 @@
      "role": "main",
      "seconds": 15,
      "checks": [
-      "screen"
+      "screen",
+      "audio",
+      "wifi-setup",
+      "camera"
      ],
-     "console": [],
+     "console": [
+      "gc2145: Detected Camera sensor PID=0x2145",
+      "K10AudioCodec: DF-K10 AudioDevice initialized",
+      "WifiConfigurationAp: Access Point started with SSID Xiaozhi-3502",
+      "StateMachine: State: starting -> wifi_configuring"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/unihiker-k10/xiaozhi.png",
      "notes": null
+    }
+   ]
+  },
+  {
+   "id": "dfrobot/unihiker_k10/esp-claw-edge_agent.bin",
+   "vendor": "dfrobot",
+   "family": "unihiker_k10",
+   "name": "ESP-Claw v0.2.0 (dfrobot_k10)",
+   "kind": "esp-claw",
+   "version": "0.2.0",
+   "chips": [
+    "esp32s3"
+   ],
+   "format": "app-bin",
+   "offset": 131072,
+   "file": "esp-claw-edge_agent.bin",
+   "url": "https://v0-2-0.versions.esp-claw.com/firmware/master/dfrobot_k10/Serial%20JTAG/edge_agent.bin",
+   "build": null,
+   "source": "https://github.com/espressif/esp-claw",
+   "origin": "v0-2-0.versions.esp-claw.com",
+   "page": "https://github.com/espressif/esp-claw",
+   "sha256": "2bcdbdd545a252ae10180738e79a31887a8915f43c2629e60097f61e48c69a9e",
+   "size": 3808432,
+   "parts": [
+    {
+     "offset": 0,
+     "url": "https://v0-2-0.versions.esp-claw.com/firmware/master/dfrobot_k10/Serial%20JTAG/bootloader/bootloader.bin",
+     "file": "esp-claw-bootloader.bin",
+     "sha256": "ce5727ea5799273a4449492157cb3997a8fdd5b49ac63005378b75fe5c4b4e88"
+    },
+    {
+     "offset": 36864,
+     "url": "https://v0-2-0.versions.esp-claw.com/firmware/master/dfrobot_k10/Serial%20JTAG/partition_table/partition-table.bin",
+     "file": "esp-claw-partition-table.bin",
+     "sha256": "46a6c00b7e1e00a9880e2c0dc458da5f1c33fe62d13ae838dfb8f944fa431024"
+    },
+    {
+     "offset": 65536,
+     "url": "https://v0-2-0.versions.esp-claw.com/firmware/master/dfrobot_k10/Serial%20JTAG/ota_data_initial.bin",
+     "file": "esp-claw-ota_data_initial.bin",
+     "sha256": "7d2c7ac4888bfd75cd5f56e8d61f69595121183afc81556c876732fd3782c62f"
+    },
+    {
+     "offset": 10616832,
+     "url": "https://v0-2-0.versions.esp-claw.com/firmware/master/dfrobot_k10/Serial%20JTAG/system.bin",
+     "file": "esp-claw-system.bin",
+     "sha256": "6e5e0381b9f0255f0a7f81b63af41f936d30ed8bea7fb0f0d062292854ceb81f"
+    },
+    {
+     "offset": 13279232,
+     "url": "https://v0-2-0.versions.esp-claw.com/firmware/master/dfrobot_k10/Serial%20JTAG/storage.bin",
+     "file": "esp-claw-storage.bin",
+     "sha256": "5c8fe2314c3726256d8ff9644c03444babd5a318b4cd033bd0accb65b9b79ee2"
+    }
+   ],
+   "members": [],
+   "notes": null,
+   "status": "proven",
+   "status_notes": null,
+   "status_link": null,
+   "devices": [
+    {
+     "id": "unihiker-k10",
+     "status": "proven",
+     "proofs": [
+      "esp-claw"
+     ]
+    }
+   ],
+   "proofs": [
+    {
+     "device": "unihiker-k10",
+     "name": "esp-claw",
+     "role": "main",
+     "seconds": 10,
+     "checks": [
+      "screen",
+      "console"
+     ],
+     "console": [
+      "App Claw runtime started",
+      "URL=http://192.168.4.1/"
+     ],
+     "log": [],
+     "absent": [],
+     "golden": "tests/golden/unihiker-k10/esp-claw.png",
+     "notes": "ESP-Claw's agent on esp_board_manager's own description of the board: the ILI9341 and its backlight on the XL9535, the ES7243E; its access point and provisioning page come up."
     }
    ]
   },
@@ -5328,7 +5534,7 @@
       "Input pin code: 1234",
       "authentication success: m5emu phone",
       "ESP_SPP_SRV_OPEN_EVT status:0",
-      "speed(7.284415s ~ 10.284415s)",
+      ": 0.35",
       "ESP_SPP_CLOSE_EVT status:0 handle:129 close_by_remote:1"
      ],
      "log": [
@@ -6193,16 +6399,16 @@
    "format": "merged-bin",
    "offset": 0,
    "file": "chatbot_esp32p4_espressif_esp32_p4_function_ev.bin",
-   "url": "https://espressif.github.io/esp-brookesia/agent/chatbot/chatbot_esp32p4_espressif_esp32_p4_function_ev.bin",
+   "url": "https://raw.githubusercontent.com/espressif/esp-brookesia/a7924ae79bf54d7f598b424ae105498f93ec66b2/images/agent/chatbot/chatbot_esp32p4_espressif_esp32_p4_function_ev.bin",
    "build": null,
    "source": null,
-   "origin": "GitHub Pages espressif.github.io",
-   "page": null,
+   "origin": "GitHub espressif/esp-brookesia",
+   "page": "https://github.com/espressif/esp-brookesia",
    "sha256": "847ca8b7b8213942308f9acd71bc66cc13cf79d74425c297e2f46973fe3a2936",
    "size": 11824547,
    "parts": [],
    "members": [],
-   "notes": "Variant ESP32-P4 rev <3. esp-brookesia GitHub Pages; a p4x build (chip rev 3) sits next to it",
+   "notes": "Variant ESP32-P4 rev <3. esp-brookesia's image cache branch gh-pages-cache at run #90 (its GitHub Pages serve only the newest build); a p4x build (chip rev 3) sits next to it",
    "status": "proven",
    "status_notes": null,
    "status_link": null,
@@ -6256,11 +6462,11 @@
    "format": "merged-bin",
    "offset": 0,
    "file": "chatbot_esp32p4_espressif_esp32_p4x_function_ev.bin",
-   "url": "https://espressif.github.io/esp-brookesia/agent/chatbot/chatbot_esp32p4_espressif_esp32_p4x_function_ev.bin",
+   "url": "https://raw.githubusercontent.com/espressif/esp-brookesia/a7924ae79bf54d7f598b424ae105498f93ec66b2/images/agent/chatbot/chatbot_esp32p4_espressif_esp32_p4x_function_ev.bin",
    "build": null,
    "source": null,
-   "origin": "GitHub Pages espressif.github.io",
-   "page": null,
+   "origin": "GitHub espressif/esp-brookesia",
+   "page": "https://github.com/espressif/esp-brookesia",
    "sha256": "03afb227fd93625851679f573add58277937b7478fa14a35e1c48b1c2737a425",
    "size": 16018851,
    "parts": [],
@@ -6393,7 +6599,7 @@
      "device": "esp32-p4x-function-ev-board",
      "name": "xiaozhi",
      "role": "main",
-     "seconds": 0.45,
+     "seconds": 0.535,
      "checks": [
       "console"
      ],
@@ -6507,7 +6713,8 @@
      "id": "esp32-s31-function-coreboard-1",
      "status": "proven",
      "proofs": [
-      "station"
+      "station",
+      "station-doze"
      ]
     }
    ],
@@ -6528,6 +6735,25 @@
      "absent": [],
      "golden": null,
      "notes": "The station scans, authenticates, associates and completes the WPA2 handshake with the world's access point, and gets its address by DHCP: transmit completion through the S31's own transmit-state and result registers."
+    },
+    {
+     "device": "esp32-s31-function-coreboard-1",
+     "name": "station-doze",
+     "role": "main",
+     "seconds": 10,
+     "checks": [
+      "wifi"
+     ],
+     "console": [
+      "wifi station: got ip:10.0.2.15",
+      "wifi:pm start, type: 1"
+     ],
+     "log": [
+      "12 pings sent, 12 answered"
+     ],
+     "absent": [],
+     "golden": null,
+     "notes": "The associated station dozes between beacons (ESP-IDF's default modem sleep): the MAC's TBTT interrupt wakes it, the beacon's TIM tells it that the access point holds a ping for it, and it answers every one, after about a beacon interval."
     }
    ]
   },
@@ -6705,6 +6931,93 @@
    ]
   },
   {
+   "id": "espressif/esp32_s31_korvo_1/esp-claw-edge_agent.bin",
+   "vendor": "espressif",
+   "family": "esp32_s31_korvo_1",
+   "name": "ESP-Claw v0.2.0 (esp32_s31_korvo1)",
+   "kind": "esp-claw",
+   "version": "0.2.0",
+   "chips": [
+    "esp32s31"
+   ],
+   "format": "app-bin",
+   "offset": 131072,
+   "file": "esp-claw-edge_agent.bin",
+   "url": "https://v0-2-0.versions.esp-claw.com/firmware/master/esp32_s31_korvo1/UART/edge_agent.bin",
+   "build": null,
+   "source": "https://github.com/espressif/esp-claw",
+   "origin": "v0-2-0.versions.esp-claw.com",
+   "page": "https://github.com/espressif/esp-claw",
+   "sha256": "5dc2c2b7fdf2f59692dd342564560abc8ba54cacc1a8961348527151ebb06dfc",
+   "size": 4039968,
+   "parts": [
+    {
+     "offset": 8192,
+     "url": "https://v0-2-0.versions.esp-claw.com/firmware/master/esp32_s31_korvo1/UART/bootloader/bootloader.bin",
+     "file": "esp-claw-bootloader.bin",
+     "sha256": "2cdaf931b902cb9e22dccc99984a474a25f96f7e5d00e5fc5f0410756784fccf"
+    },
+    {
+     "offset": 36864,
+     "url": "https://v0-2-0.versions.esp-claw.com/firmware/master/esp32_s31_korvo1/UART/partition_table/partition-table.bin",
+     "file": "esp-claw-partition-table.bin",
+     "sha256": "46a6c00b7e1e00a9880e2c0dc458da5f1c33fe62d13ae838dfb8f944fa431024"
+    },
+    {
+     "offset": 65536,
+     "url": "https://v0-2-0.versions.esp-claw.com/firmware/master/esp32_s31_korvo1/UART/ota_data_initial.bin",
+     "file": "esp-claw-ota_data_initial.bin",
+     "sha256": "7d2c7ac4888bfd75cd5f56e8d61f69595121183afc81556c876732fd3782c62f"
+    },
+    {
+     "offset": 10616832,
+     "url": "https://v0-2-0.versions.esp-claw.com/firmware/master/esp32_s31_korvo1/UART/system.bin",
+     "file": "esp-claw-system.bin",
+     "sha256": "22798d77dcd1627238e871e3f5755cf6a41218f6d6041830c5fc9e882cbfbd2c"
+    },
+    {
+     "offset": 13279232,
+     "url": "https://v0-2-0.versions.esp-claw.com/firmware/master/esp32_s31_korvo1/UART/storage.bin",
+     "file": "esp-claw-storage.bin",
+     "sha256": "d5fa71a6af4e2918d362170813774bb8ec7199283ba813d0ba8f46651a6a98c3"
+    }
+   ],
+   "members": [],
+   "notes": null,
+   "status": "proven",
+   "status_notes": null,
+   "status_link": null,
+   "devices": [
+    {
+     "id": "esp32-s31-korvo-1",
+     "status": "proven",
+     "proofs": [
+      "esp-claw"
+     ]
+    }
+   ],
+   "proofs": [
+    {
+     "device": "esp32-s31-korvo-1",
+     "name": "esp-claw",
+     "role": "main",
+     "seconds": 10,
+     "checks": [
+      "screen",
+      "console"
+     ],
+     "console": [
+      "App Claw runtime started",
+      "URL=http://192.168.4.1/"
+     ],
+     "log": [],
+     "absent": [],
+     "golden": "tests/golden/esp32-s31-korvo-1/esp-claw.png",
+     "notes": "ESP-Claw's agent on esp_board_manager's own description of the board: the S31's SD/MMC host mounts the microSD, the 800 x 480 RGB panel and the ES8389 run; its access point and provisioning page come up."
+    }
+   ]
+  },
+  {
    "id": "espressif/esp32_s3_box/factory_demo-ESP-BOX-1_2_4.bin",
    "vendor": "espressif",
    "family": "esp32_s3_box",
@@ -6746,9 +7059,12 @@
      "role": "main",
      "seconds": 15,
      "checks": [
-      "screen"
+      "screen",
+      "audio"
      ],
-     "console": [],
+     "console": [
+      "Adev_Codec: Open codec device OK"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-s3-box/factory.png",
@@ -6798,9 +7114,12 @@
      "role": "main",
      "seconds": 12,
      "checks": [
-      "screen"
+      "screen",
+      "audio"
      ],
-     "console": [],
+     "console": [
+      "Adev_Codec: Open codec device OK"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-s3-box/demo.png",
@@ -6919,6 +7238,61 @@
    ]
   },
   {
+   "id": "espressif/esp32_s3_box/adafruit-circuitpython-espressif_esp32s3_box-en_US-11.0.1.bin",
+   "vendor": "espressif",
+   "family": "esp32_s3_box",
+   "name": "CircuitPython 11.0.1 (espressif_esp32s3_box)",
+   "kind": "circuitpython",
+   "version": "11.0.1",
+   "chips": [
+    "esp32s3"
+   ],
+   "format": "merged-bin",
+   "offset": 0,
+   "file": "adafruit-circuitpython-espressif_esp32s3_box-en_US-11.0.1.bin",
+   "url": "https://downloads.circuitpython.org/bin/espressif_esp32s3_box/en_US/adafruit-circuitpython-espressif_esp32s3_box-en_US-11.0.1.bin",
+   "build": null,
+   "source": "https://circuitpython.org/board/espressif_esp32s3_box/",
+   "origin": "downloads.circuitpython.org",
+   "page": "https://circuitpython.org/board/espressif_esp32s3_box/",
+   "sha256": "5ddb8972dddca83f2d292fd25ed36588e0c8d35709ced33a5793425af99d2aed",
+   "size": 2071488,
+   "parts": [],
+   "members": [],
+   "notes": null,
+   "status": "proven",
+   "status_notes": null,
+   "status_link": null,
+   "devices": [
+    {
+     "id": "esp32-s3-box",
+     "status": "proven",
+     "proofs": [
+      "circuitpython"
+     ]
+    }
+   ],
+   "proofs": [
+    {
+     "device": "esp32-s3-box",
+     "name": "circuitpython",
+     "role": "main",
+     "seconds": 8,
+     "checks": [
+      "screen",
+      "console"
+     ],
+     "console": [],
+     "log": [
+      "usb host: configured 303a:"
+     ],
+     "absent": [],
+     "golden": "tests/golden/esp32-s3-box/circuitpython.png",
+     "notes": "CircuitPython's own drivers (displayio, FourWire) and pin map: the panel's colours without inversion, the native USB console on TinyUSB."
+    }
+   ]
+  },
+  {
    "id": "espressif/esp32_s3_box_3/factory_demo-ESP-BOX-3-1_2_4.bin",
    "vendor": "espressif",
    "family": "esp32_s3_box_3",
@@ -6967,9 +7341,13 @@
      "role": "main",
      "seconds": 15,
      "checks": [
-      "screen"
+      "screen",
+      "audio"
      ],
-     "console": [],
+     "console": [
+      "GT911: TouchPad_ID:0x39,0x31,0x31",
+      "Adev_Codec: Open codec device OK"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-s3-box-3/factory.png",
@@ -6981,9 +7359,12 @@
      "role": "main",
      "seconds": 15,
      "checks": [
-      "screen"
+      "screen",
+      "audio"
      ],
-     "console": [],
+     "console": [
+      "Adev_Codec: Open codec device OK"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-s3-box-3-tt21100/factory.png",
@@ -7004,11 +7385,11 @@
    "format": "merged-bin",
    "offset": 0,
    "file": "factory_test_fw-ESP-BOX-3.bin",
-   "url": "https://espressif.github.io/esp-box/factory_test_fw-ESP-BOX-3.bin",
+   "url": "https://raw.githubusercontent.com/espressif/esp-box/aae1b7a6d193d968cf53e42f291a60c4ca1c622c/bin/factory_test_fw-ESP-BOX-3.bin",
    "build": null,
    "source": null,
-   "origin": "GitHub Pages espressif.github.io",
-   "page": null,
+   "origin": "GitHub espressif/esp-box",
+   "page": "https://github.com/espressif/esp-box",
    "sha256": "8164ac1635b1523f8eee1da090f460d65a4fab97824236a2244fe2a77da34199",
    "size": 1095184,
    "parts": [],
@@ -7038,9 +7419,12 @@
      "role": "main",
      "seconds": 10,
      "checks": [
-      "screen"
+      "screen",
+      "console"
      ],
-     "console": [],
+     "console": [
+      "GT911: TouchPad_ID:0x39,0x31,0x31"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-s3-box-3/factory-test.png",
@@ -7095,9 +7479,12 @@
      "role": "main",
      "seconds": 12,
      "checks": [
-      "screen"
+      "screen",
+      "console"
      ],
-     "console": [],
+     "console": [
+      "GT911: TouchPad_ID:0x39,0x31,0x31"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-s3-box-3/lv-demos.png",
@@ -7118,16 +7505,16 @@
    "format": "merged-bin",
    "offset": 0,
    "file": "chatbot_esp32s3_espressif_esp_box_3.bin",
-   "url": "https://espressif.github.io/esp-brookesia/agent/chatbot/chatbot_esp32s3_espressif_esp_box_3.bin",
+   "url": "https://raw.githubusercontent.com/espressif/esp-brookesia/a7924ae79bf54d7f598b424ae105498f93ec66b2/images/agent/chatbot/chatbot_esp32s3_espressif_esp_box_3.bin",
    "build": null,
    "source": null,
-   "origin": "GitHub Pages espressif.github.io",
-   "page": null,
+   "origin": "GitHub espressif/esp-brookesia",
+   "page": "https://github.com/espressif/esp-brookesia",
    "sha256": "f275336cce4f4103c0bebed4c1599a02e2057939183663de4f3e7ec331127a0d",
    "size": 16018850,
    "parts": [],
    "members": [],
-   "notes": "esp-brookesia GitHub Pages image",
+   "notes": "esp-brookesia's image cache branch gh-pages-cache at run #90 (its GitHub Pages serve only the newest build)",
    "status": "proven",
    "status_notes": null,
    "status_link": null,
@@ -7212,9 +7599,15 @@
      "role": "main",
      "seconds": 15,
      "checks": [
-      "screen"
+      "screen",
+      "audio",
+      "wifi-setup"
      ],
-     "console": [],
+     "console": [
+      "BoxAudioCodec: BoxAudioDevice initialized",
+      "WifiConfigurationAp: Access Point started with SSID Xiaozhi-3502",
+      "StateMachine: State: starting -> wifi_configuring"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-s3-box-3/xiaozhi.png",
@@ -7284,6 +7677,61 @@
    ]
   },
   {
+   "id": "espressif/esp32_s3_box_3/adafruit-circuitpython-espressif_esp32s3_box_3-en_US-11.0.1.bin",
+   "vendor": "espressif",
+   "family": "esp32_s3_box_3",
+   "name": "CircuitPython 11.0.1 (espressif_esp32s3_box_3)",
+   "kind": "circuitpython",
+   "version": "11.0.1",
+   "chips": [
+    "esp32s3"
+   ],
+   "format": "merged-bin",
+   "offset": 0,
+   "file": "adafruit-circuitpython-espressif_esp32s3_box_3-en_US-11.0.1.bin",
+   "url": "https://downloads.circuitpython.org/bin/espressif_esp32s3_box_3/en_US/adafruit-circuitpython-espressif_esp32s3_box_3-en_US-11.0.1.bin",
+   "build": null,
+   "source": "https://circuitpython.org/board/espressif_esp32s3_box_3/",
+   "origin": "downloads.circuitpython.org",
+   "page": "https://circuitpython.org/board/espressif_esp32s3_box_3/",
+   "sha256": "2bb7022d298cfeab8b36f484af1c000ee1c24d7141a3c3965da721aebb2f12a2",
+   "size": 2071456,
+   "parts": [],
+   "members": [],
+   "notes": null,
+   "status": "proven",
+   "status_notes": null,
+   "status_link": null,
+   "devices": [
+    {
+     "id": "esp32-s3-box-3",
+     "status": "proven",
+     "proofs": [
+      "circuitpython"
+     ]
+    }
+   ],
+   "proofs": [
+    {
+     "device": "esp32-s3-box-3",
+     "name": "circuitpython",
+     "role": "main",
+     "seconds": 8,
+     "checks": [
+      "screen",
+      "console"
+     ],
+     "console": [],
+     "log": [
+      "usb host: configured 303a:"
+     ],
+     "absent": [],
+     "golden": "tests/golden/esp32-s3-box-3/circuitpython.png",
+     "notes": "CircuitPython's own drivers (displayio, FourWire) and pin map: the panel's reset, active high, and its colours without inversion."
+    }
+   ]
+  },
+  {
    "id": "espressif/esp32_s3_box_lite/factory_demo-ESP-BOX-Lite-1_2_4.bin",
    "vendor": "espressif",
    "family": "esp32_s3_box_lite",
@@ -7325,9 +7773,12 @@
      "role": "main",
      "seconds": 15,
      "checks": [
-      "screen"
+      "screen",
+      "audio"
      ],
-     "console": [],
+     "console": [
+      "Adev_Codec: Open codec device OK"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-s3-box-lite/factory.png",
@@ -7426,6 +7877,61 @@
    ]
   },
   {
+   "id": "espressif/esp32_s3_box_lite/adafruit-circuitpython-espressif_esp32s3_box_lite-en_US-11.0.1.bin",
+   "vendor": "espressif",
+   "family": "esp32_s3_box_lite",
+   "name": "CircuitPython 11.0.1 (espressif_esp32s3_box_lite)",
+   "kind": "circuitpython",
+   "version": "11.0.1",
+   "chips": [
+    "esp32s3"
+   ],
+   "format": "merged-bin",
+   "offset": 0,
+   "file": "adafruit-circuitpython-espressif_esp32s3_box_lite-en_US-11.0.1.bin",
+   "url": "https://downloads.circuitpython.org/bin/espressif_esp32s3_box_lite/en_US/adafruit-circuitpython-espressif_esp32s3_box_lite-en_US-11.0.1.bin",
+   "build": null,
+   "source": "https://circuitpython.org/board/espressif_esp32s3_box_lite/",
+   "origin": "downloads.circuitpython.org",
+   "page": "https://circuitpython.org/board/espressif_esp32s3_box_lite/",
+   "sha256": "b312f86a81e4409e9169a32405c72c838d50da504598a445696340cc35078410",
+   "size": 2071520,
+   "parts": [],
+   "members": [],
+   "notes": null,
+   "status": "proven",
+   "status_notes": null,
+   "status_link": null,
+   "devices": [
+    {
+     "id": "esp32-s3-box-lite",
+     "status": "proven",
+     "proofs": [
+      "circuitpython"
+     ]
+    }
+   ],
+   "proofs": [
+    {
+     "device": "esp32-s3-box-lite",
+     "name": "circuitpython",
+     "role": "main",
+     "seconds": 8,
+     "checks": [
+      "screen",
+      "console"
+     ],
+     "console": [],
+     "log": [
+      "usb host: configured 303a:"
+     ],
+     "absent": [],
+     "golden": "tests/golden/esp32-s3-box-lite/circuitpython.png",
+     "notes": "CircuitPython's own drivers (displayio, FourWire) and pin map: the native USB console on TinyUSB (CDC, mass storage, HID), the ST7789."
+    }
+   ]
+  },
+  {
    "id": "espressif/esp32_s3_eye/esp32-s3-eye-v2.2-firmware-v0.2.0-en.bin",
    "vendor": "espressif",
    "family": "esp32_s3_eye",
@@ -7467,9 +7973,12 @@
      "role": "main",
      "seconds": 10,
      "checks": [
-      "screen"
+      "screen",
+      "camera"
      ],
-     "console": [],
+     "console": [
+      "camera: Detected OV2640 camera"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-s3-eye/esp-who.png",
@@ -7519,9 +8028,12 @@
      "role": "main",
      "seconds": 12,
      "checks": [
-      "screen"
+      "screen",
+      "camera"
      ],
-     "console": [],
+     "console": [
+      "camera: Detected OV2640 camera"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-s3-eye/factory.png",
@@ -7598,16 +8110,16 @@
    "format": "merged-bin",
    "offset": 0,
    "file": "chatbot_esp32s3_espressif_esp32_s3_korvo2_v3.bin",
-   "url": "https://espressif.github.io/esp-brookesia/agent/chatbot/chatbot_esp32s3_espressif_esp32_s3_korvo2_v3.bin",
+   "url": "https://raw.githubusercontent.com/espressif/esp-brookesia/a7924ae79bf54d7f598b424ae105498f93ec66b2/images/agent/chatbot/chatbot_esp32s3_espressif_esp32_s3_korvo2_v3.bin",
    "build": null,
    "source": null,
-   "origin": "GitHub Pages espressif.github.io",
-   "page": null,
+   "origin": "GitHub espressif/esp-brookesia",
+   "page": "https://github.com/espressif/esp-brookesia",
    "sha256": "06a0833cc16e5e060b819f8763935396fe3a1752211d6039602bbe5d9139ce15",
    "size": 16018850,
    "parts": [],
    "members": [],
-   "notes": "esp-brookesia GitHub Pages image",
+   "notes": "esp-brookesia's image cache branch gh-pages-cache at run #90 (its GitHub Pages serve only the newest build)",
    "status": "proven",
    "status_notes": null,
    "status_link": null,
@@ -7627,9 +8139,13 @@
      "role": "main",
      "seconds": 15,
      "checks": [
-      "screen"
+      "screen",
+      "audio"
      ],
-     "console": [],
+     "console": [
+      "Adev_Codec: Open codec device OK",
+      "DEV_LCD_TOUCH_SUB_I2C: Successfully initialized LCD touch: lcd_touch"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-s3-korvo-2/chatbot.png",
@@ -7679,13 +8195,19 @@
      "role": "main",
      "seconds": 15,
      "checks": [
-      "screen"
+      "screen",
+      "audio",
+      "wifi-setup"
      ],
-     "console": [],
+     "console": [
+      "BoxAudioCodec: BoxAudioDevice initialized",
+      "WifiConfigurationAp: Access Point started with SSID Xiaozhi-3502",
+      "StateMachine: State: starting -> wifi_configuring"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-s3-korvo-2/xiaozhi.png",
-     "notes": null
+     "notes": "Built for a 280 x 240 ST7789 (`CONFIG_ESP32S3_KORVO2_V3_LCD_ST7789`), not for the kit's own LCD: on that one the Wi-Fi setup screen comes out turned, cut and inverted."
     }
    ]
   },
@@ -7802,9 +8324,12 @@
      "role": "main",
      "seconds": 10,
      "checks": [
-      "screen"
+      "screen",
+      "console"
      ],
-     "console": [],
+     "console": [
+      "bsp_probe: Detect sub_board2 with 480x480 LCD (GC9503), Touch (FT5x06)"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-s3-lcd-ev-board/lvgl-demos.png",
@@ -7881,9 +8406,13 @@
      "role": "main",
      "seconds": 12,
      "checks": [
-      "screen"
+      "screen",
+      "audio"
      ],
-     "console": [],
+     "console": [
+      "bsp_probe: Detect sub_board2 with 480x480 LCD (GC9503), Touch (FT5x06)",
+      "Adev_Codec: Open codec device OK"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-s3-lcd-ev-board/86box.png",
@@ -7938,9 +8467,15 @@
      "role": "main",
      "seconds": 15,
      "checks": [
-      "screen"
+      "screen",
+      "audio",
+      "wifi-setup"
      ],
-     "console": [],
+     "console": [
+      "BoxAudioCodec: BoxAudioDevice initialized",
+      "WifiConfigurationAp: Access Point started with SSID Xiaozhi-3502",
+      "StateMachine: State: starting -> wifi_configuring"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-s3-lcd-ev-board-v1.4/xiaozhi.png",
@@ -8075,6 +8610,118 @@
    ]
   },
   {
+   "id": "espressif/esp32_s3_lcd_ev_board/adafruit-circuitpython-espressif_esp32s3_lcd_ev_v1.5-en_US-11.0.1.bin",
+   "vendor": "espressif",
+   "family": "esp32_s3_lcd_ev_board",
+   "name": "CircuitPython 11.0.1 (espressif_esp32s3_lcd_ev_v1.5)",
+   "kind": "circuitpython",
+   "version": "11.0.1",
+   "chips": [
+    "esp32s3"
+   ],
+   "format": "merged-bin",
+   "offset": 0,
+   "file": "adafruit-circuitpython-espressif_esp32s3_lcd_ev_v1.5-en_US-11.0.1.bin",
+   "url": "https://downloads.circuitpython.org/bin/espressif_esp32s3_lcd_ev_v1.5/en_US/adafruit-circuitpython-espressif_esp32s3_lcd_ev_v1.5-en_US-11.0.1.bin",
+   "build": null,
+   "source": "https://circuitpython.org/board/espressif_esp32s3_lcd_ev_v1.5/",
+   "origin": "downloads.circuitpython.org",
+   "page": "https://circuitpython.org/board/espressif_esp32s3_lcd_ev_v1.5/",
+   "sha256": "0b054941e537bd8fd823dd9e100eba980e3ae54c516df9eb0753bab0cb55a285",
+   "size": 2087312,
+   "parts": [],
+   "members": [],
+   "notes": null,
+   "status": "proven",
+   "status_notes": null,
+   "status_link": null,
+   "devices": [
+    {
+     "id": "esp32-s3-lcd-ev-board",
+     "status": "proven",
+     "proofs": [
+      "circuitpython"
+     ]
+    }
+   ],
+   "proofs": [
+    {
+     "device": "esp32-s3-lcd-ev-board",
+     "name": "circuitpython",
+     "role": "main",
+     "seconds": 10,
+     "checks": [
+      "screen",
+      "console"
+     ],
+     "console": [
+      "Board ID:espressif_esp32s3_lcd_ev_v1.5",
+      "Hello World!"
+     ],
+     "log": [],
+     "absent": [],
+     "golden": "tests/golden/esp32-s3-lcd-ev-board/circuitpython.png",
+     "notes": "CircuitPython's own drivers (displayio, FourWire) and pin map: the RGB panel through esp_lcd's bounce buffers, the DMA restarted at VSYNC; the panel's set-up bit-banged through the TCA9554."
+    }
+   ]
+  },
+  {
+   "id": "espressif/esp32_s3_lcd_ev_board/adafruit-circuitpython-espressif_esp32s3_lcd_ev-en_US-11.0.1.bin",
+   "vendor": "espressif",
+   "family": "esp32_s3_lcd_ev_board",
+   "name": "CircuitPython 11.0.1 (espressif_esp32s3_lcd_ev)",
+   "kind": "circuitpython",
+   "version": "11.0.1",
+   "chips": [
+    "esp32s3"
+   ],
+   "format": "merged-bin",
+   "offset": 0,
+   "file": "adafruit-circuitpython-espressif_esp32s3_lcd_ev-en_US-11.0.1.bin",
+   "url": "https://downloads.circuitpython.org/bin/espressif_esp32s3_lcd_ev/en_US/adafruit-circuitpython-espressif_esp32s3_lcd_ev-en_US-11.0.1.bin",
+   "build": null,
+   "source": "https://circuitpython.org/board/espressif_esp32s3_lcd_ev/",
+   "origin": "downloads.circuitpython.org",
+   "page": "https://circuitpython.org/board/espressif_esp32s3_lcd_ev/",
+   "sha256": "87e15c8973b52509167034a5645977b3dad5b72c450a6e72ff6e4ef902d99f26",
+   "size": 2087280,
+   "parts": [],
+   "members": [],
+   "notes": null,
+   "status": "proven",
+   "status_notes": null,
+   "status_link": null,
+   "devices": [
+    {
+     "id": "esp32-s3-lcd-ev-board-v1.4",
+     "status": "proven",
+     "proofs": [
+      "circuitpython"
+     ]
+    }
+   ],
+   "proofs": [
+    {
+     "device": "esp32-s3-lcd-ev-board-v1.4",
+     "name": "circuitpython",
+     "role": "main",
+     "seconds": 10,
+     "checks": [
+      "screen",
+      "console"
+     ],
+     "console": [
+      "Board ID:espressif_esp32s3_lcd_ev",
+      "Hello World!"
+     ],
+     "log": [],
+     "absent": [],
+     "golden": "tests/golden/esp32-s3-lcd-ev-board-v1.4/circuitpython.png",
+     "notes": "CircuitPython's own drivers (displayio, FourWire) and pin map: the same RGB panel on the older pin map."
+    }
+   ]
+  },
+  {
    "id": "espressif/esp32_s3_usb_otg/factory-esp32s3-1.0.3-v4.4.bin",
    "vendor": "espressif",
    "family": "esp32_s3_usb_otg",
@@ -8129,6 +8776,61 @@
      "absent": [],
      "golden": "tests/golden/esp32-s3-usb-otg/factory.png",
      "notes": "The splash, then the application menu: the microSD answers in SD mode and DW- steps through the applications (USB keyboard after two presses). The USB host applications are not opened: the host socket has nothing in it."
+    }
+   ]
+  },
+  {
+   "id": "espressif/esp32_s3_usb_otg/adafruit-circuitpython-espressif_esp32s3_usb_otg_n8-en_US-11.0.1.bin",
+   "vendor": "espressif",
+   "family": "esp32_s3_usb_otg",
+   "name": "CircuitPython 11.0.1 (espressif_esp32s3_usb_otg_n8)",
+   "kind": "circuitpython",
+   "version": "11.0.1",
+   "chips": [
+    "esp32s3"
+   ],
+   "format": "merged-bin",
+   "offset": 0,
+   "file": "adafruit-circuitpython-espressif_esp32s3_usb_otg_n8-en_US-11.0.1.bin",
+   "url": "https://downloads.circuitpython.org/bin/espressif_esp32s3_usb_otg_n8/en_US/adafruit-circuitpython-espressif_esp32s3_usb_otg_n8-en_US-11.0.1.bin",
+   "build": null,
+   "source": "https://circuitpython.org/board/espressif_esp32s3_usb_otg_n8/",
+   "origin": "downloads.circuitpython.org",
+   "page": "https://circuitpython.org/board/espressif_esp32s3_usb_otg_n8/",
+   "sha256": "e820c7d9f0a2ac70f629805c4df68c376bbd30413d18a2e9ae93cf93b64f8b78",
+   "size": 1938352,
+   "parts": [],
+   "members": [],
+   "notes": null,
+   "status": "proven",
+   "status_notes": null,
+   "status_link": null,
+   "devices": [
+    {
+     "id": "esp32-s3-usb-otg",
+     "status": "proven",
+     "proofs": [
+      "circuitpython"
+     ]
+    }
+   ],
+   "proofs": [
+    {
+     "device": "esp32-s3-usb-otg",
+     "name": "circuitpython",
+     "role": "main",
+     "seconds": 8,
+     "checks": [
+      "screen",
+      "console"
+     ],
+     "console": [],
+     "log": [
+      "usb host: configured 303a:"
+     ],
+     "absent": [],
+     "golden": "tests/golden/esp32-s3-usb-otg/circuitpython.png",
+     "notes": "CircuitPython's own drivers (displayio, FourWire) and pin map: the ST7789 on SPI3, the native USB console on TinyUSB."
     }
    ]
   },
@@ -8366,6 +9068,93 @@
    ]
   },
   {
+   "id": "espressif/esp_sensairshuttle/esp-claw-edge_agent.bin",
+   "vendor": "espressif",
+   "family": "esp_sensairshuttle",
+   "name": "ESP-Claw v0.2.0 (esp_SensairShuttle)",
+   "kind": "esp-claw",
+   "version": "0.2.0",
+   "chips": [
+    "esp32c5"
+   ],
+   "format": "app-bin",
+   "offset": 131072,
+   "file": "esp-claw-edge_agent.bin",
+   "url": "https://v0-2-0.versions.esp-claw.com/firmware/master/esp_SensairShuttle/Serial%20JTAG/edge_agent.bin",
+   "build": null,
+   "source": "https://github.com/espressif/esp-claw",
+   "origin": "v0-2-0.versions.esp-claw.com",
+   "page": "https://github.com/espressif/esp-claw",
+   "sha256": "40fa330faf28db237a15a17569f7532278c27abf3647f81569b1a9c8d5b763a7",
+   "size": 4125488,
+   "parts": [
+    {
+     "offset": 8192,
+     "url": "https://v0-2-0.versions.esp-claw.com/firmware/master/esp_SensairShuttle/Serial%20JTAG/bootloader/bootloader.bin",
+     "file": "esp-claw-bootloader.bin",
+     "sha256": "c8692c5eb4ff5ed2ba3e93e37099e878cb384e11eeb2c1971dd3c932dae6d53b"
+    },
+    {
+     "offset": 36864,
+     "url": "https://v0-2-0.versions.esp-claw.com/firmware/master/esp_SensairShuttle/Serial%20JTAG/partition_table/partition-table.bin",
+     "file": "esp-claw-partition-table.bin",
+     "sha256": "46a6c00b7e1e00a9880e2c0dc458da5f1c33fe62d13ae838dfb8f944fa431024"
+    },
+    {
+     "offset": 65536,
+     "url": "https://v0-2-0.versions.esp-claw.com/firmware/master/esp_SensairShuttle/Serial%20JTAG/ota_data_initial.bin",
+     "file": "esp-claw-ota_data_initial.bin",
+     "sha256": "7d2c7ac4888bfd75cd5f56e8d61f69595121183afc81556c876732fd3782c62f"
+    },
+    {
+     "offset": 10616832,
+     "url": "https://v0-2-0.versions.esp-claw.com/firmware/master/esp_SensairShuttle/Serial%20JTAG/system.bin",
+     "file": "esp-claw-system.bin",
+     "sha256": "758b20a1c9c47cbd342168b5494f0e22035d508e6e8a8f1addeb368d27eaa3db"
+    },
+    {
+     "offset": 13279232,
+     "url": "https://v0-2-0.versions.esp-claw.com/firmware/master/esp_SensairShuttle/Serial%20JTAG/storage.bin",
+     "file": "esp-claw-storage.bin",
+     "sha256": "89d3918a4ef980e10f6e62a65089fed474266cdd78e78bd336633865c23cc445"
+    }
+   ],
+   "members": [],
+   "notes": null,
+   "status": "proven",
+   "status_notes": null,
+   "status_link": null,
+   "devices": [
+    {
+     "id": "esp-sensairshuttle",
+     "status": "proven",
+     "proofs": [
+      "esp-claw"
+     ]
+    }
+   ],
+   "proofs": [
+    {
+     "device": "esp-sensairshuttle",
+     "name": "esp-claw",
+     "role": "main",
+     "seconds": 10,
+     "checks": [
+      "screen",
+      "console"
+     ],
+     "console": [
+      "App Claw runtime started",
+      "URL=http://192.168.4.1/"
+     ],
+     "log": [],
+     "absent": [],
+     "golden": "tests/golden/esp-sensairshuttle/esp-claw.png",
+     "notes": "ESP-Claw's agent on esp_board_manager's own description of the board: the 1.83 inch glass drawn without a gap, landscape, which places it on the controller's RAM (xiaozhi draws nothing here); its access point and provisioning page come up."
+    }
+   ]
+  },
+  {
    "id": "espressif/esp_spot/v2.6.0_espressif-esp-spot-c5.zip",
    "vendor": "espressif",
    "family": "esp_spot",
@@ -8436,16 +9225,16 @@
    "format": "merged-bin",
    "offset": 0,
    "file": "chatbot_esp32s3_espressif_esp_vocat_board_v1_2.bin",
-   "url": "https://espressif.github.io/esp-brookesia/agent/chatbot/chatbot_esp32s3_espressif_esp_vocat_board_v1_2.bin",
+   "url": "https://raw.githubusercontent.com/espressif/esp-brookesia/a7924ae79bf54d7f598b424ae105498f93ec66b2/images/agent/chatbot/chatbot_esp32s3_espressif_esp_vocat_board_v1_2.bin",
    "build": null,
    "source": null,
-   "origin": "GitHub Pages espressif.github.io",
-   "page": null,
+   "origin": "GitHub espressif/esp-brookesia",
+   "page": "https://github.com/espressif/esp-brookesia",
    "sha256": "1f0afe225cc302fe07114cf3c38845c3881579bfda584ce45c0885385d1c1dca",
    "size": 16018849,
    "parts": [],
    "members": [],
-   "notes": "esp-brookesia GitHub Pages; v1.0 build next to it",
+   "notes": "esp-brookesia's image cache branch gh-pages-cache at run #90 (its GitHub Pages serve only the newest build); v1.0 build next to it",
    "status": "proven",
    "status_notes": null,
    "status_link": null,
@@ -8491,11 +9280,11 @@
    "format": "merged-bin",
    "offset": 0,
    "file": "chatbot_esp32s3_espressif_esp_vocat_board_v1_0.bin",
-   "url": "https://espressif.github.io/esp-brookesia/agent/chatbot/chatbot_esp32s3_espressif_esp_vocat_board_v1_0.bin",
+   "url": "https://raw.githubusercontent.com/espressif/esp-brookesia/a7924ae79bf54d7f598b424ae105498f93ec66b2/images/agent/chatbot/chatbot_esp32s3_espressif_esp_vocat_board_v1_0.bin",
    "build": null,
    "source": null,
-   "origin": "GitHub Pages espressif.github.io",
-   "page": null,
+   "origin": "GitHub espressif/esp-brookesia",
+   "page": "https://github.com/espressif/esp-brookesia",
    "sha256": "ec7ff661fa41c9d155e9c6b2c2ab6975ba880ec28ac3edabfde21f2deb4f60ce",
    "size": 16018849,
    "parts": [],
@@ -8677,6 +9466,93 @@
      "absent": [],
      "golden": "tests/golden/esp-sparkbot/xiaozhi.png",
      "notes": "The OV2640 answers on the codec's bus; BOOT starts the audio test."
+    }
+   ]
+  },
+  {
+   "id": "espressif/sparkbot/esp-claw-edge_agent.bin",
+   "vendor": "espressif",
+   "family": "sparkbot",
+   "name": "ESP-Claw v0.2.0 (esp_sparkbot)",
+   "kind": "esp-claw",
+   "version": "0.2.0",
+   "chips": [
+    "esp32s3"
+   ],
+   "format": "app-bin",
+   "offset": 131072,
+   "file": "esp-claw-edge_agent.bin",
+   "url": "https://v0-2-0.versions.esp-claw.com/firmware/master/esp_sparkbot/Serial%20JTAG/edge_agent.bin",
+   "build": null,
+   "source": "https://github.com/espressif/esp-claw",
+   "origin": "v0-2-0.versions.esp-claw.com",
+   "page": "https://github.com/espressif/esp-claw",
+   "sha256": "0e79b4948075c876a33ab2c5cd62c5f1e8bca0448a0f24888bc4b5c8c2d65da2",
+   "size": 3775312,
+   "parts": [
+    {
+     "offset": 0,
+     "url": "https://v0-2-0.versions.esp-claw.com/firmware/master/esp_sparkbot/Serial%20JTAG/bootloader/bootloader.bin",
+     "file": "esp-claw-bootloader.bin",
+     "sha256": "e0e03fbb4b6ef2c799d5a88fc0c2fd5db0dc004e8ba20918946ddafaab6baadf"
+    },
+    {
+     "offset": 36864,
+     "url": "https://v0-2-0.versions.esp-claw.com/firmware/master/esp_sparkbot/Serial%20JTAG/partition_table/partition-table.bin",
+     "file": "esp-claw-partition-table.bin",
+     "sha256": "46a6c00b7e1e00a9880e2c0dc458da5f1c33fe62d13ae838dfb8f944fa431024"
+    },
+    {
+     "offset": 65536,
+     "url": "https://v0-2-0.versions.esp-claw.com/firmware/master/esp_sparkbot/Serial%20JTAG/ota_data_initial.bin",
+     "file": "esp-claw-ota_data_initial.bin",
+     "sha256": "7d2c7ac4888bfd75cd5f56e8d61f69595121183afc81556c876732fd3782c62f"
+    },
+    {
+     "offset": 10616832,
+     "url": "https://v0-2-0.versions.esp-claw.com/firmware/master/esp_sparkbot/Serial%20JTAG/system.bin",
+     "file": "esp-claw-system.bin",
+     "sha256": "125f81f22300c848956706866ae1d49210ebf5f1823a907893ec5ada5a57a1b7"
+    },
+    {
+     "offset": 13279232,
+     "url": "https://v0-2-0.versions.esp-claw.com/firmware/master/esp_sparkbot/Serial%20JTAG/storage.bin",
+     "file": "esp-claw-storage.bin",
+     "sha256": "81692fb83ce4af2389ecbdb6b52c546ffa9a072eeaafed5e024141c6f0053b34"
+    }
+   ],
+   "members": [],
+   "notes": null,
+   "status": "proven",
+   "status_notes": null,
+   "status_link": null,
+   "devices": [
+    {
+     "id": "esp-sparkbot",
+     "status": "proven",
+     "proofs": [
+      "esp-claw"
+     ]
+    }
+   ],
+   "proofs": [
+    {
+     "device": "esp-sparkbot",
+     "name": "esp-claw",
+     "role": "main",
+     "seconds": 10,
+     "checks": [
+      "screen",
+      "console"
+     ],
+     "console": [
+      "App Claw runtime started",
+      "URL=http://192.168.4.1/"
+     ],
+     "log": [],
+     "absent": [],
+     "golden": "tests/golden/esp-sparkbot/esp-claw.png",
+     "notes": "ESP-Claw's agent on esp_board_manager's own description of the board: the ST7789 through LVGL and the ES8311; its access point and provisioning page come up."
     }
    ]
   },
@@ -8866,9 +9742,12 @@
      "role": "main",
      "seconds": 10,
      "checks": [
-      "screen"
+      "screen",
+      "console"
      ],
-     "console": [],
+     "console": [
+      "wifi:mode : softAP"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/freenove-media-kit-1.14/openai.png",
@@ -8940,7 +9819,9 @@
       "screen",
       "keys"
      ],
-     "console": [],
+     "console": [
+      "SD_MMC Card Type: SDHC"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/freenove-media-kit-3.5/lvgl.png",
@@ -9003,9 +9884,12 @@
      "role": "main",
      "seconds": 10,
      "checks": [
-      "screen"
+      "screen",
+      "console"
      ],
-     "console": [],
+     "console": [
+      "wifi:mode : softAP"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/freenove-media-kit-3.5/openai.png",
@@ -9172,9 +10056,13 @@
      "role": "main",
      "seconds": 15,
      "checks": [
-      "screen"
+      "screen",
+      "wifi-setup"
      ],
-     "console": [],
+     "console": [
+      "WifiConfigurationAp: Access Point started with SSID Xiaozhi-3502",
+      "StateMachine: State: starting -> wifi_configuring"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/hu-087/xiaozhi.png",
@@ -9224,9 +10112,15 @@
      "role": "main",
      "seconds": 15,
      "checks": [
-      "screen"
+      "screen",
+      "audio",
+      "wifi-setup"
      ],
-     "console": [],
+     "console": [
+      "Es8311AudioCodec: ES8311 software reset complete",
+      "WifiConfigurationAp: Access Point started with SSID Xiaozhi-3502",
+      "StateMachine: State: starting -> wifi_configuring"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/lc-s3-wifi-1.54tft/xiaozhi.png",
@@ -9390,9 +10284,15 @@
      "role": "main",
      "seconds": 15,
      "checks": [
-      "screen"
+      "screen",
+      "audio",
+      "wifi-setup"
      ],
-     "console": [],
+     "console": [
+      "Es8311AudioCodec: ES8311 software reset complete",
+      "WifiConfigurationAp: Access Point started with SSID Xiaozhi-3502",
+      "StateMachine: State: starting -> wifi_configuring"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/genjutech-s3-1.54tft/xiaozhi.png",
@@ -9890,9 +10790,14 @@
      "role": "main",
      "seconds": 15,
      "checks": [
-      "screen"
+      "screen",
+      "wifi-setup"
      ],
-     "console": [],
+     "console": [
+      "GT911: TouchPad_ID:0x39,0x31,0x31",
+      "WifiConfigurationAp: Access Point started with SSID Xiaozhi-3502",
+      "StateMachine: State: starting -> wifi_configuring"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/jc4827w543/xiaozhi.png",
@@ -10560,11 +11465,69 @@
       "upload: connected to the sink"
      ],
      "log": [
-      "the station's data frames by rate (Mbit/s): 26.0: "
+      "the station's data frames by rate (Mbit/s): 52.0: "
      ],
      "absent": [],
      "golden": null,
-     "notes": "60 m from the access point the station sends at the rate its library writes into the queue's PLCP1 word (26.0 Mbit/s and the steps its rate control takes), not at the link's rate."
+     "notes": "60 m from the access point the station sends at the rate its library writes into the queue's PLCP1 word (52.0, 39.0 and 26.0 Mbit/s, the steps its rate control takes), not at the link's rate."
+    }
+   ]
+  },
+  {
+   "id": "kevin/kevin_c3/idf-roaming-esp32c3.bin",
+   "vendor": "kevin",
+   "family": "kevin_c3",
+   "name": "ESP-IDF v5.5 wifi/roaming/roaming_11kvr (built)",
+   "kind": "demo",
+   "version": "5.5",
+   "chips": [
+    "esp32c3"
+   ],
+   "format": "merged-bin",
+   "offset": 0,
+   "file": "idf-roaming-esp32c3.bin",
+   "url": null,
+   "build": "scripts/idf-example/build.sh v5.5 wifi/roaming/roaming_11kvr esp32c3 CONFIG_EXAMPLE_WIFI_SSID=\"M5EMU\" CONFIG_EXAMPLE_WIFI_PASSWORD=\"m5emu-wifi\" CONFIG_ESP_WIFI_11R_SUPPORT=y CONFIG_ESPTOOLPY_FLASHSIZE_4MB=y",
+   "source": "ESP-IDF v5.5's examples/wifi/roaming/roaming_11kvr, as the Docker image espressif/idf:v5.5 ships it",
+   "origin": "built by scripts/idf-example/build.sh",
+   "page": null,
+   "sha256": null,
+   "size": null,
+   "parts": [],
+   "members": [],
+   "notes": "needs docker",
+   "status": "proven",
+   "status_notes": null,
+   "status_link": null,
+   "devices": [
+    {
+     "id": "kevin-c3",
+     "status": "proven",
+     "proofs": [
+      "roam"
+     ]
+    }
+   ],
+   "proofs": [
+    {
+     "device": "kevin-c3",
+     "name": "roam",
+     "role": "main",
+     "seconds": 14,
+     "checks": [
+      "wifi"
+     ],
+     "console": [
+      "security: WPA2-PSK-FT",
+      "RMM neighbor report bssid=02:53:49:4d:00:02",
+      "bssid = 02:53:49:4d:00:02"
+     ],
+     "log": [
+      "6 pings sent, 6 answered"
+     ],
+     "absent": [],
+     "golden": null,
+     "notes": "Espressif's supplicant and the access points agree on 802.11r's keys (FT-PSK), 802.11k's neighbour report and 802.11v's transition request: asked by the first access point, the station moves to the second without a four-way handshake, takes its new group key, and answers every ping before and after while it dozes."
     }
    ]
   },
@@ -10936,6 +11899,80 @@
    ]
   },
   {
+   "id": "lcdwiki/es3c28p/es3c28p-3d1e866a42eb-Tactility.bin",
+   "vendor": "lcdwiki",
+   "family": "es3c28p",
+   "name": "Tactility 0.9.0 (es3c28p)",
+   "kind": "tactility",
+   "version": "0.9.0",
+   "chips": [
+    "esp32s3"
+   ],
+   "format": "app-bin",
+   "offset": 131072,
+   "file": "es3c28p-3d1e866a42eb-Tactility.bin",
+   "url": "https://cdn.tactilityproject.org/firmware/stable/es3c28p-3d1e866a42eb-Tactility.bin",
+   "build": null,
+   "source": "https://tactilityproject.org",
+   "origin": "cdn.tactilityproject.org",
+   "page": "https://tactilityproject.org",
+   "sha256": "5efa4024ada96c431577e5ab395fbb44dad470317c2ad04690f878cce09df2df",
+   "size": 4330256,
+   "parts": [
+    {
+     "offset": 0,
+     "url": "https://cdn.tactilityproject.org/firmware/stable/es3c28p-3d1e866a42eb-bootloader.bin",
+     "file": "es3c28p-3d1e866a42eb-bootloader.bin",
+     "sha256": "1582338fea8d7d180b859028e470bc5430c0d4b921c1904151a0857c89bc31bb"
+    },
+    {
+     "offset": 32768,
+     "url": "https://cdn.tactilityproject.org/firmware/stable/es3c28p-3d1e866a42eb-partition-table.bin",
+     "file": "es3c28p-3d1e866a42eb-partition-table.bin",
+     "sha256": "ac21d123c85787f4600d4f74e011435e70077ef4c2a54745503bb2521ead1eb2"
+    },
+    {
+     "offset": 61440,
+     "url": "https://cdn.tactilityproject.org/firmware/stable/es3c28p-3d1e866a42eb-ota_data_initial.bin",
+     "file": "es3c28p-3d1e866a42eb-ota_data_initial.bin",
+     "sha256": "7d2c7ac4888bfd75cd5f56e8d61f69595121183afc81556c876732fd3782c62f"
+    }
+   ],
+   "members": [],
+   "notes": null,
+   "status": "proven",
+   "status_notes": null,
+   "status_link": null,
+   "devices": [
+    {
+     "id": "es3c28p",
+     "status": "proven",
+     "proofs": [
+      "tactility"
+     ]
+    }
+   ],
+   "proofs": [
+    {
+     "device": "es3c28p",
+     "name": "tactility",
+     "role": "main",
+     "seconds": 10,
+     "checks": [
+      "screen",
+      "touch"
+     ],
+     "console": [
+      "Tactility v0.9.0 on"
+     ],
+     "log": [],
+     "absent": [],
+     "golden": "tests/golden/es3c28p/tactility.png",
+     "notes": "Tactility's own drivers from its devicetree: the SDMMC card, the FT6336 and the ILI9341; a tap on Continue leaves the language page."
+    }
+   ]
+  },
+  {
    "id": "lcdwiki/es3c35p/v2.6.0_lcdwiki-es3c35p.zip",
    "vendor": "lcdwiki",
    "family": "es3c35p",
@@ -11165,6 +12202,92 @@
    ]
   },
   {
+   "id": "lceda/eda_robot_pro/esp-claw-edge_agent.bin",
+   "vendor": "lceda",
+   "family": "eda_robot_pro",
+   "name": "ESP-Claw v0.2.0 (eda_robot_pro)",
+   "kind": "esp-claw",
+   "version": "0.2.0",
+   "chips": [
+    "esp32s3"
+   ],
+   "format": "app-bin",
+   "offset": 131072,
+   "file": "esp-claw-edge_agent.bin",
+   "url": "https://v0-2-0.versions.esp-claw.com/firmware/master/eda_robot_pro/Serial%20JTAG/edge_agent.bin",
+   "build": null,
+   "source": "https://github.com/espressif/esp-claw",
+   "origin": "v0-2-0.versions.esp-claw.com",
+   "page": "https://github.com/espressif/esp-claw",
+   "sha256": "4c5ec1a34f7bbee523bc3e709a3af1d1f0b8935efc95df7249a45b2cb7be07c9",
+   "size": 3567200,
+   "parts": [
+    {
+     "offset": 0,
+     "url": "https://v0-2-0.versions.esp-claw.com/firmware/master/eda_robot_pro/Serial%20JTAG/bootloader/bootloader.bin",
+     "file": "esp-claw-bootloader.bin",
+     "sha256": "afaa32e8fedcd28b8995b3e72327840ac0b93203db52d2322b8a18c70806978f"
+    },
+    {
+     "offset": 36864,
+     "url": "https://v0-2-0.versions.esp-claw.com/firmware/master/eda_robot_pro/Serial%20JTAG/partition_table/partition-table.bin",
+     "file": "esp-claw-partition-table.bin",
+     "sha256": "46a6c00b7e1e00a9880e2c0dc458da5f1c33fe62d13ae838dfb8f944fa431024"
+    },
+    {
+     "offset": 65536,
+     "url": "https://v0-2-0.versions.esp-claw.com/firmware/master/eda_robot_pro/Serial%20JTAG/ota_data_initial.bin",
+     "file": "esp-claw-ota_data_initial.bin",
+     "sha256": "7d2c7ac4888bfd75cd5f56e8d61f69595121183afc81556c876732fd3782c62f"
+    },
+    {
+     "offset": 10616832,
+     "url": "https://v0-2-0.versions.esp-claw.com/firmware/master/eda_robot_pro/Serial%20JTAG/system.bin",
+     "file": "esp-claw-system.bin",
+     "sha256": "44f1df547b0207e38462eca00f4c3475fd97c111b42183707de24ad2437b0ea1"
+    },
+    {
+     "offset": 13279232,
+     "url": "https://v0-2-0.versions.esp-claw.com/firmware/master/eda_robot_pro/Serial%20JTAG/storage.bin",
+     "file": "esp-claw-storage.bin",
+     "sha256": "fc06c2eb4b197ea3a15e1fd585453375733f9c150db79e9d762bfcaab929eb50"
+    }
+   ],
+   "members": [],
+   "notes": null,
+   "status": "proven",
+   "status_notes": null,
+   "status_link": null,
+   "devices": [
+    {
+     "id": "eda-robot-pro",
+     "status": "proven",
+     "proofs": [
+      "esp-claw"
+     ]
+    }
+   ],
+   "proofs": [
+    {
+     "device": "eda-robot-pro",
+     "name": "esp-claw",
+     "role": "main",
+     "seconds": 10,
+     "checks": [
+      "console"
+     ],
+     "console": [
+      "App Claw runtime started",
+      "URL=http://192.168.4.1/"
+     ],
+     "log": [],
+     "absent": [],
+     "golden": null,
+     "notes": "ESP-Claw's agent on esp_board_manager's own description of the board: the I2S audio without a display; its access point and provisioning page come up."
+    }
+   ]
+  },
+  {
    "id": "lceda/eda_super_bear/v2.6.0_lceda-course-examples-eda-super-bear.zip",
    "vendor": "lceda",
    "family": "eda_super_bear",
@@ -11218,6 +12341,92 @@
      "absent": [],
      "golden": null,
      "notes": null
+    }
+   ]
+  },
+  {
+   "id": "lceda/eda_super_bear/esp-claw-edge_agent.bin",
+   "vendor": "lceda",
+   "family": "eda_super_bear",
+   "name": "ESP-Claw v0.2.0 (eda_super_bear)",
+   "kind": "esp-claw",
+   "version": "0.2.0",
+   "chips": [
+    "esp32s3"
+   ],
+   "format": "app-bin",
+   "offset": 131072,
+   "file": "esp-claw-edge_agent.bin",
+   "url": "https://v0-2-0.versions.esp-claw.com/firmware/master/eda_super_bear/Serial%20JTAG/edge_agent.bin",
+   "build": null,
+   "source": "https://github.com/espressif/esp-claw",
+   "origin": "v0-2-0.versions.esp-claw.com",
+   "page": "https://github.com/espressif/esp-claw",
+   "sha256": "0e08f622acb45983e86bd4dd777b77b07d6d79dceaf48277a2b46d2716ccfbef",
+   "size": 3566496,
+   "parts": [
+    {
+     "offset": 0,
+     "url": "https://v0-2-0.versions.esp-claw.com/firmware/master/eda_super_bear/Serial%20JTAG/bootloader/bootloader.bin",
+     "file": "esp-claw-bootloader.bin",
+     "sha256": "860a06afc950ea0c212ba03473f535cfb72c8778c0524f2023c8c7a45cfa7178"
+    },
+    {
+     "offset": 36864,
+     "url": "https://v0-2-0.versions.esp-claw.com/firmware/master/eda_super_bear/Serial%20JTAG/partition_table/partition-table.bin",
+     "file": "esp-claw-partition-table.bin",
+     "sha256": "46a6c00b7e1e00a9880e2c0dc458da5f1c33fe62d13ae838dfb8f944fa431024"
+    },
+    {
+     "offset": 65536,
+     "url": "https://v0-2-0.versions.esp-claw.com/firmware/master/eda_super_bear/Serial%20JTAG/ota_data_initial.bin",
+     "file": "esp-claw-ota_data_initial.bin",
+     "sha256": "7d2c7ac4888bfd75cd5f56e8d61f69595121183afc81556c876732fd3782c62f"
+    },
+    {
+     "offset": 10616832,
+     "url": "https://v0-2-0.versions.esp-claw.com/firmware/master/eda_super_bear/Serial%20JTAG/system.bin",
+     "file": "esp-claw-system.bin",
+     "sha256": "da832071e1ce58cce12958dce4882fef515ec89fa5bf12db217310ad1732590e"
+    },
+    {
+     "offset": 13279232,
+     "url": "https://v0-2-0.versions.esp-claw.com/firmware/master/eda_super_bear/Serial%20JTAG/storage.bin",
+     "file": "esp-claw-storage.bin",
+     "sha256": "06b59382393e92c8cb2c9f097a71f9aa9ec8dfb89587f11f04537371d7da2582"
+    }
+   ],
+   "members": [],
+   "notes": null,
+   "status": "proven",
+   "status_notes": null,
+   "status_link": null,
+   "devices": [
+    {
+     "id": "eda-super-bear",
+     "status": "proven",
+     "proofs": [
+      "esp-claw"
+     ]
+    }
+   ],
+   "proofs": [
+    {
+     "device": "eda-super-bear",
+     "name": "esp-claw",
+     "role": "main",
+     "seconds": 10,
+     "checks": [
+      "console"
+     ],
+     "console": [
+      "App Claw runtime started",
+      "URL=http://192.168.4.1/"
+     ],
+     "log": [],
+     "absent": [],
+     "golden": null,
+     "notes": "ESP-Claw's agent on esp_board_manager's own description of the board: the I2S audio without a display; its access point and provisioning page come up."
     }
    ]
   },
@@ -11527,9 +12736,13 @@
      "role": "main",
      "seconds": 10,
      "checks": [
-      "screen"
+      "screen",
+      "console"
      ],
-     "console": [],
+     "console": [
+      "CST816D initialization successfully",
+      "MP34DT05TR initialization successfully"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/t-cameraplus-s3-v1.2/factory.png",
@@ -11579,9 +12792,18 @@
      "role": "main",
      "seconds": 15,
      "checks": [
-      "screen"
+      "screen",
+      "audio",
+      "wifi-setup",
+      "camera"
      ],
-     "console": [],
+     "console": [
+      "LilygoTCameraPlusS3Board: Get sy6970 chip ID: 0x08",
+      "ov2640: Detected Camera sensor PID=0x26",
+      "Tcamerapluss3AudioCodec: Tcamerapluss3AudioCodec initialized",
+      "WifiConfigurationAp: Access Point started with SSID Xiaozhi-3502",
+      "StateMachine: State: starting -> wifi_configuring"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/t-cameraplus-s3/xiaozhi.png",
@@ -11798,9 +13020,13 @@
      "role": "main",
      "seconds": 10,
      "checks": [
-      "screen"
+      "screen",
+      "console"
      ],
-     "console": [],
+     "console": [
+      "CST816D initialization successfully",
+      "Microphone initialization successfully"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/t-circle-s3-v1.1/factory.png",
@@ -12393,6 +13619,7 @@
      "seconds": 6,
      "checks": [
       "screen",
+      "coprocessor",
       "console"
      ],
      "console": [
@@ -12402,7 +13629,64 @@
      "log": [],
      "absent": [],
      "golden": "tests/golden/t-display-p4/xiaozhi.png",
-     "notes": "LILYGO's xiaozhi 2.0.3 on the HI8561: its UI up and starting Wi-Fi configuration, its driver finding the HI8561's touch half. Run without a C6 image (which ESP-Hosted version this build carries is not known), ESP-Hosted's card init fails."
+     "notes": "LILYGO's xiaozhi 2.0.3 on the HI8561: its UI up and starting Wi-Fi configuration, its driver finding the HI8561's touch half. Its ESP-Hosted host is of the 1.x or early 2.x versions: a 2.12.3 slave's events make it add its access point twice and assert. Without a C6 the card init fails and ESP-Hosted's read task returns, which crashes the P4."
+    }
+   ]
+  },
+  {
+   "id": "lilygo/t_display_p4/esp-hosted-c6-1.4.7.bin",
+   "vendor": "lilygo",
+   "family": "t_display_p4",
+   "name": "ESP32-C6 co-processor: ESP-Hosted 1.4.7 slave",
+   "kind": "coprocessor",
+   "version": "1.4.7",
+   "chips": [
+    "esp32c6"
+   ],
+   "format": "merged-bin",
+   "offset": 0,
+   "file": "esp-hosted-c6-1.4.7.bin",
+   "url": null,
+   "build": "scripts/esp-hosted/build.sh 1.4.7 esp32c6",
+   "source": "espressif/esp_hosted 1.4.7 from the ESP Component Registry (its slave/ directory), built with the Docker image espressif/idf:v5.5, with scripts/esp-hosted/1.4.7.patch",
+   "origin": "built by scripts/esp-hosted/build.sh",
+   "page": null,
+   "sha256": null,
+   "size": null,
+   "parts": [],
+   "members": [],
+   "notes": "for the on-board ESP32-C6 under LilyGO's xiaozhi 2.0.3, whose own C6 image LilyGO does not publish (needs docker)",
+   "status": "proven",
+   "status_notes": null,
+   "status_link": null,
+   "devices": [
+    {
+     "id": "t-display-p4",
+     "status": "proven",
+     "proofs": [
+      "xiaozhi"
+     ]
+    }
+   ],
+   "proofs": [
+    {
+     "device": "t-display-p4",
+     "name": "xiaozhi",
+     "role": "coprocessor",
+     "firmware": "LilyGO xiaozhi v2.0.3 (HI8561 panel)",
+     "seconds": 6,
+     "checks": [
+      "screen",
+      "console"
+     ],
+     "console": [
+      "hi8561: panel_hi8561 display on",
+      "Application: STATE: configuring"
+     ],
+     "log": [],
+     "absent": [],
+     "golden": "tests/golden/t-display-p4/xiaozhi.png",
+     "notes": "LILYGO's xiaozhi 2.0.3 on the HI8561: its UI up and starting Wi-Fi configuration, its driver finding the HI8561's touch half. Its ESP-Hosted host is of the 1.x or early 2.x versions: a 2.12.3 slave's events make it add its access point twice and assert. Without a C6 the card init fails and ESP-Hosted's read task returns, which crashes the P4."
     }
    ]
   },
@@ -12704,9 +13988,14 @@
      "role": "main",
      "seconds": 10,
      "checks": [
-      "screen"
+      "screen",
+      "console"
      ],
-     "console": [],
+     "console": [
+      "SY6970 initialization successfully",
+      "CST226SE initialization successfully",
+      "PCF85063 initialization successfully"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/t-display-s3-pro-mvsrlora/factory.png",
@@ -12756,9 +14045,16 @@
      "role": "main",
      "seconds": 15,
      "checks": [
-      "screen"
+      "screen",
+      "audio",
+      "wifi-setup"
      ],
-     "console": [],
+     "console": [
+      "LilygoTDisplays3ProMVSRLoraBoard: Get sy6970 chip ID: 0x08",
+      "Tdisplays3promvsrloraAudioCodec: Tdisplays3promvsrloraAudioCodec initialized",
+      "WifiConfigurationAp: Access Point started with SSID Xiaozhi-3502",
+      "StateMachine: State: starting -> wifi_configuring"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/t-display-s3-pro-mvsrlora/xiaozhi.png",
@@ -13422,9 +14718,12 @@
      "role": "main",
      "seconds": 10,
      "checks": [
-      "screen"
+      "screen",
+      "console"
      ],
-     "console": [],
+     "console": [
+      "WiFi initialized"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/atoms3/uiflow2.png",
@@ -13529,9 +14828,13 @@
      "role": "main",
      "seconds": 8,
      "checks": [
-      "screen"
+      "screen",
+      "console"
      ],
-     "console": [],
+     "console": [
+      "bmi270 init ok",
+      "bmm150 init ok"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/atoms3r/userdemo.png",
@@ -13581,9 +14884,12 @@
      "role": "main",
      "seconds": 10,
      "checks": [
-      "screen"
+      "screen",
+      "console"
      ],
-     "console": [],
+     "console": [
+      "WiFi initialized"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/atoms3r/uiflow2.png",
@@ -13685,9 +14991,15 @@
      "role": "main",
      "seconds": 15,
      "checks": [
-      "screen"
+      "screen",
+      "audio",
+      "wifi-setup"
      ],
-     "console": [],
+     "console": [
+      "Es8311AudioCodec: ES8311 software reset complete",
+      "WifiConfigurationAp: Access Point started with SSID Xiaozhi-3502",
+      "StateMachine: State: starting -> wifi_configuring"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/atoms3-echo-base/xiaozhi.png",
@@ -13937,9 +15249,12 @@
      "role": "main",
      "seconds": 8,
      "checks": [
-      "screen"
+      "screen",
+      "console"
      ],
-     "console": [],
+     "console": [
+      "bmi270 init ok"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/atoms3r-echo-base/userdemo.png",
@@ -13987,11 +15302,17 @@
      "device": "atoms3r-echo-base",
      "name": "xiaozhi",
      "role": "main",
-     "seconds": 15,
+     "seconds": 15.03,
      "checks": [
-      "screen"
+      "screen",
+      "audio",
+      "wifi-setup"
      ],
-     "console": [],
+     "console": [
+      "Es8311AudioCodec: ES8311 software reset complete",
+      "WifiConfigurationAp: Access Point started with SSID Xiaozhi-3502",
+      "StateMachine: State: starting -> wifi_configuring"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/atoms3r-echo-base/xiaozhi.png",
@@ -14096,9 +15417,12 @@
      "role": "main",
      "seconds": 10,
      "checks": [
-      "screen"
+      "screen",
+      "console"
      ],
-     "console": [],
+     "console": [
+      "bmi270 init ok"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/atoms3r-echo-pyramid/user-demo.png",
@@ -14464,9 +15788,12 @@
      "role": "main",
      "seconds": 15,
      "checks": [
-      "screen"
+      "screen",
+      "console"
      ],
-     "console": [],
+     "console": [
+      "1 networks found"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/core-basic/factory.png",
@@ -14478,9 +15805,12 @@
      "role": "main",
      "seconds": 15,
      "checks": [
-      "screen"
+      "screen",
+      "console"
      ],
-     "console": [],
+     "console": [
+      "1 networks found"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/core-gray/factory.png",
@@ -14754,6 +16084,118 @@
    ]
   },
   {
+   "id": "m5stack/basic/adafruit-circuitpython-m5stack_core_basic-en_US-11.0.1.bin",
+   "vendor": "m5stack",
+   "family": "basic",
+   "name": "CircuitPython 11.0.1 (m5stack_core_basic)",
+   "kind": "circuitpython",
+   "version": "11.0.1",
+   "chips": [
+    "esp32"
+   ],
+   "format": "merged-bin",
+   "offset": 0,
+   "file": "adafruit-circuitpython-m5stack_core_basic-en_US-11.0.1.bin",
+   "url": "https://downloads.circuitpython.org/bin/m5stack_core_basic/en_US/adafruit-circuitpython-m5stack_core_basic-en_US-11.0.1.bin",
+   "build": null,
+   "source": "https://circuitpython.org/board/m5stack_core_basic/",
+   "origin": "downloads.circuitpython.org",
+   "page": "https://circuitpython.org/board/m5stack_core_basic/",
+   "sha256": "5b28ae99d997752a5cea37a8183e6bd960417c2881f17958926838239f6e758f",
+   "size": 1900112,
+   "parts": [],
+   "members": [],
+   "notes": null,
+   "status": "proven",
+   "status_notes": null,
+   "status_link": null,
+   "devices": [
+    {
+     "id": "core-basic",
+     "status": "proven",
+     "proofs": [
+      "circuitpython"
+     ]
+    }
+   ],
+   "proofs": [
+    {
+     "device": "core-basic",
+     "name": "circuitpython",
+     "role": "main",
+     "seconds": 8,
+     "checks": [
+      "screen",
+      "console"
+     ],
+     "console": [
+      "Board ID:m5stack_core_basic",
+      "Hello World!"
+     ],
+     "log": [],
+     "absent": [],
+     "golden": "tests/golden/core-basic/circuitpython.png",
+     "notes": "CircuitPython's own drivers (displayio, FourWire) and pin map: the ILI9342C, the serial console and the boot of code.py from the FAT volume it makes in flash."
+    }
+   ]
+  },
+  {
+   "id": "m5stack/basic/adafruit-circuitpython-m5stack_core_fire-en_US-11.0.1.bin",
+   "vendor": "m5stack",
+   "family": "basic",
+   "name": "CircuitPython 11.0.1 (m5stack_core_fire)",
+   "kind": "circuitpython",
+   "version": "11.0.1",
+   "chips": [
+    "esp32"
+   ],
+   "format": "merged-bin",
+   "offset": 0,
+   "file": "adafruit-circuitpython-m5stack_core_fire-en_US-11.0.1.bin",
+   "url": "https://downloads.circuitpython.org/bin/m5stack_core_fire/en_US/adafruit-circuitpython-m5stack_core_fire-en_US-11.0.1.bin",
+   "build": null,
+   "source": "https://circuitpython.org/board/m5stack_core_fire/",
+   "origin": "downloads.circuitpython.org",
+   "page": "https://circuitpython.org/board/m5stack_core_fire/",
+   "sha256": "6c6b1846ffcba33945630a25e8602054230e1c58b4d23b21948b992dc2d5695f",
+   "size": 1966368,
+   "parts": [],
+   "members": [],
+   "notes": null,
+   "status": "proven",
+   "status_notes": null,
+   "status_link": null,
+   "devices": [
+    {
+     "id": "fire",
+     "status": "proven",
+     "proofs": [
+      "circuitpython"
+     ]
+    }
+   ],
+   "proofs": [
+    {
+     "device": "fire",
+     "name": "circuitpython",
+     "role": "main",
+     "seconds": 8,
+     "checks": [
+      "screen",
+      "console"
+     ],
+     "console": [
+      "Board ID:m5stack_core_fire",
+      "Hello World!"
+     ],
+     "log": [],
+     "absent": [],
+     "golden": "tests/golden/fire/circuitpython.png",
+     "notes": "CircuitPython's own drivers (displayio, FourWire) and pin map: the ILI9342C beside PSRAM."
+    }
+   ]
+  },
+  {
    "id": "m5stack/cardputer/m5burner_cardputer_user_demo_v1.1.bin",
    "vendor": "m5stack",
    "family": "cardputer",
@@ -14798,7 +16240,9 @@
       "screen",
       "keys"
      ],
-     "console": [],
+     "console": [
+      "[Autodetect] board_M5Cardputer"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/cardputer/userdemo.png",
@@ -14905,9 +16349,13 @@
      "role": "main",
      "seconds": 15,
      "checks": [
-      "screen"
+      "screen",
+      "wifi-setup"
      ],
-     "console": [],
+     "console": [
+      "WifiConfigurationAp: Access Point started with SSID Xiaozhi-3502",
+      "StateMachine: State: starting -> wifi_configuring"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/cardputer/xiaozhi.png",
@@ -15223,7 +16671,7 @@
       "UPLOADED True"
      ],
      "log": [
-      "data frames by rate (Mbit/s): 19.5: 11, 13.0: 204, 6.0: 33"
+      " 13.0: 20"
      ],
      "absent": [],
      "golden": null,
@@ -15250,7 +16698,7 @@
      "device": "core2-v1.3",
      "name": "downlink-jump",
      "role": "main",
-     "seconds": 21,
+     "seconds": 45,
      "checks": [
       "serial"
      ],
@@ -15259,11 +16707,11 @@
       "BEFORE True AFTER True"
      ],
      "log": [
-      "data at 21.6 Mbit/s"
+      "data at 28.8 Mbit/s"
      ],
      "absent": [],
      "golden": null,
-     "notes": "A download from the world's source, the device moved at once from 2 to 90 m 1.3 s in: the access point's Minstrel-HT (as Linux v6.12 runs it, behind ath9k's status rules) walks down from 72.2 Mbit/s on the source's retransmissions and the transfer resumes 1.9 s after the jump, at 21.6 Mbit/s (MCS 2, short GI) as at 90 m from the start."
+     "notes": "A download from the world's source, the device moved at once from 2 to 90 m 1.3 s in: the access point's Minstrel-HT (as Linux v6.12 runs it, behind ath9k's status rules) walks down from 72.2 Mbit/s on the source's retransmissions, whose timer doubles each time as a Linux server's does, so the transfer resumes after 6, 13 or 26 s, whichever retransmission first gets through, at up to 28.8 Mbit/s (MCS 3, short GI)."
     },
     {
      "device": "core2-v1.3",
@@ -15282,7 +16730,7 @@
      ],
      "absent": [],
      "golden": null,
-     "notes": "An upload to the world's sink through a second access point with the openwrt-mt7915 profile (MediaTek's MAC and firmware rate control: each frame falls back on its own, to MCS 0 and then single frames at 6 and 1 Mbit/s), the device moved at once from 2 to 90 m 1.3 s in: the TCP acknowledgements reach the station through the jump (the first after it at MCS 0 on its fourth transmission) and the upload goes on at about 330 kB/s. With openwrt-ath9k the same upload resumes only after 94 s (docs/world/rate-control.md)."
+     "notes": "An upload to the world's sink through a second access point with the openwrt-mt7915 profile (MediaTek's MAC and firmware rate control: each frame falls back on its own, to MCS 0 and then single frames at 6 and 1 Mbit/s), the device moved at once from 2 to 90 m 1.3 s in: the TCP acknowledgements reach the station through the jump (the first after it at MCS 0 on its fourth transmission) and the upload goes on at about 330 kB/s. With openwrt-ath9k the same upload stands still for 4.5 s."
     }
    ]
   },
@@ -15395,9 +16843,14 @@
      "role": "main",
      "seconds": 8,
      "checks": [
-      "screen"
+      "screen",
+      "console"
      ],
-     "console": [],
+     "console": [
+      "touch: FT6336 ready",
+      "Addr:0x34 - Name:Axp",
+      "Addr:0x68 - Name:IMU6886"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/core2-v1.0/factory.png",
@@ -15464,6 +16917,136 @@
      "absent": [],
      "golden": "tests/golden/core2-v1.3/uiflow1.png",
      "notes": "UIFlow1's start screen, the right way up: it reverses the scan in Display Function Control (B6h: GS and SS) and sends MADCTL C8h."
+    }
+   ]
+  },
+  {
+   "id": "m5stack/core2/adafruit-circuitpython-m5stack_core2-en_US-11.0.1.bin",
+   "vendor": "m5stack",
+   "family": "core2",
+   "name": "CircuitPython 11.0.1 (m5stack_core2)",
+   "kind": "circuitpython",
+   "version": "11.0.1",
+   "chips": [
+    "esp32"
+   ],
+   "format": "merged-bin",
+   "offset": 0,
+   "file": "adafruit-circuitpython-m5stack_core2-en_US-11.0.1.bin",
+   "url": "https://downloads.circuitpython.org/bin/m5stack_core2/en_US/adafruit-circuitpython-m5stack_core2-en_US-11.0.1.bin",
+   "build": null,
+   "source": "https://circuitpython.org/board/m5stack_core2/",
+   "origin": "downloads.circuitpython.org",
+   "page": "https://circuitpython.org/board/m5stack_core2/",
+   "sha256": "d6ff51d358883faf77c33b7685e2c12d27fb4450e84c42fa7cf93c78d7f174cb",
+   "size": 2001008,
+   "parts": [],
+   "members": [],
+   "notes": null,
+   "status": "proven",
+   "status_notes": null,
+   "status_link": null,
+   "devices": [
+    {
+     "id": "core2-v1.0",
+     "status": "proven",
+     "proofs": [
+      "circuitpython"
+     ]
+    }
+   ],
+   "proofs": [
+    {
+     "device": "core2-v1.0",
+     "name": "circuitpython",
+     "role": "main",
+     "seconds": 8,
+     "checks": [
+      "screen",
+      "console"
+     ],
+     "console": [
+      "Board ID:m5stack_core2",
+      "Hello World!"
+     ],
+     "log": [],
+     "absent": [],
+     "golden": "tests/golden/core2-v1.0/circuitpython.png",
+     "notes": "CircuitPython's own drivers (displayio, FourWire) and pin map: the AXP192's rails set over I2C before the display starts."
+    }
+   ]
+  },
+  {
+   "id": "m5stack/core2/m5stack-core2-3d1e866a42eb-Tactility.bin",
+   "vendor": "m5stack",
+   "family": "core2",
+   "name": "Tactility 0.9.0 (m5stack-core2)",
+   "kind": "tactility",
+   "version": "0.9.0",
+   "chips": [
+    "esp32"
+   ],
+   "format": "app-bin",
+   "offset": 131072,
+   "file": "m5stack-core2-3d1e866a42eb-Tactility.bin",
+   "url": "https://cdn.tactilityproject.org/firmware/stable/m5stack-core2-3d1e866a42eb-Tactility.bin",
+   "build": null,
+   "source": "https://tactilityproject.org",
+   "origin": "cdn.tactilityproject.org",
+   "page": "https://tactilityproject.org",
+   "sha256": "c7ab170c4c11d3c4190491a7ca629d0d39ac9e58a3097fc8f38b0afb850047d2",
+   "size": 4072944,
+   "parts": [
+    {
+     "offset": 4096,
+     "url": "https://cdn.tactilityproject.org/firmware/stable/m5stack-core2-3d1e866a42eb-bootloader.bin",
+     "file": "m5stack-core2-3d1e866a42eb-bootloader.bin",
+     "sha256": "1c3f05df68d247ddd55d16044aadb194305561205de7a0c6fb07517ba3601e68"
+    },
+    {
+     "offset": 32768,
+     "url": "https://cdn.tactilityproject.org/firmware/stable/m5stack-core2-3d1e866a42eb-partition-table.bin",
+     "file": "m5stack-core2-3d1e866a42eb-partition-table.bin",
+     "sha256": "ac21d123c85787f4600d4f74e011435e70077ef4c2a54745503bb2521ead1eb2"
+    },
+    {
+     "offset": 61440,
+     "url": "https://cdn.tactilityproject.org/firmware/stable/m5stack-core2-3d1e866a42eb-ota_data_initial.bin",
+     "file": "m5stack-core2-3d1e866a42eb-ota_data_initial.bin",
+     "sha256": "7d2c7ac4888bfd75cd5f56e8d61f69595121183afc81556c876732fd3782c62f"
+    }
+   ],
+   "members": [],
+   "notes": null,
+   "status": "proven",
+   "status_notes": null,
+   "status_link": null,
+   "devices": [
+    {
+     "id": "core2-v1.0",
+     "status": "proven",
+     "proofs": [
+      "tactility"
+     ]
+    }
+   ],
+   "proofs": [
+    {
+     "device": "core2-v1.0",
+     "name": "tactility",
+     "role": "main",
+     "seconds": 10,
+     "checks": [
+      "screen",
+      "touch"
+     ],
+     "console": [
+      "Tactility v0.9.0 on M5Stack Core2"
+     ],
+     "log": [],
+     "absent": [],
+     "golden": "tests/golden/core2-v1.0/tactility.png",
+     "notes": "Tactility's own drivers from its devicetree: a tap on Continue leaves the language page."
     }
    ]
   },
@@ -15675,13 +17258,16 @@
      "device": "corep4x",
      "name": "xiaozhi",
      "role": "main",
-     "seconds": 8,
+     "seconds": 11.5,
      "checks": [
       "screen",
+      "touch",
       "audio",
       "wifi-setup"
      ],
      "console": [
+      "CST3530: CST3530 ID=0xCACA",
+      "M5StackCoreP4X: Touch tap: toggling chat state",
       "M5PM1_I2C: M5PM1 initialized at address 0x6E",
       "M5IOE1_I2C: Device found at address 0x4F",
       "st7102: LCD ID: 71 02 00",
@@ -15694,7 +17280,7 @@
      ],
      "absent": [],
      "golden": "tests/golden/corep4x/xiaozhi.png",
-     "notes": "Wi-Fi configuration mode on the ST7102, without the C6's image (M5Stack publishes none; the proof `coprocessor` runs with a built one). The CST3530 does not pass the driver's configuration read yet. I2S0 plays at the board's 24 kHz (`AUDIO_OUTPUT_SAMPLE_RATE`) through the ES8311 and the AW8737A, and the host hears it."
+     "notes": "Wi-Fi configuration mode on the ST7102, without the C6's image (M5Stack publishes none; the proof `coprocessor` runs with a built one). A tap beside the face, whose box takes its own, reaches the board's tap handler (`OnTap` in xiaozhi's m5stack_corep4x.cc). I2S0 plays at the board's 24 kHz (`AUDIO_OUTPUT_SAMPLE_RATE`) through the ES8311 and the AW8737A, and the host hears it."
     },
     {
      "device": "corep4x",
@@ -15871,9 +17457,13 @@
      "role": "main",
      "seconds": 10,
      "checks": [
-      "screen"
+      "screen",
+      "console"
      ],
-     "console": [],
+     "console": [
+      "[Autodetect] board_M5StackCoreS3",
+      "[FT5x06] CIPHER:0x64"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/cores3/userdemo.png",
@@ -15980,9 +17570,18 @@
      "role": "main",
      "seconds": 15,
      "checks": [
-      "screen"
+      "screen",
+      "audio",
+      "wifi-setup",
+      "camera"
      ],
-     "console": [],
+     "console": [
+      "M5StackCoreS3Board: Get chip ID: 0x64",
+      "gc0308: Detected Camera sensor PID=0x9b",
+      "CoreS3AudioCodec: CoreS3AudioCodec initialized",
+      "WifiConfigurationAp: Access Point started with SSID Xiaozhi-3502",
+      "StateMachine: State: starting -> wifi_configuring"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/cores3/xiaozhi.png",
@@ -16286,7 +17885,7 @@
      "device": "cores3",
      "name": "blecent",
      "role": "main",
-     "seconds": 3,
+     "seconds": 4,
      "checks": [
       "ble"
      ],
@@ -16352,11 +17951,68 @@
       "screen",
       "keys"
      ],
-     "console": [],
+     "console": [
+      "WiFi initialized"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/dial/uiflow2.png",
      "notes": "A step of the encoder turns to the settings page."
+    }
+   ]
+  },
+  {
+   "id": "m5stack/dial/adafruit-circuitpython-m5stack_dial-en_US-11.0.1.bin",
+   "vendor": "m5stack",
+   "family": "dial",
+   "name": "CircuitPython 11.0.1 (m5stack_dial)",
+   "kind": "circuitpython",
+   "version": "11.0.1",
+   "chips": [
+    "esp32s3"
+   ],
+   "format": "merged-bin",
+   "offset": 0,
+   "file": "adafruit-circuitpython-m5stack_dial-en_US-11.0.1.bin",
+   "url": "https://downloads.circuitpython.org/bin/m5stack_dial/en_US/adafruit-circuitpython-m5stack_dial-en_US-11.0.1.bin",
+   "build": null,
+   "source": "https://circuitpython.org/board/m5stack_dial/",
+   "origin": "downloads.circuitpython.org",
+   "page": "https://circuitpython.org/board/m5stack_dial/",
+   "sha256": "6adbc6434a889c4070d79618266bf633e517088e5da73f8c40e975ecc2c987e0",
+   "size": 1925648,
+   "parts": [],
+   "members": [],
+   "notes": null,
+   "status": "proven",
+   "status_notes": null,
+   "status_link": null,
+   "devices": [
+    {
+     "id": "dial",
+     "status": "proven",
+     "proofs": [
+      "circuitpython"
+     ]
+    }
+   ],
+   "proofs": [
+    {
+     "device": "dial",
+     "name": "circuitpython",
+     "role": "main",
+     "seconds": 8,
+     "checks": [
+      "screen",
+      "console"
+     ],
+     "console": [],
+     "log": [
+      "usb host: configured"
+     ],
+     "absent": [],
+     "golden": "tests/golden/dial/circuitpython.png",
+     "notes": "CircuitPython's own drivers (displayio, FourWire) and pin map: the GC9A01 driven with MX set and the source direction (SS) clear, where M5GFX does the opposite."
     }
    ]
   },
@@ -16695,6 +18351,80 @@
    ]
   },
   {
+   "id": "m5stack/stackchan/m5stack-stackchan-3d1e866a42eb-Tactility.bin",
+   "vendor": "m5stack",
+   "family": "stackchan",
+   "name": "Tactility 0.9.0 (m5stack-stackchan)",
+   "kind": "tactility",
+   "version": "0.9.0",
+   "chips": [
+    "esp32s3"
+   ],
+   "format": "app-bin",
+   "offset": 131072,
+   "file": "m5stack-stackchan-3d1e866a42eb-Tactility.bin",
+   "url": "https://cdn.tactilityproject.org/firmware/stable/m5stack-stackchan-3d1e866a42eb-Tactility.bin",
+   "build": null,
+   "source": "https://tactilityproject.org",
+   "origin": "cdn.tactilityproject.org",
+   "page": "https://tactilityproject.org",
+   "sha256": "2f6483e5e558dcd85af7a783b55559500a2d602b1d28475e8c610ab976f76e4d",
+   "size": 4534896,
+   "parts": [
+    {
+     "offset": 0,
+     "url": "https://cdn.tactilityproject.org/firmware/stable/m5stack-stackchan-3d1e866a42eb-bootloader.bin",
+     "file": "m5stack-stackchan-3d1e866a42eb-bootloader.bin",
+     "sha256": "edc2619a42c496f85671a8a016ba8cbf61d17442009466c2aa2adb355555b21e"
+    },
+    {
+     "offset": 32768,
+     "url": "https://cdn.tactilityproject.org/firmware/stable/m5stack-stackchan-3d1e866a42eb-partition-table.bin",
+     "file": "m5stack-stackchan-3d1e866a42eb-partition-table.bin",
+     "sha256": "ac21d123c85787f4600d4f74e011435e70077ef4c2a54745503bb2521ead1eb2"
+    },
+    {
+     "offset": 61440,
+     "url": "https://cdn.tactilityproject.org/firmware/stable/m5stack-stackchan-3d1e866a42eb-ota_data_initial.bin",
+     "file": "m5stack-stackchan-3d1e866a42eb-ota_data_initial.bin",
+     "sha256": "7d2c7ac4888bfd75cd5f56e8d61f69595121183afc81556c876732fd3782c62f"
+    }
+   ],
+   "members": [],
+   "notes": null,
+   "status": "proven",
+   "status_notes": null,
+   "status_link": null,
+   "devices": [
+    {
+     "id": "stackchan",
+     "status": "proven",
+     "proofs": [
+      "tactility"
+     ]
+    }
+   ],
+   "proofs": [
+    {
+     "device": "stackchan",
+     "name": "tactility",
+     "role": "main",
+     "seconds": 10,
+     "checks": [
+      "screen",
+      "console"
+     ],
+     "console": [
+      "Tactility v0.9.0 on"
+     ],
+     "log": [],
+     "absent": [],
+     "golden": "tests/golden/stackchan/tactility.png",
+     "notes": "Tactility's own drivers from its devicetree, the INA226 on the base among them."
+    }
+   ]
+  },
+  {
    "id": "m5stack/stamps3/m5burner_uiflow2_stamps3_v2.5.5.bin",
    "vendor": "m5stack",
    "family": "stamps3",
@@ -16791,9 +18521,12 @@
      "role": "main",
      "seconds": 10,
      "checks": [
-      "screen"
+      "screen",
+      "console"
      ],
-     "console": [],
+     "console": [
+      "WiFi initialized"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/stickc-plus/uiflow2-release.png",
@@ -16843,9 +18576,12 @@
      "role": "main",
      "seconds": 10,
      "checks": [
-      "screen"
+      "screen",
+      "console"
      ],
-     "console": [],
+     "console": [
+      "WiFi initialized"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/stickc/uiflow2-release.png",
@@ -17030,9 +18766,12 @@
      "role": "main",
      "seconds": 10,
      "checks": [
-      "screen"
+      "screen",
+      "console"
      ],
-     "console": [],
+     "console": [
+      "WiFi initialized"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/stickc-plus/uiflow2.png",
@@ -17093,6 +18832,118 @@
    ]
   },
   {
+   "id": "m5stack/stickc/adafruit-circuitpython-m5stack_stick_c-en_US-11.0.1.bin",
+   "vendor": "m5stack",
+   "family": "stickc",
+   "name": "CircuitPython 11.0.1 (m5stack_stick_c)",
+   "kind": "circuitpython",
+   "version": "11.0.1",
+   "chips": [
+    "esp32"
+   ],
+   "format": "merged-bin",
+   "offset": 0,
+   "file": "adafruit-circuitpython-m5stack_stick_c-en_US-11.0.1.bin",
+   "url": "https://downloads.circuitpython.org/bin/m5stack_stick_c/en_US/adafruit-circuitpython-m5stack_stick_c-en_US-11.0.1.bin",
+   "build": null,
+   "source": "https://circuitpython.org/board/m5stack_stick_c/",
+   "origin": "downloads.circuitpython.org",
+   "page": "https://circuitpython.org/board/m5stack_stick_c/",
+   "sha256": "c7ec6b1c7a8bb7fb04b1d98f087ca2856b286867954ed0c99a9b0f607b0fe4b1",
+   "size": 1801904,
+   "parts": [],
+   "members": [],
+   "notes": null,
+   "status": "proven",
+   "status_notes": null,
+   "status_link": null,
+   "devices": [
+    {
+     "id": "stickc",
+     "status": "proven",
+     "proofs": [
+      "circuitpython"
+     ]
+    }
+   ],
+   "proofs": [
+    {
+     "device": "stickc",
+     "name": "circuitpython",
+     "role": "main",
+     "seconds": 8,
+     "checks": [
+      "screen",
+      "console"
+     ],
+     "console": [
+      "Board ID:m5stack_stick_c",
+      "Hello World!"
+     ],
+     "log": [],
+     "absent": [],
+     "golden": "tests/golden/stickc/circuitpython.png",
+     "notes": "CircuitPython's own drivers (displayio, FourWire) and pin map: the ST7735S with its rails on the AXP192."
+    }
+   ]
+  },
+  {
+   "id": "m5stack/stickc/adafruit-circuitpython-m5stack_stick_c_plus-en_US-11.0.1.bin",
+   "vendor": "m5stack",
+   "family": "stickc",
+   "name": "CircuitPython 11.0.1 (m5stack_stick_c_plus)",
+   "kind": "circuitpython",
+   "version": "11.0.1",
+   "chips": [
+    "esp32"
+   ],
+   "format": "merged-bin",
+   "offset": 0,
+   "file": "adafruit-circuitpython-m5stack_stick_c_plus-en_US-11.0.1.bin",
+   "url": "https://downloads.circuitpython.org/bin/m5stack_stick_c_plus/en_US/adafruit-circuitpython-m5stack_stick_c_plus-en_US-11.0.1.bin",
+   "build": null,
+   "source": "https://circuitpython.org/board/m5stack_stick_c_plus/",
+   "origin": "downloads.circuitpython.org",
+   "page": "https://circuitpython.org/board/m5stack_stick_c_plus/",
+   "sha256": "46fa7d83348b1179edbfa461087f567e5a6e41c99821c846ac97546da78addf5",
+   "size": 1801952,
+   "parts": [],
+   "members": [],
+   "notes": null,
+   "status": "proven",
+   "status_notes": null,
+   "status_link": null,
+   "devices": [
+    {
+     "id": "stickc-plus",
+     "status": "proven",
+     "proofs": [
+      "circuitpython"
+     ]
+    }
+   ],
+   "proofs": [
+    {
+     "device": "stickc-plus",
+     "name": "circuitpython",
+     "role": "main",
+     "seconds": 8,
+     "checks": [
+      "screen",
+      "console"
+     ],
+     "console": [
+      "Board ID:m5stack_stick_c_plus",
+      "Hello World!"
+     ],
+     "log": [],
+     "absent": [],
+     "golden": "tests/golden/stickc-plus/circuitpython.png",
+     "notes": "CircuitPython's own drivers (displayio, FourWire) and pin map: the ST7789V2 with its rails on the AXP192."
+    }
+   ]
+  },
+  {
    "id": "m5stack/stickc_plus2/m5burner_stickc_plus2_userdemo_v0.1.bin",
    "vendor": "m5stack",
    "family": "stickc_plus2",
@@ -17134,9 +18985,12 @@
      "role": "main",
      "seconds": 8,
      "checks": [
-      "screen"
+      "screen",
+      "console"
      ],
-     "console": [],
+     "console": [
+      "mic init ok"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/stickc-plus2/userdemo.png",
@@ -17186,9 +19040,12 @@
      "role": "main",
      "seconds": 10,
      "checks": [
-      "screen"
+      "screen",
+      "console"
      ],
-     "console": [],
+     "console": [
+      "WiFi initialized"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/stickc-plus2/uiflow2.png",
@@ -17249,6 +19106,62 @@
    ]
   },
   {
+   "id": "m5stack/stickc_plus2/adafruit-circuitpython-m5stack_stick_c_plus2-en_US-11.0.1.bin",
+   "vendor": "m5stack",
+   "family": "stickc_plus2",
+   "name": "CircuitPython 11.0.1 (m5stack_stick_c_plus2)",
+   "kind": "circuitpython",
+   "version": "11.0.1",
+   "chips": [
+    "esp32"
+   ],
+   "format": "merged-bin",
+   "offset": 0,
+   "file": "adafruit-circuitpython-m5stack_stick_c_plus2-en_US-11.0.1.bin",
+   "url": "https://downloads.circuitpython.org/bin/m5stack_stick_c_plus2/en_US/adafruit-circuitpython-m5stack_stick_c_plus2-en_US-11.0.1.bin",
+   "build": null,
+   "source": "https://circuitpython.org/board/m5stack_stick_c_plus2/",
+   "origin": "downloads.circuitpython.org",
+   "page": "https://circuitpython.org/board/m5stack_stick_c_plus2/",
+   "sha256": "e6708c5e20422ebbf88c858cc9f794e562683fe50e73c6480a026246673660ed",
+   "size": 1988656,
+   "parts": [],
+   "members": [],
+   "notes": null,
+   "status": "proven",
+   "status_notes": null,
+   "status_link": null,
+   "devices": [
+    {
+     "id": "stickc-plus2",
+     "status": "proven",
+     "proofs": [
+      "circuitpython"
+     ]
+    }
+   ],
+   "proofs": [
+    {
+     "device": "stickc-plus2",
+     "name": "circuitpython",
+     "role": "main",
+     "seconds": 8,
+     "checks": [
+      "screen",
+      "console"
+     ],
+     "console": [
+      "Board ID:m5stack_stick_c_plus2",
+      "Hello World!"
+     ],
+     "log": [],
+     "absent": [],
+     "golden": "tests/golden/stickc-plus2/circuitpython.png",
+     "notes": "CircuitPython's own drivers (displayio, FourWire) and pin map: the ST7789V2 and the hold line."
+    }
+   ]
+  },
+  {
    "id": "m5stack/sticks3/m5burner_walkie-talkie_demo_v1.0.bin",
    "vendor": "m5stack",
    "family": "sticks3",
@@ -17290,9 +19203,12 @@
      "role": "main",
      "seconds": 8,
      "checks": [
-      "screen"
+      "screen",
+      "console"
      ],
-     "console": [],
+     "console": [
+      "INTERCOM_READY 4D3501 channel 6"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/sticks3/walkie-talkie.png",
@@ -17342,9 +19258,15 @@
      "role": "main",
      "seconds": 15,
      "checks": [
-      "screen"
+      "screen",
+      "audio",
+      "wifi-setup"
      ],
-     "console": [],
+     "console": [
+      "Es8311AudioCodec: ES8311 software reset complete",
+      "WifiConfigurationAp: Access Point started with SSID Xiaozhi-3502",
+      "StateMachine: State: starting -> wifi_configuring"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/sticks3/xiaozhi.png",
@@ -17394,9 +19316,12 @@
      "role": "main",
      "seconds": 10,
      "checks": [
-      "screen"
+      "screen",
+      "console"
      ],
-     "console": [],
+     "console": [
+      "WiFi initialized"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/sticks3/uiflow2.png",
@@ -17446,9 +19371,15 @@
      "role": "main",
      "seconds": 10,
      "checks": [
-      "screen"
+      "screen",
+      "audio",
+      "wifi-setup"
      ],
-     "console": [],
+     "console": [
+      "Es8311AudioCodec: Es8311AudioCodec initialized",
+      "WifiConfigurationAp: Access Point started with SSID Xiaozhi-3502",
+      "StateMachine: State: starting -> wifi_configuring"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/sticks3/xiaozhi-m5burner.png",
@@ -17498,9 +19429,13 @@
      "role": "main",
      "seconds": 8,
      "checks": [
-      "screen"
+      "screen",
+      "audio"
      ],
-     "console": [],
+     "console": [
+      "CST820: Chip ID: 0xb7, Soft Ver: 0x01",
+      "Adev_Codec: Open codec device OK"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/stopwatch/user-demo.png",
@@ -17665,9 +19600,12 @@
      "role": "main",
      "seconds": 10,
      "checks": [
-      "screen"
+      "screen",
+      "console"
      ],
-     "console": [],
+     "console": [
+      "WiFi initialized"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/stopwatch/uiflow2.png",
@@ -17718,6 +19656,7 @@
      "seconds": 6,
      "checks": [
       "screen",
+      "coprocessor",
       "console"
      ],
      "console": [
@@ -17729,7 +19668,7 @@
      "log": [],
      "absent": [],
      "golden": "tests/golden/tab5/factory.png",
-     "notes": "The UserDemo's board diagram (in landscape on the portrait panel). Without the C6 the SDIO card init fails; the temperature sensor is not modelled."
+     "notes": "The UserDemo's board diagram (in landscape on the portrait panel). Without the C6 the SDIO card init fails and ESP-Hosted's read task returns, which crashes the P4 as on silicon; the temperature sensor is not modelled."
     }
    ]
   },
@@ -18145,6 +20084,7 @@
      "id": "tab5",
      "status": "proven",
      "proofs": [
+      "factory",
       "uiflow2"
      ]
     },
@@ -18167,6 +20107,27 @@
    "proofs": [
     {
      "device": "tab5",
+     "name": "factory",
+     "role": "coprocessor",
+     "firmware": "Tab5 UserDemo v0.4",
+     "seconds": 6,
+     "checks": [
+      "screen",
+      "console"
+     ],
+     "console": [
+      "Detected GT911 touch controller",
+      "Display initialized with resolution 720x1280",
+      "GT911: TouchPad_ID:0x39,0x31,0x31",
+      "Installing USB Host"
+     ],
+     "log": [],
+     "absent": [],
+     "golden": "tests/golden/tab5/factory.png",
+     "notes": "The UserDemo's board diagram (in landscape on the portrait panel). Without the C6 the SDIO card init fails and ESP-Hosted's read task returns, which crashes the P4 as on silicon; the temperature sensor is not modelled."
+    },
+    {
+     "device": "tab5",
      "name": "uiflow2",
      "role": "coprocessor",
      "firmware": "UIFlow2.0 v2.5.5",
@@ -18179,6 +20140,61 @@
      "absent": [],
      "golden": "tests/golden/tab5/uiflow2.png",
      "notes": "UIFlow2's start page (offline, its web IDE QR code, the tools). It waits for the C6's ESP-Hosted link before it draws: without a co-processor the panel stays white. The C6 runs ESP-Hosted 2.13.1 (built); which slave M5Stack flashes is not published."
+    }
+   ]
+  },
+  {
+   "id": "m5stack/tab5/adafruit-circuitpython-m5stack_tab5-en_US-11.0.1.bin",
+   "vendor": "m5stack",
+   "family": "tab5",
+   "name": "CircuitPython 11.0.1 (m5stack_tab5)",
+   "kind": "circuitpython",
+   "version": "11.0.1",
+   "chips": [
+    "esp32p4"
+   ],
+   "format": "merged-bin",
+   "offset": 0,
+   "file": "adafruit-circuitpython-m5stack_tab5-en_US-11.0.1.bin",
+   "url": "https://downloads.circuitpython.org/bin/m5stack_tab5/en_US/adafruit-circuitpython-m5stack_tab5-en_US-11.0.1.bin",
+   "build": null,
+   "source": "https://circuitpython.org/board/m5stack_tab5/",
+   "origin": "downloads.circuitpython.org",
+   "page": "https://circuitpython.org/board/m5stack_tab5/",
+   "sha256": "8e368f28ab4748b9d6cfa58fb99f8d6b962f1d20bb4480e0c9c11e4c474b34d9",
+   "size": 1461248,
+   "parts": [],
+   "members": [],
+   "notes": null,
+   "status": "proven",
+   "status_notes": null,
+   "status_link": null,
+   "devices": [
+    {
+     "id": "tab5",
+     "status": "proven",
+     "proofs": [
+      "circuitpython"
+     ]
+    }
+   ],
+   "proofs": [
+    {
+     "device": "tab5",
+     "name": "circuitpython",
+     "role": "main",
+     "seconds": 8,
+     "checks": [
+      "screen",
+      "console"
+     ],
+     "console": [],
+     "log": [
+      "sleeping false inverted false madctl 0x00 colmod 0x55"
+     ],
+     "absent": [],
+     "golden": "tests/golden/tab5/circuitpython.png",
+     "notes": "CircuitPython's own drivers (displayio, FourWire) and pin map: the ILI9881C on MIPI-DSI, whose table ends on a vendor page, the P4's high-speed USB port without a host."
     }
    ]
   },
@@ -18387,31 +20403,35 @@
    "devices": [
     {
      "id": "magiclick-2p5",
-     "status": "proven",
-     "proofs": [
-      "circuitpython"
-     ]
+     "status": "not-run",
+     "proofs": []
     },
     {
      "id": "magiclick-2p5a1",
-     "status": "not-run",
-     "proofs": []
+     "status": "proven",
+     "proofs": [
+      "tinyuf2"
+     ]
     }
    ],
    "proofs": [
     {
-     "device": "magiclick-2p5",
-     "name": "circuitpython",
+     "device": "magiclick-2p5a1",
+     "name": "tinyuf2",
      "role": "main",
      "seconds": 10,
      "checks": [
-      "screen"
+      "screen",
+      "console"
      ],
-     "console": [],
+     "console": [
+      "App invalid",
+      "Start DFU mode"
+     ],
      "log": [],
      "absent": [],
-     "golden": "tests/golden/magiclick-2p5/circuitpython.png",
-     "notes": "CircuitPython's start screen."
+     "golden": "tests/golden/magiclick-2p5a1/tinyuf2.png",
+     "notes": "TinyUF2's drag-and-drop screen, upright and in the colours of its palette (`src/screen.c`: green title, blue middle, orange foot). It drives an inverted BGR glass with an offset (`magiclick_s3_n4r2/board.h`, `lcd.c`), as the 2.5A1's ST7735 is; the 2.5A's GC9107 is neither."
     }
    ]
   },
@@ -18887,6 +20907,93 @@
    ]
   },
   {
+   "id": "movecall/cuican/esp-claw-edge_agent.bin",
+   "vendor": "movecall",
+   "family": "cuican",
+   "name": "ESP-Claw v0.2.0 (movecall_cuican_esp32s3)",
+   "kind": "esp-claw",
+   "version": "0.2.0",
+   "chips": [
+    "esp32s3"
+   ],
+   "format": "app-bin",
+   "offset": 131072,
+   "file": "esp-claw-edge_agent.bin",
+   "url": "https://v0-2-0.versions.esp-claw.com/firmware/master/movecall_cuican_esp32s3/Serial%20JTAG/edge_agent.bin",
+   "build": null,
+   "source": "https://github.com/espressif/esp-claw",
+   "origin": "v0-2-0.versions.esp-claw.com",
+   "page": "https://github.com/espressif/esp-claw",
+   "sha256": "cbc92d2a08e5fbf32222c2b7afa61f94b9932a4824623cd964e53533035fef63",
+   "size": 3636592,
+   "parts": [
+    {
+     "offset": 0,
+     "url": "https://v0-2-0.versions.esp-claw.com/firmware/master/movecall_cuican_esp32s3/Serial%20JTAG/bootloader/bootloader.bin",
+     "file": "esp-claw-bootloader.bin",
+     "sha256": "ca9c06bd88a4d6661451e82971de3736fc3aa629fab4bec220400cbe8fd9764b"
+    },
+    {
+     "offset": 36864,
+     "url": "https://v0-2-0.versions.esp-claw.com/firmware/master/movecall_cuican_esp32s3/Serial%20JTAG/partition_table/partition-table.bin",
+     "file": "esp-claw-partition-table.bin",
+     "sha256": "e1f04f61df72359d3f9c5db3eeab34277be796ea198052f33113639d21688427"
+    },
+    {
+     "offset": 65536,
+     "url": "https://v0-2-0.versions.esp-claw.com/firmware/master/movecall_cuican_esp32s3/Serial%20JTAG/ota_data_initial.bin",
+     "file": "esp-claw-ota_data_initial.bin",
+     "sha256": "7d2c7ac4888bfd75cd5f56e8d61f69595121183afc81556c876732fd3782c62f"
+    },
+    {
+     "offset": 4022272,
+     "url": "https://v0-2-0.versions.esp-claw.com/firmware/master/movecall_cuican_esp32s3/Serial%20JTAG/system.bin",
+     "file": "esp-claw-system.bin",
+     "sha256": "41d4088296a4120fa3a5b07e60444345d9af9b1163e292e0fb09b5fc5b024bc3"
+    },
+    {
+     "offset": 6684672,
+     "url": "https://v0-2-0.versions.esp-claw.com/firmware/master/movecall_cuican_esp32s3/Serial%20JTAG/storage.bin",
+     "file": "esp-claw-storage.bin",
+     "sha256": "52d2d7111ec96b4803f6f0323834d77cb6a5bb0cc455a85b6230f853b527a9c6"
+    }
+   ],
+   "members": [],
+   "notes": null,
+   "status": "proven",
+   "status_notes": null,
+   "status_link": null,
+   "devices": [
+    {
+     "id": "movecall-cuican",
+     "status": "proven",
+     "proofs": [
+      "esp-claw"
+     ]
+    }
+   ],
+   "proofs": [
+    {
+     "device": "movecall-cuican",
+     "name": "esp-claw",
+     "role": "main",
+     "seconds": 10,
+     "checks": [
+      "screen",
+      "console"
+     ],
+     "console": [
+      "App Claw runtime started",
+      "URL=http://192.168.4.1/"
+     ],
+     "log": [],
+     "absent": [],
+     "golden": "tests/golden/movecall-cuican/esp-claw.png",
+     "notes": "ESP-Claw's agent on esp_board_manager's own description of the board: the GC9A01 through LVGL and the ES8311; its access point and provisioning page come up."
+    }
+   ]
+  },
+  {
    "id": "movecall/moji/v2.6.0_movecall-moji-esp32s3.zip",
    "vendor": "movecall",
    "family": "moji",
@@ -18945,6 +21052,93 @@
    ]
   },
   {
+   "id": "movecall/moji/esp-claw-edge_agent.bin",
+   "vendor": "movecall",
+   "family": "moji",
+   "name": "ESP-Claw v0.2.0 (movecall_moji_esp32s3)",
+   "kind": "esp-claw",
+   "version": "0.2.0",
+   "chips": [
+    "esp32s3"
+   ],
+   "format": "app-bin",
+   "offset": 131072,
+   "file": "esp-claw-edge_agent.bin",
+   "url": "https://v0-2-0.versions.esp-claw.com/firmware/master/movecall_moji_esp32s3/Serial%20JTAG/edge_agent.bin",
+   "build": null,
+   "source": "https://github.com/espressif/esp-claw",
+   "origin": "v0-2-0.versions.esp-claw.com",
+   "page": "https://github.com/espressif/esp-claw",
+   "sha256": "4a42244c3a9ab7fb9130228c600cc5b98e8191c9ecb8492b6186dba5a150f2eb",
+   "size": 3636592,
+   "parts": [
+    {
+     "offset": 0,
+     "url": "https://v0-2-0.versions.esp-claw.com/firmware/master/movecall_moji_esp32s3/Serial%20JTAG/bootloader/bootloader.bin",
+     "file": "esp-claw-bootloader.bin",
+     "sha256": "4aa6e52fff43abe10372132a8cda8075010a049a55dbadc7c6d9742341b1ee00"
+    },
+    {
+     "offset": 36864,
+     "url": "https://v0-2-0.versions.esp-claw.com/firmware/master/movecall_moji_esp32s3/Serial%20JTAG/partition_table/partition-table.bin",
+     "file": "esp-claw-partition-table.bin",
+     "sha256": "46a6c00b7e1e00a9880e2c0dc458da5f1c33fe62d13ae838dfb8f944fa431024"
+    },
+    {
+     "offset": 65536,
+     "url": "https://v0-2-0.versions.esp-claw.com/firmware/master/movecall_moji_esp32s3/Serial%20JTAG/ota_data_initial.bin",
+     "file": "esp-claw-ota_data_initial.bin",
+     "sha256": "7d2c7ac4888bfd75cd5f56e8d61f69595121183afc81556c876732fd3782c62f"
+    },
+    {
+     "offset": 10616832,
+     "url": "https://v0-2-0.versions.esp-claw.com/firmware/master/movecall_moji_esp32s3/Serial%20JTAG/system.bin",
+     "file": "esp-claw-system.bin",
+     "sha256": "479c921cea97c988572eaebfc536d11d910e57dae11fcd2cbb2a6219789f8980"
+    },
+    {
+     "offset": 13279232,
+     "url": "https://v0-2-0.versions.esp-claw.com/firmware/master/movecall_moji_esp32s3/Serial%20JTAG/storage.bin",
+     "file": "esp-claw-storage.bin",
+     "sha256": "2c35120e1a9a644b56799debed00c46993a8115158dae6fe5945a94fbfff7e08"
+    }
+   ],
+   "members": [],
+   "notes": null,
+   "status": "proven",
+   "status_notes": null,
+   "status_link": null,
+   "devices": [
+    {
+     "id": "movecall-moji",
+     "status": "proven",
+     "proofs": [
+      "esp-claw"
+     ]
+    }
+   ],
+   "proofs": [
+    {
+     "device": "movecall-moji",
+     "name": "esp-claw",
+     "role": "main",
+     "seconds": 10,
+     "checks": [
+      "screen",
+      "console"
+     ],
+     "console": [
+      "App Claw runtime started",
+      "URL=http://192.168.4.1/"
+     ],
+     "log": [],
+     "absent": [],
+     "golden": "tests/golden/movecall-moji/esp-claw.png",
+     "notes": "ESP-Claw's agent on esp_board_manager's own description of the board: the GC9A01 through LVGL and the ES8311; its access point and provisioning page come up."
+    }
+   ]
+  },
+  {
    "id": "movecall/moji2/v2.6.0_movecall-moji2-esp32c5.zip",
    "vendor": "movecall",
    "family": "moji2",
@@ -18999,6 +21193,93 @@
      "absent": [],
      "golden": "tests/golden/movecall-moji2/xiaozhi.png",
      "notes": "The round Wi-Fi setup screen; BOOT starts the audio test."
+    }
+   ]
+  },
+  {
+   "id": "movecall/moji2/esp-claw-edge_agent.bin",
+   "vendor": "movecall",
+   "family": "moji2",
+   "name": "ESP-Claw v0.2.0 (movecall_moji2_esp32c5)",
+   "kind": "esp-claw",
+   "version": "0.2.0",
+   "chips": [
+    "esp32c5"
+   ],
+   "format": "app-bin",
+   "offset": 131072,
+   "file": "esp-claw-edge_agent.bin",
+   "url": "https://v0-2-0.versions.esp-claw.com/firmware/master/movecall_moji2_esp32c5/Serial%20JTAG/edge_agent.bin",
+   "build": null,
+   "source": "https://github.com/espressif/esp-claw",
+   "origin": "v0-2-0.versions.esp-claw.com",
+   "page": "https://github.com/espressif/esp-claw",
+   "sha256": "c5f2af6de35ea90d6fce3827c78b9d50182bee15c36fd0a85d80918fddc1020f",
+   "size": 4039376,
+   "parts": [
+    {
+     "offset": 8192,
+     "url": "https://v0-2-0.versions.esp-claw.com/firmware/master/movecall_moji2_esp32c5/Serial%20JTAG/bootloader/bootloader.bin",
+     "file": "esp-claw-bootloader.bin",
+     "sha256": "fbf5dcbef69c2fea6b3431e4daacd710696abdb7e3f0792c13b6cb1b54386e4e"
+    },
+    {
+     "offset": 36864,
+     "url": "https://v0-2-0.versions.esp-claw.com/firmware/master/movecall_moji2_esp32c5/Serial%20JTAG/partition_table/partition-table.bin",
+     "file": "esp-claw-partition-table.bin",
+     "sha256": "46a6c00b7e1e00a9880e2c0dc458da5f1c33fe62d13ae838dfb8f944fa431024"
+    },
+    {
+     "offset": 65536,
+     "url": "https://v0-2-0.versions.esp-claw.com/firmware/master/movecall_moji2_esp32c5/Serial%20JTAG/ota_data_initial.bin",
+     "file": "esp-claw-ota_data_initial.bin",
+     "sha256": "7d2c7ac4888bfd75cd5f56e8d61f69595121183afc81556c876732fd3782c62f"
+    },
+    {
+     "offset": 10616832,
+     "url": "https://v0-2-0.versions.esp-claw.com/firmware/master/movecall_moji2_esp32c5/Serial%20JTAG/system.bin",
+     "file": "esp-claw-system.bin",
+     "sha256": "692fe91588aef12c106d93377cf256b2cedfface0a8881a1a5d877f537c80890"
+    },
+    {
+     "offset": 13279232,
+     "url": "https://v0-2-0.versions.esp-claw.com/firmware/master/movecall_moji2_esp32c5/Serial%20JTAG/storage.bin",
+     "file": "esp-claw-storage.bin",
+     "sha256": "a9cbff03050509f9a904f7a84c0b9e5e3c217acfa0d87ccbc71db5d355bfa4eb"
+    }
+   ],
+   "members": [],
+   "notes": null,
+   "status": "proven",
+   "status_notes": null,
+   "status_link": null,
+   "devices": [
+    {
+     "id": "movecall-moji2",
+     "status": "proven",
+     "proofs": [
+      "esp-claw"
+     ]
+    }
+   ],
+   "proofs": [
+    {
+     "device": "movecall-moji2",
+     "name": "esp-claw",
+     "role": "main",
+     "seconds": 10,
+     "checks": [
+      "screen",
+      "console"
+     ],
+     "console": [
+      "App Claw runtime started",
+      "URL=http://192.168.4.1/"
+     ],
+     "log": [],
+     "absent": [],
+     "golden": "tests/golden/movecall-moji2/esp-claw.png",
+     "notes": "ESP-Claw's agent on esp_board_manager's own description of the board: the display through LVGL and the codec on the ESP32-C5; its access point and provisioning page come up."
     }
    ]
   },
@@ -19105,9 +21386,12 @@
      "role": "main",
      "seconds": 15,
      "checks": [
-      "screen"
+      "screen",
+      "audio"
      ],
-     "console": [],
+     "console": [
+      "Es8311AudioCodec: ES8311 software reset complete"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/xingzhi-abs-2.0/xiaozhi.png",
@@ -19216,9 +21500,13 @@
      "role": "main",
      "seconds": 15,
      "checks": [
-      "screen"
+      "screen",
+      "wifi-setup"
      ],
-     "console": [],
+     "console": [
+      "WifiConfigurationAp: Access Point started with SSID Xiaozhi-3502",
+      "StateMachine: State: starting -> wifi_configuring"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/xingzhi-cube-0.85tft/xiaozhi.png",
@@ -19327,9 +21615,13 @@
      "role": "main",
      "seconds": 15,
      "checks": [
-      "screen"
+      "screen",
+      "wifi-setup"
      ],
-     "console": [],
+     "console": [
+      "WifiConfigurationAp: Access Point started with SSID Xiaozhi-3502",
+      "StateMachine: State: starting -> wifi_configuring"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/xingzhi-cube-0.96oled/xiaozhi.png",
@@ -19438,9 +21730,13 @@
      "role": "main",
      "seconds": 15,
      "checks": [
-      "screen"
+      "screen",
+      "wifi-setup"
      ],
-     "console": [],
+     "console": [
+      "WifiConfigurationAp: Access Point started with SSID Xiaozhi-3502",
+      "StateMachine: State: starting -> wifi_configuring"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/xingzhi-cube-1.54tft/xiaozhi.png",
@@ -19490,9 +21786,13 @@
      "role": "main",
      "seconds": 10,
      "checks": [
-      "screen"
+      "screen",
+      "wifi-setup"
      ],
-     "console": [],
+     "console": [
+      "WifiConfigurationAp: Access Point started with SSID TienHuyIoT-3502",
+      "Application: STATE: configuring"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/xingzhi-cube-1.54tft/xiaozhi-vietnam.png",
@@ -19542,9 +21842,16 @@
      "role": "main",
      "seconds": 15,
      "checks": [
-      "screen"
+      "screen",
+      "audio",
+      "wifi-setup"
      ],
-     "console": [],
+     "console": [
+      "Cst816x: Get CST816x chip ID: 0xB6",
+      "Es8311AudioCodec: ES8311 software reset complete",
+      "WifiConfigurationAp: Access Point started with SSID Xiaozhi-3502",
+      "StateMachine: State: starting -> wifi_configuring"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/xingzhi-metal-1.54/xiaozhi.png",
@@ -19828,11 +22135,14 @@
      "device": "mangacast",
      "name": "factory",
      "role": "main",
-     "seconds": 8,
+     "seconds": 10,
      "checks": [
-      "screen"
+      "screen",
+      "console"
      ],
-     "console": [],
+     "console": [
+      "Found device at address 0x3C"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/mangacast/factory.png",
@@ -20015,9 +22325,13 @@
      "role": "main",
      "seconds": 8,
      "checks": [
-      "screen"
+      "screen",
+      "audio"
      ],
-     "console": [],
+     "console": [
+      "setup() finished successfully!",
+      "ESP Audio Stack ready"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/muse-radio/factory.png",
@@ -20186,9 +22500,13 @@
      "role": "main",
      "seconds": 10,
      "checks": [
-      "screen"
+      "screen",
+      "audio"
      ],
-     "console": [],
+     "console": [
+      "GT911: TouchPad_ID:0x39,0x31,0x31",
+      "Adev_Codec: Open codec device OK"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/rymcu-bigsmart/brookesia.png",
@@ -20508,12 +22826,14 @@
       "board: init display                result=ok",
       "board: init imu                    result=ok",
       "board: init complete",
-      "boot: app view init done"
+      "boot: app view init done",
+      "boot: all services init done",
+      "boot: UI ready"
      ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/reterminal-sticky/factory.png",
-     "notes": "The factory finds an SSD1677 (no 07h answer to 70h), the GT911, the BQ27220, the PCF8563, the SHT40 and the LSM6DS3TR-C and the SD card, refreshes the e-paper with its start screen and starts its app view."
+     "notes": "The factory finds an SSD1677 (no 07h answer to 70h), the GT911, the BQ27220, the PCF8563, the SHT40 and the LSM6DS3TR-C and the SD card, starts its app view and its services, BLE with modem sleep among them, and asks for a language on the e-paper."
     }
    ]
   },
@@ -20876,6 +23196,93 @@
    ]
   },
   {
+   "id": "seeed/xiao_esp32s3_sense/esp-claw-xiao_esp32s3_sense-edge_agent.bin",
+   "vendor": "seeed",
+   "family": "xiao_esp32s3_sense",
+   "name": "ESP-Claw v0.2.0 (xiao_esp32s3_sense)",
+   "kind": "esp-claw",
+   "version": "0.2.0",
+   "chips": [
+    "esp32s3"
+   ],
+   "format": "app-bin",
+   "offset": 131072,
+   "file": "esp-claw-xiao_esp32s3_sense-edge_agent.bin",
+   "url": "https://v0-2-0.versions.esp-claw.com/firmware/master/xiao_esp32s3_sense/Serial%20JTAG/edge_agent.bin",
+   "build": null,
+   "source": "https://github.com/espressif/esp-claw",
+   "origin": "v0-2-0.versions.esp-claw.com",
+   "page": "https://github.com/espressif/esp-claw",
+   "sha256": "1a2b6c26cf01f065c6573ec39d6f76db8be2029fdda2899125344cc6da9b3cae",
+   "size": 3714784,
+   "parts": [
+    {
+     "offset": 0,
+     "url": "https://v0-2-0.versions.esp-claw.com/firmware/master/xiao_esp32s3_sense/Serial%20JTAG/bootloader/bootloader.bin",
+     "file": "esp-claw-xiao_esp32s3_sense-bootloader.bin",
+     "sha256": "9ca083dd417e5eea3b7fb610854d702582494b3f23d469c5a95370ce97fd179e"
+    },
+    {
+     "offset": 36864,
+     "url": "https://v0-2-0.versions.esp-claw.com/firmware/master/xiao_esp32s3_sense/Serial%20JTAG/partition_table/partition-table.bin",
+     "file": "esp-claw-xiao_esp32s3_sense-partition-table.bin",
+     "sha256": "e1f04f61df72359d3f9c5db3eeab34277be796ea198052f33113639d21688427"
+    },
+    {
+     "offset": 65536,
+     "url": "https://v0-2-0.versions.esp-claw.com/firmware/master/xiao_esp32s3_sense/Serial%20JTAG/ota_data_initial.bin",
+     "file": "esp-claw-xiao_esp32s3_sense-ota_data_initial.bin",
+     "sha256": "7d2c7ac4888bfd75cd5f56e8d61f69595121183afc81556c876732fd3782c62f"
+    },
+    {
+     "offset": 4022272,
+     "url": "https://v0-2-0.versions.esp-claw.com/firmware/master/xiao_esp32s3_sense/Serial%20JTAG/system.bin",
+     "file": "esp-claw-xiao_esp32s3_sense-system.bin",
+     "sha256": "74e549a2c83a04863ceeb1899fd392542bb9d9b9b416de0ba2cf854f46f53151"
+    },
+    {
+     "offset": 6684672,
+     "url": "https://v0-2-0.versions.esp-claw.com/firmware/master/xiao_esp32s3_sense/Serial%20JTAG/storage.bin",
+     "file": "esp-claw-xiao_esp32s3_sense-storage.bin",
+     "sha256": "026316af64a20b5cbabd5be1502e98c489a7fe6ec84538da24441ee20ac9b6ea"
+    }
+   ],
+   "members": [],
+   "notes": null,
+   "status": "proven",
+   "status_notes": null,
+   "status_link": null,
+   "devices": [
+    {
+     "id": "xiao-esp32s3-sense-ov2640",
+     "status": "proven",
+     "proofs": [
+      "esp-claw"
+     ]
+    }
+   ],
+   "proofs": [
+    {
+     "device": "xiao-esp32s3-sense-ov2640",
+     "name": "esp-claw",
+     "role": "main",
+     "seconds": 10,
+     "checks": [
+      "camera"
+     ],
+     "console": [
+      "App Claw runtime started",
+      "URL=http://192.168.4.1/",
+      "Successfully initialized camera device"
+     ],
+     "log": [],
+     "absent": [],
+     "golden": null,
+     "notes": "ESP-Claw's agent on esp_board_manager's own description of the board: the OV2640 on the DVP port and the PDM microphone; its access point and provisioning page come up."
+    }
+   ]
+  },
+  {
    "id": "spotpear/ball/1.28-_-CN-V5-250430-1.6.2.bin",
    "vendor": "spotpear",
    "family": "ball",
@@ -21136,9 +23543,15 @@
      "role": "main",
      "seconds": 10,
      "checks": [
-      "screen"
+      "screen",
+      "audio",
+      "wifi-setup"
      ],
-     "console": [],
+     "console": [
+      "Es8311AudioCodec: ES8311 software reset complete",
+      "WifiConfigurationAp: Access Point started with SSID Xiaozhi-3502",
+      "StateMachine: State: starting -> wifi_configuring"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/sp-esp32-s3-1.28-box/factory.png",
@@ -21188,9 +23601,15 @@
      "role": "main",
      "seconds": 10,
      "checks": [
-      "screen"
+      "screen",
+      "audio",
+      "wifi-setup"
      ],
-     "console": [],
+     "console": [
+      "Es8311AudioCodec: ES8311 software reset complete",
+      "WifiConfigurationAp: Access Point started with SSID Xiaozhi-3502",
+      "StateMachine: State: starting -> wifi_configuring"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/sp-esp32-s3-1.54-muma/factory.png",
@@ -21249,7 +23668,7 @@
      "log": [],
      "absent": [],
      "golden": "tests/golden/sp-esp32-s3-1.28-box/sd-video.png",
-     "notes": "The demo mounts the card on the SD host (one data line) and looks for /video1.mjpeg on it; the blank card has none, and the demo says so on the panel."
+     "notes": "The demo mounts the card on the SD host (one data line) and looks for /video1.mjpeg on it; the blank card has none, and the demo says so on the panel, mirrored: it leaves SS (B6h) clear and sets MADCTL A8h, a pair that mirrors on the glass the clock and xiaozhi show upright."
     }
    ]
   },
@@ -21399,9 +23818,15 @@
      "role": "main",
      "seconds": 15,
      "checks": [
-      "screen"
+      "screen",
+      "audio",
+      "wifi-setup"
      ],
-     "console": [],
+     "console": [
+      "Es8311AudioCodec: ES8311 software reset complete",
+      "WifiConfigurationAp: Access Point started with SSID Xiaozhi-3502",
+      "StateMachine: State: starting -> wifi_configuring"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/sp-esp32-s3-1.28-box/xiaozhi.png",
@@ -21451,9 +23876,15 @@
      "role": "main",
      "seconds": 15,
      "checks": [
-      "screen"
+      "screen",
+      "audio",
+      "wifi-setup"
      ],
-     "console": [],
+     "console": [
+      "Es8311AudioCodec: ES8311 software reset complete",
+      "WifiConfigurationAp: Access Point started with SSID Xiaozhi-3502",
+      "StateMachine: State: starting -> wifi_configuring"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/sp-esp32-s3-1.54-muma/xiaozhi.png",
@@ -21503,9 +23934,18 @@
      "role": "main",
      "seconds": 15,
      "checks": [
-      "screen"
+      "screen",
+      "audio",
+      "wifi-setup",
+      "camera"
      ],
-     "console": [],
+     "console": [
+      "spotpear_lcd_3_5: GT911 touch candidate found at 0x5D",
+      "ov5640: Detected Camera sensor PID=0x5640",
+      "BoxAudioCodec: BoxAudioDevice initialized",
+      "WifiConfigurationAp: Access Point started with SSID Xiaozhi-3502",
+      "spotpear_lcd_3_5: Touch panel initialized successfully"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/spotpear-tv/factory.png",
@@ -21555,9 +23995,12 @@
      "role": "main",
      "seconds": 10,
      "checks": [
-      "screen"
+      "screen",
+      "console"
      ],
-     "console": [],
+     "console": [
+      "CST816S: IC id: 180"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-c5-touch-lcd-1.69/factory.png",
@@ -21859,6 +24302,63 @@
    ]
   },
   {
+   "id": "waveshare/esp32_c5_touch_lcd_1_69/idf-wifi-station-c5.bin",
+   "vendor": "waveshare",
+   "family": "esp32_c5_touch_lcd_1_69",
+   "name": "ESP-IDF v5.5 wifi/getting_started/station (built)",
+   "kind": "demo",
+   "version": "5.5",
+   "chips": [
+    "esp32c5"
+   ],
+   "format": "merged-bin",
+   "offset": 0,
+   "file": "idf-wifi-station-c5.bin",
+   "url": null,
+   "build": "scripts/idf-example/build.sh v5.5 wifi/getting_started/station esp32c5 CONFIG_ESP_WIFI_SSID=\"M5EMU\" CONFIG_ESP_WIFI_PASSWORD=\"m5emu-wifi\" CONFIG_ESPTOOLPY_FLASHSIZE_4MB=y",
+   "source": "ESP-IDF v5.5's examples/wifi/getting_started/station, as the Docker image espressif/idf:v5.5 ships it",
+   "origin": "built by scripts/idf-example/build.sh",
+   "page": null,
+   "sha256": null,
+   "size": null,
+   "parts": [],
+   "members": [],
+   "notes": "needs docker",
+   "status": "proven",
+   "status_notes": null,
+   "status_link": null,
+   "devices": [
+    {
+     "id": "esp32-c5-touch-lcd-1.69",
+     "status": "proven",
+     "proofs": [
+      "station-doze"
+     ]
+    }
+   ],
+   "proofs": [
+    {
+     "device": "esp32-c5-touch-lcd-1.69",
+     "name": "station-doze",
+     "role": "main",
+     "seconds": 10,
+     "checks": [
+      "wifi"
+     ],
+     "console": [
+      "wifi station: got ip:10.0.2.15",
+      "wifi:pm start, type: 1"
+     ],
+     "log": [
+      "12 pings sent, 12 answered"
+     ],
+     "absent": [],
+     "golden": null,
+     "notes": "The associated station dozes between beacons (ESP-IDF's default modem sleep): the MAC's TBTT interrupt wakes it, the beacon's TIM tells it that the access point holds a ping for it, and it answers every one, after about a beacon interval."
+    }
+   ]
+  },
+  {
    "id": "waveshare/esp32_c5_touch_lcd_2_8/ESP32-C5-Touch-LCD-2.8_FactoryOnly_20261024.bin",
    "vendor": "waveshare",
    "family": "esp32_c5_touch_lcd_2_8",
@@ -21903,7 +24403,10 @@
       "screen",
       "touch"
      ],
-     "console": [],
+     "console": [
+      "PCF85063A: PCF85063A initialized successfully",
+      "bsp_board: ES8311 ready"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-c5-touch-lcd-2.8/factory.png",
@@ -22013,9 +24516,13 @@
      "seconds": 11.5,
      "checks": [
       "screen",
-      "touch"
+      "touch",
+      "audio"
      ],
-     "console": [],
+     "console": [
+      "bsp_c5_3_5: AXP2101 ready",
+      "Adev_Codec: Open codec device OK"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-c5-touch-lcd-3.5/factory.png",
@@ -22124,9 +24631,13 @@
      "role": "main",
      "seconds": 8,
      "checks": [
-      "screen"
+      "screen",
+      "audio"
      ],
-     "console": [],
+     "console": [
+      "PCF85063A: PCF85063A initialized successfully",
+      "Adev_Codec: Open codec device OK"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-c6-epaper-1.54/factory.png",
@@ -22654,6 +25165,63 @@
    ]
   },
   {
+   "id": "waveshare/esp32_c6_lcd_1_69/idf-wifi-station-c6.bin",
+   "vendor": "waveshare",
+   "family": "esp32_c6_lcd_1_69",
+   "name": "ESP-IDF v5.5 wifi/getting_started/station (built)",
+   "kind": "demo",
+   "version": "5.5",
+   "chips": [
+    "esp32c6"
+   ],
+   "format": "merged-bin",
+   "offset": 0,
+   "file": "idf-wifi-station-c6.bin",
+   "url": null,
+   "build": "scripts/idf-example/build.sh v5.5 wifi/getting_started/station esp32c6 CONFIG_ESP_WIFI_SSID=\"M5EMU\" CONFIG_ESP_WIFI_PASSWORD=\"m5emu-wifi\" CONFIG_ESPTOOLPY_FLASHSIZE_4MB=y",
+   "source": "ESP-IDF v5.5's examples/wifi/getting_started/station, as the Docker image espressif/idf:v5.5 ships it",
+   "origin": "built by scripts/idf-example/build.sh",
+   "page": null,
+   "sha256": null,
+   "size": null,
+   "parts": [],
+   "members": [],
+   "notes": "needs docker",
+   "status": "proven",
+   "status_notes": null,
+   "status_link": null,
+   "devices": [
+    {
+     "id": "esp32-c6-lcd-1.69",
+     "status": "proven",
+     "proofs": [
+      "station-doze"
+     ]
+    }
+   ],
+   "proofs": [
+    {
+     "device": "esp32-c6-lcd-1.69",
+     "name": "station-doze",
+     "role": "main",
+     "seconds": 10,
+     "checks": [
+      "wifi"
+     ],
+     "console": [
+      "wifi station: got ip:10.0.2.15",
+      "wifi:pm start, type: 1"
+     ],
+     "log": [
+      "12 pings sent, 12 answered"
+     ],
+     "absent": [],
+     "golden": null,
+     "notes": "The associated station dozes between beacons (ESP-IDF's default modem sleep): the MAC's TBTT interrupt wakes it, the beacon's TIM tells it that the access point holds a ping for it, and it answers every one, after about a beacon interval."
+    }
+   ]
+  },
+  {
    "id": "waveshare/esp32_c6_touch_amoled_1_32/ESP32-C6-Touch-AMOLED-1.32_FactoryOnly_20251103.bin",
    "vendor": "waveshare",
    "family": "esp32_c6_touch_amoled_1_32",
@@ -22695,9 +25263,12 @@
      "role": "main",
      "seconds": 10,
      "checks": [
-      "screen"
+      "screen",
+      "audio"
      ],
-     "console": [],
+     "console": [
+      "Adev_Codec: Open codec device OK"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-c6-touch-amoled-1.32/factory.png",
@@ -22747,9 +25318,15 @@
      "role": "main",
      "seconds": 10,
      "checks": [
-      "screen"
+      "screen",
+      "audio",
+      "wifi-setup"
      ],
-     "console": [],
+     "console": [
+      "Es8311AudioCodec: Es8311AudioCodec initialized",
+      "WifiConfigurationAp: Access Point started with SSID Xiaozhi-3502",
+      "Application: STATE: configuring"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-c6-touch-amoled-1.32/xiaozhi-2.0.4.png",
@@ -22859,9 +25436,12 @@
      "checks": [
       "screen",
       "touch",
-      "keys"
+      "keys",
+      "audio"
      ],
-     "console": [],
+     "console": [
+      "Adev_Codec: Open codec device OK"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-c6-touch-amoled-1.43/factory.png",
@@ -22969,9 +25549,12 @@
      "role": "main",
      "seconds": 8,
      "checks": [
-      "screen"
+      "screen",
+      "audio"
      ],
-     "console": [],
+     "console": [
+      "Adev_Codec: Open codec device OK"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-c6-touch-amoled-1.8/factory.png",
@@ -23137,9 +25720,12 @@
      "role": "main",
      "seconds": 10,
      "checks": [
-      "screen"
+      "screen",
+      "audio"
      ],
-     "console": [],
+     "console": [
+      "Adev_Codec: Open codec device OK"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-c6-touch-amoled-2.06/factory.png",
@@ -23189,9 +25775,12 @@
      "role": "main",
      "seconds": 10,
      "checks": [
-      "screen"
+      "screen",
+      "audio"
      ],
-     "console": [],
+     "console": [
+      "Adev_Codec: Open codec device OK"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-c6-touch-amoled-2.06/xiaozhi-251028.png",
@@ -23482,9 +26071,14 @@
      "role": "main",
      "seconds": 10,
      "checks": [
-      "screen"
+      "screen",
+      "audio"
      ],
-     "console": [],
+     "console": [
+      "CST816S: IC id: 180",
+      "PCF85063A: PCF85063A initialized successfully",
+      "Adev_Codec: Open codec device OK"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-c6-touch-lcd-1.54/brookesia.png",
@@ -23615,9 +26209,14 @@
      "role": "main",
      "seconds": 10,
      "checks": [
-      "screen"
+      "screen",
+      "audio"
      ],
-     "console": [],
+     "console": [
+      "CST816S: IC id: 182",
+      "QMI8658: QMI8658 initialized successfully",
+      "Adev_Codec: Open codec device OK"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-c6-touch-lcd-1.83/factory.png",
@@ -23724,9 +26323,13 @@
      "role": "main",
      "seconds": 10,
      "checks": [
-      "screen"
+      "screen",
+      "console"
      ],
-     "console": [],
+     "console": [
+      "PCF85063A: PCF85063A initialized successfully",
+      "bsp_board: ES8311 ready"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-c6-touch-lcd-2.8/factory.png",
@@ -23741,7 +26344,10 @@
       "screen",
       "touch"
      ],
-     "console": [],
+     "console": [
+      "PCF85063A: PCF85063A initialized successfully",
+      "bsp_board: ES8311 ready"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-c6-touch-lcd-2.8/touch.png",
@@ -24299,7 +26905,7 @@
      "name": "wifi",
      "role": "coprocessor",
      "firmware": "ESP32-P4-WIFI6-Touch-LCD-3.4C_FactoryOnly_20261106",
-     "seconds": 32,
+     "seconds": 36,
      "checks": [
       "screen",
       "touch",
@@ -24650,7 +27256,7 @@
      "device": "esp32-p4-wifi6-touch-lcd-3.4c",
      "name": "wifi",
      "role": "main",
-     "seconds": 32,
+     "seconds": 36,
      "checks": [
       "screen",
       "touch",
@@ -25516,7 +28122,7 @@
      "device": "esp32-p4-wifi6-touch-lcd-7b",
      "name": "xiaozhi",
      "role": "main",
-     "seconds": 0.5,
+     "seconds": 0.585,
      "checks": [
       "console"
      ],
@@ -26205,9 +28811,13 @@
      "role": "main",
      "seconds": 8,
      "checks": [
-      "screen"
+      "screen",
+      "audio"
      ],
-     "console": [],
+     "console": [
+      "CST816S: IC id: 180",
+      "Adev_Codec: Open codec device OK"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-s3-cam-lcd-1.83/factory.png",
@@ -26257,9 +28867,13 @@
      "role": "main",
      "seconds": 8,
      "checks": [
-      "screen"
+      "screen",
+      "audio"
      ],
-     "console": [],
+     "console": [
+      "CST816S: IC id: 180",
+      "Adev_Codec: Open codec device OK"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-s3-cam-lcd-2/factory.png",
@@ -26309,9 +28923,12 @@
      "role": "main",
      "seconds": 8,
      "checks": [
-      "screen"
+      "screen",
+      "audio"
      ],
-     "console": [],
+     "console": [
+      "Adev_Codec: Open codec device OK"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-s3-cam-lcd-2.8/factory.png",
@@ -26361,9 +28978,12 @@
      "role": "main",
      "seconds": 8,
      "checks": [
-      "screen"
+      "screen",
+      "audio"
      ],
-     "console": [],
+     "console": [
+      "Adev_Codec: Open codec device OK"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-s3-cam-lcd-3.5/factory.png",
@@ -26645,9 +29265,13 @@
      "role": "main",
      "seconds": 10,
      "checks": [
-      "screen"
+      "screen",
+      "audio"
      ],
-     "console": [],
+     "console": [
+      "PCF85063A: PCF85063A initialized successfully",
+      "Adev_Codec: Open codec device OK"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-s3-epaper-1.54-v2/factory.png",
@@ -26756,9 +29380,15 @@
      "role": "main",
      "seconds": 15,
      "checks": [
-      "screen"
+      "screen",
+      "audio",
+      "wifi-setup"
      ],
-     "console": [],
+     "console": [
+      "Es8311AudioCodec: ES8311 software reset complete",
+      "WifiConfigurationAp: Access Point started with SSID Xiaozhi-3502",
+      "StateMachine: State: starting -> wifi_configuring"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-s3-epaper-1.54-v1/xiaozhi.png",
@@ -26808,9 +29438,15 @@
      "role": "main",
      "seconds": 15,
      "checks": [
-      "screen"
+      "screen",
+      "audio",
+      "wifi-setup"
      ],
-     "console": [],
+     "console": [
+      "Es8311AudioCodec: ES8311 software reset complete",
+      "WifiConfigurationAp: Access Point started with SSID Xiaozhi-3502",
+      "StateMachine: State: starting -> wifi_configuring"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-s3-epaper-1.54-v2/xiaozhi.png",
@@ -26860,9 +29496,13 @@
      "role": "main",
      "seconds": 8,
      "checks": [
-      "screen"
+      "screen",
+      "audio"
      ],
-     "console": [],
+     "console": [
+      "axp2101: Init PMU SUCCESS!",
+      "Adev_Codec: Open codec device OK"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-s3-epaper-3.97/factory.png",
@@ -26947,9 +29587,15 @@
      "role": "main",
      "seconds": 10,
      "checks": [
-      "screen"
+      "screen",
+      "audio",
+      "wifi-setup"
      ],
-     "console": [],
+     "console": [
+      "Es8311AudioCodec: Es8311AudioCodec initialized",
+      "WifiConfigurationAp: Access Point started with SSID Xiaozhi-3502",
+      "StateMachine: State: starting -> wifi_configuring"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-s3-epaper-3.97/xiaozhi-xs.png",
@@ -27415,9 +30061,13 @@
      "seconds": 8,
      "checks": [
       "screen",
-      "keys"
+      "keys",
+      "audio"
      ],
-     "console": [],
+     "console": [
+      "QMI8658: QMI8658 initialized successfully",
+      "Adev_Codec: Open codec device OK"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-s3-rgb-matrix/imu.png",
@@ -27791,13 +30441,106 @@
      "role": "main",
      "seconds": 15,
      "checks": [
-      "screen"
+      "screen",
+      "audio",
+      "wifi-setup"
      ],
-     "console": [],
+     "console": [
+      "BoxAudioCodec: BoxAudioDevice initialized",
+      "WifiConfigurationAp: Access Point started with SSID Xiaozhi-3502",
+      "StateMachine: State: starting -> wifi_configuring"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-s3-rlcd-4.2/xiaozhi.png",
      "notes": null
+    }
+   ]
+  },
+  {
+   "id": "waveshare/esp32_s3_rlcd_4_2/esp-claw-edge_agent.bin",
+   "vendor": "waveshare",
+   "family": "esp32_s3_rlcd_4_2",
+   "name": "ESP-Claw v0.2.0 (waveshare_ESP32_S3_RLCD_4_2)",
+   "kind": "esp-claw",
+   "version": "0.2.0",
+   "chips": [
+    "esp32s3"
+   ],
+   "format": "app-bin",
+   "offset": 131072,
+   "file": "esp-claw-edge_agent.bin",
+   "url": "https://v0-2-0.versions.esp-claw.com/firmware/master/waveshare_ESP32_S3_RLCD_4_2/Serial%20JTAG/edge_agent.bin",
+   "build": null,
+   "source": "https://github.com/espressif/esp-claw",
+   "origin": "v0-2-0.versions.esp-claw.com",
+   "page": "https://github.com/espressif/esp-claw",
+   "sha256": "213d9d0752f499162b2becb385874f55309a238859cb2a8ad6535aad79b0e744",
+   "size": 3323440,
+   "parts": [
+    {
+     "offset": 0,
+     "url": "https://v0-2-0.versions.esp-claw.com/firmware/master/waveshare_ESP32_S3_RLCD_4_2/Serial%20JTAG/bootloader/bootloader.bin",
+     "file": "esp-claw-bootloader.bin",
+     "sha256": "1df95bc0ac7f0f2f34f794d1dfa84fe22f7afd68ebc43b4447bb82417b0b6389"
+    },
+    {
+     "offset": 36864,
+     "url": "https://v0-2-0.versions.esp-claw.com/firmware/master/waveshare_ESP32_S3_RLCD_4_2/Serial%20JTAG/partition_table/partition-table.bin",
+     "file": "esp-claw-partition-table.bin",
+     "sha256": "46a6c00b7e1e00a9880e2c0dc458da5f1c33fe62d13ae838dfb8f944fa431024"
+    },
+    {
+     "offset": 65536,
+     "url": "https://v0-2-0.versions.esp-claw.com/firmware/master/waveshare_ESP32_S3_RLCD_4_2/Serial%20JTAG/ota_data_initial.bin",
+     "file": "esp-claw-ota_data_initial.bin",
+     "sha256": "7d2c7ac4888bfd75cd5f56e8d61f69595121183afc81556c876732fd3782c62f"
+    },
+    {
+     "offset": 10616832,
+     "url": "https://v0-2-0.versions.esp-claw.com/firmware/master/waveshare_ESP32_S3_RLCD_4_2/Serial%20JTAG/system.bin",
+     "file": "esp-claw-system.bin",
+     "sha256": "e374a60e50795d06fc5c8388b8d45208c4fe71c051b06535a82c6b8c3e45099a"
+    },
+    {
+     "offset": 13279232,
+     "url": "https://v0-2-0.versions.esp-claw.com/firmware/master/waveshare_ESP32_S3_RLCD_4_2/Serial%20JTAG/storage.bin",
+     "file": "esp-claw-storage.bin",
+     "sha256": "a1fae346efa20cac65c5364337945f89704962343a217d35430cf90b7b171f1d"
+    }
+   ],
+   "members": [],
+   "notes": null,
+   "status": "proven",
+   "status_notes": null,
+   "status_link": null,
+   "devices": [
+    {
+     "id": "esp32-s3-rlcd-4.2",
+     "status": "proven",
+     "proofs": [
+      "esp-claw"
+     ]
+    }
+   ],
+   "proofs": [
+    {
+     "device": "esp32-s3-rlcd-4.2",
+     "name": "esp-claw",
+     "role": "main",
+     "seconds": 10,
+     "checks": [
+      "screen",
+      "console"
+     ],
+     "console": [
+      "App Claw runtime started",
+      "URL=http://192.168.4.1/"
+     ],
+     "log": [],
+     "absent": [],
+     "golden": "tests/golden/esp32-s3-rlcd-4.2/esp-claw.png",
+     "notes": "ESP-Claw's agent on esp_board_manager's own description of the board: the ST7305 reflective glass; its access point and provisioning page come up."
     }
    ]
   },
@@ -27843,13 +30586,16 @@
      "role": "main",
      "seconds": 10,
      "checks": [
-      "screen"
+      "screen",
+      "audio"
      ],
-     "console": [],
+     "console": [
+      "Adev_Codec: Open codec device OK"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-s3-touch-amoled-1.32/factory.png",
-     "notes": "The information screen (flash, PSRAM, the Wi-Fi and BLE scans)."
+     "notes": "The information screen (flash, PSRAM, the Wi-Fi and BLE scans). The firmware races with itself: Lvgl_PortInit creates the LVGL task and then sets the rotation without the lock, on the panel the task draws to. It hangs when core 1's tick falls into the 35 us in which LVGL's 2 ms timer holds the task off core 0, which the estimated cost of cache misses hits by default; without that cost it is clear of it."
     }
    ]
   },
@@ -27956,7 +30702,9 @@
       "screen",
       "touch"
      ],
-     "console": [],
+     "console": [
+      "bsp_1_43c: ES8311 + ES7210 ready"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-s3-touch-amoled-1.43c/factory.png",
@@ -28006,9 +30754,15 @@
      "role": "main",
      "seconds": 10,
      "checks": [
-      "screen"
+      "screen",
+      "audio",
+      "wifi-setup"
      ],
-     "console": [],
+     "console": [
+      "BoxAudioCodec: BoxAudioDevice initialized",
+      "WifiConfigurationAp: Access Point started with SSID Xiaozhi-3502",
+      "StateMachine: State: starting -> wifi_configuring"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-s3-touch-amoled-1.43c/xiaozhi-2.2.6.png",
@@ -28117,9 +30871,14 @@
      "role": "main",
      "seconds": 10,
      "checks": [
-      "screen"
+      "screen",
+      "audio"
      ],
-     "console": [],
+     "console": [
+      "CST9217: Chip Type: 0x9217, ProjectID: 0x6854",
+      "QMI8658: QMI8658 initialized successfully",
+      "Adev_Codec: Open codec device OK"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-s3-touch-amoled-1.75/factory.png",
@@ -28188,9 +30947,14 @@
      "role": "main",
      "seconds": 10,
      "checks": [
-      "screen"
+      "screen",
+      "console"
      ],
-     "console": [],
+     "console": [
+      "CST9217: Chip Type: 0x9217, ProjectID: 0x6854",
+      "QMI8658: QMI8658 initialized successfully",
+      "DEV_LCD_TOUCH_SUB_I2C: Successfully initialized LCD touch: lcd_touch"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-s3-touch-amoled-1.75c/factory.png",
@@ -28240,9 +31004,16 @@
      "role": "main",
      "seconds": 15,
      "checks": [
-      "screen"
+      "screen",
+      "audio",
+      "wifi-setup"
      ],
-     "console": [],
+     "console": [
+      "CST9217: Chip Type: 0x9217, ProjectID: 0x6854",
+      "BoxAudioCodec: BoxAudioDevice initialized",
+      "WifiConfigurationAp: Access Point started with SSID Xiaozhi-3502",
+      "WaveshareEsp32s3TouchAMOLED1inch75: Touch panel initialized successfully"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-s3-touch-amoled-1.75/xiaozhi.png",
@@ -28348,9 +31119,14 @@
      "seconds": 8,
      "checks": [
       "screen",
-      "touch"
+      "touch",
+      "audio"
      ],
-     "console": [],
+     "console": [
+      "CST816S: IC id: 183",
+      "PCF85063A: PCF85063A initialized successfully",
+      "Adev_Codec: Open codec device OK"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-s3-touch-amoled-1.8-v2/factory.png",
@@ -28517,9 +31293,13 @@
      "role": "main",
      "seconds": 10,
      "checks": [
-      "screen"
+      "screen",
+      "audio"
      ],
-     "console": [],
+     "console": [
+      "PCF85063A: PCF85063A initialized successfully",
+      "Adev_Codec: Open codec device OK"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-s3-touch-amoled-2.06/factory.png",
@@ -28532,9 +31312,13 @@
      "seconds": 11,
      "checks": [
       "screen",
-      "touch"
+      "touch",
+      "audio"
      ],
-     "console": [],
+     "console": [
+      "PCF85063A: PCF85063A initialized successfully",
+      "Adev_Codec: Open codec device OK"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-s3-touch-amoled-2.06/vibration.png",
@@ -28584,9 +31368,15 @@
      "role": "main",
      "seconds": 15,
      "checks": [
-      "screen"
+      "screen",
+      "audio",
+      "wifi-setup"
      ],
-     "console": [],
+     "console": [
+      "BoxAudioCodec: BoxAudioDevice initialized",
+      "WifiConfigurationAp: Access Point started with SSID Xiaozhi-3502",
+      "WaveshareEsp32s3TouchAMOLED2inch06: Touch panel initialized successfully"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-s3-touch-amoled-2.06/xiaozhi.png",
@@ -28636,9 +31426,14 @@
      "role": "main",
      "seconds": 10,
      "checks": [
-      "screen"
+      "screen",
+      "console"
      ],
-     "console": [],
+     "console": [
+      "CST9217: Chip Type: 0x9220, ProjectID: 0x6854",
+      "PCF85063A: PCF85063A initialized successfully",
+      "DEV_LCD_TOUCH_SUB_I2C: Successfully initialized LCD touch: lcd_touch"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-s3-touch-amoled-2.16/factory.png",
@@ -28746,9 +31541,12 @@
      "role": "main",
      "seconds": 10,
      "checks": [
-      "screen"
+      "screen",
+      "console"
      ],
-     "console": [],
+     "console": [
+      "App/Speech: Ready"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-s3-touch-lcd-1.46/factory.png",
@@ -29121,9 +31919,14 @@
      "role": "main",
      "seconds": 10,
      "checks": [
-      "screen"
+      "screen",
+      "audio"
      ],
-     "console": [],
+     "console": [
+      "CST816S: IC id: 180",
+      "PCF85063A: PCF85063A initialized successfully",
+      "Adev_Codec: Open codec device OK"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-s3-touch-lcd-1.54/brookesia.png",
@@ -29178,9 +31981,16 @@
      "role": "main",
      "seconds": 15,
      "checks": [
-      "screen"
+      "screen",
+      "audio",
+      "wifi-setup"
      ],
-     "console": [],
+     "console": [
+      "CST816S: IC id: 180",
+      "BoxAudioCodec: BoxAudioDevice initialized",
+      "WifiConfigurationAp: Access Point started with SSID Xiaozhi-3502",
+      "waveshare_esp32_s3_touch_lcd_1_54: Touch panel initialized successfully"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-s3-touch-lcd-1.54/xiaozhi.png",
@@ -29230,9 +32040,14 @@
      "role": "main",
      "seconds": 10,
      "checks": [
-      "screen"
+      "screen",
+      "audio"
      ],
-     "console": [],
+     "console": [
+      "CST816S: IC id: 182",
+      "QMI8658: QMI8658 initialized successfully",
+      "Adev_Codec: Open codec device OK"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-s3-touch-lcd-1.83/factory.png",
@@ -29282,9 +32097,16 @@
      "role": "main",
      "seconds": 15,
      "checks": [
-      "screen"
+      "screen",
+      "audio",
+      "wifi-setup"
      ],
-     "console": [],
+     "console": [
+      "CST816S: IC id: 182",
+      "BoxAudioCodec: BoxAudioDevice initialized",
+      "WifiConfigurationAp: Access Point started with SSID Xiaozhi-3502",
+      "WaveshareEsp32s3TouchLCD1inch83: Touch panel initialized successfully"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-s3-touch-lcd-1.83/xiaozhi.png",
@@ -29365,7 +32187,9 @@
       "screen",
       "touch"
      ],
-     "console": [],
+     "console": [
+      "CST816: IC id: 180"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-s3-touch-lcd-1.85/music.png",
@@ -29473,9 +32297,13 @@
      "role": "main",
      "seconds": 10,
      "checks": [
-      "screen"
+      "screen",
+      "audio"
      ],
-     "console": [],
+     "console": [
+      "CST816: IC id: 180",
+      "Adev_Codec: Open codec device OK"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-s3-touch-lcd-1.85c/factory.png",
@@ -29525,9 +32353,15 @@
      "role": "main",
      "seconds": 10,
      "checks": [
-      "screen"
+      "screen",
+      "audio",
+      "wifi-setup"
      ],
-     "console": [],
+     "console": [
+      "BoxAudioCodec: BoxAudioDevice initialized",
+      "WifiConfigurationAp: Access Point started with SSID Xiaozhi-3502",
+      "StateMachine: State: starting -> wifi_configuring"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-s3-touch-lcd-1.85c/xiaozhi-2.2.6.png",
@@ -29716,9 +32550,15 @@
      "role": "main",
      "seconds": 15,
      "checks": [
-      "screen"
+      "screen",
+      "audio",
+      "wifi-setup"
      ],
-     "console": [],
+     "console": [
+      "BoxAudioCodec: BoxAudioDevice initialized",
+      "WifiConfigurationAp: Access Point started with SSID Xiaozhi-3502",
+      "StateMachine: State: starting -> wifi_configuring"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-s3-touch-lcd-1.85c/xiaozhi.png",
@@ -29833,9 +32673,15 @@
      "role": "main",
      "seconds": 10,
      "checks": [
-      "screen"
+      "screen",
+      "audio",
+      "wifi-setup"
      ],
-     "console": [],
+     "console": [
+      "BoxAudioCodec: BoxAudioDevice initialized",
+      "WifiConfigurationAp: Access Point started with SSID Xiaozhi-3502",
+      "Application: STATE: configuring"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-s3-touch-lcd-3.49/xiaozhi-1.9.1.png",
@@ -29885,9 +32731,15 @@
      "role": "main",
      "seconds": 15,
      "checks": [
-      "screen"
+      "screen",
+      "audio",
+      "wifi-setup"
      ],
-     "console": [],
+     "console": [
+      "BoxAudioCodec: BoxAudioDevice initialized",
+      "WifiConfigurationAp: Access Point started with SSID Xiaozhi-3502",
+      "StateMachine: State: starting -> wifi_configuring"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-s3-touch-lcd-3.49/xiaozhi.png",
@@ -29937,9 +32789,15 @@
      "role": "main",
      "seconds": 15,
      "checks": [
-      "screen"
+      "screen",
+      "audio",
+      "wifi-setup"
      ],
-     "console": [],
+     "console": [
+      "BoxAudioCodec: BoxAudioDevice initialized",
+      "WifiConfigurationAp: Access Point started with SSID Xiaozhi-3502",
+      "StateMachine: State: starting -> wifi_configuring"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-s3-touch-lcd-3.49-v2/xiaozhi.png",
@@ -29989,9 +32847,13 @@
      "role": "main",
      "seconds": 10,
      "checks": [
-      "screen"
+      "screen",
+      "audio"
      ],
-     "console": [],
+     "console": [
+      "bsp_3_5: AXP2101 ready",
+      "Adev_Codec: Open codec device OK"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-s3-touch-lcd-3.5/factory.png",
@@ -30041,9 +32903,13 @@
      "role": "main",
      "seconds": 10,
      "checks": [
-      "screen"
+      "screen",
+      "audio"
      ],
-     "console": [],
+     "console": [
+      "bsp_3_5b: AXP2101 ready",
+      "Adev_Codec: Open codec device OK"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-s3-touch-lcd-3.5b/factory.png",
@@ -30209,9 +33075,14 @@
      "role": "main",
      "seconds": 8,
      "checks": [
-      "screen"
+      "screen",
+      "audio"
      ],
-     "console": [],
+     "console": [
+      "GT911: TouchPad_ID:0x39,0x31,0x31",
+      "PCF85063A: PCF85063A initialized successfully",
+      "Adev_Codec: Open codec device OK"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-s3-touch-lcd-4.3c/factory.png",
@@ -30317,9 +33188,14 @@
      "role": "main",
      "seconds": 10,
      "checks": [
-      "screen"
+      "screen",
+      "audio"
      ],
-     "console": [],
+     "console": [
+      "GT911: TouchPad_ID:0x39,0x31,0x31",
+      "QMI8658: QMI8658 initialized successfully",
+      "Adev_Codec: Open codec device OK"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-s3-touch-lcd-4b/factory.png",
@@ -30358,7 +33234,8 @@
      "id": "esp32-s3-touch-lcd-4b",
      "status": "proven",
      "proofs": [
-      "xiaozhi"
+      "xiaozhi",
+      "screen"
      ]
     }
    ],
@@ -30369,12 +33246,35 @@
      "role": "main",
      "seconds": 15,
      "checks": [
-      "screen"
+      "audio",
+      "wifi-setup"
      ],
-     "console": [],
+     "console": [
+      "GT911: TouchPad_ID:0x39,0x31,0x31",
+      "BoxAudioCodec: BoxAudioDevice initialized",
+      "WifiConfigurationAp: Access Point started with SSID Xiaozhi-3502",
+      "WaveshareEsp32s3TouchLCD4b: Touch panel initialized successfully"
+     ],
      "log": [],
      "absent": [],
-     "golden": "tests/golden/esp32-s3-touch-lcd-4b/xiaozhi.png",
+     "golden": null,
+     "notes": "The first start saves the Wi-Fi calibration to flash; the RGB driver's bounce-buffer interrupts wait meanwhile, and one lost leaves the picture 20 lines up for good (esp_lcd_panel_rgb.c without RESTART_IN_VSYNC), here as on a board: `screen` looks before it."
+    },
+    {
+     "device": "esp32-s3-touch-lcd-4b",
+     "name": "screen",
+     "role": "main",
+     "seconds": 3.4,
+     "checks": [
+      "screen",
+      "console"
+     ],
+     "console": [
+      "WaveshareEsp32s3TouchLCD4b: Touch panel initialized successfully"
+     ],
+     "log": [],
+     "absent": [],
+     "golden": "tests/golden/esp32-s3-touch-lcd-4b/screen.png",
      "notes": null
     }
    ]
@@ -30421,9 +33321,14 @@
      "role": "main",
      "seconds": 10,
      "checks": [
-      "screen"
+      "screen",
+      "audio"
      ],
-     "console": [],
+     "console": [
+      "GT911: TouchPad_ID:0x39,0x31,0x31",
+      "PCF85063A: PCF85063A initialized successfully",
+      "Adev_Codec: Open codec device OK"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-s3-touch-lcd-7c/factory.png",
@@ -30528,9 +33433,13 @@
      "role": "main",
      "seconds": 10,
      "checks": [
-      "screen"
+      "screen",
+      "audio"
      ],
-     "console": [],
+     "console": [
+      "bsp_3_5: AXP2101 ready",
+      "Adev_Codec: Open codec device OK"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-touch-lcd-3.5/factory.png",
@@ -31449,16 +34358,16 @@
      "role": "main",
      "seconds": 15,
      "checks": [
-      "screen",
-      "wifi-setup"
+      "console"
      ],
      "console": [
-      "State: starting -> wifi_configuring"
+      "SKU=zectrix-s3-epaper-4.2",
+      "button: IoT Button Version"
      ],
      "log": [],
      "absent": [],
-     "golden": "tests/golden/zectrix-note4/xiaozhi.png",
-     "notes": "The Wi-Fi setup screen on the e-paper: full refreshes of 2-bit codes, then partial ones (old bit, new bit) as the text changes; the temperature read back over the 3-wire data line picks the waveform."
+     "golden": null,
+     "notes": "It boots to its board's keys and no further, which the model and ESP-IDF's documentation agree on and no board was asked (docs/risks.md, R36): the board's constructor calls gpio_reset_pin(18), which clears the pad's input enable after the DOWN key had set it, and Power_Init then waits for gpio_get_level(18) to be 1; gpio.h of the build's ESP-IDF (f0114250e20) says a pad not configured for input always reads 0."
     }
    ]
   },

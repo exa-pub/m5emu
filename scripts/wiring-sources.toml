@@ -1,0 +1,4594 @@
+# The board definitions scripts/wiring_sources.py compares our wiring with: where each source is
+# (pinned), which of its files describe which of our devices, and why an accepted difference is one.
+
+[source.xiaozhi]
+url = "https://github.com/78/xiaozhi-esp32"
+commit = "caf76ef1b4d2f449da0a525ee3cacde3b103c429"
+reader = "c"
+paths = ["/main/boards/**"]
+
+[source.arduino]
+url = "https://github.com/espressif/arduino-esp32"
+commit = "f26ae760903e2b19d8235984e2de3b488e0b90b8"
+reader = "c"
+paths = ["/variants/**/pins_arduino.h"]
+
+[source.zephyr]
+url = "https://github.com/zephyrproject-rtos/zephyr"
+commit = "69b0171c0427674907680d92fcfbca3603b885f9"
+reader = "dts"
+paths = ["/boards/**/*.dts", "/boards/**/*.dtsi"]
+
+[source.circuitpython]
+url = "https://github.com/adafruit/circuitpython"
+commit = "6b4200544effcfe7417bc8618205851fa7928bfd"
+reader = "c"
+paths = ["/ports/espressif/boards/**"]
+
+[source.meshtastic]
+url = "https://github.com/meshtastic/firmware"
+commit = "653ed6520df74fc639518e9dc53374a9c10e2ff8"
+reader = "c"
+paths = ["/variants/**/*.h"]
+
+[source.esp-claw]
+url = "https://github.com/espressif/esp-claw"
+commit = "dcf171e7072ac32c9ea8e4635369a461735ee721"
+reader = "board_manager"
+paths = ["/application/edge_agent/boards/**"]
+
+[source.esp-brookesia]
+url = "https://github.com/espressif/esp-brookesia"
+commit = "708bf2e3e2b8793f7bb9bc3bcb57f8ce9253700b"
+reader = "board_manager"
+paths = ["/hal/brookesia_hal_boards/boards/**"]
+
+[source.esp-bsp]
+url = "https://github.com/espressif/esp-bsp"
+commit = "850ee485e9b03c32bc2a2bbc433dbfe98c132a6d"
+reader = "c"
+paths = ["/bsp/**/*.h", "/bsp/**/*.c"]
+
+[source.waveshare-bsp]
+url = "https://github.com/waveshareteam/Waveshare-ESP32-components"
+commit = "f4968653c836e58f2487278ef16748ab205c9ba7"
+reader = "c"
+paths = ["/bsp/**/*.h", "/bsp/**/*.c"]
+
+[source.display-panel]
+url = "https://github.com/esp-arduino-libs/ESP32_Display_Panel"
+commit = "69717ba62aad8e5196fc9eb1b8f8a42b8a0841e3"
+reader = "c"
+paths = ["/src/board/supported/**"]
+
+[source.esphome-devices]
+url = "https://github.com/esphome/esphome-devices"
+commit = "786cb1abe3584f0d0c24406957e8171eaf52558e"
+reader = "esphome"
+paths = ["/src/docs/devices/**/*.md"]
+
+[source.esphome]
+url = "https://github.com/esphome/esphome"
+commit = "095b3b4e9071fe32f14dfe96df0625263c890e2b"
+reader = "esphome_models"
+paths = ["/esphome/components/mipi_*/models/*.py", "/esphome/components/epaper_spi/models/*.py"]
+
+[source.ha-voice]
+url = "https://github.com/esphome/wake-word-voice-assistants"
+commit = "349d49159fa5e3af9ccb6cfdf73fc001dd7674b3"
+reader = "esphome"
+paths = ["/**/*.yaml"]
+
+[source.tactility]
+url = "https://github.com/ByteWelder/Tactility"
+commit = "3a29739255736baaab909067f83441c0b455ab62"
+reader = "dts"
+paths = ["/Devices/**/*.dts"]
+
+[source.nuttx]
+url = "https://github.com/apache/nuttx"
+commit = "50d29582c9ce55936688a22c0bd53e75204809a7"
+reader = "c"
+paths = ["/boards/xtensa/**/*.h", "/boards/risc-v/**/*.h"]
+
+[source.bruce]
+url = "https://github.com/BruceDevices/firmware"
+commit = "2b6ba4d490bfcf94ce2574c6154537dbd5838c3d"
+reader = "flags"
+paths = ["/boards/**"]
+
+[source.m5unified]
+url = "https://github.com/m5stack/M5Unified"
+commit = "fb20bf98cf73416bf15e004cd4b2237972900f7d"
+reader = "m5unified"
+paths = ["/src/M5Unified.inl"]
+
+[source.m5gfx]
+url = "https://github.com/m5stack/M5GFX"
+commit = "504242a08f9f0518455596316cd83e92c66aeb10"
+reader = "c"
+paths = ["/src/board_detect/m5/generated/*_board_data.hpp"]
+
+[source.esp-skainet]
+url = "https://github.com/espressif/esp-skainet"
+commit = "97885d425d951b41a50747e2c33743d0e233a3e3"
+reader = "c"
+paths = ["/components/hardware_driver/boards/**"]
+
+[source.xiaozhi-esphome]
+url = "https://github.com/RealDeco/xiaozhi-esphome"
+commit = "82c8514f2ccfa36e314bcd3747532137bfe9bc34"
+reader = "esphome"
+paths = ["/devices/Under_Development/**/*.yaml"]
+
+[source.guition]
+url = "https://github.com/Guition-JC/Guition"
+commit = "df479feaa903231bcdd60217b66647a6c8fce183"
+reader = "board_manager"
+paths = ["/components/board/guition_boards/**"]
+
+[source.ha-voice-pe]
+url = "https://github.com/esphome/home-assistant-voice-pe"
+commit = "19412c968f5ffa0ce3b868a68329096a4be28896"
+reader = "esphome"
+paths = ["/*.yaml"]
+
+[source.freenove-media-kit]
+url = "https://github.com/Freenove/Freenove_Media_Kit_for_ESP32-S3"
+commit = "fce6e8009f6289ce4956e2516fd7dfa863fb9db4"
+reader = "c"
+paths = ["/Sketches/Sketch_14_LVGL_Camera/*.h"]
+
+[source.espcontrol]
+url = "https://github.com/jtenniswood/espcontrol"
+commit = "ca77ad79d4e7910ed0d75ec9da9ca12fb787e0d8"
+reader = "esphome"
+paths = ["/devices/**/*.yaml"]
+
+[source.satellite1]
+url = "https://github.com/FutureProofHomes/Satellite1-ESPHome"
+commit = "07956f31b57291ccc3612eb9daa6d77404165810"
+reader = "esphome"
+paths = ["/config/**/*.yaml"]
+
+[source.onju]
+url = "https://github.com/tetele/onju-voice-satellite"
+commit = "e890b2676c6fad6ba806e5bf2d5649b176e9e3dd"
+reader = "esphome"
+paths = ["/esphome/*.yaml"]
+
+[source.muse-library]
+url = "https://github.com/RASPIAUDIO/Muse_library"
+commit = "04872fc229c870738558601010e67121f4ec1341"
+reader = "c"
+paths = ["/src/**"]
+
+[source.esphome-luxe]
+url = "https://github.com/RASPIAUDIO/esphomeLuxe"
+commit = "528b6187669654ca50e935e0058471567102e55f"
+reader = "esphome"
+paths = ["/*.yaml"]
+
+[source.esphome-mangacast]
+url = "https://github.com/RASPIAUDIO/esphomeMangaCast"
+commit = "1fadc2aa50bab4083e5b58d60b16b38adcf81aac"
+reader = "esphome"
+paths = ["/*.yaml"]
+
+[source.esphome-proto]
+url = "https://github.com/RASPIAUDIO/esphomeProto"
+commit = "d53a8b0f1c8263d959932e02c584a6c3bb3f7a5d"
+reader = "esphome"
+paths = ["/*.yaml"]
+
+[source.esphome-radio]
+url = "https://github.com/RASPIAUDIO/esphomeRadio"
+commit = "886c21044ed944bbb72720542332626e9043e329"
+reader = "esphome"
+paths = ["/*.yaml"]
+
+[source.respeaker-formatbce]
+url = "https://github.com/formatBCE/Respeaker-Lite-ESPHome-integration"
+commit = "48cb3ae4de5c5256d186b3be96175c9205cbb8de"
+reader = "esphome"
+paths = ["/**/*.yaml"]
+
+[source.xvf3800-formatbce]
+url = "https://github.com/formatBCE/Respeaker-XVF3800-ESPHome-integration"
+commit = "1840fd2bfe6df7c94f2f1b9e155f12d080bb5284"
+reader = "esphome"
+paths = ["/**/*.yaml"]
+
+[source.lilygo-amoled]
+url = "https://github.com/Xinyuan-LilyGO/LilyGo-AMOLED-Series"
+commit = "1f2f3fb67c646e1f8c5184a1640a4f1acc27d6f4"
+reader = "c"
+paths = ["/src/*.h"]
+
+[source.lilygo-t-display-s3]
+url = "https://github.com/Xinyuan-LilyGO/T-Display-S3"
+commit = "39f2468b4c49f47cde5cfdf060696c8564103a01"
+reader = "c"
+paths = ["/examples/factory/*.h"]
+
+[source.lilygo-t-deck]
+url = "https://github.com/Xinyuan-LilyGO/T-Deck"
+commit = "ddd04507509692927b93e2ad52d7b1e45c260284"
+reader = "c"
+paths = ["/examples/UnitTest/*.h"]
+
+[source.lilygo-t-cameraplus]
+url = "https://github.com/Xinyuan-LilyGO/T-CameraPlus-S3"
+commit = "d2d6d36194569706c4a48b54d5af7b7d81f6592c"
+reader = "c"
+paths = ["/libraries/private_library/*.h"]
+
+[source.lilygo-t-circle]
+url = "https://github.com/Xinyuan-LilyGO/T-Circle-S3"
+commit = "86bdee8bd9b2a6ce0f4f4f8757ce82d6a3f43a0a"
+reader = "c"
+paths = ["/libraries/Mylibrary/*.h"]
+
+[source.lilygo-t-display-p4]
+url = "https://github.com/Xinyuan-LilyGO/T-Display-P4"
+commit = "56d80c2912f7a09ce6f8398aaabe3a5db46d5d7c"
+reader = "c"
+paths = ["/components/private_library/*.h"]
+
+[source.lilygo-mvsr]
+url = "https://github.com/Xinyuan-LilyGO/T-Display-S3-Pro-MVSRLora"
+commit = "3457ffc0f9569858891d3692ce52f800947bd0c4"
+reader = "c"
+paths = ["/libraries/private_library/*.h"]
+
+[source.schematic]
+url = ""
+commit = ""
+reader = "altium"
+paths = []
+
+[[map]]
+source = "xiaozhi"
+devices = ["atk-dnesp32s3"]
+files = ["main/boards/alientek/atk-dnesp32s3/*.h", "main/boards/alientek/atk-dnesp32s3/*.cc"]
+label = "atk-dnesp32s3"
+defines = ["CONFIG_CAMERA_OV2640=1", "CONFIG_CAMERA_OV2640_AUTO_DETECT_DVP_INTERFACE_SENSOR=1", "CONFIG_CAMERA_OV2640_DVP_YUV422_240X240_25FPS=1"]
+
+[[map]]
+source = "xiaozhi"
+devices = ["atk-dnesp32s3-box"]
+files = ["main/boards/alientek/atk-dnesp32s3-box/*.h", "main/boards/alientek/atk-dnesp32s3-box/*.cc"]
+label = "atk-dnesp32s3-box"
+
+[[map]]
+source = "xiaozhi"
+devices = ["atk-dnesp32s3-box0"]
+files = ["main/boards/alientek/atk-dnesp32s3-box0/*.h", "main/boards/alientek/atk-dnesp32s3-box0/*.cc"]
+label = "atk-dnesp32s3-box0"
+
+[[map]]
+source = "xiaozhi"
+devices = ["atk-dnesp32s3-box2"]
+files = ["main/boards/alientek/atk-dnesp32s3-box2-4g/*.h", "main/boards/alientek/atk-dnesp32s3-box2-4g/*.cc"]
+label = "atk-dnesp32s3-box2-4g"
+
+[[map]]
+source = "xiaozhi"
+devices = ["atk-dnesp32s3-box2"]
+files = ["main/boards/alientek/atk-dnesp32s3-box2-wifi/*.h", "main/boards/alientek/atk-dnesp32s3-box2-wifi/*.cc"]
+label = "atk-dnesp32s3-box2-wifi"
+
+[[map]]
+source = "xiaozhi"
+devices = ["atk-dnesp32s3-box3"]
+files = ["main/boards/alientek/atk-dnesp32s3-box3/*.h", "main/boards/alientek/atk-dnesp32s3-box3/*.cc"]
+label = "atk-dnesp32s3-box3"
+defines = ["CONFIG_CAMERA_GC0308=1", "CONFIG_CAMERA_GC0308_AUTO_DETECT_DVP_INTERFACE_SENSOR=1", "CONFIG_CAMERA_GC0308_DVP_YUV422_320X240_20FPS=1"]
+
+[[map]]
+source = "xiaozhi"
+devices = ["atk-dnesp32s3m"]
+files = ["main/boards/alientek/atk-dnesp32s3m-wifi/*.h", "main/boards/alientek/atk-dnesp32s3m-wifi/*.cc"]
+label = "atk-dnesp32s3m-wifi"
+
+[[map]]
+source = "xiaozhi"
+devices = ["bread-compact-esp32-128x32"]
+files = ["main/boards/bread-compact-esp32/*.h", "main/boards/bread-compact-esp32/*.cc"]
+label = "bread-compact-esp32"
+defines = ["CONFIG_OLED_SSD1306_128X32=1"]
+
+[[map]]
+source = "xiaozhi"
+devices = ["bread-compact-esp32"]
+files = ["main/boards/bread-compact-esp32/*.h", "main/boards/bread-compact-esp32/*.cc"]
+label = "bread-compact-esp32"
+defines = ["CONFIG_OLED_SSD1306_128X64=1"]
+
+[[map]]
+source = "xiaozhi"
+devices = ["bread-compact-esp32-lcd"]
+files = ["main/boards/bread-compact-esp32-lcd/*.h", "main/boards/bread-compact-esp32-lcd/*.cc"]
+label = "bread-compact-esp32-lcd"
+defines = ["CONFIG_LCD_ST7789_240X240_7PIN=1"]
+
+[[map]]
+source = "xiaozhi"
+devices = ["bread-compact-s3"]
+files = ["main/boards/bread-compact-ml307/*.h", "main/boards/bread-compact-ml307/*.cc"]
+label = "bread-compact-ml307"
+defines = ["CONFIG_OLED_SSD1306_128X32=1"]
+
+[[map]]
+source = "xiaozhi"
+devices = ["bread-compact-s3-128x64"]
+files = ["main/boards/bread-compact-ml307/*.h", "main/boards/bread-compact-ml307/*.cc"]
+label = "bread-compact-ml307"
+defines = ["CONFIG_OLED_SSD1306_128X64=1"]
+
+[[map]]
+source = "xiaozhi"
+devices = ["bread-compact-s3-nt26"]
+files = ["main/boards/bread-compact-nt26/*.h", "main/boards/bread-compact-nt26/*.cc"]
+label = "bread-compact-nt26"
+defines = ["CONFIG_OLED_SSD1306_128X32=1"]
+
+[[map]]
+source = "xiaozhi"
+devices = ["bread-compact-s3"]
+files = ["main/boards/bread-compact-wifi/*.h", "main/boards/bread-compact-wifi/*.cc"]
+label = "bread-compact-wifi"
+defines = ["CONFIG_OLED_SSD1306_128X32=1"]
+
+[[map]]
+source = "xiaozhi"
+devices = ["bread-compact-s3-128x64"]
+files = ["main/boards/bread-compact-wifi/*.h", "main/boards/bread-compact-wifi/*.cc"]
+label = "bread-compact-wifi"
+defines = ["CONFIG_OLED_SSD1306_128X64=1"]
+
+[[map]]
+source = "xiaozhi"
+devices = ["bread-compact-s3-lcd"]
+files = ["main/boards/bread-compact-wifi-lcd/*.h", "main/boards/bread-compact-wifi-lcd/*.cc"]
+label = "bread-compact-wifi-lcd"
+defines = ["CONFIG_LCD_ST7789_240X320=1"]
+
+[[map]]
+source = "xiaozhi"
+devices = ["bread-compact-s3cam"]
+files = ["main/boards/bread-compact-wifi-s3cam/*.h", "main/boards/bread-compact-wifi-s3cam/*.cc"]
+label = "bread-compact-wifi-s3cam"
+defines = ["CONFIG_LCD_ST7789_240X320=1"]
+
+[[map]]
+source = "xiaozhi"
+devices = ["chd-esp32-s3-box"]
+files = ["main/boards/chd/chd-esp32s3-box/*.h", "main/boards/chd/chd-esp32s3-box/*.cc"]
+label = "chd-esp32s3-box"
+
+[[map]]
+source = "xiaozhi"
+devices = ["chd-esp32-s3-box-lcd35"]
+files = ["main/boards/chd/chd-esp32s3-box/*.h", "main/boards/chd/chd-esp32s3-box/*.cc"]
+label = "chd-esp32s3-box"
+defines = ["CONFIG_CHD_ESP32S3_BOX_LCD_35=1"]
+
+[[map]]
+source = "xiaozhi"
+devices = ["chd-esp32s3-eye"]
+files = ["main/boards/chd/chd-esp32s3-eye/*.h", "main/boards/chd/chd-esp32s3-eye/*.cc"]
+label = "chd-esp32s3-eye"
+
+[[map]]
+source = "xiaozhi"
+devices = ["cyber-vocat-v2.0"]
+files = ["main/boards/cyberai/cyber-vocat-v2.0/*.h", "main/boards/cyberai/cyber-vocat-v2.0/*.cc"]
+label = "cyber-vocat-v2.0"
+defines = ["CONFIG_USE_EMOTE_MESSAGE_STYLE=1", "CONFIG_MMAP_FILE_NAME_LENGTH=32"]
+
+[[map]]
+source = "xiaozhi"
+devices = ["cyber-vocat-v2.1"]
+files = ["main/boards/cyberai/cyber-vocat-v2.1/*.h", "main/boards/cyberai/cyber-vocat-v2.1/*.cc"]
+label = "cyber-vocat-v2.1"
+defines = ["CONFIG_USE_EMOTE_MESSAGE_STYLE=1", "CONFIG_MMAP_FILE_NAME_LENGTH=32"]
+
+[[map]]
+source = "xiaozhi"
+devices = ["unihiker-k10"]
+files = ["main/boards/dfrobot/df-k10/*.h", "main/boards/dfrobot/df-k10/*.cc"]
+label = "df-k10"
+defines = ["CONFIG_SPIRAM_MODE_OCT=1", "CONFIG_CAMERA_GC2145=1", "CONFIG_CAMERA_GC2145_AUTO_DETECT_DVP_INTERFACE_SENSOR=1", "CONFIG_CAMERA_GC2145_DVP_RGB565_800X600_20FPS=1", "CONFIG_XIAOZHI_ENABLE_CAMERA_ENDIANNESS_SWAP=1"]
+
+[[map]]
+source = "xiaozhi"
+devices = ["dfrobot-esp32-s3-ai-camera"]
+files = ["main/boards/dfrobot/df-s3-ai-cam/*.h", "main/boards/dfrobot/df-s3-ai-cam/*.cc"]
+label = "df-s3-ai-cam"
+defines = ["CONFIG_ESP_PHY_MAX_WIFI_TX_POWER=10", "CONFIG_ESP_PHY_MAX_TX_POWER=10", "CONFIG_SPIRAM_MODE_OCT=1", "CONFIG_CAMERA_OV2640_AUTO_DETECT_DVP_INTERFACE_SENSOR=1", "CONFIG_CAMERA_OV2640_DVP_YUV422_240X240_25FPS=1", "CONFIG_CAMERA_OV3660=1", "CONFIG_CAMERA_OV3660_AUTO_DETECT_DVP_INTERFACE_SENSOR=1", "CONFIG_CAMERA_OV3660_DVP_YUV422_240X240_24FPS=1"]
+
+[[map]]
+source = "xiaozhi"
+devices = ["doit-s3-aibox"]
+files = ["main/boards/doit-s3-aibox/*.h", "main/boards/doit-s3-aibox/*.cc"]
+label = "doit-s3-aibox"
+
+[[map]]
+source = "xiaozhi"
+devices = ["du-chatx"]
+files = ["main/boards/du-chatx/*.h", "main/boards/du-chatx/*.cc"]
+label = "du-chatx"
+
+[[map]]
+source = "xiaozhi"
+devices = ["electron-bot"]
+files = ["main/boards/electron-bot/*.h", "main/boards/electron-bot/*.cc"]
+label = "electron-bot"
+defines = ["CONFIG_HTTPD_WS_SUPPORT=1"]
+
+[[map]]
+source = "xiaozhi"
+devices = ["esp-hi"]
+files = ["main/boards/espressif/esp-hi/*.h", "main/boards/espressif/esp-hi/*.cc"]
+label = "esp-hi"
+defines = ["CONFIG_IDF_TARGET=esp32c3", "CONFIG_ESP_WIFI_STATIC_RX_BUFFER_NUM=3", "CONFIG_ESP_WIFI_DYNAMIC_RX_BUFFER_NUM=4", "CONFIG_ESP_WIFI_RX_BA_WIN=4", "CONFIG_ESP_WIFI_ESPNOW_MAX_ENCRYPT_NUM=0", "CONFIG_ESP_CONSOLE_USB_SERIAL_JTAG=1", "CONFIG_ESP_MAIN_TASK_STACK_SIZE=7168", "CONFIG_FREERTOS_HZ=1000", "CONFIG_FREERTOS_IDLE_TASK_STACKSIZE=768", "CONFIG_LWIP_MAX_SOCKETS=10", "CONFIG_LWIP_TCPIP_RECVMBOX_SIZE=16", "CONFIG_LWIP_TCPIP_TASK_STACK_SIZE=2048", "CONFIG_MBEDTLS_DYNAMIC_FREE_CONFIG_DATA=1", "CONFIG_NEWLIB_NANO_FORMAT=1", "CONFIG_ESP_CONSOLE_NONE=1", "CONFIG_COMPILER_OPTIMIZATION_SIZE=1", "CONFIG_CODEC_DATA_ADC_SUPPORT=1"]
+
+[[map]]
+source = "xiaozhi"
+devices = ["esp-mosaico"]
+files = ["main/boards/espressif/esp-mosaico/*.h", "main/boards/espressif/esp-mosaico/*.cc"]
+label = "esp-mosaico"
+defines = ["CONFIG_SPIRAM_SPEED_250M=1", "CONFIG_ESP_CONSOLE_UART_DEFAULT=1", "CONFIG_CAMERA_OV3640=1", "CONFIG_CAMERA_OV3640_AUTO_DETECT_DVP_INTERFACE_SENSOR=1", "CONFIG_CAMERA_OV3640_DVP_YUV422_UYVY_1024X768_25FPS=1", "CONFIG_CAMERA_OV3640_DVP_DEFAULT_FMT_YUV422_UYVY_1024X768_25FPS=1", "CONFIG_CAMERA_SC101IOT=1", "CONFIG_CAMERA_SC101IOT_AUTO_DETECT_DVP_INTERFACE_SENSOR=1", "CONFIG_CAMERA_SC101IOT_DVP_YUV422_1280X720_15FPS=1", "CONFIG_CAMERA_SC101IOT_DVP_DEFAULT_FMT_YUV422_1280X720_15FPS=1", "CONFIG_ESP_VIDEO_ENABLE_DVP_VIDEO_DEVICE=1"]
+
+[[map]]
+source = "xiaozhi"
+devices = ["esp-sensairshuttle"]
+files = ["main/boards/espressif/esp-sensairshuttle/*.h", "main/boards/espressif/esp-sensairshuttle/*.cc"]
+label = "esp-sensairshuttle"
+defines = ["CONFIG_IDF_TARGET=esp32c5", "CONFIG_ESP_WIFI_DYNAMIC_RX_BUFFER_NUM=6", "CONFIG_ESP_WIFI_ESPNOW_MAX_ENCRYPT_NUM=0", "CONFIG_FREERTOS_IDLE_TASK_STACKSIZE=768", "CONFIG_LWIP_TCPIP_TASK_STACK_SIZE=2048", "CONFIG_MBEDTLS_DYNAMIC_FREE_CONFIG_DATA=1", "CONFIG_SPIRAM=1", "CONFIG_SPIRAM_MALLOC_ALWAYSINTERNAL=3072", "CONFIG_SPIRAM_TRY_ALLOCATE_WIFI_LWIP=1", "CONFIG_USE_EMOTE_MESSAGE_STYLE=1", "CONFIG_MMAP_FILE_NAME_LENGTH=32", "CONFIG_CODEC_DATA_ADC_SUPPORT=1"]
+
+[[map]]
+source = "xiaozhi"
+devices = ["esp-sparkbot"]
+files = ["main/boards/espressif/esp-sparkbot/*.h", "main/boards/espressif/esp-sparkbot/*.cc"]
+label = "esp-sparkbot"
+defines = ["CONFIG_CAMERA_OV2640=1", "CONFIG_CAMERA_OV2640_AUTO_DETECT_DVP_INTERFACE_SENSOR=1", "CONFIG_CAMERA_OV2640_DVP_YUV422_240X240_25FPS=1"]
+
+[[map]]
+source = "xiaozhi"
+devices = ["esp-spot"]
+files = ["main/boards/espressif/esp-spot/*.h", "main/boards/espressif/esp-spot/*.cc"]
+label = "esp-spot"
+defines = ["CONFIG_PM_ENABLE=1", "CONFIG_FREERTOS_USE_TICKLESS_IDLE=1"]
+
+[[map]]
+source = "xiaozhi"
+devices = ["esp-vocat", "esp-vocat-v1.0"]
+files = ["main/boards/espressif/esp-vocat/*.h", "main/boards/espressif/esp-vocat/*.cc"]
+label = "esp-vocat"
+defines = ["CONFIG_USE_EMOTE_MESSAGE_STYLE=1", "CONFIG_MMAP_FILE_NAME_LENGTH=32"]
+
+[[map]]
+source = "xiaozhi"
+devices = ["esp32-p4-function-ev-board", "esp32-p4x-function-ev-board"]
+files = ["main/boards/espressif/esp32-p4-function-ev-board/*.h", "main/boards/espressif/esp32-p4-function-ev-board/*.cc"]
+label = "esp32-p4-function-ev-board"
+defines = ["CONFIG_SLAVE_IDF_TARGET_ESP32C6=1", "CONFIG_ESP_HOSTED_P4_DEV_BOARD_FUNC_BOARD=1", "CONFIG_ESP_HOSTED_SDIO_HOST_INTERFACE=1", "CONFIG_ESP_HOSTED_SDIO_4_BIT_BUS=1"]
+
+[[map]]
+source = "xiaozhi"
+devices = ["esp32-p4-function-ev-board", "esp32-p4x-function-ev-board"]
+files = ["main/boards/espressif/esp32-p4-function-ev-board/*.h", "main/boards/espressif/esp32-p4-function-ev-board/*.cc"]
+label = "esp32-p4-function-ev-board"
+defines = ["CONFIG_SLAVE_IDF_TARGET_ESP32C6=1", "CONFIG_ESP_HOSTED_P4_DEV_BOARD_FUNC_BOARD=1", "CONFIG_ESP_HOSTED_SDIO_HOST_INTERFACE=1", "CONFIG_ESP_HOSTED_SDIO_4_BIT_BUS=1", "CONFIG_ESP32P4_SELECTS_REV_LESS_V3=1", "CONFIG_ESP32P4_REV_MIN_100=1"]
+
+[[map]]
+source = "xiaozhi"
+devices = ["esp32-s3-box"]
+files = ["main/boards/espressif/esp32-s3-box/*.h", "main/boards/espressif/esp32-s3-box/*.cc"]
+label = "esp32-s3-box"
+
+[[map]]
+source = "xiaozhi"
+devices = ["esp32-s3-box-3", "esp32-s3-box-3-tt21100"]
+files = ["main/boards/espressif/esp32-s3-box-3/*.h", "main/boards/espressif/esp32-s3-box-3/*.cc"]
+label = "esp32-s3-box-3"
+
+[[map]]
+source = "xiaozhi"
+devices = ["esp32-s3-box-lite"]
+files = ["main/boards/espressif/esp32-s3-box-lite/*.h", "main/boards/espressif/esp32-s3-box-lite/*.cc"]
+label = "esp32-s3-box-lite"
+defines = ["CONFIG_SOC_ADC_SUPPORTED=1"]
+
+[[map]]
+source = "xiaozhi"
+devices = ["esp32-s3-korvo-2"]
+files = ["main/boards/espressif/esp32-s3-korvo-2-v3.0/*.h", "main/boards/espressif/esp32-s3-korvo-2-v3.0/*.cc"]
+label = "esp32-s3-korvo-2-v3.0"
+
+[[map]]
+source = "xiaozhi"
+devices = ["esp32-s3-korvo-2"]
+files = ["main/boards/espressif/esp32-s3-korvo-2-v3.0-rndis/*.h", "main/boards/espressif/esp32-s3-korvo-2-v3.0-rndis/*.cc"]
+label = "esp32-s3-korvo-2-v3.0-rndis"
+
+[[map]]
+source = "xiaozhi"
+devices = ["esp32-s3-lcd-ev-board", "esp32-s3-lcd-ev-board-v1.4"]
+files = ["main/boards/espressif/esp32-s3-lcd-ev-board/*.h", "main/boards/espressif/esp32-s3-lcd-ev-board/*.cc"]
+label = "esp32-s3-lcd-ev-board"
+defines = ["CONFIG_ESP32_S3_LCD_EV_BOARD_V1_4=1"]
+
+[[map]]
+source = "xiaozhi"
+devices = ["esp32-s3-lcd-ev-board", "esp32-s3-lcd-ev-board-v1.4"]
+files = ["main/boards/espressif/esp32-s3-lcd-ev-board/*.h", "main/boards/espressif/esp32-s3-lcd-ev-board/*.cc"]
+label = "esp32-s3-lcd-ev-board"
+defines = ["CONFIG_ESP32_S3_LCD_EV_BOARD_V1_5=1"]
+
+[[map]]
+source = "xiaozhi"
+devices = ["esp32-s3-lcd-ev-board", "esp32-s3-lcd-ev-board-2", "esp32-s3-lcd-ev-board-v1.4"]
+files = ["main/boards/espressif/esp32-s3-lcd-ev-board-2/*.h", "main/boards/espressif/esp32-s3-lcd-ev-board-2/*.cc"]
+label = "esp32-s3-lcd-ev-board-2"
+
+[[map]]
+source = "xiaozhi"
+devices = ["esp32-s31-function-coreboard-1"]
+files = ["main/boards/espressif/esp32-s31-function-coreboard-1/*.h", "main/boards/espressif/esp32-s31-function-coreboard-1/*.cc"]
+label = "esp32-s31-function-coreboard-1"
+
+[[map]]
+source = "xiaozhi"
+devices = ["esp32-s31-korvo-1"]
+files = ["main/boards/espressif/esp32-s31-korvo-1/*.h", "main/boards/espressif/esp32-s31-korvo-1/*.cc"]
+label = "esp32-s31-korvo-1"
+defines = ["CONFIG_CAMERA_OV3660=1", "CONFIG_CAMERA_SC101IOT=1", "CONFIG_CAMERA_SC101IOT_DVP_YUV422_640X480_15FPS=1", "CONFIG_CAMERA_SC101IOT_DVP_DEFAULT_FMT_YUV422_640X480_15FPS=1"]
+
+[[map]]
+source = "xiaozhi"
+devices = ["ai-passport"]
+files = ["main/boards/folotoy/ai-passport/*.h", "main/boards/folotoy/ai-passport/*.cc"]
+label = "ai-passport"
+defines = ["CONFIG_ESP_CONSOLE_USB_SERIAL_JTAG=1", "CONFIG_PM_ENABLE=1", "CONFIG_USE_MULTILINE_CHAT_MESSAGE=1"]
+
+[[map]]
+source = "xiaozhi"
+devices = ["es3c28p"]
+files = ["main/boards/freenove-esp32s3-display-2.8-lcd/*.h", "main/boards/freenove-esp32s3-display-2.8-lcd/*.cc"]
+label = "freenove-esp32s3-display-2.8-lcd"
+
+[[map]]
+source = "xiaozhi"
+devices = ["genjutech-s3-1.54tft"]
+files = ["main/boards/genjutech-s3-1.54tft/*.h", "main/boards/genjutech-s3-1.54tft/*.cc"]
+label = "genjutech-s3-1.54tft"
+
+[[map]]
+source = "xiaozhi"
+devices = ["jc4827w543"]
+files = ["main/boards/guition/jc4827w543/*.h", "main/boards/guition/jc4827w543/*.cc"]
+label = "jc4827w543"
+defines = ["CONFIG_ESP_CONSOLE_USB_SERIAL_JTAG=1"]
+
+[[map]]
+source = "xiaozhi"
+devices = ["jc4827w543"]
+files = ["main/boards/guition/jc4827w543/*.h", "main/boards/guition/jc4827w543/*.cc"]
+label = "jc4827w543"
+defines = ["CONFIG_ESP_CONSOLE_USB_SERIAL_JTAG=1", "CONFIG_JC4827W543_EXTERNAL_AMP=1"]
+
+[[map]]
+source = "xiaozhi"
+devices = ["hu-087"]
+files = ["main/boards/hu-087/*.h", "main/boards/hu-087/*.cc"]
+label = "hu-087"
+
+[[map]]
+source = "xiaozhi"
+devices = ["jiuchuan-s3"]
+files = ["main/boards/jiuchuan-s3/*.h", "main/boards/jiuchuan-s3/*.cc"]
+label = "jiuchuan-s3"
+
+[[map]]
+source = "xiaozhi"
+devices = ["kevin-box-2"]
+files = ["main/boards/kevin/box-2/*.h", "main/boards/kevin/box-2/*.cc"]
+label = "box-2"
+
+[[map]]
+source = "xiaozhi"
+devices = ["kevin-c3"]
+files = ["main/boards/kevin/c3/*.h", "main/boards/kevin/c3/*.cc"]
+label = "c3"
+
+[[map]]
+source = "xiaozhi"
+devices = ["kevin-sp-v4-dev"]
+files = ["main/boards/kevin/sp-v4-dev/*.h", "main/boards/kevin/sp-v4-dev/*.cc"]
+label = "sp-v4-dev"
+
+[[map]]
+source = "xiaozhi"
+devices = ["kevin-yuying-313lcd"]
+files = ["main/boards/kevin/yuying-313lcd/*.h", "main/boards/kevin/yuying-313lcd/*.cc"]
+label = "yuying-313lcd"
+
+[[map]]
+source = "xiaozhi"
+devices = ["ledong-v2"]
+files = ["main/boards/labplus/ledong-v2/*.h", "main/boards/labplus/ledong-v2/*.cc"]
+label = "ledong-v2"
+
+[[map]]
+source = "xiaozhi"
+devices = ["mpython-v3"]
+files = ["main/boards/labplus/mpython-v3/*.h", "main/boards/labplus/mpython-v3/*.cc"]
+label = "mpython-v3"
+
+[[map]]
+source = "xiaozhi"
+devices = ["lc-s3-wifi-1.54tft"]
+files = ["main/boards/lc-s3-wifi-1.54tft/*.h", "main/boards/lc-s3-wifi-1.54tft/*.cc"]
+label = "lc-s3-wifi-1.54tft"
+
+[[map]]
+source = "xiaozhi"
+devices = ["es3c35p"]
+files = ["main/boards/lcdwiki-es3c35p/*.h", "main/boards/lcdwiki-es3c35p/*.cc"]
+label = "lcdwiki-es3c35p"
+
+[[map]]
+source = "xiaozhi"
+devices = ["eda-robot-pro"]
+files = ["main/boards/lceda-course-examples/eda-robot-pro/*.h", "main/boards/lceda-course-examples/eda-robot-pro/*.cc"]
+label = "eda-robot-pro"
+defines = ["CONFIG_OLED_SSD1306_128X64=1"]
+
+[[map]]
+source = "xiaozhi"
+devices = ["eda-super-bear"]
+files = ["main/boards/lceda-course-examples/eda-super-bear/*.h", "main/boards/lceda-course-examples/eda-super-bear/*.cc"]
+label = "eda-super-bear"
+
+[[map]]
+source = "xiaozhi"
+devices = ["eda-tv-pro"]
+files = ["main/boards/lceda-course-examples/eda-tv-pro/*.h", "main/boards/lceda-course-examples/eda-tv-pro/*.cc"]
+label = "eda-tv-pro"
+
+[[map]]
+source = "xiaozhi"
+devices = ["eda-tv-pro"]
+files = ["main/boards/lceda-course-examples/eda-tv-pro/*.h", "main/boards/lceda-course-examples/eda-tv-pro/*.cc"]
+label = "eda-tv-pro"
+defines = ["CONFIG_LCD_ST7789_240X240_7PIN=1"]
+
+[[map]]
+source = "xiaozhi"
+devices = ["szpi-esp32c3"]
+files = ["main/boards/lckfb/szpi-esp32c3/*.h", "main/boards/lckfb/szpi-esp32c3/*.cc"]
+label = "szpi-esp32c3"
+defines = ["CONFIG_ESP_CONSOLE_USB_SERIAL_JTAG=1"]
+
+[[map]]
+source = "xiaozhi"
+devices = ["szpi-esp32s3"]
+files = ["main/boards/lckfb/szpi-esp32s3/*.h", "main/boards/lckfb/szpi-esp32s3/*.cc"]
+label = "szpi-esp32s3"
+
+[[map]]
+source = "xiaozhi"
+devices = ["t-cameraplus-s3", "t-cameraplus-s3-v1.2"]
+files = ["main/boards/lilygo/t-cameraplus-s3/*.h", "main/boards/lilygo/t-cameraplus-s3/*.cc"]
+label = "t-cameraplus-s3"
+defines = ["CONFIG_SPIRAM_MODE_QUAD=1", "CONFIG_CAMERA_OV2640=1", "CONFIG_CAMERA_OV2640_AUTO_DETECT_DVP_INTERFACE_SENSOR=1", "CONFIG_CAMERA_OV2640_DVP_YUV422_240X240_25FPS=1"]
+
+[[map]]
+source = "xiaozhi"
+devices = ["t-circle-s3"]
+files = ["main/boards/lilygo/t-circle-s3/*.h", "main/boards/lilygo/t-circle-s3/*.cc"]
+label = "t-circle-s3"
+
+[[map]]
+source = "xiaozhi"
+devices = ["t-circle-s3-v1.1"]
+files = ["main/boards/lilygo/t-circle-s3-v11/*.h", "main/boards/lilygo/t-circle-s3-v11/*.cc"]
+label = "t-circle-s3-v11"
+
+[[map]]
+source = "xiaozhi"
+devices = ["t-display-p4"]
+files = ["main/boards/lilygo/t-display-p4/*.h", "main/boards/lilygo/t-display-p4/*.cc"]
+label = "t-display-p4"
+
+[[map]]
+source = "xiaozhi"
+devices = ["t-display-s3-pro-mvsrlora"]
+files = ["main/boards/lilygo/t-display-s3-pro-mvsrlora/*.h", "main/boards/lilygo/t-display-s3-pro-mvsrlora/*.cc"]
+label = "t-display-s3-pro-mvsrlora"
+
+[[map]]
+source = "xiaozhi"
+devices = ["atom-echos3r"]
+files = ["main/boards/m5stack/atom-echos3r/*.h", "main/boards/m5stack/atom-echos3r/*.cc"]
+label = "atom-echos3r"
+
+[[map]]
+source = "xiaozhi"
+devices = ["atommatrix-echo-base"]
+files = ["main/boards/m5stack/atommatrix-echo-base/*.h", "main/boards/m5stack/atommatrix-echo-base/*.cc"]
+label = "atommatrix-echo-base"
+
+[[map]]
+source = "xiaozhi"
+devices = ["atoms3-echo-base"]
+files = ["main/boards/m5stack/atoms3-echo-base/*.h", "main/boards/m5stack/atoms3-echo-base/*.cc"]
+label = "atoms3-echo-base"
+
+[[map]]
+source = "xiaozhi"
+devices = ["atoms3r-cam-echo-base", "atoms3r-m12-echo-base"]
+files = ["main/boards/m5stack/atoms3r-cam-m12-echo-base/*.h", "main/boards/m5stack/atoms3r-cam-m12-echo-base/*.cc"]
+label = "atoms3r-cam-m12-echo-base"
+
+[[map]]
+source = "xiaozhi"
+devices = ["atoms3r-echo-base"]
+files = ["main/boards/m5stack/atoms3r-echo-base/*.h", "main/boards/m5stack/atoms3r-echo-base/*.cc"]
+label = "atoms3r-echo-base"
+
+[[map]]
+source = "xiaozhi"
+devices = ["atoms3r-echo-pyramid"]
+files = ["main/boards/m5stack/atoms3r-echo-pyramid/*.h", "main/boards/m5stack/atoms3r-echo-pyramid/*.cc"]
+label = "atoms3r-echo-pyramid"
+defines = ["CONFIG_BOARD_TYPE_M5STACK_ATOM_S3R_ECHO_PYRAMID=1"]
+
+[[map]]
+source = "xiaozhi"
+devices = ["cardputer"]
+files = ["main/boards/m5stack/cardputer/*.h", "main/boards/m5stack/cardputer/*.cc"]
+label = "cardputer"
+
+[[map]]
+source = "xiaozhi"
+devices = ["cardputer-adv"]
+files = ["main/boards/m5stack/cardputer-adv/*.h", "main/boards/m5stack/cardputer-adv/*.cc"]
+label = "cardputer-adv"
+
+[[map]]
+source = "xiaozhi"
+devices = ["chain-captain"]
+files = ["main/boards/m5stack/chain-captain/*.h", "main/boards/m5stack/chain-captain/*.cc"]
+label = "chain-captain"
+
+[[map]]
+source = "xiaozhi"
+devices = ["cores3", "cores3-se"]
+files = ["main/boards/m5stack/core-s3/*.h", "main/boards/m5stack/core-s3/*.cc"]
+label = "core-s3"
+defines = ["CONFIG_SPIRAM_MODE_QUAD=1", "CONFIG_CAMERA_GC0308=1", "CONFIG_CAMERA_GC0308_AUTO_DETECT_DVP_INTERFACE_SENSOR=1", "CONFIG_CAMERA_GC0308_DVP_YUV422_320X240_20FPS=1"]
+
+[[map]]
+source = "xiaozhi"
+devices = ["corep4x"]
+files = ["main/boards/m5stack/corep4x/*.h", "main/boards/m5stack/corep4x/*.cc"]
+label = "corep4x"
+defines = ["CONFIG_BOARD_TYPE_M5STACK_CORE_P4X=1", "CONFIG_SLAVE_IDF_TARGET_ESP32C6=1", "CONFIG_ESP_HOSTED_SDIO_HOST_INTERFACE=1", "CONFIG_ESP_HOSTED_SDIO_4_BIT_BUS=1", "CONFIG_ESP_HOSTED_SDIO_RESET_ACTIVE_HIGH=1", "CONFIG_ESP_HOSTED_SDIO_SLOT_1=1", "CONFIG_ESP_HOSTED_PRIV_SDIO_PIN_CMD_SLOT_1=44", "CONFIG_ESP_HOSTED_PRIV_SDIO_PIN_CLK_SLOT_1=43", "CONFIG_ESP_HOSTED_PRIV_SDIO_PIN_D0_SLOT_1=45", "CONFIG_ESP_HOSTED_PRIV_SDIO_PIN_D1_4BIT_BUS_SLOT_1=46", "CONFIG_ESP_HOSTED_PRIV_SDIO_PIN_D2_4BIT_BUS_SLOT_1=47", "CONFIG_ESP_HOSTED_PRIV_SDIO_PIN_D3_4BIT_BUS_SLOT_1=48", "CONFIG_ESP_HOSTED_SDIO_GPIO_RESET_SLAVE=42", "CONFIG_ESP32P4_REV_MIN_300=1"]
+
+[[map]]
+source = "xiaozhi"
+devices = ["stackchan"]
+files = ["main/boards/m5stack/stackchan/*.h", "main/boards/m5stack/stackchan/*.cc"]
+label = "stackchan"
+defines = ["CONFIG_SPIRAM_MODE_QUAD=1", "CONFIG_CAMERA_GC0308=1", "CONFIG_CAMERA_GC0308_AUTO_DETECT_DVP_INTERFACE_SENSOR=1", "CONFIG_CAMERA_GC0308_DVP_YUV422_320X240_20FPS=1", "CONFIG_USE_EMOTE_MESSAGE_STYLE=1", "CONFIG_USE_HOTSPOT_WIFI_PROVISIONING=1", "CONFIG_MMAP_FILE_NAME_LENGTH=32"]
+
+[[map]]
+source = "xiaozhi"
+devices = ["sticks3"]
+files = ["main/boards/m5stack/stick-s3/*.h", "main/boards/m5stack/stick-s3/*.cc"]
+label = "stick-s3"
+
+[[map]]
+source = "xiaozhi"
+devices = ["sticks3"]
+files = ["main/boards/m5stack/stick-s3/*.h", "main/boards/m5stack/stick-s3/*.cc"]
+label = "stick-s3"
+defines = ["CONFIG_SPIRAM=1"]
+
+[[map]]
+source = "xiaozhi"
+devices = ["stopwatch"]
+files = ["main/boards/m5stack/stopwatch/*.h", "main/boards/m5stack/stopwatch/*.cc"]
+label = "stopwatch"
+defines = ["CONFIG_SPIRAM=1", "CONFIG_SPIRAM_MODE_OCT=1", "CONFIG_SPIRAM_SPEED_80M=1"]
+
+[[map]]
+source = "xiaozhi"
+devices = ["tab5-p4x"]
+files = ["main/boards/m5stack/tab5/*.h", "main/boards/m5stack/tab5/*.cc"]
+label = "tab5"
+defines = ["CONFIG_BOARD_TYPE_M5STACK_CORE_TAB5=1", "CONFIG_CAMERA_SC202CS=1", "CONFIG_XIAOZHI_ENABLE_ROTATE_CAMERA_IMAGE=1", "CONFIG_ESP_HOSTED_PRIV_SDIO_PIN_CMD_SLOT_1=13", "CONFIG_ESP_HOSTED_PRIV_SDIO_PIN_CLK_SLOT_1=12", "CONFIG_ESP_HOSTED_PRIV_SDIO_PIN_D0_SLOT_1=11", "CONFIG_ESP_HOSTED_PRIV_SDIO_PIN_D1_4BIT_BUS_SLOT_1=10", "CONFIG_ESP_HOSTED_PRIV_SDIO_PIN_D2_4BIT_BUS_SLOT_1=9", "CONFIG_ESP_HOSTED_PRIV_SDIO_PIN_D3_4BIT_BUS_SLOT_1=8", "CONFIG_ESP_HOSTED_MEMPOOL_PREFER_SPIRAM=1"]
+
+[[map]]
+source = "xiaozhi"
+devices = ["tab5", "tab5-st7121", "tab5-st7123"]
+files = ["main/boards/m5stack/tab5/*.h", "main/boards/m5stack/tab5/*.cc"]
+label = "tab5"
+defines = ["CONFIG_BOARD_TYPE_M5STACK_CORE_TAB5=1", "CONFIG_CAMERA_SC202CS=1", "CONFIG_XIAOZHI_ENABLE_ROTATE_CAMERA_IMAGE=1", "CONFIG_ESP_HOSTED_PRIV_SDIO_PIN_CMD_SLOT_1=13", "CONFIG_ESP_HOSTED_PRIV_SDIO_PIN_CLK_SLOT_1=12", "CONFIG_ESP_HOSTED_PRIV_SDIO_PIN_D0_SLOT_1=11", "CONFIG_ESP_HOSTED_PRIV_SDIO_PIN_D1_4BIT_BUS_SLOT_1=10", "CONFIG_ESP_HOSTED_PRIV_SDIO_PIN_D2_4BIT_BUS_SLOT_1=9", "CONFIG_ESP_HOSTED_PRIV_SDIO_PIN_D3_4BIT_BUS_SLOT_1=8", "CONFIG_ESP_HOSTED_MEMPOOL_PREFER_SPIRAM=1", "CONFIG_ESP32P4_SELECTS_REV_LESS_V3=1", "CONFIG_ESP32P4_REV_MIN_100=1"]
+
+[[map]]
+source = "xiaozhi"
+devices = ["magiclick-2p4"]
+files = ["main/boards/magiclick/2p4/*.h", "main/boards/magiclick/2p4/*.cc"]
+label = "2p4"
+
+[[map]]
+source = "xiaozhi"
+devices = ["magiclick-2p5", "magiclick-2p5a1"]
+files = ["main/boards/magiclick/2p5/*.h", "main/boards/magiclick/2p5/*.cc"]
+label = "2p5"
+
+[[map]]
+source = "xiaozhi"
+devices = ["magiclick-c3"]
+files = ["main/boards/magiclick/c3/*.h", "main/boards/magiclick/c3/*.cc"]
+label = "c3"
+defines = ["CONFIG_PM_ENABLE=1", "CONFIG_FREERTOS_USE_TICKLESS_IDLE=1"]
+
+[[map]]
+source = "xiaozhi"
+devices = ["magiclick-c3-v2"]
+files = ["main/boards/magiclick/c3-v2/*.h", "main/boards/magiclick/c3-v2/*.cc"]
+label = "c3-v2"
+defines = ["CONFIG_PM_ENABLE=1", "CONFIG_FREERTOS_USE_TICKLESS_IDLE=1"]
+
+[[map]]
+source = "xiaozhi"
+devices = ["maza-ai-esp32-s3"]
+files = ["main/boards/maza-ai/esp32-s3/*.h", "main/boards/maza-ai/esp32-s3/*.cc"]
+label = "esp32-s3"
+
+[[map]]
+source = "xiaozhi"
+devices = ["maza-ai-esp32-s31"]
+files = ["main/boards/maza-ai/esp32-s31/*.h", "main/boards/maza-ai/esp32-s31/*.cc"]
+label = "esp32-s31"
+
+[[map]]
+source = "xiaozhi"
+devices = ["minsi-k08-dual"]
+files = ["main/boards/minsi-k08-dual/*.h", "main/boards/minsi-k08-dual/*.cc"]
+label = "minsi-k08-dual"
+
+[[map]]
+source = "xiaozhi"
+devices = ["mixgo-nova"]
+files = ["main/boards/mixgo-nova/*.h", "main/boards/mixgo-nova/*.cc"]
+label = "mixgo-nova"
+defines = ["CONFIG_SPIRAM_MODE_QUAD=1", "CONFIG_LCD_ST7735_128X160=1"]
+
+[[map]]
+source = "xiaozhi"
+devices = ["movecall-cuican"]
+files = ["main/boards/movecall/cuican-esp32s3/*.h", "main/boards/movecall/cuican-esp32s3/*.cc"]
+label = "cuican-esp32s3"
+defines = ["CONFIG_COMPILER_OPTIMIZATION_SIZE=1"]
+
+[[map]]
+source = "xiaozhi"
+devices = ["movecall-moji"]
+files = ["main/boards/movecall/moji-esp32s3/*.h", "main/boards/movecall/moji-esp32s3/*.cc"]
+label = "moji-esp32s3"
+
+[[map]]
+source = "xiaozhi"
+devices = ["movecall-moji2"]
+files = ["main/boards/movecall/moji2-esp32c5/*.h", "main/boards/movecall/moji2-esp32c5/*.cc"]
+label = "moji2-esp32c5"
+defines = ["CONFIG_FREERTOS_USE_TICKLESS_IDLE=1", "CONFIG_SPIRAM=1", "CONFIG_SPIRAM_MODE_QUAD=1", "CONFIG_SPIRAM_SPEED_80M=1"]
+
+[[map]]
+source = "xiaozhi"
+devices = ["xingzhi-abs-2.0"]
+files = ["main/boards/nologo/xingzhi-abs-2.0/*.h", "main/boards/nologo/xingzhi-abs-2.0/*.cc"]
+label = "xingzhi-abs-2.0"
+
+[[map]]
+source = "xiaozhi"
+devices = ["xingzhi-cube-0.85tft"]
+files = ["main/boards/nologo/xingzhi-cube-0.85tft-ml307/*.h", "main/boards/nologo/xingzhi-cube-0.85tft-ml307/*.cc"]
+label = "xingzhi-cube-0.85tft-ml307"
+
+[[map]]
+source = "xiaozhi"
+devices = ["xingzhi-cube-0.85tft"]
+files = ["main/boards/nologo/xingzhi-cube-0.85tft-wifi/*.h", "main/boards/nologo/xingzhi-cube-0.85tft-wifi/*.cc"]
+label = "xingzhi-cube-0.85tft-wifi"
+
+[[map]]
+source = "xiaozhi"
+devices = ["xingzhi-cube-0.96oled"]
+files = ["main/boards/nologo/xingzhi-cube-0.96oled-ml307/*.h", "main/boards/nologo/xingzhi-cube-0.96oled-ml307/*.cc"]
+label = "xingzhi-cube-0.96oled-ml307"
+
+[[map]]
+source = "xiaozhi"
+devices = ["xingzhi-cube-0.96oled"]
+files = ["main/boards/nologo/xingzhi-cube-0.96oled-wifi/*.h", "main/boards/nologo/xingzhi-cube-0.96oled-wifi/*.cc"]
+label = "xingzhi-cube-0.96oled-wifi"
+
+[[map]]
+source = "xiaozhi"
+devices = ["xingzhi-cube-1.54tft"]
+files = ["main/boards/nologo/xingzhi-cube-1.54tft-ml307/*.h", "main/boards/nologo/xingzhi-cube-1.54tft-ml307/*.cc"]
+label = "xingzhi-cube-1.54tft-ml307"
+
+[[map]]
+source = "xiaozhi"
+devices = ["xingzhi-cube-1.54tft"]
+files = ["main/boards/nologo/xingzhi-cube-1.54tft-wifi/*.h", "main/boards/nologo/xingzhi-cube-1.54tft-wifi/*.cc"]
+label = "xingzhi-cube-1.54tft-wifi"
+
+[[map]]
+source = "xiaozhi"
+devices = ["xingzhi-metal-1.54"]
+files = ["main/boards/nologo/xingzhi-metal-1.54-wifi/*.h", "main/boards/nologo/xingzhi-metal-1.54-wifi/*.cc"]
+label = "xingzhi-metal-1.54-wifi"
+
+[[map]]
+source = "xiaozhi"
+devices = ["nulllab-ai-vox-v3"]
+files = ["main/boards/nulllab-ai-vox-v3/*.h", "main/boards/nulllab-ai-vox-v3/*.cc"]
+label = "nulllab-ai-vox-v3"
+defines = ["CONFIG_ESP_CONSOLE_NONE=1"]
+
+[[map]]
+source = "xiaozhi"
+devices = ["otto-robot", "otto-robot-cam"]
+files = ["main/boards/otto-robot/*.h", "main/boards/otto-robot/*.cc"]
+label = "otto-robot"
+defines = ["CONFIG_HTTPD_WS_SUPPORT=1", "CONFIG_CAMERA_OV2640=1", "CONFIG_CAMERA_OV3660=1", "CONFIG_GC2145_SUPPORT=1"]
+
+[[map]]
+source = "xiaozhi"
+devices = ["es3c35p"]
+files = ["main/boards/quandong/esp32-s3-qspi-3.5/*.h", "main/boards/quandong/esp32-s3-qspi-3.5/*.cc"]
+label = "esp32-s3-qspi-3.5"
+
+[[map]]
+source = "xiaozhi"
+devices = ["es3c40p"]
+files = ["main/boards/quandong/esp32-s3-spi-4.0/*.h", "main/boards/quandong/esp32-s3-spi-4.0/*.cc"]
+label = "esp32-s3-spi-4.0"
+
+[[map]]
+source = "xiaozhi"
+devices = ["rymcu-bigsmart"]
+files = ["main/boards/rymcu/bigsmart/*.h", "main/boards/rymcu/bigsmart/*.cc"]
+label = "bigsmart"
+
+[[map]]
+source = "xiaozhi"
+devices = ["rymcu-bigsmart"]
+files = ["main/boards/rymcu/bigsmart/*.h", "main/boards/rymcu/bigsmart/*.cc"]
+label = "bigsmart"
+
+[[map]]
+source = "xiaozhi"
+devices = ["respeaker-xvf3800"]
+files = ["main/boards/seeed/xiao-esp32s3-respeaker-xvf3800/*.h", "main/boards/seeed/xiao-esp32s3-respeaker-xvf3800/*.cc"]
+label = "xiao-esp32s3-respeaker-xvf3800"
+defines = ["CONFIG_BOARD_TYPE_SEEED_XIAO_ESP32S3_RESPEAKER_XVF3800=1", "CONFIG_ESP_CONSOLE_USB_SERIAL_JTAG=1"]
+
+[[map]]
+source = "xiaozhi"
+devices = ["sensecap-watcher"]
+files = ["main/boards/sensecap-watcher/*.h", "main/boards/sensecap-watcher/*.cc"]
+label = "sensecap-watcher"
+defines = ["CONFIG_IDF_EXPERIMENTAL_FEATURES=1", "CONFIG_FREERTOS_HZ=1000"]
+
+[[map]]
+source = "xiaozhi"
+devices = ["sp-esp32-s3-1.28-box"]
+files = ["main/boards/spotpear/sp-esp32-s3-1.28-box/*.h", "main/boards/spotpear/sp-esp32-s3-1.28-box/*.cc"]
+label = "sp-esp32-s3-1.28-box"
+
+[[map]]
+source = "xiaozhi"
+devices = ["sp-esp32-s3-1.54-muma"]
+files = ["main/boards/spotpear/sp-esp32-s3-1.54-muma/*.h", "main/boards/spotpear/sp-esp32-s3-1.54-muma/*.cc"]
+label = "sp-esp32-s3-1.54-muma"
+
+[[map]]
+source = "xiaozhi"
+devices = ["surfer-c3-1.14tft"]
+files = ["main/boards/surfer-c3-1.14tft/*.h", "main/boards/surfer-c3-1.14tft/*.cc"]
+label = "surfer-c3-1.14tft"
+defines = ["CONFIG_PM_ENABLE=1", "CONFIG_FREERTOS_USE_TICKLESS_IDLE=1", "CONFIG_ESP_CONSOLE_USB_SERIAL_JTAG=1"]
+
+[[map]]
+source = "xiaozhi"
+devices = ["taiji-pi-s3-pdm"]
+files = ["main/boards/taiji-pi-s3/*.h", "main/boards/taiji-pi-s3/*.cc"]
+label = "taiji-pi-s3"
+defines = ["CONFIG_SPIRAM_TRY_ALLOCATE_WIFI_LWIP=1", "CONFIG_TAIJIPAI_I2S_TYPE_PDM=1"]
+
+[[map]]
+source = "xiaozhi"
+devices = ["taiji-pi-s3"]
+files = ["main/boards/taiji-pi-s3/*.h", "main/boards/taiji-pi-s3/*.cc"]
+label = "taiji-pi-s3"
+defines = ["CONFIG_SPIRAM_TRY_ALLOCATE_WIFI_LWIP=1", "CONFIG_TAIJIPAI_I2S_TYPE_STD=1"]
+
+[[map]]
+source = "xiaozhi"
+devices = ["esp32-c5-touch-lcd-1.69"]
+files = ["main/boards/waveshare/esp32-c5-touch-lcd-1.69/*.h", "main/boards/waveshare/esp32-c5-touch-lcd-1.69/*.cc"]
+label = "esp32-c5-touch-lcd-1.69"
+defines = ["CONFIG_FREERTOS_USE_TICKLESS_IDLE=1", "CONFIG_SPIRAM=1", "CONFIG_SPIRAM_MODE_QUAD=1", "CONFIG_SPIRAM_SPEED_80M=1"]
+
+[[map]]
+source = "xiaozhi"
+devices = ["esp32-c5-touch-lcd-2.8"]
+files = ["main/boards/waveshare/esp32-c5-touch-lcd-2.8/*.h", "main/boards/waveshare/esp32-c5-touch-lcd-2.8/*.cc"]
+label = "esp32-c5-touch-lcd-2.8"
+defines = ["CONFIG_SPIRAM=1", "CONFIG_SPIRAM_MODE_QUAD=1", "CONFIG_SPIRAM_SPEED_80M=1"]
+
+[[map]]
+source = "xiaozhi"
+devices = ["esp32-c5-touch-lcd-3.5"]
+files = ["main/boards/waveshare/esp32-c5-touch-lcd-3.5/*.h", "main/boards/waveshare/esp32-c5-touch-lcd-3.5/*.cc"]
+label = "esp32-c5-touch-lcd-3.5"
+defines = ["CONFIG_SPIRAM=1", "CONFIG_SPIRAM_MODE_QUAD=1", "CONFIG_SPIRAM_SPEED_80M=1", "CONFIG_XPOWERS_ESP_IDF_NEW_API=1", "CONFIG_ESP_VIDEO_ENABLE_SPI_VIDEO_DEVICE=1", "CONFIG_CAM_CTLR_SPI_ENABLE_PARLIO=1", "CONFIG_CAMERA_BF3901=1", "CONFIG_CAMERA_BF3901_AUTO_DETECT_SPI_INTERFACE_SENSOR=1", "CONFIG_CAMERA_BF3901_SPI2_YUV422_YUYV_240X320_18FPS=1", "CONFIG_CAMERA_BF3901_SPI2_DEFAULT_FMT_YUV422_YUYV_240X320_18FPS=1", "CONFIG_CAMERA_SENSOR_XCLK_INPUT_24M=1", "CONFIG_CAMERA_XCLK_USE_LEDC=1"]
+
+[[map]]
+source = "xiaozhi"
+devices = ["esp32-c6-epaper-1.54"]
+files = ["main/boards/waveshare/esp32-c6-epaper-1.54/*.h", "main/boards/waveshare/esp32-c6-epaper-1.54/*.cc"]
+label = "esp32-c6-epaper-1.54"
+
+[[map]]
+source = "xiaozhi"
+devices = ["esp32-c6-lcd-0.85"]
+files = ["main/boards/waveshare/esp32-c6-lcd-0.85/*.h", "main/boards/waveshare/esp32-c6-lcd-0.85/*.cc"]
+label = "esp32-c6-lcd-0.85"
+
+[[map]]
+source = "xiaozhi"
+devices = ["esp32-c6-lcd-1.69"]
+files = ["main/boards/waveshare/esp32-c6-lcd-1.69/*.h", "main/boards/waveshare/esp32-c6-lcd-1.69/*.cc"]
+label = "esp32-c6-lcd-1.69"
+
+[[map]]
+source = "xiaozhi"
+devices = ["esp32-c6-touch-amoled-1.32"]
+files = ["main/boards/waveshare/esp32-c6-touch-amoled-1.32/*.h", "main/boards/waveshare/esp32-c6-touch-amoled-1.32/*.cc"]
+label = "esp32-c6-touch-amoled-1.32"
+
+[[map]]
+source = "xiaozhi"
+devices = ["esp32-c6-touch-amoled-1.43"]
+files = ["main/boards/waveshare/esp32-c6-touch-amoled-1.43/*.h", "main/boards/waveshare/esp32-c6-touch-amoled-1.43/*.cc"]
+label = "esp32-c6-touch-amoled-1.43"
+
+[[map]]
+source = "xiaozhi"
+devices = ["esp32-c6-touch-amoled-1.8"]
+files = ["main/boards/waveshare/esp32-c6-touch-amoled-1.8/*.h", "main/boards/waveshare/esp32-c6-touch-amoled-1.8/*.cc"]
+label = "esp32-c6-touch-amoled-1.8"
+
+[[map]]
+source = "xiaozhi"
+devices = ["esp32-c6-touch-amoled-1.8-v2"]
+files = ["main/boards/waveshare/esp32-c6-touch-amoled-1.8-v2/*.h", "main/boards/waveshare/esp32-c6-touch-amoled-1.8-v2/*.cc"]
+label = "esp32-c6-touch-amoled-1.8-v2"
+
+[[map]]
+source = "xiaozhi"
+devices = ["esp32-c6-touch-amoled-2.06"]
+files = ["main/boards/waveshare/esp32-c6-touch-amoled-2.06/*.h", "main/boards/waveshare/esp32-c6-touch-amoled-2.06/*.cc"]
+label = "esp32-c6-touch-amoled-2.06"
+
+[[map]]
+source = "xiaozhi"
+devices = ["esp32-c6-touch-amoled-2.16"]
+files = ["main/boards/waveshare/esp32-c6-touch-amoled-2.16/*.h", "main/boards/waveshare/esp32-c6-touch-amoled-2.16/*.cc"]
+label = "esp32-c6-touch-amoled-2.16"
+defines = ["CONFIG_USE_DEFAULT_MESSAGE_STYLE=1", "CONFIG_USE_MULTILINE_CHAT_MESSAGE=1"]
+
+[[map]]
+source = "xiaozhi"
+devices = ["esp32-c6-lcd-1.54", "esp32-c6-touch-lcd-1.54"]
+files = ["main/boards/waveshare/esp32-c6-touch-lcd-1.54/*.h", "main/boards/waveshare/esp32-c6-touch-lcd-1.54/*.cc"]
+label = "esp32-c6-touch-lcd-1.54"
+
+[[map]]
+source = "xiaozhi"
+devices = ["esp32-c6-touch-lcd-1.83"]
+files = ["main/boards/waveshare/esp32-c6-touch-lcd-1.83/*.h", "main/boards/waveshare/esp32-c6-touch-lcd-1.83/*.cc"]
+label = "esp32-c6-touch-lcd-1.83"
+
+[[map]]
+source = "xiaozhi"
+devices = ["esp32-c6-touch-lcd-2.8"]
+files = ["main/boards/waveshare/esp32-c6-touch-lcd-2.8/*.h", "main/boards/waveshare/esp32-c6-touch-lcd-2.8/*.cc"]
+label = "esp32-c6-touch-lcd-2.8"
+
+[[map]]
+source = "xiaozhi"
+devices = ["esp32-p4-nano-10.1-a"]
+files = ["main/boards/waveshare/esp32-p4-nano/*.h", "main/boards/waveshare/esp32-p4-nano/*.cc"]
+label = "esp32-p4-nano"
+defines = ["CONFIG_CAMERA_OV5647=1", "CONFIG_CAMERA_OV5647_AUTO_DETECT_MIPI_INTERFACE_SENSOR=1", "CONFIG_CAMERA_OV5647_MIPI_RAW8_800X800_50FPS=1", "CONFIG_XIAOZHI_ENABLE_CAMERA_ENDIANNESS_SWAP=1"]
+
+[[map]]
+source = "xiaozhi"
+devices = ["esp32-p4-nano-10.1-a"]
+files = ["main/boards/waveshare/esp32-p4-nano/*.h", "main/boards/waveshare/esp32-p4-nano/*.cc"]
+label = "esp32-p4-nano"
+defines = ["CONFIG_CAMERA_OV5647=1", "CONFIG_CAMERA_OV5647_AUTO_DETECT_MIPI_INTERFACE_SENSOR=1", "CONFIG_CAMERA_OV5647_MIPI_RAW8_800X800_50FPS=1", "CONFIG_XIAOZHI_ENABLE_CAMERA_ENDIANNESS_SWAP=1", "CONFIG_ESP32P4_SELECTS_REV_LESS_V3=1", "CONFIG_ESP32P4_REV_MIN_100=1"]
+
+[[map]]
+source = "xiaozhi"
+devices = ["esp32-p4-wifi6-touch-lcd-8"]
+files = ["main/boards/waveshare/esp32-p4-wifi6-touch-lcd/*.h", "main/boards/waveshare/esp32-p4-wifi6-touch-lcd/*.cc"]
+label = "esp32-p4-wifi6-touch-lcd"
+defines = ["CONFIG_ESP_HOSTED_MEMPOOL_PREFER_SPIRAM=1", "CONFIG_SPIRAM_MALLOC_ALWAYSINTERNAL=0", "CONFIG_BOARD_TYPE_WAVESHARE_ESP32_P4_WIFI6_TOUCH_LCD_8=1", "CONFIG_CAMERA_OV5647=1", "CONFIG_CAMERA_OV5647_AUTO_DETECT_MIPI_INTERFACE_SENSOR=1", "CONFIG_CAMERA_OV5647_MIPI_RAW8_800X800_50FPS=1", "CONFIG_XIAOZHI_ENABLE_CAMERA_ENDIANNESS_SWAP=1"]
+
+[[map]]
+source = "xiaozhi"
+devices = ["esp32-p4-wifi6-touch-lcd-10.1"]
+files = ["main/boards/waveshare/esp32-p4-wifi6-touch-lcd/*.h", "main/boards/waveshare/esp32-p4-wifi6-touch-lcd/*.cc"]
+label = "esp32-p4-wifi6-touch-lcd"
+defines = ["CONFIG_SPIRAM_MALLOC_ALWAYSINTERNAL=0", "CONFIG_BOARD_TYPE_WAVESHARE_ESP32_P4_WIFI6_TOUCH_LCD_10_1=1", "CONFIG_CAMERA_OV5647=1", "CONFIG_CAMERA_OV5647_AUTO_DETECT_MIPI_INTERFACE_SENSOR=1", "CONFIG_CAMERA_OV5647_MIPI_RAW8_800X800_50FPS=1", "CONFIG_XIAOZHI_ENABLE_CAMERA_ENDIANNESS_SWAP=1"]
+
+[[map]]
+source = "xiaozhi"
+devices = ["esp32-p4-wifi6-touch-lcd-10.1"]
+files = ["main/boards/waveshare/esp32-p4-wifi6-touch-lcd/*.h", "main/boards/waveshare/esp32-p4-wifi6-touch-lcd/*.cc"]
+label = "esp32-p4-wifi6-touch-lcd"
+defines = ["CONFIG_SPIRAM_MALLOC_ALWAYSINTERNAL=0", "CONFIG_BOARD_TYPE_WAVESHARE_ESP32_P4_WIFI6_TOUCH_LCD_10_1=1", "CONFIG_CAMERA_OV5647=1", "CONFIG_CAMERA_OV5647_AUTO_DETECT_MIPI_INTERFACE_SENSOR=1", "CONFIG_CAMERA_OV5647_MIPI_RAW8_800X800_50FPS=1", "CONFIG_XIAOZHI_ENABLE_CAMERA_ENDIANNESS_SWAP=1", "CONFIG_ESP32P4_SELECTS_REV_LESS_V3=1", "CONFIG_ESP32P4_REV_MIN_100=1"]
+
+[[map]]
+source = "xiaozhi"
+devices = ["esp32-p4-wifi6-touch-lcd-3.4c"]
+files = ["main/boards/waveshare/esp32-p4-wifi6-touch-lcd/*.h", "main/boards/waveshare/esp32-p4-wifi6-touch-lcd/*.cc"]
+label = "esp32-p4-wifi6-touch-lcd"
+defines = ["CONFIG_SPIRAM_MALLOC_ALWAYSINTERNAL=0", "CONFIG_BOARD_TYPE_WAVESHARE_ESP32_P4_WIFI6_TOUCH_LCD_3_4C=1", "CONFIG_CAMERA_OV5647=1", "CONFIG_CAMERA_OV5647_AUTO_DETECT_MIPI_INTERFACE_SENSOR=1", "CONFIG_CAMERA_OV5647_MIPI_RAW8_800X800_50FPS=1", "CONFIG_XIAOZHI_ENABLE_CAMERA_ENDIANNESS_SWAP=1"]
+
+[[map]]
+source = "xiaozhi"
+devices = ["esp32-p4-wifi6-touch-lcd-3.4c"]
+files = ["main/boards/waveshare/esp32-p4-wifi6-touch-lcd/*.h", "main/boards/waveshare/esp32-p4-wifi6-touch-lcd/*.cc"]
+label = "esp32-p4-wifi6-touch-lcd"
+defines = ["CONFIG_SPIRAM_MALLOC_ALWAYSINTERNAL=0", "CONFIG_BOARD_TYPE_WAVESHARE_ESP32_P4_WIFI6_TOUCH_LCD_3_4C=1", "CONFIG_CAMERA_OV5647=1", "CONFIG_CAMERA_OV5647_AUTO_DETECT_MIPI_INTERFACE_SENSOR=1", "CONFIG_CAMERA_OV5647_MIPI_RAW8_800X800_50FPS=1", "CONFIG_XIAOZHI_ENABLE_CAMERA_ENDIANNESS_SWAP=1", "CONFIG_ESP32P4_SELECTS_REV_LESS_V3=1", "CONFIG_ESP32P4_REV_MIN_100=1"]
+
+[[map]]
+source = "xiaozhi"
+devices = ["esp32-p4-wifi6-touch-lcd-4b"]
+files = ["main/boards/waveshare/esp32-p4-wifi6-touch-lcd/*.h", "main/boards/waveshare/esp32-p4-wifi6-touch-lcd/*.cc"]
+label = "esp32-p4-wifi6-touch-lcd"
+defines = ["CONFIG_SPIRAM_MALLOC_ALWAYSINTERNAL=0", "CONFIG_BOARD_TYPE_WAVESHARE_ESP32_P4_WIFI6_TOUCH_LCD_4B=1", "CONFIG_CAMERA_OV5647=1", "CONFIG_CAMERA_OV5647_AUTO_DETECT_MIPI_INTERFACE_SENSOR=1", "CONFIG_CAMERA_OV5647_MIPI_RAW8_800X800_50FPS=1", "CONFIG_XIAOZHI_ENABLE_CAMERA_ENDIANNESS_SWAP=1"]
+
+[[map]]
+source = "xiaozhi"
+devices = ["esp32-p4-86-panel", "esp32-p4-wifi6-touch-lcd-4b"]
+files = ["main/boards/waveshare/esp32-p4-wifi6-touch-lcd/*.h", "main/boards/waveshare/esp32-p4-wifi6-touch-lcd/*.cc"]
+label = "esp32-p4-wifi6-touch-lcd"
+defines = ["CONFIG_SPIRAM_MALLOC_ALWAYSINTERNAL=0", "CONFIG_BOARD_TYPE_WAVESHARE_ESP32_P4_WIFI6_TOUCH_LCD_4B=1", "CONFIG_CAMERA_OV5647=1", "CONFIG_CAMERA_OV5647_AUTO_DETECT_MIPI_INTERFACE_SENSOR=1", "CONFIG_CAMERA_OV5647_MIPI_RAW8_800X800_50FPS=1", "CONFIG_XIAOZHI_ENABLE_CAMERA_ENDIANNESS_SWAP=1", "CONFIG_ESP32P4_SELECTS_REV_LESS_V3=1", "CONFIG_ESP32P4_REV_MIN_100=1"]
+
+[[map]]
+source = "xiaozhi"
+devices = ["esp32-p4-wifi6-touch-lcd-4c"]
+files = ["main/boards/waveshare/esp32-p4-wifi6-touch-lcd/*.h", "main/boards/waveshare/esp32-p4-wifi6-touch-lcd/*.cc"]
+label = "esp32-p4-wifi6-touch-lcd"
+defines = ["CONFIG_SPIRAM_MALLOC_ALWAYSINTERNAL=0", "CONFIG_BOARD_TYPE_WAVESHARE_ESP32_P4_WIFI6_TOUCH_LCD_4C=1", "CONFIG_CAMERA_OV5647=1", "CONFIG_CAMERA_OV5647_AUTO_DETECT_MIPI_INTERFACE_SENSOR=1", "CONFIG_CAMERA_OV5647_MIPI_RAW8_800X800_50FPS=1", "CONFIG_XIAOZHI_ENABLE_CAMERA_ENDIANNESS_SWAP=1"]
+
+[[map]]
+source = "xiaozhi"
+devices = ["esp32-p4-wifi6-touch-lcd-4c"]
+files = ["main/boards/waveshare/esp32-p4-wifi6-touch-lcd/*.h", "main/boards/waveshare/esp32-p4-wifi6-touch-lcd/*.cc"]
+label = "esp32-p4-wifi6-touch-lcd"
+defines = ["CONFIG_SPIRAM_MALLOC_ALWAYSINTERNAL=0", "CONFIG_BOARD_TYPE_WAVESHARE_ESP32_P4_WIFI6_TOUCH_LCD_4C=1", "CONFIG_CAMERA_OV5647=1", "CONFIG_CAMERA_OV5647_AUTO_DETECT_MIPI_INTERFACE_SENSOR=1", "CONFIG_CAMERA_OV5647_MIPI_RAW8_800X800_50FPS=1", "CONFIG_XIAOZHI_ENABLE_CAMERA_ENDIANNESS_SWAP=1", "CONFIG_ESP32P4_SELECTS_REV_LESS_V3=1", "CONFIG_ESP32P4_REV_MIN_100=1"]
+
+[[map]]
+source = "xiaozhi"
+devices = ["esp32-p4-wifi6-touch-lcd-4.3"]
+files = ["main/boards/waveshare/esp32-p4-wifi6-touch-lcd/*.h", "main/boards/waveshare/esp32-p4-wifi6-touch-lcd/*.cc"]
+label = "esp32-p4-wifi6-touch-lcd"
+defines = ["CONFIG_SPIRAM_MALLOC_ALWAYSINTERNAL=0", "CONFIG_BOARD_TYPE_WAVESHARE_ESP32_P4_WIFI6_TOUCH_LCD_4_3=1", "CONFIG_CAMERA_OV5647=1", "CONFIG_CAMERA_OV5647_AUTO_DETECT_MIPI_INTERFACE_SENSOR=1", "CONFIG_CAMERA_OV5647_MIPI_RAW8_800X800_50FPS=1", "CONFIG_XIAOZHI_ENABLE_CAMERA_ENDIANNESS_SWAP=1"]
+
+[[map]]
+source = "xiaozhi"
+devices = ["esp32-p4-wifi6-touch-lcd-4.3"]
+files = ["main/boards/waveshare/esp32-p4-wifi6-touch-lcd/*.h", "main/boards/waveshare/esp32-p4-wifi6-touch-lcd/*.cc"]
+label = "esp32-p4-wifi6-touch-lcd"
+defines = ["CONFIG_SPIRAM_MALLOC_ALWAYSINTERNAL=0", "CONFIG_BOARD_TYPE_WAVESHARE_ESP32_P4_WIFI6_TOUCH_LCD_4_3=1", "CONFIG_CAMERA_OV5647=1", "CONFIG_CAMERA_OV5647_AUTO_DETECT_MIPI_INTERFACE_SENSOR=1", "CONFIG_CAMERA_OV5647_MIPI_RAW8_800X800_50FPS=1", "CONFIG_XIAOZHI_ENABLE_CAMERA_ENDIANNESS_SWAP=1", "CONFIG_ESP32P4_SELECTS_REV_LESS_V3=1", "CONFIG_ESP32P4_REV_MIN_100=1"]
+
+[[map]]
+source = "xiaozhi"
+devices = ["esp32-p4-wifi6-touch-lcd-5"]
+files = ["main/boards/waveshare/esp32-p4-wifi6-touch-lcd/*.h", "main/boards/waveshare/esp32-p4-wifi6-touch-lcd/*.cc"]
+label = "esp32-p4-wifi6-touch-lcd"
+defines = ["CONFIG_SPIRAM_MALLOC_ALWAYSINTERNAL=0", "CONFIG_BOARD_TYPE_WAVESHARE_ESP32_P4_WIFI6_TOUCH_LCD_5=1", "CONFIG_CAMERA_OV5647=1", "CONFIG_CAMERA_OV5647_AUTO_DETECT_MIPI_INTERFACE_SENSOR=1", "CONFIG_CAMERA_OV5647_MIPI_RAW8_800X800_50FPS=1", "CONFIG_XIAOZHI_ENABLE_CAMERA_ENDIANNESS_SWAP=1"]
+
+[[map]]
+source = "xiaozhi"
+devices = ["esp32-p4-wifi6-touch-lcd-5"]
+files = ["main/boards/waveshare/esp32-p4-wifi6-touch-lcd/*.h", "main/boards/waveshare/esp32-p4-wifi6-touch-lcd/*.cc"]
+label = "esp32-p4-wifi6-touch-lcd"
+defines = ["CONFIG_SPIRAM_MALLOC_ALWAYSINTERNAL=0", "CONFIG_BOARD_TYPE_WAVESHARE_ESP32_P4_WIFI6_TOUCH_LCD_5=1", "CONFIG_CAMERA_OV5647=1", "CONFIG_CAMERA_OV5647_AUTO_DETECT_MIPI_INTERFACE_SENSOR=1", "CONFIG_CAMERA_OV5647_MIPI_RAW8_800X800_50FPS=1", "CONFIG_XIAOZHI_ENABLE_CAMERA_ENDIANNESS_SWAP=1", "CONFIG_ESP32P4_SELECTS_REV_LESS_V3=1", "CONFIG_ESP32P4_REV_MIN_100=1"]
+
+[[map]]
+source = "xiaozhi"
+devices = ["esp32-p4-wifi6-touch-lcd-7"]
+files = ["main/boards/waveshare/esp32-p4-wifi6-touch-lcd/*.h", "main/boards/waveshare/esp32-p4-wifi6-touch-lcd/*.cc"]
+label = "esp32-p4-wifi6-touch-lcd"
+defines = ["CONFIG_SPIRAM_MALLOC_ALWAYSINTERNAL=0", "CONFIG_BOARD_TYPE_WAVESHARE_ESP32_P4_WIFI6_TOUCH_LCD_7=1", "CONFIG_CAMERA_OV5647=1", "CONFIG_CAMERA_OV5647_AUTO_DETECT_MIPI_INTERFACE_SENSOR=1", "CONFIG_CAMERA_OV5647_MIPI_RAW8_800X800_50FPS=1", "CONFIG_XIAOZHI_ENABLE_CAMERA_ENDIANNESS_SWAP=1"]
+
+[[map]]
+source = "xiaozhi"
+devices = ["esp32-p4-wifi6-touch-lcd-7"]
+files = ["main/boards/waveshare/esp32-p4-wifi6-touch-lcd/*.h", "main/boards/waveshare/esp32-p4-wifi6-touch-lcd/*.cc"]
+label = "esp32-p4-wifi6-touch-lcd"
+defines = ["CONFIG_SPIRAM_MALLOC_ALWAYSINTERNAL=0", "CONFIG_BOARD_TYPE_WAVESHARE_ESP32_P4_WIFI6_TOUCH_LCD_7=1", "CONFIG_CAMERA_OV5647=1", "CONFIG_CAMERA_OV5647_AUTO_DETECT_MIPI_INTERFACE_SENSOR=1", "CONFIG_CAMERA_OV5647_MIPI_RAW8_800X800_50FPS=1", "CONFIG_XIAOZHI_ENABLE_CAMERA_ENDIANNESS_SWAP=1", "CONFIG_ESP32P4_SELECTS_REV_LESS_V3=1", "CONFIG_ESP32P4_REV_MIN_100=1"]
+
+[[map]]
+source = "xiaozhi"
+devices = ["esp32-p4-wifi6-touch-lcd-7b"]
+files = ["main/boards/waveshare/esp32-p4-wifi6-touch-lcd/*.h", "main/boards/waveshare/esp32-p4-wifi6-touch-lcd/*.cc"]
+label = "esp32-p4-wifi6-touch-lcd"
+defines = ["CONFIG_SPIRAM_MALLOC_ALWAYSINTERNAL=0", "CONFIG_BOARD_TYPE_WAVESHARE_ESP32_P4_WIFI6_TOUCH_LCD_7B=1", "CONFIG_CAMERA_OV5647=1", "CONFIG_CAMERA_OV5647_AUTO_DETECT_MIPI_INTERFACE_SENSOR=1", "CONFIG_CAMERA_OV5647_MIPI_RAW8_800X800_50FPS=1"]
+
+[[map]]
+source = "xiaozhi"
+devices = ["esp32-p4-wifi6-touch-lcd-7b"]
+files = ["main/boards/waveshare/esp32-p4-wifi6-touch-lcd/*.h", "main/boards/waveshare/esp32-p4-wifi6-touch-lcd/*.cc"]
+label = "esp32-p4-wifi6-touch-lcd"
+defines = ["CONFIG_SPIRAM_MALLOC_ALWAYSINTERNAL=0", "CONFIG_BOARD_TYPE_WAVESHARE_ESP32_P4_WIFI6_TOUCH_LCD_7B=1", "CONFIG_CAMERA_OV5647=1", "CONFIG_CAMERA_OV5647_AUTO_DETECT_MIPI_INTERFACE_SENSOR=1", "CONFIG_CAMERA_OV5647_MIPI_RAW8_800X800_50FPS=1", "CONFIG_XIAOZHI_ENABLE_CAMERA_ENDIANNESS_SWAP=1", "CONFIG_ESP32P4_SELECTS_REV_LESS_V3=1", "CONFIG_ESP32P4_REV_MIN_100=1"]
+
+[[map]]
+source = "xiaozhi"
+devices = ["esp32-p4-wifi6-touch-lcd-8"]
+files = ["main/boards/waveshare/esp32-p4-wifi6-touch-lcd/*.h", "main/boards/waveshare/esp32-p4-wifi6-touch-lcd/*.cc"]
+label = "esp32-p4-wifi6-touch-lcd"
+defines = ["CONFIG_SPIRAM_MALLOC_ALWAYSINTERNAL=0", "CONFIG_BOARD_TYPE_WAVESHARE_ESP32_P4_WIFI6_TOUCH_LCD_8=1", "CONFIG_CAMERA_OV5647=1", "CONFIG_CAMERA_OV5647_AUTO_DETECT_MIPI_INTERFACE_SENSOR=1", "CONFIG_CAMERA_OV5647_MIPI_RAW8_800X800_50FPS=1", "CONFIG_XIAOZHI_ENABLE_CAMERA_ENDIANNESS_SWAP=1", "CONFIG_ESP32P4_SELECTS_REV_LESS_V3=1", "CONFIG_ESP32P4_REV_MIN_100=1"]
+
+[[map]]
+source = "xiaozhi"
+devices = ["esp32-p4-wifi6-touch-lcd-3.5"]
+files = ["main/boards/waveshare/esp32-p4-wifi6-touch-lcd-3.5/*.h", "main/boards/waveshare/esp32-p4-wifi6-touch-lcd-3.5/*.cc"]
+label = "esp32-p4-wifi6-touch-lcd-3.5"
+defines = ["CONFIG_SPIRAM_MALLOC_ALWAYSINTERNAL=0", "CONFIG_BOARD_TYPE_WAVESHARE_ESP32_P4_WIFI6_TOUCH_LCD_3_5=1", "CONFIG_CAMERA_OV5647=1", "CONFIG_CAMERA_OV5647_AUTO_DETECT_MIPI_INTERFACE_SENSOR=1", "CONFIG_XIAOZHI_ENABLE_CAMERA_ENDIANNESS_SWAP=1"]
+
+[[map]]
+source = "xiaozhi"
+devices = ["esp32-p4-wifi6-touch-lcd-3.5"]
+files = ["main/boards/waveshare/esp32-p4-wifi6-touch-lcd-3.5/*.h", "main/boards/waveshare/esp32-p4-wifi6-touch-lcd-3.5/*.cc"]
+label = "esp32-p4-wifi6-touch-lcd-3.5"
+defines = ["CONFIG_SPIRAM_MALLOC_ALWAYSINTERNAL=0", "CONFIG_BOARD_TYPE_WAVESHARE_ESP32_P4_WIFI6_TOUCH_LCD_3_5=1", "CONFIG_CAMERA_OV5647=1", "CONFIG_CAMERA_OV5647_AUTO_DETECT_MIPI_INTERFACE_SENSOR=1", "CONFIG_XIAOZHI_ENABLE_CAMERA_ENDIANNESS_SWAP=1", "CONFIG_ESP32P4_SELECTS_REV_LESS_V3=1", "CONFIG_ESP32P4_REV_MIN_100=1"]
+
+[[map]]
+source = "xiaozhi"
+devices = ["esp32-s3-audio-board"]
+files = ["main/boards/waveshare/esp32-s3-audio-board/*.h", "main/boards/waveshare/esp32-s3-audio-board/*.cc"]
+label = "esp32-s3-audio-board"
+
+[[map]]
+source = "xiaozhi"
+devices = ["esp32-s3-audio-board"]
+files = ["main/boards/waveshare/esp32-s3-audio-board/*.h", "main/boards/waveshare/esp32-s3-audio-board/*.cc"]
+label = "esp32-s3-audio-board"
+defines = ["CONFIG_CAMERA_OV2640=1", "CONFIG_CAMERA_OV2640_AUTO_DETECT_DVP_INTERFACE_SENSOR=1", "CONFIG_CAMERA_OV2640_DVP_YUV422_640X480_6FPS=1", "CONFIG_CAMERA_OV2640_DVP_IF_FORMAT_INDEX_DEFAULT=1", "CONFIG_CAMERA_OV5640=1", "CONFIG_CAMERA_OV5640_AUTO_DETECT_DVP_INTERFACE_SENSOR=1", "CONFIG_CAMERA_OV5640_DVP_YUV422_800X600_10FPS=1", "CONFIG_CAMERA_OV5640_DVP_IF_FORMAT_INDEX_DEFAULT=0"]
+
+[[map]]
+source = "xiaozhi"
+devices = ["esp32-s3-cam-lcd-1.83"]
+files = ["main/boards/waveshare/esp32-s3-cam/*.h", "main/boards/waveshare/esp32-s3-cam/*.cc"]
+label = "esp32-s3-cam"
+defines = ["CONFIG_BOARD_TYPE_WAVESHARE_ESP32_S3_CAM_XXXX=1", "CONFIG_BSP_LCD_SIZE_1_83INCH=1"]
+
+[[map]]
+source = "xiaozhi"
+devices = ["esp32-s3-cam-lcd-2"]
+files = ["main/boards/waveshare/esp32-s3-cam/*.h", "main/boards/waveshare/esp32-s3-cam/*.cc"]
+label = "esp32-s3-cam"
+defines = ["CONFIG_BOARD_TYPE_WAVESHARE_ESP32_S3_CAM_XXXX=1", "CONFIG_BSP_LCD_SIZE_2INCH=1"]
+
+[[map]]
+source = "xiaozhi"
+devices = ["esp32-s3-cam-lcd-2.8"]
+files = ["main/boards/waveshare/esp32-s3-cam/*.h", "main/boards/waveshare/esp32-s3-cam/*.cc"]
+label = "esp32-s3-cam"
+defines = ["CONFIG_BOARD_TYPE_WAVESHARE_ESP32_S3_CAM_XXXX=1", "CONFIG_BSP_LCD_SIZE_2_8INCH=1"]
+
+[[map]]
+source = "xiaozhi"
+devices = ["esp32-s3-cam-lcd-3.5"]
+files = ["main/boards/waveshare/esp32-s3-cam/*.h", "main/boards/waveshare/esp32-s3-cam/*.cc"]
+label = "esp32-s3-cam"
+defines = ["CONFIG_BOARD_TYPE_WAVESHARE_ESP32_S3_CAM_XXXX=1", "CONFIG_BSP_LCD_SIZE_3_5INCH=1"]
+
+[[map]]
+source = "xiaozhi"
+devices = ["esp32-s3-epaper-1.54-v1"]
+files = ["main/boards/waveshare/esp32-s3-epaper-1.54/*.h", "main/boards/waveshare/esp32-s3-epaper-1.54/*.cc"]
+label = "esp32-s3-epaper-1.54"
+defines = ["CONFIG_BOARD_TYPE_WAVESHARE_ESP32_S3_ePaper_1_54_v1=1", "CONFIG_SPIRAM_MODE_QUAD=1", "CONFIG_USE_MULTILINE_CHAT_MESSAGE=1"]
+
+[[map]]
+source = "xiaozhi"
+devices = ["esp32-s3-epaper-1.54-v2"]
+files = ["main/boards/waveshare/esp32-s3-epaper-1.54/*.h", "main/boards/waveshare/esp32-s3-epaper-1.54/*.cc"]
+label = "esp32-s3-epaper-1.54"
+defines = ["CONFIG_BOARD_TYPE_WAVESHARE_ESP32_S3_ePaper_1_54_v2=1", "CONFIG_USE_MULTILINE_CHAT_MESSAGE=1"]
+
+[[map]]
+source = "xiaozhi"
+devices = ["esp32-s3-epaper-3.97"]
+files = ["main/boards/waveshare/esp32-s3-epaper-3.97/*.h", "main/boards/waveshare/esp32-s3-epaper-3.97/*.cc"]
+label = "esp32-s3-epaper-3.97"
+
+[[map]]
+source = "xiaozhi"
+devices = ["esp32-s3-lcd-0.85"]
+files = ["main/boards/waveshare/esp32-s3-lcd-0.85/*.h", "main/boards/waveshare/esp32-s3-lcd-0.85/*.cc"]
+label = "esp32-s3-lcd-0.85"
+
+[[map]]
+source = "xiaozhi"
+devices = ["esp32-s3-rgb-matrix"]
+files = ["main/boards/waveshare/esp32-s3-rgb-matrix/*.h", "main/boards/waveshare/esp32-s3-rgb-matrix/*.cc"]
+label = "esp32-s3-rgb-matrix"
+
+[[map]]
+source = "xiaozhi"
+devices = ["esp32-s3-rgb-matrix"]
+files = ["main/boards/waveshare/esp32-s3-rgb-matrix/*.h", "main/boards/waveshare/esp32-s3-rgb-matrix/*.cc"]
+label = "esp32-s3-rgb-matrix"
+
+[[map]]
+source = "xiaozhi"
+devices = ["esp32-s3-rlcd-4.2"]
+files = ["main/boards/waveshare/esp32-s3-rlcd-4.2/*.h", "main/boards/waveshare/esp32-s3-rlcd-4.2/*.cc"]
+label = "esp32-s3-rlcd-4.2"
+
+[[map]]
+source = "xiaozhi"
+devices = ["esp32-s3-touch-amoled-1.32"]
+files = ["main/boards/waveshare/esp32-s3-touch-amoled-1.32/*.h", "main/boards/waveshare/esp32-s3-touch-amoled-1.32/*.cc"]
+label = "esp32-s3-touch-amoled-1.32"
+
+[[map]]
+source = "xiaozhi"
+devices = ["esp32-s3-touch-amoled-1.43c"]
+files = ["main/boards/waveshare/esp32-s3-touch-amoled-1.43c/*.h", "main/boards/waveshare/esp32-s3-touch-amoled-1.43c/*.cc"]
+label = "esp32-s3-touch-amoled-1.43c"
+
+[[map]]
+source = "xiaozhi"
+devices = ["esp32-s3-touch-amoled-1.43c"]
+files = ["main/boards/waveshare/esp32-s3-touch-amoled-1.43c/*.h", "main/boards/waveshare/esp32-s3-touch-amoled-1.43c/*.cc"]
+label = "esp32-s3-touch-amoled-1.43c"
+
+[[map]]
+source = "xiaozhi"
+devices = ["esp32-s3-touch-amoled-1.75"]
+files = ["main/boards/waveshare/esp32-s3-touch-amoled-1.75/*.h", "main/boards/waveshare/esp32-s3-touch-amoled-1.75/*.cc"]
+label = "esp32-s3-touch-amoled-1.75"
+defines = ["CONFIG_BOARD_TYPE_WAVESHARE_ESP32_S3_TOUCH_AMOLED_1_75=1"]
+
+[[map]]
+source = "xiaozhi"
+devices = ["esp32-s3-touch-amoled-1.75c"]
+files = ["main/boards/waveshare/esp32-s3-touch-amoled-1.75/*.h", "main/boards/waveshare/esp32-s3-touch-amoled-1.75/*.cc"]
+label = "esp32-s3-touch-amoled-1.75"
+defines = ["CONFIG_BOARD_TYPE_WAVESHARE_ESP32_S3_TOUCH_AMOLED_1_75C=1"]
+
+[[map]]
+source = "xiaozhi"
+devices = ["esp32-s3-touch-amoled-1.8"]
+files = ["main/boards/waveshare/esp32-s3-touch-amoled-1.8/*.h", "main/boards/waveshare/esp32-s3-touch-amoled-1.8/*.cc"]
+label = "esp32-s3-touch-amoled-1.8"
+
+[[map]]
+source = "xiaozhi"
+devices = ["esp32-s3-touch-amoled-1.8-v2"]
+files = ["main/boards/waveshare/esp32-s3-touch-amoled-1.8-v2/*.h", "main/boards/waveshare/esp32-s3-touch-amoled-1.8-v2/*.cc"]
+label = "esp32-s3-touch-amoled-1.8-v2"
+
+[[map]]
+source = "xiaozhi"
+devices = ["esp32-s3-touch-amoled-2.06"]
+files = ["main/boards/waveshare/esp32-s3-touch-amoled-2.06/*.h", "main/boards/waveshare/esp32-s3-touch-amoled-2.06/*.cc"]
+label = "esp32-s3-touch-amoled-2.06"
+
+[[map]]
+source = "xiaozhi"
+devices = ["esp32-s3-touch-amoled-2.16"]
+files = ["main/boards/waveshare/esp32-s3-touch-amoled-2.16/*.h", "main/boards/waveshare/esp32-s3-touch-amoled-2.16/*.cc"]
+label = "esp32-s3-touch-amoled-2.16"
+defines = ["CONFIG_BOARD_TYPE_WAVESHARE_ESP32_S3_TOUCH_AMOLED_2_16=1"]
+
+[[map]]
+source = "xiaozhi"
+devices = ["esp32-s3-touch-lcd-1.46"]
+files = ["main/boards/waveshare/esp32-s3-touch-lcd-1.46/*.h", "main/boards/waveshare/esp32-s3-touch-lcd-1.46/*.cc"]
+label = "esp32-s3-touch-lcd-1.46"
+
+[[map]]
+source = "xiaozhi"
+devices = ["esp32-s3-lcd-1.54", "esp32-s3-touch-lcd-1.54"]
+files = ["main/boards/waveshare/esp32-s3-touch-lcd-1.54/*.h", "main/boards/waveshare/esp32-s3-touch-lcd-1.54/*.cc"]
+label = "esp32-s3-touch-lcd-1.54"
+
+[[map]]
+source = "xiaozhi"
+devices = ["esp32-s3-touch-lcd-1.83"]
+files = ["main/boards/waveshare/esp32-s3-touch-lcd-1.83/*.h", "main/boards/waveshare/esp32-s3-touch-lcd-1.83/*.cc"]
+label = "esp32-s3-touch-lcd-1.83"
+
+[[map]]
+source = "xiaozhi"
+devices = ["esp32-s3-touch-lcd-1.85"]
+files = ["main/boards/waveshare/esp32-s3-touch-lcd-1.85/*.h", "main/boards/waveshare/esp32-s3-touch-lcd-1.85/*.cc"]
+label = "esp32-s3-touch-lcd-1.85"
+
+[[map]]
+source = "xiaozhi"
+devices = ["esp32-s3-touch-lcd-1.85b"]
+files = ["main/boards/waveshare/esp32-s3-touch-lcd-1.85b/*.h", "main/boards/waveshare/esp32-s3-touch-lcd-1.85b/*.cc"]
+label = "esp32-s3-touch-lcd-1.85b"
+
+[[map]]
+source = "xiaozhi"
+devices = ["esp32-s3-touch-lcd-1.85c"]
+files = ["main/boards/waveshare/esp32-s3-touch-lcd-1.85c/*.h", "main/boards/waveshare/esp32-s3-touch-lcd-1.85c/*.cc"]
+label = "esp32-s3-touch-lcd-1.85c"
+
+[[map]]
+source = "xiaozhi"
+devices = ["esp32-s3-touch-lcd-3.49"]
+files = ["main/boards/waveshare/esp32-s3-touch-lcd-3.49/*.h", "main/boards/waveshare/esp32-s3-touch-lcd-3.49/*.cc"]
+label = "esp32-s3-touch-lcd-3.49"
+
+[[map]]
+source = "xiaozhi"
+devices = ["esp32-s3-touch-lcd-3.49"]
+files = ["main/boards/waveshare/esp32-s3-touch-lcd-3.49/*.h", "main/boards/waveshare/esp32-s3-touch-lcd-3.49/*.cc"]
+label = "esp32-s3-touch-lcd-3.49"
+
+[[map]]
+source = "xiaozhi"
+devices = ["esp32-s3-touch-lcd-3.49-v2"]
+files = ["main/boards/waveshare/esp32-s3-touch-lcd-3.49-v2/*.h", "main/boards/waveshare/esp32-s3-touch-lcd-3.49-v2/*.cc"]
+label = "esp32-s3-touch-lcd-3.49-v2"
+
+[[map]]
+source = "xiaozhi"
+devices = ["esp32-s3-touch-lcd-3.49-v2"]
+files = ["main/boards/waveshare/esp32-s3-touch-lcd-3.49-v2/*.h", "main/boards/waveshare/esp32-s3-touch-lcd-3.49-v2/*.cc"]
+label = "esp32-s3-touch-lcd-3.49-v2"
+
+[[map]]
+source = "xiaozhi"
+devices = ["esp32-s3-touch-lcd-3.5"]
+files = ["main/boards/waveshare/esp32-s3-touch-lcd-3.5/*.h", "main/boards/waveshare/esp32-s3-touch-lcd-3.5/*.cc"]
+label = "esp32-s3-touch-lcd-3.5"
+defines = ["CONFIG_CAMERA_OV2640=1", "CONFIG_CAMERA_OV2640_AUTO_DETECT_DVP_INTERFACE_SENSOR=1", "CONFIG_CAMERA_OV2640_DVP_YUV422_640X480_6FPS=1", "CONFIG_CAMERA_OV2640_DVP_IF_FORMAT_INDEX_DEFAULT=1", "CONFIG_CAMERA_OV5640=1", "CONFIG_CAMERA_OV5640_AUTO_DETECT_DVP_INTERFACE_SENSOR=1", "CONFIG_CAMERA_OV5640_DVP_YUV422_800X600_10FPS=1", "CONFIG_CAMERA_OV5640_DVP_IF_FORMAT_INDEX_DEFAULT=0"]
+
+[[map]]
+source = "xiaozhi"
+devices = ["esp32-s3-touch-lcd-3.5b"]
+files = ["main/boards/waveshare/esp32-s3-touch-lcd-3.5b/*.h", "main/boards/waveshare/esp32-s3-touch-lcd-3.5b/*.cc"]
+label = "esp32-s3-touch-lcd-3.5b"
+defines = ["CONFIG_CAMERA_OV2640=1", "CONFIG_CAMERA_OV2640_AUTO_DETECT_DVP_INTERFACE_SENSOR=1", "CONFIG_CAMERA_OV2640_DVP_YUV422_640X480_6FPS=1", "CONFIG_CAMERA_OV2640_DVP_IF_FORMAT_INDEX_DEFAULT=1", "CONFIG_CAMERA_OV5640=1", "CONFIG_CAMERA_OV5640_AUTO_DETECT_DVP_INTERFACE_SENSOR=1", "CONFIG_CAMERA_OV5640_DVP_YUV422_800X600_10FPS=1", "CONFIG_CAMERA_OV5640_DVP_IF_FORMAT_INDEX_DEFAULT=0"]
+
+[[map]]
+source = "xiaozhi"
+devices = ["esp32-s3-touch-lcd-4.3c"]
+files = ["main/boards/waveshare/esp32-s3-touch-lcd-4.3c/*.h", "main/boards/waveshare/esp32-s3-touch-lcd-4.3c/*.cc"]
+label = "esp32-s3-touch-lcd-4.3c"
+defines = ["CONFIG_BOARD_TYPE_WAVESHARE_ESP32_S3_TOUCH_LCD_4_3C=1", "CONFIG_SPIRAM_FETCH_INSTRUCTIONS=1", "CONFIG_SPIRAM_RODATA=1"]
+
+[[map]]
+source = "xiaozhi"
+devices = ["esp32-s3-touch-lcd-4b"]
+files = ["main/boards/waveshare/esp32-s3-touch-lcd-4b/*.h", "main/boards/waveshare/esp32-s3-touch-lcd-4b/*.cc"]
+label = "esp32-s3-touch-lcd-4b"
+
+[[map]]
+source = "xiaozhi"
+devices = ["esp32-s3-touch-lcd-7c"]
+files = ["main/boards/waveshare/esp32-s3-touch-lcd-7c/*.h", "main/boards/waveshare/esp32-s3-touch-lcd-7c/*.cc"]
+label = "esp32-s3-touch-lcd-7c"
+defines = ["CONFIG_BOARD_TYPE_WAVESHARE_ESP32_S3_TOUCH_LCD_7C=1", "CONFIG_SPIRAM_FETCH_INSTRUCTIONS=1", "CONFIG_SPIRAM_RODATA=1"]
+
+[[map]]
+source = "xiaozhi"
+devices = ["esp32-touch-lcd-3.5"]
+files = ["main/boards/waveshare/esp32-touch-lcd-3.5/*.h", "main/boards/waveshare/esp32-touch-lcd-3.5/*.cc"]
+label = "esp32-touch-lcd-3.5"
+
+[[map]]
+source = "xiaozhi"
+devices = ["esp32-cgc"]
+files = ["main/boards/wdmomo/esp32-cgc/*.h", "main/boards/wdmomo/esp32-cgc/*.cc"]
+label = "esp32-cgc"
+defines = ["CONFIG_LCD_ST7735_128X128=1"]
+
+[[map]]
+source = "xiaozhi"
+devices = ["esp32-cgc-144"]
+files = ["main/boards/wdmomo/esp32-cgc-144/*.h", "main/boards/wdmomo/esp32-cgc-144/*.cc"]
+label = "esp32-cgc-144"
+
+[[map]]
+source = "xiaozhi"
+devices = ["wk-esp32-s3-dev"]
+files = ["main/boards/wk-esp32s3-dev/*.h", "main/boards/wk-esp32s3-dev/*.cc"]
+label = "wk-esp32s3-dev"
+
+[[map]]
+source = "xiaozhi"
+devices = ["xmini-c3"]
+files = ["main/boards/xmini/c3/*.h", "main/boards/xmini/c3/*.cc"]
+label = "c3"
+defines = ["CONFIG_PM_ENABLE=1", "CONFIG_FREERTOS_USE_TICKLESS_IDLE=1", "CONFIG_ESP_CONSOLE_USB_SERIAL_JTAG=1"]
+
+[[map]]
+source = "xiaozhi"
+devices = ["xmini-c3-4g"]
+files = ["main/boards/xmini/c3-4g/*.h", "main/boards/xmini/c3-4g/*.cc"]
+label = "c3-4g"
+defines = ["CONFIG_PM_ENABLE=1", "CONFIG_FREERTOS_USE_TICKLESS_IDLE=1", "CONFIG_ESP_CONSOLE_USB_SERIAL_JTAG=1"]
+
+[[map]]
+source = "xiaozhi"
+devices = ["xmini-c3-v3"]
+files = ["main/boards/xmini/c3-v3/*.h", "main/boards/xmini/c3-v3/*.cc"]
+label = "c3-v3"
+defines = ["CONFIG_PM_ENABLE=1", "CONFIG_FREERTOS_USE_TICKLESS_IDLE=1", "CONFIG_ESP_CONSOLE_USB_SERIAL_JTAG=1"]
+
+[[map]]
+source = "xiaozhi"
+devices = ["aipi-lite"]
+files = ["main/boards/xorigin/aipi-lite/*.h", "main/boards/xorigin/aipi-lite/*.cc"]
+label = "aipi-lite"
+
+[[map]]
+source = "xiaozhi"
+devices = ["yunliao-s3"]
+files = ["main/boards/yunliao-s3/*.h", "main/boards/yunliao-s3/*.cc"]
+label = "yunliao-s3"
+
+[[map]]
+source = "xiaozhi"
+devices = ["zectrix-note4"]
+files = ["main/boards/zectrix/zectrix-s3-epaper-4.2/*.h", "main/boards/zectrix/zectrix-s3-epaper-4.2/*.cc"]
+label = "zectrix-s3-epaper-4.2"
+defines = ["CONFIG_USE_MULTILINE_CHAT_MESSAGE=1"]
+
+[[map]]
+source = "xiaozhi"
+devices = ["zhengchen-1.54tft"]
+files = ["main/boards/zhengchen/1.54tft-ml307/*.h", "main/boards/zhengchen/1.54tft-ml307/*.cc"]
+label = "1.54tft-ml307"
+
+[[map]]
+source = "xiaozhi"
+devices = ["zhengchen-1.54tft"]
+files = ["main/boards/zhengchen/1.54tft-wifi/*.h", "main/boards/zhengchen/1.54tft-wifi/*.cc"]
+label = "1.54tft-wifi"
+
+[[map]]
+source = "xiaozhi"
+devices = ["zhengchen-cam"]
+files = ["main/boards/zhengchen/cam/*.h", "main/boards/zhengchen/cam/*.cc"]
+label = "cam"
+defines = ["CONFIG_LWIP_TCPIP_RECVMBOX_SIZE=48", "CONFIG_ESP_WIFI_DYNAMIC_RX_BUFFER_NUM=32", "CONFIG_ESP_WIFI_TASK_PINNED_TO_CORE_1=1"]
+
+[[map]]
+source = "zephyr"
+devices = ["core2-v1.0", "core2-v1.1", "core2-v1.3"]
+files = ["boards/m5stack/m5stack_core2/*.dts*"]
+
+[[map]]
+source = "zephyr"
+devices = ["cores3", "cores3-se"]
+files = ["boards/m5stack/m5stack_cores3/*.dts*"]
+
+[[map]]
+source = "zephyr"
+devices = ["fire"]
+files = ["boards/m5stack/m5stack_fire/*.dts*"]
+
+[[map]]
+source = "zephyr"
+devices = ["atoms3"]
+files = ["boards/m5stack/m5stack_atoms3/*.dts*"]
+
+[[map]]
+source = "zephyr"
+devices = ["atoms3-lite"]
+files = ["boards/m5stack/m5stack_atoms3_lite/*.dts*"]
+
+[[map]]
+source = "zephyr"
+devices = ["stackchan"]
+files = ["boards/m5stack/m5stack_stackchan/*.dts*"]
+
+[[map]]
+source = "zephyr"
+devices = ["stamps3"]
+files = ["boards/m5stack/m5stack_stamps3/*.dts*"]
+
+[[map]]
+source = "zephyr"
+devices = ["sticks3"]
+files = ["boards/m5stack/m5stack_sticks3/*.dts*"]
+
+[[map]]
+source = "zephyr"
+devices = ["stickc-plus"]
+files = ["boards/m5stack/m5stickc_plus/*.dts*"]
+
+[[map]]
+source = "zephyr"
+devices = ["esp32-p4-function-ev-board"]
+files = ["boards/espressif/esp32p4_function_ev_board/*.dts*"]
+
+[[map]]
+source = "zephyr"
+devices = ["esp32-p4x-function-ev-board"]
+files = ["boards/espressif/esp32p4x_function_ev_board/*.dts*"]
+
+[[map]]
+source = "zephyr"
+devices = ["esp32-s31-function-coreboard-1"]
+files = ["boards/espressif/esp32s31_function_coreboard/*.dts*"]
+
+[[map]]
+source = "zephyr"
+devices = ["esp32-s3-box-3"]
+files = ["boards/espressif/esp32s3_box3/*.dts*"]
+
+[[map]]
+source = "zephyr"
+devices = ["esp32-s3-eye"]
+files = ["boards/espressif/esp32s3_eye/*.dts*"]
+
+[[map]]
+source = "zephyr"
+devices = ["esp-sensairshuttle"]
+files = ["boards/espressif/esp_sensairshuttle/*.dts*"]
+
+[[map]]
+source = "zephyr"
+devices = ["t-deck"]
+files = ["boards/lilygo/t_deck/*.dts*"]
+
+[[map]]
+source = "zephyr"
+devices = ["szpi-esp32c3"]
+files = ["boards/others/esp32c3_lckfb/*.dts*"]
+
+[[map]]
+source = "zephyr"
+devices = ["xiao-esp32s3", "xiao-esp32s3-sense", "xiao-esp32s3-sense-ov2640", "xiao-esp32s3-sense-ov3660"]
+files = ["boards/seeed/xiao_esp32s3/*.dts*"]
+
+[[map]]
+source = "zephyr"
+devices = ["esp32-s3-rlcd-4.2"]
+files = ["boards/waveshare/esp32s3_rlcd_4_2/*.dts*"]
+
+[[map]]
+source = "zephyr"
+devices = ["esp32-s3-touch-amoled-1.75c"]
+files = ["boards/waveshare/esp32s3_touch_amoled_1_75c/*.dts*"]
+
+[[map]]
+source = "circuitpython"
+devices = ["atom-echo"]
+files = ["ports/espressif/boards/m5stack_atom_echo/*.[ch]"]
+
+[[map]]
+source = "circuitpython"
+devices = ["atoms3"]
+files = ["ports/espressif/boards/m5stack_atoms3/*.[ch]"]
+
+[[map]]
+source = "circuitpython"
+devices = ["atoms3-lite"]
+files = ["ports/espressif/boards/m5stack_atoms3_lite/*.[ch]"]
+
+[[map]]
+source = "circuitpython"
+devices = ["atoms3r"]
+files = ["ports/espressif/boards/m5stack_atoms3r/*.[ch]"]
+
+[[map]]
+source = "circuitpython"
+devices = ["cardputer"]
+files = ["ports/espressif/boards/m5stack_cardputer/*.[ch]"]
+
+[[map]]
+source = "circuitpython"
+devices = ["core2-v1.0"]
+files = ["ports/espressif/boards/m5stack_core2/*.[ch]"]
+
+[[map]]
+source = "circuitpython"
+devices = ["core-basic"]
+files = ["ports/espressif/boards/m5stack_core_basic/*.[ch]"]
+
+[[map]]
+source = "circuitpython"
+devices = ["fire"]
+files = ["ports/espressif/boards/m5stack_core_fire/*.[ch]"]
+
+[[map]]
+source = "circuitpython"
+devices = ["cores3"]
+files = ["ports/espressif/boards/m5stack_cores3/*.[ch]"]
+
+[[map]]
+source = "circuitpython"
+devices = ["cores3-se"]
+files = ["ports/espressif/boards/m5stack_cores3_se/*.[ch]"]
+
+[[map]]
+source = "circuitpython"
+devices = ["dial"]
+files = ["ports/espressif/boards/m5stack_dial/*.[ch]"]
+
+[[map]]
+source = "circuitpython"
+devices = ["paper"]
+files = ["ports/espressif/boards/m5stack_m5paper/*.[ch]"]
+
+[[map]]
+source = "circuitpython"
+devices = ["stamps3"]
+files = ["ports/espressif/boards/m5stack_stamp_s3/*.[ch]"]
+
+[[map]]
+source = "circuitpython"
+devices = ["stickc"]
+files = ["ports/espressif/boards/m5stack_stick_c/*.[ch]"]
+
+[[map]]
+source = "circuitpython"
+devices = ["stickc-plus"]
+files = ["ports/espressif/boards/m5stack_stick_c_plus/*.[ch]"]
+
+[[map]]
+source = "circuitpython"
+devices = ["stickc-plus2"]
+files = ["ports/espressif/boards/m5stack_stick_c_plus2/*.[ch]"]
+
+[[map]]
+source = "circuitpython"
+devices = ["tab5"]
+files = ["ports/espressif/boards/m5stack_tab5/*.[ch]"]
+
+[[map]]
+source = "circuitpython"
+devices = ["esp32-p4-function-ev-board"]
+files = ["ports/espressif/boards/espressif_esp32p4_function_ev/*.[ch]"]
+
+[[map]]
+source = "circuitpython"
+devices = ["esp32-p4x-function-ev-board"]
+files = ["ports/espressif/boards/espressif_esp32p4x_function_ev/*.[ch]"]
+
+[[map]]
+source = "circuitpython"
+devices = ["esp32-s31-korvo-1"]
+files = ["ports/espressif/boards/espressif_esp32s31_korvo_1/*.[ch]"]
+
+[[map]]
+source = "circuitpython"
+devices = ["esp32-s3-box"]
+files = ["ports/espressif/boards/espressif_esp32s3_box/*.[ch]"]
+
+[[map]]
+source = "circuitpython"
+devices = ["esp32-s3-box-3"]
+files = ["ports/espressif/boards/espressif_esp32s3_box_3/*.[ch]"]
+
+[[map]]
+source = "circuitpython"
+devices = ["esp32-s3-box-lite"]
+files = ["ports/espressif/boards/espressif_esp32s3_box_lite/*.[ch]"]
+
+[[map]]
+source = "circuitpython"
+devices = ["esp32-s3-eye"]
+files = ["ports/espressif/boards/espressif_esp32s3_eye/*.[ch]"]
+
+[[map]]
+source = "circuitpython"
+devices = ["esp32-s3-lcd-ev-board-v1.4"]
+files = ["ports/espressif/boards/espressif_esp32s3_lcd_ev/*.[ch]"]
+
+[[map]]
+source = "circuitpython"
+devices = ["esp32-s3-lcd-ev-board"]
+files = ["ports/espressif/boards/espressif_esp32s3_lcd_ev_v1.5/*.[ch]"]
+
+[[map]]
+source = "circuitpython"
+devices = ["esp32-s3-usb-otg"]
+files = ["ports/espressif/boards/espressif_esp32s3_usb_otg_n8/*.[ch]"]
+
+[[map]]
+source = "circuitpython"
+devices = ["t-deck"]
+files = ["ports/espressif/boards/lilygo_tdeck/*.[ch]"]
+
+[[map]]
+source = "circuitpython"
+devices = ["t-display-s3"]
+files = ["ports/espressif/boards/lilygo_tdisplay_s3/*.[ch]"]
+
+[[map]]
+source = "circuitpython"
+devices = ["xiao-esp32s3-sense"]
+files = ["ports/espressif/boards/seeed_xiao_esp32_s3_sense/*.[ch]"]
+
+[[map]]
+source = "circuitpython"
+devices = ["esp32-s3-touch-amoled-1.75"]
+files = ["ports/espressif/boards/waveshare_esp32_s3_amoled_175/*.[ch]"]
+
+[[map]]
+source = "circuitpython"
+devices = ["esp32-s3-touch-amoled-1.75c"]
+files = ["ports/espressif/boards/waveshare_esp32_s3_amoled_175c/*.[ch]"]
+
+[[map]]
+source = "arduino"
+devices = ["atom-echo", "atommatrix-echo-base"]
+files = ["variants/m5stack_atom/pins_arduino.h"]
+
+[[map]]
+source = "arduino"
+devices = ["atoms3", "atoms3-lite"]
+files = ["variants/m5stack_atoms3/pins_arduino.h"]
+
+[[map]]
+source = "arduino"
+devices = ["cardputer"]
+files = ["variants/m5stack_cardputer/pins_arduino.h"]
+
+[[map]]
+source = "arduino"
+devices = ["core-basic", "core-gray", "m5go"]
+files = ["variants/m5stack_core/pins_arduino.h"]
+
+[[map]]
+source = "arduino"
+devices = ["core2-v1.0", "core2-v1.1", "core2-v1.3"]
+files = ["variants/m5stack_core2/pins_arduino.h"]
+
+[[map]]
+source = "arduino"
+devices = ["core-ink"]
+files = ["variants/m5stack_coreink/pins_arduino.h"]
+
+[[map]]
+source = "arduino"
+devices = ["cores3", "cores3-se"]
+files = ["variants/m5stack_cores3/pins_arduino.h"]
+
+[[map]]
+source = "arduino"
+devices = ["dial"]
+files = ["variants/m5stack_dial/pins_arduino.h"]
+
+[[map]]
+source = "arduino"
+devices = ["fire"]
+files = ["variants/m5stack_fire/pins_arduino.h"]
+
+[[map]]
+source = "arduino"
+devices = ["paper"]
+files = ["variants/m5stack_paper/pins_arduino.h"]
+
+[[map]]
+source = "arduino"
+devices = ["stamps3"]
+files = ["variants/m5stack_stamp_s3/pins_arduino.h"]
+
+[[map]]
+source = "arduino"
+devices = ["stickc"]
+files = ["variants/m5stack_stickc/pins_arduino.h"]
+
+[[map]]
+source = "arduino"
+devices = ["stickc-plus"]
+files = ["variants/m5stack_stickc_plus/pins_arduino.h"]
+
+[[map]]
+source = "arduino"
+devices = ["stickc-plus2"]
+files = ["variants/m5stack_stickc_plus2/pins_arduino.h"]
+
+[[map]]
+source = "arduino"
+devices = ["tab5"]
+files = ["variants/m5stack_tab5/pins_arduino.h"]
+
+[[map]]
+source = "arduino"
+devices = ["esp32-s3-box"]
+files = ["variants/esp32s3box/pins_arduino.h"]
+
+[[map]]
+source = "arduino"
+devices = ["esp32-s3-usb-otg"]
+files = ["variants/esp32s3usbotg/pins_arduino.h"]
+
+[[map]]
+source = "arduino"
+devices = ["dfrobot-esp32-s3-ai-camera"]
+files = ["variants/dfrobot_esp32s3_ai_cam/pins_arduino.h"]
+
+[[map]]
+source = "arduino"
+devices = ["t-deck"]
+files = ["variants/lilygo_tdeck/pins_arduino.h"]
+
+[[map]]
+source = "arduino"
+devices = ["t-display-s3", "t-display-s3-touch"]
+files = ["variants/lilygo_t_display_s3/pins_arduino.h"]
+
+[[map]]
+source = "arduino"
+devices = ["xiao-esp32s3", "xiao-esp32s3-sense"]
+files = ["variants/XIAO_ESP32S3/pins_arduino.h"]
+
+[[map]]
+source = "arduino"
+devices = ["esp32-s3-rgb-matrix"]
+files = ["variants/waveshare_esp32_s3_rgb_matrix/pins_arduino.h"]
+
+[[map]]
+source = "arduino"
+devices = ["esp32-s3-touch-amoled-1.75"]
+files = ["variants/waveshare_esp32_s3_touch_amoled_175/pins_arduino.h"]
+
+[[map]]
+source = "arduino"
+devices = ["esp32-s3-touch-amoled-1.75c"]
+files = ["variants/waveshare_esp32_s3_touch_amoled_175c/pins_arduino.h"]
+
+[[map]]
+source = "arduino"
+devices = ["esp32-s3-touch-amoled-1.8", "esp32-s3-touch-amoled-1.8-v2"]
+files = ["variants/waveshare_esp32_s3_touch_amoled_18/pins_arduino.h"]
+
+[[map]]
+source = "arduino"
+devices = ["esp32-s3-touch-amoled-2.06"]
+files = ["variants/waveshare_esp32_s3_touch_amoled_206/pins_arduino.h"]
+
+[[map]]
+source = "arduino"
+devices = ["esp32-s3-touch-lcd-1.46"]
+files = ["variants/waveshare_esp32_s3_touch_lcd_146/pins_arduino.h"]
+
+[[map]]
+source = "arduino"
+devices = ["esp32-s3-touch-lcd-1.85"]
+files = ["variants/waveshare_esp32_s3_touch_lcd_185/pins_arduino.h"]
+
+[[map]]
+source = "arduino"
+devices = ["esp32-s3-touch-lcd-1.85c"]
+files = ["variants/waveshare_esp32_s3_touch_lcd_185_box/pins_arduino.h"]
+
+[[map]]
+source = "arduino"
+devices = ["esp32-s3-touch-lcd-4.3c"]
+files = ["variants/waveshare_esp32_s3_touch_lcd_43c/pins_arduino.h"]
+
+[[map]]
+source = "arduino"
+devices = ["esp32-s3-touch-lcd-7c"]
+files = ["variants/waveshare_esp32_s3_touch_lcd_7c/pins_arduino.h"]
+
+[[map]]
+source = "meshtastic"
+devices = ["core-basic"]
+files = ["variants/esp32/m5stack_core/variant.h"]
+
+[[map]]
+source = "meshtastic"
+devices = ["core-ink"]
+files = ["variants/esp32/m5stack_coreink/variant.h"]
+
+[[map]]
+source = "meshtastic"
+devices = ["cores3"]
+files = ["variants/esp32s3/m5stack_cores3/variant.h"]
+
+[[map]]
+source = "meshtastic"
+devices = ["cardputer-adv"]
+files = ["variants/esp32s3/m5stack_cardputer_adv/variant.h"]
+
+[[map]]
+source = "meshtastic"
+devices = ["t-deck"]
+files = ["variants/esp32s3/t-deck/variant.h"]
+
+[[map]]
+source = "meshtastic"
+devices = ["xiao-esp32s3"]
+files = ["variants/esp32s3/seeed_xiao_s3/variant.h"]
+
+[[map]]
+source = "esp-claw"
+devices = ["dfrobot-esp32-s3-ai-camera"]
+files = ["application/edge_agent/boards/dfrobot/dfrobot_ai_camera/board_*.yaml"]
+
+[[map]]
+source = "esp-claw"
+devices = ["unihiker-k10"]
+files = ["application/edge_agent/boards/dfrobot/dfrobot_k10/board_*.yaml"]
+
+[[map]]
+source = "esp-claw"
+devices = ["esp32-p4-function-ev-board"]
+files = ["application/edge_agent/boards/espressif/esp32_p4_function_ev/board_*.yaml"]
+
+[[map]]
+source = "esp-claw"
+devices = ["esp32-s31-korvo-1"]
+files = ["application/edge_agent/boards/espressif/esp32_s31_korvo1/board_*.yaml"]
+
+[[map]]
+source = "esp-claw"
+devices = ["esp32-s3-box-3"]
+files = ["application/edge_agent/boards/espressif/esp_box_3/board_*.yaml"]
+
+[[map]]
+source = "esp-claw"
+devices = ["esp-mosaico"]
+files = ["application/edge_agent/boards/espressif/esp_mosaico/board_*.yaml"]
+
+[[map]]
+source = "esp-claw"
+devices = ["esp-sensairshuttle"]
+files = ["application/edge_agent/boards/espressif/esp_SensairShuttle/board_*.yaml"]
+
+[[map]]
+source = "esp-claw"
+devices = ["esp-sparkbot"]
+files = ["application/edge_agent/boards/espressif/esp_sparkbot/board_*.yaml"]
+
+[[map]]
+source = "esp-claw"
+devices = ["esp-vocat"]
+files = ["application/edge_agent/boards/espressif/esp_vocat_board_v1_2/board_*.yaml"]
+
+[[map]]
+source = "esp-claw"
+devices = ["eda-robot-pro"]
+files = ["application/edge_agent/boards/lceda-course-examples/eda_robot_pro/board_*.yaml"]
+
+[[map]]
+source = "esp-claw"
+devices = ["eda-super-bear"]
+files = ["application/edge_agent/boards/lceda-course-examples/eda_super_bear/board_*.yaml"]
+
+[[map]]
+source = "esp-claw"
+devices = ["eda-tv-pro"]
+files = ["application/edge_agent/boards/lceda-course-examples/eda_tv_pro/board_*.yaml"]
+
+[[map]]
+source = "esp-claw"
+devices = ["t-display-p4"]
+files = ["application/edge_agent/boards/lilygo/lilygo_t_display_p4_v1/board_*.yaml"]
+
+[[map]]
+source = "esp-claw"
+devices = ["t-display-s3", "t-display-s3-touch"]
+files = ["application/edge_agent/boards/lilygo/lilygo_t_display_s3/board_*.yaml"]
+
+[[map]]
+source = "esp-claw"
+devices = ["cores3"]
+files = ["application/edge_agent/boards/m5stack/m5stack_cores3/board_*.yaml"]
+
+[[map]]
+source = "esp-claw"
+devices = ["sticks3"]
+files = ["application/edge_agent/boards/m5stack/m5stack_sticks3/board_*.yaml"]
+
+[[map]]
+source = "esp-claw"
+devices = ["tab5"]
+files = ["application/edge_agent/boards/m5stack/m5stack_tab5/board_*.yaml"]
+
+[[map]]
+source = "esp-claw"
+devices = ["movecall-cuican"]
+files = ["application/edge_agent/boards/movecall/movecall_cuican_esp32s3/board_*.yaml"]
+
+[[map]]
+source = "esp-claw"
+devices = ["movecall-moji"]
+files = ["application/edge_agent/boards/movecall/movecall_moji_esp32s3/board_*.yaml"]
+
+[[map]]
+source = "esp-claw"
+devices = ["movecall-moji2"]
+files = ["application/edge_agent/boards/movecall/movecall_moji2_esp32c5/board_*.yaml"]
+
+[[map]]
+source = "esp-claw"
+devices = ["xiao-esp32s3-sense"]
+files = ["application/edge_agent/boards/seeedstudio/xiao_esp32s3_sense/board_*.yaml"]
+
+[[map]]
+source = "esp-claw"
+devices = ["esp32-p4-nano-10.1-a"]
+files = ["application/edge_agent/boards/waveshare/waveshare_esp32_p4_nano/board_*.yaml"]
+
+[[map]]
+source = "esp-claw"
+devices = ["esp32-s3-rlcd-4.2"]
+files = ["application/edge_agent/boards/waveshare/waveshare_ESP32_S3_RLCD_4_2/board_*.yaml"]
+
+[[map]]
+source = "esp-claw"
+devices = ["esp32-s3-touch-amoled-2.16"]
+files = ["application/edge_agent/boards/waveshare/waveshare_ESP32_S3_Touch_AMOLED_2_16/board_*.yaml"]
+
+[[map]]
+source = "esp-brookesia"
+devices = ["esp32-p4-function-ev-board"]
+files = ["hal/brookesia_hal_boards/boards/espressif/esp32_p4_function_ev/board_*.yaml"]
+
+[[map]]
+source = "esp-brookesia"
+devices = ["esp32-p4x-function-ev-board"]
+files = ["hal/brookesia_hal_boards/boards/espressif/esp32_p4x_function_ev/board_*.yaml"]
+
+[[map]]
+source = "esp-brookesia"
+devices = ["esp32-s31-korvo-1"]
+files = ["hal/brookesia_hal_boards/boards/espressif/esp32_s31_korvo1/board_*.yaml"]
+
+[[map]]
+source = "esp-brookesia"
+devices = ["esp32-s3-korvo-2"]
+files = ["hal/brookesia_hal_boards/boards/espressif/esp32_s3_korvo2_v3/board_*.yaml"]
+
+[[map]]
+source = "esp-brookesia"
+devices = ["esp32-s3-box-3"]
+files = ["hal/brookesia_hal_boards/boards/espressif/esp_box_3/board_*.yaml"]
+
+[[map]]
+source = "esp-brookesia"
+devices = ["esp-mosaico"]
+files = ["hal/brookesia_hal_boards/boards/espressif/esp_mosaico_v1_2/board_*.yaml"]
+
+[[map]]
+source = "esp-brookesia"
+devices = ["esp-sensairshuttle"]
+files = ["hal/brookesia_hal_boards/boards/espressif/esp_sensair_shuttle/board_*.yaml"]
+
+[[map]]
+source = "esp-brookesia"
+devices = ["esp-vocat-v1.0"]
+files = ["hal/brookesia_hal_boards/boards/espressif/esp_vocat_board_v1_0/board_*.yaml"]
+
+[[map]]
+source = "esp-brookesia"
+devices = ["esp-vocat"]
+files = ["hal/brookesia_hal_boards/boards/espressif/esp_vocat_board_v1_2/board_*.yaml"]
+
+[[map]]
+source = "esp-brookesia"
+devices = ["rymcu-bigsmart"]
+files = ["hal/brookesia_hal_boards/boards/rymcu/rymcu_bigsmart/board_*.yaml"]
+
+[[map]]
+source = "esp-brookesia"
+devices = ["esp32-s3-touch-amoled-1.75c"]
+files = ["hal/brookesia_hal_boards/boards/waveshare/esp32_s3_touch_amoled_1_75c/board_*.yaml"]
+
+[[map]]
+source = "esp-brookesia"
+devices = ["esp32-s3-touch-amoled-1.8", "esp32-s3-touch-amoled-1.8-v2"]
+files = ["hal/brookesia_hal_boards/boards/waveshare/esp32_s3_touch_amoled_1_8/board_*.yaml"]
+
+[[map]]
+source = "esp-brookesia"
+devices = ["esp32-s3-touch-amoled-2.16"]
+files = ["hal/brookesia_hal_boards/boards/waveshare/esp32_s3_touch_amoled_2_16/board_*.yaml"]
+
+[[map]]
+source = "esp-bsp"
+devices = ["esp32-p4-function-ev-board", "esp32-p4x-function-ev-board"]
+files = ["bsp/esp32_p4_function_ev_board/include/bsp/*.h", "bsp/esp32_p4_function_ev_board/*.c", "bsp/esp32_p4_function_ev_board/src/*.c"]
+
+[[map]]
+source = "esp-bsp"
+devices = ["esp32-s31-korvo-1"]
+files = ["bsp/esp32_s31_korvo_1/include/bsp/*.h", "bsp/esp32_s31_korvo_1/*.c", "bsp/esp32_s31_korvo_1/src/*.c"]
+
+[[map]]
+source = "esp-bsp"
+devices = ["esp32-s3-eye"]
+files = ["bsp/esp32_s3_eye/include/bsp/*.h", "bsp/esp32_s3_eye/*.c", "bsp/esp32_s3_eye/src/*.c"]
+
+[[map]]
+source = "esp-bsp"
+devices = ["esp32-s3-korvo-1"]
+files = ["bsp/esp32_s3_korvo_1/include/bsp/*.h", "bsp/esp32_s3_korvo_1/*.c", "bsp/esp32_s3_korvo_1/src/*.c"]
+
+[[map]]
+source = "esp-bsp"
+devices = ["esp32-s3-korvo-2"]
+files = ["bsp/esp32_s3_korvo_2/include/bsp/*.h", "bsp/esp32_s3_korvo_2/*.c", "bsp/esp32_s3_korvo_2/src/*.c"]
+
+[[map]]
+source = "esp-bsp"
+devices = ["esp32-s3-lcd-ev-board", "esp32-s3-lcd-ev-board-v1.4", "esp32-s3-lcd-ev-board-2"]
+files = ["bsp/esp32_s3_lcd_ev_board/include/bsp/*.h", "bsp/esp32_s3_lcd_ev_board/*.c", "bsp/esp32_s3_lcd_ev_board/src/*.c"]
+
+[[map]]
+source = "esp-bsp"
+devices = ["esp32-s3-usb-otg"]
+files = ["bsp/esp32_s3_usb_otg/include/bsp/*.h", "bsp/esp32_s3_usb_otg/*.c", "bsp/esp32_s3_usb_otg/src/*.c"]
+
+[[map]]
+source = "esp-bsp"
+devices = ["esp32-s3-box"]
+files = ["bsp/esp-box/include/bsp/*.h", "bsp/esp-box/*.c", "bsp/esp-box/src/*.c"]
+
+[[map]]
+source = "esp-bsp"
+devices = ["esp32-s3-box-3", "esp32-s3-box-3-tt21100"]
+files = ["bsp/esp-box-3/include/bsp/*.h", "bsp/esp-box-3/*.c", "bsp/esp-box-3/src/*.c"]
+
+[[map]]
+source = "esp-bsp"
+devices = ["esp32-s3-box-lite"]
+files = ["bsp/esp-box-lite/include/bsp/*.h", "bsp/esp-box-lite/*.c", "bsp/esp-box-lite/src/*.c"]
+
+[[map]]
+source = "esp-bsp"
+devices = ["esp-sensairshuttle"]
+files = ["bsp/esp_sensairshuttle/include/bsp/*.h", "bsp/esp_sensairshuttle/*.c", "bsp/esp_sensairshuttle/src/*.c"]
+
+[[map]]
+source = "esp-bsp"
+devices = ["esp-vocat"]
+files = ["bsp/esp_vocat/include/bsp/*.h", "bsp/esp_vocat/*.c", "bsp/esp_vocat/src/*.c"]
+
+[[map]]
+source = "esp-bsp"
+devices = ["atoms3"]
+files = ["bsp/m5_atom_s3/include/bsp/*.h", "bsp/m5_atom_s3/*.c", "bsp/m5_atom_s3/src/*.c"]
+
+[[map]]
+source = "esp-bsp"
+devices = ["dial"]
+files = ["bsp/m5dial/include/bsp/*.h", "bsp/m5dial/*.c", "bsp/m5dial/src/*.c"]
+
+[[map]]
+source = "esp-bsp"
+devices = ["core-basic"]
+files = ["bsp/m5stack_core/include/bsp/*.h", "bsp/m5stack_core/*.c", "bsp/m5stack_core/src/*.c"]
+
+[[map]]
+source = "esp-bsp"
+devices = ["core2-v1.0"]
+files = ["bsp/m5stack_core_2/include/bsp/*.h", "bsp/m5stack_core_2/*.c", "bsp/m5stack_core_2/src/*.c"]
+
+[[map]]
+source = "esp-bsp"
+devices = ["cores3"]
+files = ["bsp/m5stack_core_s3/include/bsp/*.h", "bsp/m5stack_core_s3/*.c", "bsp/m5stack_core_s3/src/*.c"]
+
+[[map]]
+source = "esp-bsp"
+devices = ["stopwatch"]
+files = ["bsp/m5stack_stopwatch/include/bsp/*.h", "bsp/m5stack_stopwatch/*.c", "bsp/m5stack_stopwatch/src/*.c"]
+
+[[map]]
+source = "esp-bsp"
+devices = ["tab5"]
+files = ["bsp/m5stack_tab5/include/bsp/*.h", "bsp/m5stack_tab5/*.c", "bsp/m5stack_tab5/src/*.c"]
+
+[[map]]
+source = "waveshare-bsp"
+devices = ["esp32-c6-touch-amoled-1.32"]
+files = ["bsp/esp32_c6_touch_amoled_1_32/include/bsp/*.h", "bsp/esp32_c6_touch_amoled_1_32/*.c", "bsp/esp32_c6_touch_amoled_1_32/src/*.c"]
+
+[[map]]
+source = "waveshare-bsp"
+devices = ["esp32-c6-touch-amoled-1.8", "esp32-c6-touch-amoled-1.8-v2"]
+files = ["bsp/esp32_c6_touch_amoled_1_8/include/bsp/*.h", "bsp/esp32_c6_touch_amoled_1_8/*.c", "bsp/esp32_c6_touch_amoled_1_8/src/*.c"]
+
+[[map]]
+source = "waveshare-bsp"
+devices = ["esp32-c6-touch-amoled-2.06"]
+files = ["bsp/esp32_c6_touch_amoled_2_06/include/bsp/*.h", "bsp/esp32_c6_touch_amoled_2_06/*.c", "bsp/esp32_c6_touch_amoled_2_06/src/*.c"]
+
+[[map]]
+source = "waveshare-bsp"
+devices = ["esp32-p4-nano-10.1-a"]
+files = ["bsp/esp32_p4_nano/include/bsp/*.h", "bsp/esp32_p4_nano/*.c", "bsp/esp32_p4_nano/src/*.c"]
+
+[[map]]
+source = "waveshare-bsp"
+devices = ["esp32-p4-wifi6-touch-lcd-3.5"]
+files = ["bsp/esp32_p4_wifi6_touch_lcd_3_5/include/bsp/*.h", "bsp/esp32_p4_wifi6_touch_lcd_3_5/*.c", "bsp/esp32_p4_wifi6_touch_lcd_3_5/src/*.c"]
+
+[[map]]
+source = "waveshare-bsp"
+devices = ["esp32-p4-wifi6-touch-lcd-4.3"]
+files = ["bsp/esp32_p4_wifi6_touch_lcd_4_3/include/bsp/*.h", "bsp/esp32_p4_wifi6_touch_lcd_4_3/*.c", "bsp/esp32_p4_wifi6_touch_lcd_4_3/src/*.c"]
+
+[[map]]
+source = "waveshare-bsp"
+devices = ["esp32-p4-wifi6-touch-lcd-4b"]
+files = ["bsp/esp32_p4_wifi6_touch_lcd_4b/include/bsp/*.h", "bsp/esp32_p4_wifi6_touch_lcd_4b/*.c", "bsp/esp32_p4_wifi6_touch_lcd_4b/src/*.c"]
+
+[[map]]
+source = "waveshare-bsp"
+devices = ["esp32-p4-wifi6-touch-lcd-5"]
+files = ["bsp/esp32_p4_wifi6_touch_lcd_5/include/bsp/*.h", "bsp/esp32_p4_wifi6_touch_lcd_5/*.c", "bsp/esp32_p4_wifi6_touch_lcd_5/src/*.c"]
+
+[[map]]
+source = "waveshare-bsp"
+devices = ["esp32-p4-wifi6-touch-lcd-7b"]
+files = ["bsp/esp32_p4_wifi6_touch_lcd_7b/include/bsp/*.h", "bsp/esp32_p4_wifi6_touch_lcd_7b/*.c", "bsp/esp32_p4_wifi6_touch_lcd_7b/src/*.c"]
+
+[[map]]
+source = "waveshare-bsp"
+devices = ["esp32-p4-wifi6-touch-lcd-7", "esp32-p4-wifi6-touch-lcd-8", "esp32-p4-wifi6-touch-lcd-10.1"]
+files = ["bsp/esp32_p4_wifi6_touch_lcd_x/include/bsp/*.h", "bsp/esp32_p4_wifi6_touch_lcd_x/*.c", "bsp/esp32_p4_wifi6_touch_lcd_x/src/*.c"]
+
+[[map]]
+source = "waveshare-bsp"
+devices = ["esp32-p4-wifi6-touch-lcd-3.4c", "esp32-p4-wifi6-touch-lcd-4c"]
+files = ["bsp/esp32_p4_wifi6_touch_lcd_xc/include/bsp/*.h", "bsp/esp32_p4_wifi6_touch_lcd_xc/*.c", "bsp/esp32_p4_wifi6_touch_lcd_xc/src/*.c"]
+
+[[map]]
+source = "waveshare-bsp"
+devices = ["esp32-s3-cam", "esp32-s3-cam-lcd-1.83", "esp32-s3-cam-lcd-2", "esp32-s3-cam-lcd-2.8", "esp32-s3-cam-lcd-3.5"]
+files = ["bsp/esp32_s3_cam_ovxxxx/include/bsp/*.h", "bsp/esp32_s3_cam_ovxxxx/*.c", "bsp/esp32_s3_cam_ovxxxx/src/*.c"]
+
+[[map]]
+source = "waveshare-bsp"
+devices = ["esp32-s3-touch-amoled-1.32"]
+files = ["bsp/esp32_s3_touch_amoled_1_32/include/bsp/*.h", "bsp/esp32_s3_touch_amoled_1_32/*.c", "bsp/esp32_s3_touch_amoled_1_32/src/*.c"]
+
+[[map]]
+source = "waveshare-bsp"
+devices = ["esp32-s3-touch-amoled-1.75"]
+files = ["bsp/esp32_s3_touch_amoled_1_75/include/bsp/*.h", "bsp/esp32_s3_touch_amoled_1_75/*.c", "bsp/esp32_s3_touch_amoled_1_75/src/*.c"]
+
+[[map]]
+source = "waveshare-bsp"
+devices = ["esp32-s3-touch-amoled-1.75c"]
+files = ["bsp/esp32_s3_touch_amoled_1_75c/include/bsp/*.h", "bsp/esp32_s3_touch_amoled_1_75c/*.c", "bsp/esp32_s3_touch_amoled_1_75c/src/*.c"]
+
+[[map]]
+source = "waveshare-bsp"
+devices = ["esp32-s3-touch-amoled-1.8", "esp32-s3-touch-amoled-1.8-v2"]
+files = ["bsp/esp32_s3_touch_amoled_1_8/include/bsp/*.h", "bsp/esp32_s3_touch_amoled_1_8/*.c", "bsp/esp32_s3_touch_amoled_1_8/src/*.c"]
+
+[[map]]
+source = "waveshare-bsp"
+devices = ["esp32-s3-touch-amoled-2.06"]
+files = ["bsp/esp32_s3_touch_amoled_2_06/include/bsp/*.h", "bsp/esp32_s3_touch_amoled_2_06/*.c", "bsp/esp32_s3_touch_amoled_2_06/src/*.c"]
+
+[[map]]
+source = "waveshare-bsp"
+devices = ["esp32-s3-touch-amoled-2.16"]
+files = ["bsp/esp32_s3_touch_amoled_2_16/include/bsp/*.h", "bsp/esp32_s3_touch_amoled_2_16/*.c", "bsp/esp32_s3_touch_amoled_2_16/src/*.c"]
+
+[[map]]
+source = "waveshare-bsp"
+devices = ["esp32-s3-touch-lcd-1.83"]
+files = ["bsp/esp32_s3_touch_lcd_1_83/include/bsp/*.h", "bsp/esp32_s3_touch_lcd_1_83/*.c", "bsp/esp32_s3_touch_lcd_1_83/src/*.c"]
+
+[[map]]
+source = "waveshare-bsp"
+devices = ["esp32-s3-touch-lcd-4.3c"]
+files = ["bsp/esp32_s3_touch_lcd_4_3c/include/bsp/*.h", "bsp/esp32_s3_touch_lcd_4_3c/*.c", "bsp/esp32_s3_touch_lcd_4_3c/src/*.c"]
+
+[[map]]
+source = "waveshare-bsp"
+devices = ["esp32-s3-touch-lcd-4b"]
+files = ["bsp/esp32_s3_touch_lcd_4b/include/bsp/*.h", "bsp/esp32_s3_touch_lcd_4b/*.c", "bsp/esp32_s3_touch_lcd_4b/src/*.c"]
+
+[[map]]
+source = "display-panel"
+devices = ["esp32-p4-function-ev-board"]
+files = ["src/board/supported/espressif/BOARD_ESPRESSIF_ESP32_P4_FUNCTION_EV_BOARD.h"]
+
+[[map]]
+source = "display-panel"
+devices = ["esp32-s3-box"]
+files = ["src/board/supported/espressif/BOARD_ESPRESSIF_ESP32_S3_BOX.h"]
+
+[[map]]
+source = "display-panel"
+devices = ["esp32-s3-box-3"]
+files = ["src/board/supported/espressif/BOARD_ESPRESSIF_ESP32_S3_BOX_3.h"]
+
+[[map]]
+source = "display-panel"
+devices = ["esp32-s3-box-lite"]
+files = ["src/board/supported/espressif/BOARD_ESPRESSIF_ESP32_S3_BOX_LITE.h"]
+
+[[map]]
+source = "display-panel"
+devices = ["esp32-s3-eye"]
+files = ["src/board/supported/espressif/BOARD_ESPRESSIF_ESP32_S3_EYE.h"]
+
+[[map]]
+source = "display-panel"
+devices = ["esp32-s3-korvo-2"]
+files = ["src/board/supported/espressif/BOARD_ESPRESSIF_ESP32_S3_KORVO_2.h"]
+
+[[map]]
+source = "display-panel"
+devices = ["esp32-s3-lcd-ev-board-v1.4"]
+files = ["src/board/supported/espressif/BOARD_ESPRESSIF_ESP32_S3_LCD_EV_BOARD.h"]
+
+[[map]]
+source = "display-panel"
+devices = ["esp32-s3-lcd-ev-board"]
+files = ["src/board/supported/espressif/BOARD_ESPRESSIF_ESP32_S3_LCD_EV_BOARD_V1_5.h"]
+
+[[map]]
+source = "display-panel"
+devices = ["esp32-s3-lcd-ev-board-2"]
+files = ["src/board/supported/espressif/BOARD_ESPRESSIF_ESP32_S3_LCD_EV_BOARD_2_V1_5.h"]
+
+[[map]]
+source = "display-panel"
+devices = ["esp32-s3-usb-otg"]
+files = ["src/board/supported/espressif/BOARD_ESPRESSIF_ESP32_S3_USB_OTG.h"]
+
+[[map]]
+source = "display-panel"
+devices = ["core2-v1.0"]
+files = ["src/board/supported/m5stack/BOARD_M5STACK_M5CORE2.h"]
+
+[[map]]
+source = "display-panel"
+devices = ["cores3"]
+files = ["src/board/supported/m5stack/BOARD_M5STACK_M5CORES3.h"]
+
+[[map]]
+source = "display-panel"
+devices = ["dial"]
+files = ["src/board/supported/m5stack/BOARD_M5STACK_M5DIAL.h"]
+
+[[map]]
+source = "display-panel"
+devices = ["esp32-p4-nano-10.1-a"]
+files = ["src/board/supported/waveshare/BOARD_WAVESHARE_ESP32_P4_NANO.h"]
+
+[[map]]
+source = "display-panel"
+devices = ["esp32-s3-touch-lcd-1.85"]
+files = ["src/board/supported/waveshare/BOARD_WAVESHARE_ESP32_S3_TOUCH_LCD_1_85.h"]
+
+[[map]]
+source = "display-panel"
+devices = ["esp32-s3-touch-lcd-1.85c"]
+files = ["src/board/supported/waveshare/BOARD_WAVESHARE_ESP32_S3_TOUCH_LCD_1_85_C.h"]
+
+[[map]]
+source = "display-panel"
+devices = ["wtp4c5mp07s"]
+files = ["src/board/supported/*/BOARD_WIRELESSTAG_WTP4C5MP07S.h"]
+
+[[map]]
+source = "esphome-devices"
+devices = ["esp32-s3-touch-lcd-1.46"]
+files = ["src/docs/devices/waveshare-esp32-s3-touch-lcd-1-46/index.md*"]
+
+[[map]]
+source = "esphome-devices"
+devices = ["core2-v1.1"]
+files = ["src/docs/devices/M5Stack-Core2-V1.1/index.md*"]
+
+[[map]]
+source = "esphome-devices"
+devices = ["core2-v1.0"]
+files = ["src/docs/devices/M5Stack-Core2/index.md*"]
+
+[[map]]
+source = "esphome-devices"
+devices = ["esp32-s3-rlcd-4.2"]
+files = ["src/docs/devices/waveshare-esp32-s3-rlcd-42/index.md*"]
+
+[[map]]
+source = "esphome-devices"
+devices = ["tab5"]
+files = ["src/docs/devices/M5Stack-Tab5/index.md*"]
+
+[[map]]
+source = "esphome-devices"
+devices = ["t-display-s3"]
+files = ["src/docs/devices/Lilygo-TDisplay-S3/index.md*"]
+
+[[map]]
+source = "esphome-devices"
+devices = ["t-display-s3-touch"]
+files = ["src/docs/devices/Lilygo-TDisplay-S3-Touch/index.md*"]
+
+[[map]]
+source = "esphome-devices"
+devices = ["fire"]
+files = ["src/docs/devices/M5Stack-Fire/index.md*"]
+
+[[map]]
+source = "esphome-devices"
+devices = ["esp32-s3-touch-amoled-1.75"]
+files = ["src/docs/devices/Waveshare-ESP32-S3-Touch-AMOLED-1.75/index.md*"]
+
+[[map]]
+source = "esphome-devices"
+devices = ["dial"]
+files = ["src/docs/devices/M5Stack-Dial/index.md*"]
+
+[[map]]
+source = "esphome-devices"
+devices = ["atoms3-lite"]
+files = ["src/docs/devices/M5Stack-AtomS3-Lite/index.md*"]
+
+[[map]]
+source = "esphome-devices"
+devices = ["esp32-p4-nano-10.1-a"]
+files = ["src/docs/devices/Waveshare-ESP32-P4-Nano/index.md*"]
+
+[[map]]
+source = "esphome-devices"
+devices = ["sensecap-watcher"]
+files = ["src/docs/devices/Seeed-SenseCAP-Watcher/index.md*"]
+
+[[map]]
+source = "esphome-devices"
+devices = ["stickc-plus2"]
+files = ["src/docs/devices/M5Stack-M5StickC-PLUS2/index.md*"]
+
+[[map]]
+source = "esphome-devices"
+devices = ["cores3"]
+files = ["src/docs/devices/M5Stack-CoreS3/index.md*"]
+
+[[map]]
+source = "esphome-devices"
+devices = ["jc4827w543"]
+files = ["src/docs/devices/Guition-JC4827543C/index.md*"]
+
+[[map]]
+source = "esphome-devices"
+devices = ["stickc-plus"]
+files = ["src/docs/devices/M5Stack-M5StickC-PLUS/index.md*"]
+
+[[map]]
+source = "ha-voice"
+devices = ["esp32-s3-box"]
+files = ["esp32-s3-box/esp32-s3-box.yaml"]
+
+[[map]]
+source = "ha-voice"
+devices = ["esp32-s3-box-3"]
+files = ["esp32-s3-box-3/esp32-s3-box-3.yaml"]
+
+[[map]]
+source = "ha-voice"
+devices = ["esp32-s3-box-lite"]
+files = ["esp32-s3-box-lite/esp32-s3-box-lite.yaml"]
+
+[[map]]
+source = "ha-voice"
+devices = ["atom-echo"]
+files = ["m5stack-atom-echo/m5stack-atom-echo.yaml"]
+
+[[map]]
+source = "tactility"
+devices = ["es3c28p"]
+files = ["Devices/es3c28p/*.dts"]
+
+[[map]]
+source = "tactility"
+devices = ["esp32-s31-korvo-1"]
+files = ["Devices/espressif-esp32-s31-korvo-1/*.dts"]
+
+[[map]]
+source = "tactility"
+devices = ["esp-mosaico"]
+files = ["Devices/espressif-esp-mosaico/*.dts"]
+
+[[map]]
+source = "tactility"
+devices = ["jc4880p443"]
+files = ["Devices/guition-jc4880p443ciw/*.dts"]
+
+[[map]]
+source = "tactility"
+devices = ["t-deck"]
+files = ["Devices/lilygo-tdeck/*.dts"]
+
+[[map]]
+source = "tactility"
+devices = ["t-display-s3"]
+files = ["Devices/lilygo-tdisplay-s3/*.dts"]
+
+[[map]]
+source = "tactility"
+devices = ["core2-v1.0"]
+files = ["Devices/m5stack-core2/*.dts"]
+
+[[map]]
+source = "tactility"
+devices = ["cores3"]
+files = ["Devices/m5stack-cores3/*.dts"]
+
+[[map]]
+source = "tactility"
+devices = ["stackchan"]
+files = ["Devices/m5stack-stackchan/*.dts"]
+
+[[map]]
+source = "tactility"
+devices = ["tab5"]
+files = ["Devices/m5stack-tab5/*.dts"]
+
+[[map]]
+source = "tactility"
+devices = ["reterminal-sticky"]
+files = ["Devices/seeed-reterminal-sticky/*.dts"]
+
+[[map]]
+source = "tactility"
+devices = ["esp32-s3-epaper-3.97"]
+files = ["Devices/waveshare-esp32-s3-epaper-397/*.dts"]
+
+[[map]]
+source = "tactility"
+devices = ["esp32-s3-touch-amoled-2.06"]
+files = ["Devices/waveshare-s3-touch-amoled-206/*.dts"]
+
+[[map]]
+source = "nuttx"
+devices = ["esp32-p4-function-ev-board"]
+files = ["boards/risc-v/esp32p4/esp32p4-function-ev-board/src/*.h"]
+
+[[map]]
+source = "nuttx"
+devices = ["tab5"]
+files = ["boards/risc-v/esp32p4/esp32p4-tab5/src/*.h"]
+
+[[map]]
+source = "nuttx"
+devices = ["stickc-plus"]
+files = ["boards/xtensa/esp32/esp32-m5-stickc-plus/src/*.h"]
+
+[[map]]
+source = "nuttx"
+devices = ["esp32-s3-box-3"]
+files = ["boards/xtensa/esp32s3/esp32s3-box/src/*.h"]
+
+[[map]]
+source = "nuttx"
+devices = ["esp32-s3-eye"]
+files = ["boards/xtensa/esp32s3/esp32s3-eye/src/*.h"]
+
+[[map]]
+source = "nuttx"
+devices = ["esp32-s3-korvo-2"]
+files = ["boards/xtensa/esp32s3/esp32s3-korvo-2/src/*.h"]
+
+[[map]]
+source = "nuttx"
+devices = ["esp32-s3-lcd-ev-board"]
+files = ["boards/xtensa/esp32s3/esp32s3-lcd-ev/src/*.h"]
+
+[[map]]
+source = "nuttx"
+devices = ["cardputer"]
+files = ["boards/xtensa/esp32s3/esp32s3-m5-cardputer/src/*.h"]
+
+[[map]]
+source = "nuttx"
+devices = ["esp32-s3-touch-amoled-2.16"]
+files = ["boards/xtensa/esp32s3/esp32s3-touch-amoled-216/src/*.h"]
+
+[[map]]
+source = "nuttx"
+devices = ["xiao-esp32s3"]
+files = ["boards/xtensa/esp32s3/esp32s3-xiao/src/*.h"]
+
+[[map]]
+source = "nuttx"
+devices = ["szpi-esp32s3"]
+files = ["boards/xtensa/esp32s3/lckfb-szpi-esp32s3/src/*.h"]
+
+[[map]]
+source = "bruce"
+devices = ["es3c28p"]
+files = ["boards/ES3C28P/*.ini"]
+
+[[map]]
+source = "bruce"
+devices = ["t-deck"]
+files = ["boards/lilygo-t-deck/*.ini"]
+
+[[map]]
+source = "bruce"
+devices = ["t-display-s3", "t-display-s3-touch"]
+files = ["boards/lilygo-t-display-s3/*.ini"]
+
+[[map]]
+source = "bruce"
+devices = ["cardputer"]
+files = ["boards/m5stack-cardputer/*.ini"]
+
+[[map]]
+source = "bruce"
+devices = ["core-basic"]
+files = ["boards/m5stack-core/*.ini"]
+
+[[map]]
+source = "bruce"
+devices = ["core2-v1.0"]
+files = ["boards/m5stack-core2/*.ini"]
+
+[[map]]
+source = "bruce"
+devices = ["cores3"]
+files = ["boards/m5stack-cores3/*.ini"]
+
+[[map]]
+source = "bruce"
+devices = ["stickc-plus2"]
+files = ["boards/m5stack-cplus2/*.ini"]
+
+[[map]]
+source = "bruce"
+devices = ["stackchan"]
+files = ["boards/m5stack-stackchan/*.ini"]
+
+[[map]]
+source = "bruce"
+devices = ["sticks3"]
+files = ["boards/m5stack-sticks3/*.ini"]
+
+[[map]]
+source = "bruce"
+devices = ["tab5"]
+files = ["boards/m5stack-tab5/*.ini"]
+
+[[map]]
+source = "bruce"
+devices = ["atoms3"]
+files = ["boards/m5stack-atoms3/*.ini"]
+
+[[map]]
+source = "bruce"
+devices = ["esp32-c5-touch-lcd-3.5"]
+files = ["boards/waveshare-c5-35/*.ini"]
+
+[[map]]
+source = "m5unified"
+devices = ["cores3"]
+files = ["src/M5Unified.inl"]
+names = ["board_M5StackCoreS3"]
+
+[[map]]
+source = "m5unified"
+devices = ["cores3-se"]
+files = ["src/M5Unified.inl"]
+names = ["board_M5StackCoreS3SE"]
+
+[[map]]
+source = "m5unified"
+devices = ["stackchan"]
+files = ["src/M5Unified.inl"]
+names = ["board_M5StackChan"]
+
+[[map]]
+source = "m5unified"
+devices = ["sticks3"]
+files = ["src/M5Unified.inl"]
+names = ["board_M5StickS3"]
+
+[[map]]
+source = "m5unified"
+devices = ["stamps3"]
+files = ["src/M5Unified.inl"]
+names = ["board_M5StampS3"]
+
+[[map]]
+source = "m5unified"
+devices = ["dial"]
+files = ["src/M5Unified.inl"]
+names = ["board_M5Dial"]
+
+[[map]]
+source = "m5unified"
+devices = ["cardputer"]
+files = ["src/M5Unified.inl"]
+names = ["board_M5Cardputer"]
+
+[[map]]
+source = "m5unified"
+devices = ["cardputer-adv"]
+files = ["src/M5Unified.inl"]
+names = ["board_M5CardputerADV"]
+
+[[map]]
+source = "m5unified"
+devices = ["atoms3r"]
+files = ["src/M5Unified.inl"]
+names = ["board_M5AtomS3R"]
+
+[[map]]
+source = "m5unified"
+devices = ["atom-echos3r"]
+files = ["src/M5Unified.inl"]
+names = ["board_M5AtomVoiceS3R"]
+
+[[map]]
+source = "m5unified"
+devices = ["atoms3r-cam-echo-base"]
+files = ["src/M5Unified.inl"]
+names = ["board_M5AtomS3RCam"]
+
+[[map]]
+source = "m5unified"
+devices = ["chain-captain"]
+files = ["src/M5Unified.inl"]
+names = ["board_M5ChainCaptain"]
+
+[[map]]
+source = "m5unified"
+devices = ["stopwatch"]
+files = ["src/M5Unified.inl"]
+names = ["board_M5StopWatch"]
+
+[[map]]
+source = "m5unified"
+devices = ["corep4x"]
+files = ["src/M5Unified.inl"]
+names = ["board_M5CoreP4X"]
+
+[[map]]
+source = "m5unified"
+devices = ["tab5", "tab5-st7123", "tab5-st7121", "tab5-p4x"]
+files = ["src/M5Unified.inl"]
+names = ["board_M5Tab5"]
+
+[[map]]
+source = "m5unified"
+devices = ["core-basic", "core-gray", "m5go", "fire"]
+files = ["src/M5Unified.inl"]
+names = ["board_M5Stack"]
+
+[[map]]
+source = "m5unified"
+devices = ["core2-v1.0", "core2-v1.1", "core2-v1.3"]
+files = ["src/M5Unified.inl"]
+names = ["board_M5StackCore2"]
+
+[[map]]
+source = "m5unified"
+devices = ["paper"]
+files = ["src/M5Unified.inl"]
+names = ["board_M5Paper"]
+
+[[map]]
+source = "m5unified"
+devices = ["core-ink"]
+files = ["src/M5Unified.inl"]
+names = ["board_M5StackCoreInk"]
+
+[[map]]
+source = "m5unified"
+devices = ["stickc"]
+files = ["src/M5Unified.inl"]
+names = ["board_M5StickC"]
+
+[[map]]
+source = "m5unified"
+devices = ["stickc-plus"]
+files = ["src/M5Unified.inl"]
+names = ["board_M5StickCPlus"]
+
+[[map]]
+source = "m5unified"
+devices = ["stickc-plus2"]
+files = ["src/M5Unified.inl"]
+names = ["board_M5StickCPlus2"]
+
+[[map]]
+source = "m5unified"
+devices = ["atoms3"]
+files = ["src/M5Unified.inl"]
+names = ["board_M5AtomS3"]
+
+[[map]]
+source = "m5unified"
+devices = ["atoms3-lite"]
+files = ["src/M5Unified.inl"]
+names = ["board_M5AtomS3Lite"]
+
+[[map]]
+source = "m5gfx"
+devices = ["cores3"]
+files = ["src/board_detect/m5/generated/esp32s3_board_data.hpp"]
+names = ["cores3"]
+
+[[map]]
+source = "m5gfx"
+devices = ["cores3-se"]
+files = ["src/board_detect/m5/generated/esp32s3_board_data.hpp"]
+names = ["cores3se"]
+
+[[map]]
+source = "m5gfx"
+devices = ["stackchan"]
+files = ["src/board_detect/m5/generated/esp32s3_board_data.hpp"]
+names = ["stackchan"]
+
+[[map]]
+source = "m5gfx"
+devices = ["atoms3"]
+files = ["src/board_detect/m5/generated/esp32s3_board_data.hpp"]
+names = ["atoms3"]
+
+[[map]]
+source = "m5gfx"
+devices = ["atoms3-lite"]
+files = ["src/board_detect/m5/generated/esp32s3_board_data.hpp"]
+names = ["atoms3lite"]
+
+[[map]]
+source = "m5gfx"
+devices = ["stamps3"]
+files = ["src/board_detect/m5/generated/esp32s3_board_data.hpp"]
+names = ["stamps3"]
+
+[[map]]
+source = "m5gfx"
+devices = ["atoms3r-cam-echo-base"]
+files = ["src/board_detect/m5/generated/esp32s3_board_data.hpp"]
+names = ["atoms3rcam"]
+
+[[map]]
+source = "m5gfx"
+devices = ["atom-echos3r"]
+files = ["src/board_detect/m5/generated/esp32s3_board_data.hpp"]
+names = ["atomvoices3r"]
+
+[[map]]
+source = "m5gfx"
+devices = ["atoms3r"]
+files = ["src/board_detect/m5/generated/esp32s3_board_data.hpp"]
+names = ["atoms3r"]
+
+[[map]]
+source = "m5gfx"
+devices = ["dial"]
+files = ["src/board_detect/m5/generated/esp32s3_board_data.hpp"]
+names = ["dial"]
+
+[[map]]
+source = "m5gfx"
+devices = ["cardputer"]
+files = ["src/board_detect/m5/generated/esp32s3_board_data.hpp"]
+names = ["cardputer"]
+
+[[map]]
+source = "m5gfx"
+devices = ["cardputer-adv"]
+files = ["src/board_detect/m5/generated/esp32s3_board_data.hpp"]
+names = ["cardputer_adv"]
+
+[[map]]
+source = "m5gfx"
+devices = ["sticks3"]
+files = ["src/board_detect/m5/generated/esp32s3_board_data.hpp"]
+names = ["sticks3"]
+
+[[map]]
+source = "m5gfx"
+devices = ["stopwatch"]
+files = ["src/board_detect/m5/generated/esp32s3_board_data.hpp"]
+names = ["stopwatch"]
+
+[[map]]
+source = "m5gfx"
+devices = ["chain-captain"]
+files = ["src/board_detect/m5/generated/esp32s3_board_data.hpp"]
+names = ["chaincaptain"]
+
+[[map]]
+source = "m5gfx"
+devices = ["corep4x"]
+files = ["src/board_detect/m5/generated/esp32p4_board_data.hpp"]
+names = ["corep4x"]
+
+[[map]]
+source = "m5gfx"
+devices = ["tab5"]
+files = ["src/board_detect/m5/generated/esp32p4_board_data.hpp"]
+names = ["tab5"]
+
+[[map]]
+source = "m5gfx"
+devices = ["tab5-p4x"]
+files = ["src/board_detect/m5/generated/esp32p4_board_data.hpp"]
+names = ["tab5x"]
+
+[[map]]
+source = "m5gfx"
+devices = ["core2-v1.0", "core2-v1.1", "core2-v1.3"]
+files = ["src/board_detect/m5/generated/esp32_d0wdq6_board_data.hpp"]
+names = ["core2"]
+
+[[map]]
+source = "m5gfx"
+devices = ["core-basic", "core-gray", "m5go", "fire"]
+files = ["src/board_detect/m5/generated/esp32_d0wdq6_board_data.hpp"]
+names = ["stack"]
+
+[[map]]
+source = "m5gfx"
+devices = ["paper"]
+files = ["src/board_detect/m5/generated/esp32_d0wdq6_board_data.hpp"]
+names = ["paper"]
+
+[[map]]
+source = "m5gfx"
+devices = ["stickc"]
+files = ["src/board_detect/m5/generated/esp32_d0wdq6_board_data.hpp"]
+names = ["stickc"]
+
+[[map]]
+source = "m5gfx"
+devices = ["stickc-plus"]
+files = ["src/board_detect/m5/generated/esp32_d0wdq6_board_data.hpp"]
+names = ["stickcplus"]
+
+[[map]]
+source = "m5gfx"
+devices = ["core-ink"]
+files = ["src/board_detect/m5/generated/esp32_d0wdq6_board_data.hpp"]
+names = ["coreink"]
+
+[[map]]
+source = "m5gfx"
+devices = ["stickc-plus2"]
+files = ["src/board_detect/m5/generated/esp32_d0wdq6_board_data.hpp"]
+names = ["stickcplus2"]
+
+[[map]]
+source = "m5gfx"
+devices = ["atommatrix-echo-base"]
+files = ["src/board_detect/m5/generated/esp32_d0wdq6_board_data.hpp"]
+names = ["atommatrix"]
+
+[[map]]
+source = "m5gfx"
+devices = ["atom-echo"]
+files = ["src/board_detect/m5/generated/esp32_d0wdq6_board_data.hpp"]
+names = ["atomvoice"]
+
+[[map]]
+source = "esp-skainet"
+devices = ["esp32-korvo"]
+files = ["components/hardware_driver/boards/include/esp32_korvo_v1_1_board.h"]
+
+[[map]]
+source = "esp-skainet"
+devices = ["esp32-p4-function-ev-board"]
+files = ["components/hardware_driver/boards/include/esp32_p4_function_ev_board.h"]
+
+[[map]]
+source = "esp-skainet"
+devices = ["esp32-s3-box"]
+files = ["components/hardware_driver/boards/include/esp32_s3_box_board.h"]
+
+[[map]]
+source = "esp-skainet"
+devices = ["esp32-s3-box-3"]
+files = ["components/hardware_driver/boards/include/esp32_s3_box_3_board.h"]
+
+[[map]]
+source = "esp-skainet"
+devices = ["esp32-s3-eye"]
+files = ["components/hardware_driver/boards/include/esp32_s3_eye_board.h"]
+
+[[map]]
+source = "esp-skainet"
+devices = ["esp32-s3-korvo-1"]
+files = ["components/hardware_driver/boards/include/esp32_s3_korvo_1_v4_board.h"]
+
+[[map]]
+source = "esp-skainet"
+devices = ["esp32-s3-korvo-2"]
+files = ["components/hardware_driver/boards/include/esp32_s3_korvo_2_v3_board.h"]
+
+[[map]]
+source = "espcontrol"
+devices = ["esp32-p4-86-panel"]
+files = ["devices/esp32-p4-86/device/*.yaml"]
+
+[[map]]
+source = "espcontrol"
+devices = ["jc1060p470"]
+files = ["devices/guition-esp32-p4-jc1060p470/device/*.yaml"]
+
+[[map]]
+source = "espcontrol"
+devices = ["jc4880p443"]
+files = ["devices/guition-esp32-p4-jc4880p443/device/*.yaml"]
+
+[[map]]
+source = "guition"
+devices = ["jc1060p470"]
+files = ["components/board/guition_boards/jc1060p470/board_*.yaml"]
+
+[[map]]
+source = "guition"
+devices = ["jc4880p443"]
+files = ["components/board/guition_boards/jc4880p443/board_*.yaml"]
+
+[[map]]
+source = "guition"
+devices = ["jc3636k718c"]
+files = ["components/board/guition_boards/jc3636k718/board_*.yaml"]
+
+[[map]]
+source = "guition"
+devices = ["jc4827w543"]
+files = ["components/board/guition_boards/jc4827w543/board_*.yaml"]
+
+[[map]]
+source = "lilygo-t-cameraplus"
+devices = ["t-cameraplus-s3"]
+files = ["libraries/private_library/pin_config.h"]
+defines = ["!T_CameraPlus_S3_V1_2", "T_CameraPlus_S3_V1_0_V1_1"]
+
+[[map]]
+source = "lilygo-t-cameraplus"
+devices = ["t-cameraplus-s3-v1.2"]
+files = ["libraries/private_library/pin_config.h"]
+defines = []
+
+[[map]]
+source = "lilygo-t-circle"
+devices = ["t-circle-s3"]
+files = ["libraries/Mylibrary/pin_config.h"]
+defines = ["!T_Circle_S3_V1_1", "T_Circle_S3_V1_0"]
+
+[[map]]
+source = "lilygo-t-circle"
+devices = ["t-circle-s3-v1.1"]
+files = ["libraries/Mylibrary/pin_config.h"]
+defines = []
+
+[[map]]
+source = "ha-voice-pe"
+devices = ["home-assistant-voice-pe"]
+files = ["home-assistant-voice.yaml"]
+
+[[map]]
+source = "freenove-media-kit"
+devices = ["freenove-media-kit-1.14"]
+files = ["Sketches/Sketch_14_LVGL_Camera/*.h"]
+
+[[map]]
+source = "satellite1"
+devices = ["satellite1"]
+files = ["config/common/*.yaml"]
+
+[[map]]
+source = "onju"
+devices = ["onju-voice"]
+files = ["esphome/onju-voice.yaml"]
+
+[[map]]
+source = "esphome-luxe"
+devices = ["muse-luxe"]
+files = ["*.yaml"]
+
+[[map]]
+source = "esphome-mangacast"
+devices = ["mangacast"]
+files = ["*.yaml"]
+
+[[map]]
+source = "esphome-proto"
+devices = ["muse-proto"]
+files = ["*.yaml"]
+
+[[map]]
+source = "esphome-radio"
+devices = ["muse-radio"]
+files = ["*.yaml"]
+
+[[map]]
+source = "respeaker-formatbce"
+devices = ["respeaker-lite"]
+files = ["packages/respeaker-lite/*.yaml"]
+
+[[map]]
+source = "xvf3800-formatbce"
+devices = ["respeaker-xvf3800"]
+files = ["packages/**/*.yaml"]
+
+[[map]]
+source = "lilygo-amoled"
+devices = ["t-display-s3-amoled", "t-display-s3-amoled-touch"]
+files = ["src/LilyGo_AMOLED.h"]
+
+[[map]]
+source = "lilygo-t-display-s3"
+devices = ["t-display-s3", "t-display-s3-touch"]
+files = ["examples/factory/pin_config.h"]
+
+[[map]]
+source = "lilygo-t-deck"
+devices = ["t-deck"]
+files = ["examples/UnitTest/utilities.h"]
+
+[[map]]
+source = "lilygo-mvsr"
+devices = ["t-display-s3-pro-mvsrlora"]
+files = ["libraries/private_library/pin_config.h"]
+
+[[map]]
+source = "xiaozhi-esphome"
+devices = ["spotpear-ball-v1"]
+files = ["devices/Under_Development/Modular/HW/ball_v1_hw.yaml"]
+
+[[map]]
+source = "xiaozhi-esphome"
+devices = ["spotpear-ball-v3"]
+files = ["devices/Under_Development/Modular/HW/ball_v3-sendspin_hw.yaml"]
+
+[[map]]
+source = "xiaozhi-esphome"
+devices = ["spotpear-ball-v3-low"]
+files = ["devices/Under_Development/Modular/HW/ball_v3-low-sendspin_hw.yaml"]
+
+[[map]]
+source = "xiaozhi-esphome"
+devices = ["esp-vocat"]
+files = ["devices/Under_Development/Modular/HW/echoear_1.2_hw.yaml"]
+
+[[map]]
+source = "xiaozhi-esphome"
+devices = ["esp-vocat-v1.0"]
+files = ["devices/Under_Development/Modular/HW/echoear_hw.yaml"]
+
+[[map]]
+source = "xiaozhi-esphome"
+devices = ["esp32-s3-box-3"]
+files = ["devices/Under_Development/Modular/HW/esp32-s3-box-3_hw.yaml"]
+
+[[map]]
+source = "xiaozhi-esphome"
+devices = ["taiji-pi-s3"]
+files = ["devices/Under_Development/Modular/HW/guition_180v2_hw.yaml"]
+
+[[map]]
+source = "xiaozhi-esphome"
+devices = ["taiji-pi-s3-pdm"]
+files = ["devices/Under_Development/Modular/HW/guition_180v1_hw.yaml"]
+
+[[map]]
+source = "xiaozhi-esphome"
+devices = ["jc4880p443"]
+files = ["devices/Under_Development/Modular/HW/guition_4.3_hw.yaml"]
+
+[[map]]
+source = "xiaozhi-esphome"
+devices = ["szpi-esp32s3"]
+files = ["devices/Under_Development/Modular/HW/Lichuang_s3_cam_hw.yaml"]
+
+[[map]]
+source = "xiaozhi-esphome"
+devices = ["minispeaker-0.96"]
+files = ["devices/Under_Development/Modular/HW/minispeaker096_hw.yaml"]
+
+[[map]]
+source = "xiaozhi-esphome"
+devices = ["sp-esp32-s3-1.54-muma"]
+files = ["devices/Under_Development/Modular/HW/muma_hw.yaml"]
+
+[[map]]
+source = "xiaozhi-esphome"
+devices = ["es3c28p"]
+files = ["devices/Under_Development/Modular/HW/Noname-2.8_hw.yaml"]
+
+[[map]]
+source = "xiaozhi-esphome"
+devices = ["spotpear-tv"]
+files = ["devices/Under_Development/Modular/HW/spotpear-tv_hw.yaml"]
+
+[[map]]
+source = "xiaozhi-esphome"
+devices = ["esp32-s3-touch-lcd-1.85c"]
+files = ["devices/Under_Development/Modular/HW/waveshare_185c_v2_hw.yaml"]
+
+[[map]]
+source = "xiaozhi-esphome"
+devices = ["esp32-s3-touch-lcd-3.49"]
+files = ["devices/Under_Development/Modular/HW/waveshare_349_hw.yaml"]
+
+[[map]]
+source = "xiaozhi-esphome"
+devices = ["esp32-s3-touch-amoled-1.75"]
+files = ["devices/Under_Development/Modular/HW/waveshare-1.75_hw.yaml"]
+
+[[map]]
+source = "xiaozhi-esphome"
+devices = ["esp32-s3-touch-lcd-3.5"]
+files = ["devices/Under_Development/Modular/HW/Waveshare-3.5_hw.yaml"]
+
+[[map]]
+source = "xiaozhi-esphome"
+devices = ["esp32-p4-86-panel"]
+files = ["devices/Under_Development/Modular/HW/waveshare-40-p4-86-eth_hw.yaml"]
+
+[[map]]
+source = "xiaozhi-esphome"
+devices = ["esp32-s3-audio-board"]
+files = ["devices/Under_Development/Modular/HW/waveshare-s3-audio-board.hw.yaml"]
+
+[[map]]
+source = "xiaozhi-esphome"
+devices = ["xingzhi-cube-1.54tft"]
+files = ["devices/Under_Development/Modular/HW/xingzhi-cube-1.54_hw.yaml"]
+
+[[map]]
+source = "xiaozhi-esphome"
+devices = ["assistantcore-1.83-2mic"]
+files = ["devices/Under_Development/Modular/HW/xingzhi-cube-1.83-2mic_hw.yaml"]
+
+[[map]]
+source = "xiaozhi-esphome"
+devices = ["aicoders3"]
+files = ["devices/Under_Development/testing/AiCoderS3.yaml"]
+
+[[map]]
+source = "xiaozhi-esphome"
+devices = ["esp32-c6-touch-amoled-1.43"]
+files = ["devices/Under_Development/testing/waveshare1.43-C6*.yaml"]
+
+[[map]]
+source = "xiaozhi-esphome"
+devices = ["esp32-s3-touch-amoled-2.06"]
+files = ["devices/Under_Development/testing/Waveshare_Wrist_Watch.yaml"]
+
+[[map]]
+source = "esphome"
+devices = ["es3c28p"]
+files = ["esphome/components/*/models/*.py"]
+names = ["ES3C28P"]
+
+[[map]]
+source = "esphome"
+devices = ["es3c35p"]
+files = ["esphome/components/*/models/*.py"]
+names = ["ES3C35P"]
+
+[[map]]
+source = "esphome"
+devices = ["esp-vocat"]
+files = ["esphome/components/*/models/*.py"]
+names = ["ESP-VOCAT"]
+
+[[map]]
+source = "esphome"
+devices = ["jc1060p470"]
+files = ["esphome/components/*/models/*.py"]
+names = ["JC1060P470"]
+
+[[map]]
+source = "esphome"
+devices = ["jc4827w543"]
+files = ["esphome/components/*/models/*.py"]
+names = ["JC4827W543"]
+
+[[map]]
+source = "esphome"
+devices = ["jc4880p443"]
+files = ["esphome/components/*/models/*.py"]
+names = ["JC4880P443"]
+
+[[map]]
+source = "esphome"
+devices = ["t-display-p4"]
+files = ["esphome/components/*/models/*.py"]
+names = ["LILYGO-T-DISPLAY-P4-AMOLED-V1"]
+
+[[map]]
+source = "esphome"
+devices = ["core-basic"]
+files = ["esphome/components/*/models/*.py"]
+names = ["M5CORE"]
+
+[[map]]
+source = "esphome"
+devices = ["core2-v1.0"]
+files = ["esphome/components/*/models/*.py"]
+names = ["M5CORE2"]
+
+[[map]]
+source = "esphome"
+devices = ["atoms3"]
+files = ["esphome/components/*/models/*.py"]
+names = ["M5STACK-ATOMS3"]
+
+[[map]]
+source = "esphome"
+devices = ["atoms3r"]
+files = ["esphome/components/*/models/*.py"]
+names = ["M5STACK-ATOMS3R-GC9107"]
+
+[[map]]
+source = "esphome"
+devices = ["tab5"]
+files = ["esphome/components/*/models/*.py"]
+names = ["M5STACK-TAB5"]
+
+[[map]]
+source = "esphome"
+devices = ["tab5-st7121"]
+files = ["esphome/components/*/models/*.py"]
+names = ["M5STACK-TAB5-ST7121"]
+
+[[map]]
+source = "esphome"
+devices = ["tab5-st7123"]
+files = ["esphome/components/*/models/*.py"]
+names = ["M5STACK-TAB5-ST7123"]
+
+[[map]]
+source = "esphome"
+devices = ["esp32-s3-box"]
+files = ["esphome/components/*/models/*.py"]
+names = ["S3BOX"]
+
+[[map]]
+source = "esphome"
+devices = ["esp32-s3-box-lite"]
+files = ["esphome/components/*/models/*.py"]
+names = ["S3BOXLITE"]
+
+[[map]]
+source = "esphome"
+devices = ["sensecap-watcher"]
+files = ["esphome/components/*/models/*.py"]
+names = ["SEEED-SENSECAP-WATCHER"]
+
+[[map]]
+source = "esphome"
+devices = ["t-display-s3"]
+files = ["esphome/components/*/models/*.py"]
+names = ["T-DISPLAY-S3"]
+
+[[map]]
+source = "esphome"
+devices = ["t-display-s3-amoled"]
+files = ["esphome/components/*/models/*.py"]
+names = ["T-DISPLAY-S3-AMOLED"]
+
+[[map]]
+source = "esphome"
+devices = ["t-display-s3-pro-mvsrlora"]
+files = ["esphome/components/*/models/*.py"]
+names = ["T-DISPLAY-S3-PRO"]
+
+[[map]]
+source = "esphome"
+devices = ["esp32-p4-wifi6-touch-lcd-3.4c"]
+files = ["esphome/components/*/models/*.py"]
+names = ["WAVESHARE-ESP32-P4-WIFI6-TOUCH-LCD-3.4C"]
+
+[[map]]
+source = "esphome"
+devices = ["esp32-p4-wifi6-touch-lcd-4c"]
+files = ["esphome/components/*/models/*.py"]
+names = ["WAVESHARE-ESP32-P4-WIFI6-TOUCH-LCD-4C"]
+
+[[map]]
+source = "esphome"
+devices = ["esp32-p4-wifi6-touch-lcd-7b"]
+files = ["esphome/components/*/models/*.py"]
+names = ["WAVESHARE-ESP32-P4-WIFI6-TOUCH-LCD-7B"]
+
+[[map]]
+source = "esphome"
+devices = ["esp32-s3-touch-amoled-1.75"]
+files = ["esphome/components/*/models/*.py"]
+names = ["WAVESHARE-ESP32-S3-TOUCH-AMOLED-1.75"]
+
+[[map]]
+source = "esphome"
+devices = ["esp32-s3-touch-amoled-2.16"]
+files = ["esphome/components/*/models/*.py"]
+names = ["WAVESHARE-ESP32-S3-TOUCH-AMOLED-2.16"]
+
+[[map]]
+source = "esphome"
+devices = ["esp32-s3-touch-lcd-1.46"]
+files = ["esphome/components/*/models/*.py"]
+names = ["WAVESHARE-ESP32-S3-TOUCH-LCD-1.46"]
+
+[[map]]
+source = "esphome"
+devices = ["esp32-s3-touch-lcd-3.49"]
+files = ["esphome/components/*/models/*.py"]
+names = ["WAVESHARE-ESP32-S3-TOUCH-LCD-3.49"]
+
+[[map]]
+source = "esphome"
+devices = ["esp32-s3-touch-lcd-3.5b"]
+files = ["esphome/components/*/models/*.py"]
+names = ["WAVESHARE-ESP32-S3-TOUCH-LCD-3.5B"]
+
+[[map]]
+source = "esphome"
+devices = ["esp32-p4-86-panel"]
+files = ["esphome/components/*/models/*.py"]
+names = ["WAVESHARE-P4-86-PANEL"]
+
+[[map]]
+source = "esphome"
+devices = ["esp32-p4-nano-10.1-a"]
+files = ["esphome/components/*/models/*.py"]
+names = ["WAVESHARE-P4-NANO-10.1"]
+
+[[map]]
+source = "esphome"
+devices = ["reterminal-sticky"]
+files = ["esphome/components/*/models/*.py"]
+names = ["Seeed-reTerminal-Sticky"]
+
+[[map]]
+source = "schematic"
+devices = ["esp32-s3-touch-amoled-1.8", "esp32-s3-touch-amoled-1.8-v2"]
+url = "https://files.waveshare.com/wiki/ESP32-S3-Touch-AMOLED-1.8/ESP32-S3-Touch-AMOLED-1.8.pdf"
+files = ["ESP32-S3-Touch-AMOLED-1.8.pdf"]
+sha256 = "1a26267083a4d83665a9f1c73cf845dee6dda4f96dd03ff7f94bf2e60fc3c8ef"
+names = ["esp32s3"]
+
+[[map]]
+source = "schematic"
+devices = ["esp32-s3-touch-amoled-1.32"]
+url = "https://files.waveshare.com/wiki/ESP32-S3-Touch-AMOLED-1.32/ESP32-S3-Touch-AMOLED-1.32-Schematic.pdf"
+files = ["ESP32-S3-Touch-AMOLED-1.32-Schematic.pdf"]
+sha256 = "162f7d3b528bae8062920fa479c8fd71e3ba943a7ad3d0e861f1e7b1266d3e5f"
+names = ["esp32s3"]
+
+[[map]]
+source = "schematic"
+devices = ["esp32-s3-touch-amoled-1.75"]
+url = "https://files.waveshare.com/wiki/ESP32-S3-Touch-AMOLED-1.75/ESP32-S3-Touch-AMOLED-1.75.pdf"
+files = ["ESP32-S3-Touch-AMOLED-1.75.pdf"]
+sha256 = "26d33d14ae975f8d6817d103c41e704dc0682c8b28e61aed845dba933e9133e3"
+names = ["esp32s3"]
+
+[[map]]
+source = "schematic"
+devices = ["esp32-s3-touch-amoled-1.75c"]
+url = "https://github.com/waveshareteam/ESP32-S3-Touch-AMOLED-1.75C/raw/main/hardware/schematic/ESP32-S3-Touch-AMOLED-1.75C-schematic.pdf"
+files = ["ESP32-S3-Touch-AMOLED-1.75C-schematic.pdf"]
+sha256 = "7bcc0a3a9dc02893741e1e555b203a17055b5cc9cce3b5c548e160e21683900d"
+names = ["esp32s3"]
+
+[[map]]
+source = "schematic"
+devices = ["esp32-s3-touch-amoled-2.16"]
+url = "https://files.waveshare.com/wiki/ESP32-S3-Touch-AMOLED-2.16/ESP32-S3-Touch-AMOLED-2.16-Schematic.pdf"
+files = ["ESP32-S3-Touch-AMOLED-2.16-Schematic.pdf"]
+sha256 = "c765ebbb355fff1607edbceda2a4ee663ed4ad5be07d6ee21b4ccc8478a02817"
+names = ["esp32s3"]
+
+[[map]]
+source = "schematic"
+devices = ["esp32-s3-touch-lcd-1.46"]
+url = "https://files.waveshare.com/wiki/ESP32-S3-Touch-LCD-1.46/ESP32-S3-Touch-LCD-1.46.pdf"
+files = ["ESP32-S3-Touch-LCD-1.46.pdf"]
+sha256 = "aa82913fc7099bc066994865b4a6bd17a2eb430a574e1fbbf9af472a91c92e2b"
+names = ["esp32s3"]
+
+[[map]]
+source = "schematic"
+devices = ["esp32-s3-touch-lcd-1.85"]
+url = "https://files.waveshare.com/wiki/ESP32-S3-Touch-LCD-1.85/ESP32-S3-Touch-LCD-1.85_V2.1.pdf"
+files = ["ESP32-S3-Touch-LCD-1.85_V2.1.pdf"]
+sha256 = "66348fe55b1aefdf9793cf0d5d72beca94286a44a58937b91aa58530e572780c"
+names = ["esp32s3"]
+
+[[map]]
+source = "schematic"
+devices = ["esp32-s3-touch-lcd-1.85c"]
+url = "https://files.waveshare.com/wiki/ESP32-S3-Touch-LCD-1.85C/ESP32-S3-Touch-LCD-1.85C_V2.pdf"
+files = ["ESP32-S3-Touch-LCD-1.85C_V2.pdf"]
+sha256 = "88f11c93958fbda384ef7bf825924c4b8cd663052bd37c215f2f9a053c981c3a"
+names = ["esp32s3"]
+
+[[map]]
+source = "schematic"
+devices = ["esp32-s3-touch-lcd-3.49"]
+url = "https://files.waveshare.com/wiki/ESP32-S3-Touch-LCD-3.49/ESP32-S3-Touch-LCD-3.49-Schematic.pdf"
+files = ["ESP32-S3-Touch-LCD-3.49-Schematic.pdf"]
+sha256 = "2bc315a0bb3e3d3654d502c9d6ce84da18ad875511c77e73a198e8e2cd204a10"
+names = ["esp32s3"]
+
+[[map]]
+source = "schematic"
+devices = ["esp32-s3-touch-lcd-3.5"]
+url = "https://files.waveshare.com/wiki/ESP32-S3-Touch-LCD-3.5/ESP32-S3-Touch-LCD-3.5-Schematic.pdf"
+files = ["ESP32-S3-Touch-LCD-3.5-Schematic.pdf"]
+sha256 = "1fc6459d66b420605c1e667ce47ff73adc80cdbed42501d58f0d773f4fd7cfcc"
+names = ["esp32s3"]
+
+[[map]]
+source = "schematic"
+devices = ["esp32-s3-touch-lcd-3.5b"]
+url = "https://files.waveshare.com/wiki/ESP32-S3-Touch-LCD-3.5B/ESP32-S3-Touch-LCD-3.5B-Schematic.pdf"
+files = ["ESP32-S3-Touch-LCD-3.5B-Schematic.pdf"]
+sha256 = "71fe3528189c62423ea05af6cfa57ed07921cdd259cc932b862bc028870939f3"
+names = ["esp32s3"]
+
+[[map]]
+source = "schematic"
+devices = ["esp32-s3-touch-lcd-4.3c"]
+url = "https://github.com/waveshareteam/ESP32-S3-Touch-LCD-4.3C/raw/main/hardware/schematics/ESP32-S3-Touch-LCD-4.3C-Schematics.pdf"
+files = ["ESP32-S3-Touch-LCD-4.3C-Schematics.pdf"]
+sha256 = "3085b206503ae36a3a2d66e5f5e09118656d9fde1328102b0997ca6a2f0a20b8"
+names = ["esp32s3"]
+
+[[map]]
+source = "schematic"
+devices = ["esp32-s3-touch-lcd-4b"]
+url = "https://files.waveshare.com/wiki/ESP32-S3-Touch-LCD-4B/ESP32-S3-Touch-LCD-4B.pdf"
+files = ["ESP32-S3-Touch-LCD-4B.pdf"]
+sha256 = "171d4d3a0041abe183746519dec6f7fa430bb5ae9acea11e02dda10b06014879"
+names = ["esp32s3"]
+
+[[map]]
+source = "schematic"
+devices = ["esp32-s3-touch-lcd-7c"]
+url = "https://github.com/waveshareteam/ESP32-S3-Touch-LCD-7C/raw/main/schematic/ESP32-S3-Touch-LCD-7C-schematic.pdf"
+files = ["ESP32-S3-Touch-LCD-7C-schematic.pdf"]
+sha256 = "a5caef3d99b952662e8e1cf57f5c90f429085507e0d595a8a6d1e1c3f0cd17fb"
+names = ["esp32s3"]
+
+[[map]]
+source = "schematic"
+devices = ["esp32-s3-epaper-3.97"]
+url = "https://files.waveshare.com/wiki/ESP32-S3-ePaper-3.97/ESP32-S3_e-Paper-3.97-schematic.pdf"
+files = ["ESP32-S3_e-Paper-3.97-schematic.pdf"]
+sha256 = "e6d32126f382295b3c630795aaeb1e675cd8eec276b60a5d2600c5e24d9d8b85"
+names = ["esp32s3"]
+
+[[map]]
+source = "schematic"
+devices = ["esp32-s3-rlcd-4.2"]
+url = "https://files.waveshare.com/wiki/ESP32-S3-RLCD-4.2/ESP32-S3-RLCD-4.2-schematic.pdf"
+files = ["ESP32-S3-RLCD-4.2-schematic.pdf"]
+sha256 = "63e679d106253ac6ce8c4eaa69610f34f879660f372953f15e259fc2a7dac1aa"
+names = ["esp32s3"]
+
+[[map]]
+source = "schematic"
+devices = ["spotpear-ball-v3", "spotpear-ball-v3-low"]
+url = "https://cdn.static.spotpear.com/uploads/picture/learn/ESP32/ESP32-S3-1.28-CAM/ESP32S3-1.28inch-AI-CAM.pdf"
+files = ["ESP32S3-1.28inch-AI-CAM.pdf"]
+sha256 = "68d72f3fda6a5da8d14635a5e723639cdbf5369aa34db8e62a586751026b9026"
+names = ["esp32s3"]
+
+[[map]]
+source = "schematic"
+devices = ["spotpear-tv"]
+url = "https://cdn.static.spotpear.com/uploads/picture/learn/ESP32/ESP32S3-MAX35-Only-Board/ESP32S3-3.5inch-AI-1.pdf"
+files = ["ESP32S3-3.5inch-AI-1.pdf"]
+sha256 = "1d8422f3a622391bab04bf6721c22b823cf89debc43b158739affa76c0739aba"
+names = ["esp32s3"]
+
+[[map]]
+source = "schematic"
+devices = ["esp32-c6-touch-amoled-1.32"]
+url = "https://files.waveshare.com/wiki/ESP32-C6-Touch-AMOLED-1.32/ESP32-C6-Touch-AMOLED-1.32-Schematic.pdf"
+files = ["ESP32-C6-Touch-AMOLED-1.32-Schematic.pdf"]
+sha256 = "47d8228722e17e00e87175eb210603be9793d8b7392cdb90330f86e5d8894d9b"
+names = ["esp32c6"]
+
+[[map]]
+source = "schematic"
+devices = ["esp32-c6-touch-amoled-2.16"]
+url = "https://files.waveshare.com/wiki/ESP32-C6-Touch-AMOLED-2.16/ESP32-C6-Touch-AMOLED-2.16-Schematic.pdf"
+files = ["ESP32-C6-Touch-AMOLED-2.16-Schematic.pdf"]
+sha256 = "6918d8e87cbf6b5bd7193957571992958f08e6a0621a5a5d78cec6049b88bd22"
+names = ["esp32c6"]
+
+[[map]]
+source = "schematic"
+devices = ["esp32-c5-touch-lcd-1.69"]
+url = "https://github.com/waveshareteam/ESP32-C5-Touch-LCD-1.69/raw/main/hardware/schematic/ESP32-C5-Touch-LCD-1.69.pdf"
+files = ["ESP32-C5-Touch-LCD-1.69.pdf"]
+sha256 = "545a7d9773343b50b9a86588caa8eac937b83668c2e9c5777e132a4d842d5444"
+names = ["esp32c5"]
+
+[[map]]
+source = "schematic"
+devices = ["esp32-c5-touch-lcd-3.5"]
+url = "https://raw.githubusercontent.com/waveshareteam/ESP32-C5-Touch-LCD-3.5/main/hardware/schematic/ESP32-C5-Touch-LCD-3.5.pdf"
+files = ["ESP32-C5-Touch-LCD-3.5.pdf"]
+sha256 = "b2140f11620022301fe3c92d5c003e6d6b9e1db9cb111cd54f892eeb7a840485"
+names = ["esp32c5"]
+
+[[map]]
+source = "schematic"
+devices = ["esp32-p4-wifi6-touch-lcd-4b"]
+url = "https://files.waveshare.com/wiki/ESP32-P4-WIFI6-Touch-LCD-4B/ESP32-P4-WIFI6-Touch-LCD-4B.pdf"
+files = ["_ESP32-P4-WIFI6-Touch-LCD-4B.pdf"]
+sha256 = "24b9b96d06256dfc613d9a555ae34cb4290b119a3830ac40a07846f81b1e70a1"
+names = ["esp32p4"]
+
+[[map]]
+source = "schematic"
+devices = ["esp32-p4-nano-10.1-a"]
+url = "https://files.waveshare.com/wiki/ESP32-P4-NANO/ESP32-P4-NANO-schematic.pdf"
+files = ["ESP32-P4-NANO-schematic.pdf"]
+sha256 = "1e57b31f9ecc98be77c6cfba7ff1720e0f764d36208cbe18dff7f1fbea310de1"
+names = ["esp32p4"]
+
+[[map]]
+source = "schematic"
+devices = ["tab5"]
+url = "https://m5stack-doc.oss-cn-shenzhen.aliyuncs.com/1132/Tab5_Schematics_PDF.pdf"
+files = ["Tab5_Schematics_PDF.pdf"]
+sha256 = "13cf3fd9954d39aa198e57b1bb94ec56af7d49107c80a245acc5bd90ac8ea329"
+names = ["esp32p4"]
+
+[[map]]
+source = "schematic"
+devices = ["stopwatch"]
+url = "https://m5stack-doc.oss-cn-shenzhen.aliyuncs.com/1242/C152-SCH_Stopwatch_PRJ_Main_VA_20251201_2026_04_24_17_46_22.pdf"
+files = ["C152-SCH_Stopwatch_PRJ_Main_VA_20251201_2026_04_24_17_46_22.pdf"]
+sha256 = "8d4755c341f966a6191f9f16a7a45c558a99749a5e39a30d0513f86a5e10ef80"
+names = ["esp32s3"]
+
+[[map]]
+source = "schematic"
+devices = ["sticks3"]
+url = "https://m5stack-doc.oss-cn-shenzhen.aliyuncs.com/1207/K150_Stick_S3_PRJ_V0.6_20251111_2025_11_17_16_10_24.pdf"
+files = ["K150_Stick_S3_PRJ_V0.6_20251111_2025_11_17_16_10_24.pdf"]
+sha256 = "e5272c97bbe52d6937bde89c9c85bfddb7d1d076145e4d2b960ff596c20d0226"
+names = ["esp32s3"]
+
+[[map]]
+source = "schematic"
+devices = ["atoms3"]
+url = "https://m5stack-doc.oss-cn-shenzhen.aliyuncs.com/471/Sch_M5_AtomS3_v1.0.pdf"
+files = ["Sch_M5_AtomS3_v1.0.pdf"]
+sha256 = "de57d7dc001da15e33558525867c3b20b36dd7c396f079c25374669ad0ff270a"
+names = ["esp32s3"]
+
+[[map]]
+source = "schematic"
+devices = ["atoms3r"]
+url = "https://m5stack-doc.oss-cn-shenzhen.aliyuncs.com/1182/Sch_M5_AtomS3R_v0.4.1.pdf"
+files = ["Sch_M5_AtomS3R_v0.4.1.pdf"]
+sha256 = "f6fa37351ba7be29af6b5cc7e4971631e6eec5a83e0c5b423f00cd2e8c8354dc"
+names = ["esp32s3"]
+
+[[map]]
+source = "schematic"
+devices = ["stamps3"]
+url = "https://m5stack-doc.oss-cn-shenzhen.aliyuncs.com/522/Sch_M5StampS3_v0.2.pdf"
+files = ["Sch_M5StampS3_v0.2.pdf"]
+sha256 = "6d92e1aef6577838b9abffcf1adf6c86e1b0c8374fcd372af451bb58ef19eb94"
+names = ["esp32s3"]
+
+[[map]]
+source = "schematic"
+devices = ["onju-voice"]
+url = "https://github.com/justLV/onju-voice/blob/master/images/Schematic.pdf"
+files = ["Schematic.pdf"]
+sha256 = "a4914327078e299736e89e4abd975ac527bb4a7db3884a5e96f4e703eb35aa7a"
+names = ["esp32s3"]
+
+[[map]]
+source = "schematic"
+devices = ["atoms3r-cam-echo-base"]
+url = "https://m5stack-doc.oss-cn-shenzhen.aliyuncs.com/681/main_board_schematic.pdf"
+files = ["main_board_schematic.pdf"]
+sha256 = "62aec2833f60b30cf1b5c3e6a37e2e19792c83b501fac58ed94febca8303bc65"
+names = ["esp32s3"]
+
+[[map]]
+source = "schematic"
+devices = ["esp32-s3-box-3"]
+url = "https://github.com/espressif/esp-box/blob/master/hardware/SCH_ESP32-S3-BOX-3_V1.0/SCH_ESP32-S3-BOX-3-MB_V1.1_20230808.pdf"
+files = ["SCH_ESP32-S3-BOX-3-MB_V1.1_20230808.pdf"]
+sha256 = "e7ba3f920b8396c97cab95a502182237b6389d337e058ba0f75fba39b2a3ec0d"
+names = ["esp32s3"]
+
+[[map]]
+source = "schematic"
+devices = ["esp32-s3-lcd-ev-board"]
+url = "https://dl.espressif.com/dl/schematics/SCH_ESP32-S3-LCD-Ev-Board-MB_V1.5_20231009.pdf"
+files = ["SCH_ESP32-S3-LCD-Ev-Board-MB_V1.5_20231009.pdf"]
+sha256 = "384f0639b2c38e90e0065ec80722c2dd801d1f69476f85465d02e834a8915fd3"
+names = ["esp32s3"]
+
+[[map]]
+source = "schematic"
+devices = ["esp32-s31-korvo-1"]
+url = "https://dl.espressif.com/schematics/esp32-s31-korvo-1-schematics.pdf"
+files = ["esp32-s31-korvo-1-schematics.pdf"]
+sha256 = "db49c9665f9d46caa08204fca1c646a00311beb80976fe9dee8171560bc6a71f"
+names = ["esp32s31"]
+
+[[accept]]
+sources = ["xiaozhi"]
+devices = ["atk-dnesp32s3"]
+role = "cam.pwdn"
+values = [4]
+why = "the camera's PWDN is an XL9555 pin: the macro is its number in the expander"
+
+[[accept]]
+sources = ["xiaozhi"]
+devices = ["atk-dnesp32s3"]
+role = "cam.reset"
+values = [5]
+why = "the camera's reset is an XL9555 pin: the macro is its number in the expander"
+
+[[accept]]
+sources = ["xiaozhi"]
+devices = ["atk-dnesp32s3-box3"]
+role = "cam.reset"
+values = [15]
+why = "an AW9523B pin (XIO_TP_CAM_RESET), not a SoC pin"
+
+[[accept]]
+sources = ["xiaozhi"]
+devices = ["unihiker-k10"]
+role = "i2c.scl"
+values = [19]
+why = "left over from another board: the camera shares the I2C bus, and 19 is a USB pin"
+
+[[accept]]
+sources = ["xiaozhi"]
+devices = ["unihiker-k10"]
+role = "i2c.sda"
+values = [20]
+why = "left over from another board: the camera shares the I2C bus, and 20 is a USB pin"
+
+[[accept]]
+sources = ["xiaozhi"]
+devices = ["otto-robot"]
+role = "cam.d0"
+values = [12]
+why = "config.h holds both boards: the camera is the otto-robot-cam's, whose pins the plain board gives the display"
+
+[[accept]]
+sources = ["xiaozhi"]
+devices = ["otto-robot"]
+role = "cam.d4"
+values = [11]
+why = "config.h holds both boards: the camera is the otto-robot-cam's, whose pins the plain board gives the display"
+
+[[accept]]
+sources = ["xiaozhi"]
+devices = ["otto-robot"]
+role = "cam.d5"
+values = [9]
+why = "config.h holds both boards: the camera is the otto-robot-cam's, whose pins the plain board gives the display"
+
+[[accept]]
+sources = ["xiaozhi"]
+devices = ["otto-robot"]
+role = "cam.d6"
+values = [46]
+why = "config.h holds both boards: the camera is the otto-robot-cam's, whose pins the plain board gives the display"
+
+[[accept]]
+sources = ["xiaozhi"]
+devices = ["otto-robot"]
+role = "cam.pclk"
+values = [10]
+why = "config.h holds both boards: the camera is the otto-robot-cam's, whose pins the plain board gives the display"
+
+[[accept]]
+sources = ["xiaozhi"]
+devices = ["otto-robot"]
+role = "cam.xclk"
+values = [3]
+why = "config.h holds both boards: the camera is the otto-robot-cam's, whose pins the plain board gives the display"
+
+[[accept]]
+sources = ["esp-bsp"]
+devices = ["esp32-p4-function-ev-board", "esp32-p4x-function-ev-board"]
+role = "lcd.backlight"
+values = [23]
+why = "the BSP's pin for the 1280 x 800 and HDMI adapters; ours is the 1024 x 600 panel (GPIO 26)"
+
+[[accept]]
+sources = ["zephyr"]
+devices = ["esp32-p4-function-ev-board", "esp32-p4x-function-ev-board"]
+role = "spi.cs"
+values = [9]
+why = "Zephyr's SPI on the header for tests, not a part of the board"
+
+[[accept]]
+sources = ["esp-brookesia", "esp-claw"]
+devices = ["esp32-s31-korvo-1"]
+role = "cam.pwdn"
+values = [61]
+why = "two files of one origin; esp-bsp, xiaozhi and Tactility leave the camera's PWDN unconnected, and GPIO 61 is BOOT"
+
+[[accept]]
+sources = ["tactility"]
+devices = ["esp32-s31-korvo-1"]
+role = "addr"
+values = [93]
+why = "Tactility's GT911 default; esp-bsp, xiaozhi and esp-claw drive a GT1151 at 0x14"
+
+[[accept]]
+sources = ["esp-skainet"]
+devices = ["esp32-s3-eye"]
+role = "sd.d1"
+values = [4]
+why = "ESP-SR's BSP lists four data lines, the slot runs with one: 4 is the I2C's"
+
+[[accept]]
+sources = ["esp-skainet"]
+devices = ["esp32-s3-eye"]
+role = "sd.d2"
+values = [12]
+why = "ESP-SR's BSP lists four data lines, the slot runs with one: 12 is the camera's"
+
+[[accept]]
+sources = ["esp-skainet"]
+devices = ["esp32-s3-eye"]
+role = "sd.d3"
+values = [13]
+why = "ESP-SR's BSP lists four data lines, the slot runs with one: 13 is the camera's"
+
+[[accept]]
+sources = ["display-panel"]
+devices = ["esp32-s3-korvo-2"]
+role = "lcd.backlight"
+values = [1]
+why = "the TCA9554's P1, not a SoC pin"
+
+[[accept]]
+sources = ["display-panel"]
+devices = ["esp32-s3-korvo-2"]
+role = "lcd.cs"
+values = [3]
+why = "the TCA9554's P3, not a SoC pin"
+
+[[accept]]
+sources = ["display-panel"]
+devices = ["esp32-s3-korvo-2"]
+role = "lcd.reset"
+values = [2]
+why = "the TCA9554's P2, not a SoC pin"
+
+[[accept]]
+sources = ["esp-brookesia"]
+devices = ["esp32-s3-korvo-2"]
+role = "addr"
+values = [112]
+why = "0x38, the TCA9554A some boards carry; esp-bsp and xiaozhi probe both"
+
+[[accept]]
+sources = ["nuttx"]
+devices = ["esp32-s3-korvo-2"]
+role = "key"
+values = [0]
+why = "NuttX's BOOT button: the Korvo-2 has none, GPIO 0 is the display's MOSI"
+
+[[accept]]
+sources = ["circuitpython"]
+devices = ["esp32-s3-lcd-ev-board", "esp32-s3-lcd-ev-board-v1.4"]
+role = "i2s.din"
+values = [6]
+why = "CircuitPython names the ES8311's side: its SDIN is our DOUT"
+
+[[accept]]
+sources = ["esp-bsp"]
+devices = ["esp32-s3-lcd-ev-board", "esp32-s3-lcd-ev-board-2"]
+role = "lcd.d6"
+values = [47]
+why = "the RGB data line of sub-board 2 / 3 on the V1.4 main board"
+
+[[accept]]
+sources = ["esp-bsp"]
+devices = ["esp32-s3-lcd-ev-board", "esp32-s3-lcd-ev-board-2"]
+role = "lcd.d7"
+values = [48]
+why = "the RGB data line of sub-board 2 / 3 on the V1.4 main board"
+
+[[accept]]
+sources = ["esp-brookesia", "tactility"]
+devices = ["esp-mosaico"]
+role = "spi.mosi"
+values = [21]
+why = "the board's SPI NAND, which the model does not carry"
+
+[[accept]]
+sources = ["esp-brookesia"]
+devices = ["esp-mosaico"]
+role = "spi.sclk"
+values = [20]
+why = "the board's SPI NAND, which the model does not carry"
+
+[[accept]]
+sources = ["tactility"]
+devices = ["esp-mosaico"]
+role = "spi.cs"
+values = [23]
+why = "the board's SPI NAND, which the model does not carry"
+
+[[accept]]
+sources = ["xiaozhi"]
+devices = ["esp-mosaico"]
+role = "lcd.reset"
+values = [42]
+why = "the V1.0 board's pin; ours is the V1.2"
+
+[[accept]]
+sources = ["xiaozhi"]
+devices = ["esp-mosaico"]
+role = "lcd.sclk"
+values = [44]
+why = "the V1.0 board's pin; ours is the V1.2"
+
+[[accept]]
+sources = ["xiaozhi"]
+devices = ["esp-mosaico"]
+role = "led"
+values = [3]
+why = "the V1.0 board's pin; ours is the V1.2"
+
+[[accept]]
+sources = ["xiaozhi"]
+devices = ["esp-vocat"]
+role = "amp.enable"
+values = [4]
+why = "the V1.0 board's pin: the file holds both revisions"
+
+[[accept]]
+sources = ["xiaozhi"]
+devices = ["esp-vocat"]
+role = "i2s.din"
+values = [15]
+why = "the V1.0 board's pin: the file holds both revisions"
+
+[[accept]]
+sources = ["xiaozhi"]
+devices = ["esp-vocat"]
+role = "lcd.reset"
+values = [3]
+why = "the V1.0 board's pin: the file holds both revisions"
+
+[[accept]]
+sources = ["xiaozhi"]
+devices = ["esp-vocat-v1.0"]
+role = "amp.enable"
+values = [15]
+why = "the V1.2 board's pin: the file holds both revisions"
+
+[[accept]]
+sources = ["xiaozhi"]
+devices = ["esp-vocat-v1.0"]
+role = "i2s.din"
+values = [3]
+why = "the V1.2 board's pin: the file holds both revisions"
+
+[[accept]]
+sources = ["xiaozhi"]
+devices = ["esp-vocat-v1.0"]
+role = "lcd.reset"
+values = [47]
+why = "the V1.2 board's pin: the file holds both revisions"
+
+[[accept]]
+sources = ["xiaozhi"]
+devices = ["kevin-sp-v4-dev"]
+role = "modem.rx"
+values = [12]
+why = "the ML307 edition's pin: this board has the camera on it"
+
+[[accept]]
+sources = ["xiaozhi"]
+devices = ["kevin-sp-v4-dev"]
+role = "modem.tx"
+values = [13]
+why = "the ML307 edition's pin: this board has the camera on it"
+
+[[accept]]
+sources = ["xiaozhi"]
+devices = ["kevin-yuying-313lcd"]
+role = "i2c.scl"
+values = [17]
+why = "the GC9503's 3-wire SPI clock, not an I2C bus"
+
+[[accept]]
+sources = ["xiaozhi"]
+devices = ["kevin-yuying-313lcd"]
+role = "lcd.mosi"
+values = [47]
+why = "the RGB bus's first data line, beside the 3-wire SPI ours names"
+
+[[accept]]
+sources = ["xiaozhi"]
+devices = ["kevin-yuying-313lcd"]
+role = "lcd.sclk"
+values = [7]
+why = "the RGB bus's pixel clock, beside the 3-wire SPI ours names"
+
+[[accept]]
+sources = ["xiaozhi"]
+devices = ["szpi-esp32s3"]
+role = "led"
+values = [48]
+why = "left over from another board: LCKFB's schematic and NuttX have the SD card's CMD on GPIO 48"
+
+[[accept]]
+sources = ["meshtastic"]
+devices = ["t-deck"]
+role = "i2s.mclk"
+values = [21]
+why = "Meshtastic gives its playback bus a dummy MCLK; the ES7210's MCLK is 48 (utilities.h)"
+
+[[accept]]
+sources = ["meshtastic"]
+devices = ["t-deck"]
+role = "lcd.backlight"
+values = [46]
+why = "the keyboard's interrupt line under a name of Meshtastic's"
+
+[[accept]]
+sources = ["zephyr"]
+devices = ["t-deck"]
+role = "lcd.busy"
+values = [13]
+why = "the radio's BUSY"
+
+[[accept]]
+sources = ["xiaozhi"]
+devices = ["t-display-p4"]
+role = "sd.cmd"
+values = [39]
+why = "a data line: the name (SD_SDIO_Dn) looks like an SPI card's DI to the reader"
+
+[[accept]]
+sources = ["xiaozhi"]
+devices = ["t-display-p4"]
+role = "sd.cmd"
+values = [40]
+why = "a data line: the name (SD_SDIO_Dn) looks like an SPI card's DI to the reader"
+
+[[accept]]
+sources = ["xiaozhi"]
+devices = ["t-display-p4"]
+role = "sd.cmd"
+values = [41]
+why = "a data line: the name (SD_SDIO_Dn) looks like an SPI card's DI to the reader"
+
+[[accept]]
+sources = ["xiaozhi"]
+devices = ["t-display-p4"]
+role = "sd.cmd"
+values = [42]
+why = "a data line: the name (SD_SDIO_Dn) looks like an SPI card's DI to the reader"
+
+[[accept]]
+sources = ["arduino"]
+devices = ["esp32-s3-box"]
+role = "lcd.miso"
+values = [0]
+why = "placeholder for a pin the display does not have"
+
+[[accept]]
+sources = ["xiaozhi"]
+devices = ["doit-s3-aibox"]
+role = "i2s.bclk"
+values = [40]
+why = "a PDM microphone has no bit clock: the class ignores the pin (NoAudioCodecSimplexPdm)"
+
+[[accept]]
+sources = ["xiaozhi-esphome"]
+devices = ["esp-vocat"]
+role = "lcd.reset"
+values = [4]
+why = "esp-bsp, esp-brookesia, esp-claw and xiaozhi have GPIO 47 on the V1.2"
+
+[[accept]]
+sources = ["xiaozhi"]
+devices = ["esp-sparkbot"]
+role = "amp.enable"
+values = [46]
+why = "xiaozhi gives GPIO 46 to the backlight and the PA line; only the backlight is confirmed (esp-claw)"
+
+[[accept]]
+sources = ["guition"]
+devices = ["jc1060p470"]
+role = "lcd.reset"
+values = [27]
+why = "the P4 function board's pin in a generated file; ESPHome's packages have GPIO 5"
+
+[[accept]]
+sources = ["guition"]
+devices = ["jc4827w543"]
+role = "spi.miso"
+values = [48]
+why = "the QSPI display's D1; ours names the card's MISO"
+
+[[accept]]
+sources = ["zephyr"]
+devices = ["fire"]
+role = "spi.miso"
+values = [23]
+why = "Zephyr runs the display's bus in 3-wire mode on MOSI"
+
+[[accept]]
+sources = ["meshtastic"]
+devices = ["cardputer-adv"]
+role = "led"
+values = [38]
+why = "the display's backlight under a name of Meshtastic's"
+
+[[accept]]
+sources = ["circuitpython"]
+devices = ["core2-v1.0"]
+role = "i2s.din"
+values = [2]
+why = "CircuitPython names the amplifier's side: its SDIN is our DOUT"
+
+[[accept]]
+sources = ["m5unified"]
+devices = ["core-ink"]
+role = "i2s.ws"
+values = [0]
+why = "the HAT SPK's word select on the header"
+
+[[accept]]
+sources = ["xiaozhi"]
+devices = ["cores3", "cores3-se", "stackchan"]
+role = "key"
+values = [0]
+why = "xiaozhi's BOOT_BUTTON_GPIO: the CoreS3 has no such button, GPIO 0 is the audio MCLK"
+
+[[accept]]
+sources = ["zephyr"]
+devices = ["stickc-plus"]
+role = "spi.cs"
+values = [16]
+why = "Zephyr's pin defaults for a bus the board does not have"
+
+[[accept]]
+sources = ["zephyr"]
+devices = ["stickc-plus"]
+role = "spi.mosi"
+values = [11]
+why = "Zephyr's pin defaults for a bus the board does not have"
+
+[[accept]]
+sources = ["zephyr"]
+devices = ["stickc-plus"]
+role = "spi.sclk"
+values = [14]
+why = "Zephyr's pin defaults for a bus the board does not have"
+
+[[accept]]
+sources = ["esp-bsp"]
+devices = ["stopwatch"]
+role = "lcd.dc"
+values = [38]
+why = "a QSPI display has no D/C: xiaozhi and M5GFX take GPIO 38 as TE"
+
+[[accept]]
+sources = ["arduino"]
+devices = ["tab5"]
+role = "i2c.scl"
+values = [54]
+why = "the Grove port's I2C bus"
+
+[[accept]]
+sources = ["arduino"]
+devices = ["tab5"]
+role = "i2c.sda"
+values = [53]
+why = "the Grove port's I2C bus"
+
+[[accept]]
+sources = ["tactility"]
+devices = ["tab5"]
+role = "i2c.scl"
+values = [1]
+why = "the Tab5 Keyboard's bus on the expansion port"
+
+[[accept]]
+sources = ["tactility"]
+devices = ["tab5"]
+role = "i2c.sda"
+values = [0]
+why = "the Tab5 Keyboard's bus on the expansion port"
+
+[[accept]]
+sources = ["xiaozhi"]
+devices = ["minsi-k08-dual"]
+role = "led"
+values = [18]
+why = "left over from the breadboard's lamp: the microphone's data is on GPIO 18"
+
+[[accept]]
+sources = ["esp-brookesia"]
+devices = ["rymcu-bigsmart"]
+role = "addr"
+values = [40]
+why = "0x14, the second address its driver tries after 0x5D"
+
+[[accept]]
+sources = ["circuitpython"]
+devices = ["xiao-esp32s3-sense"]
+role = "i2s.bclk"
+values = [39]
+why = "an external I2S part on the header"
+
+[[accept]]
+sources = ["circuitpython"]
+devices = ["xiao-esp32s3-sense"]
+role = "i2s.din"
+values = [38]
+why = "an external I2S part on the header"
+
+[[accept]]
+sources = ["circuitpython"]
+devices = ["xiao-esp32s3-sense"]
+role = "i2s.ws"
+values = [40]
+why = "an external I2S part on the header"
+
+[[accept]]
+sources = ["xiaozhi"]
+devices = ["esp32-c5-touch-lcd-3.5"]
+role = "i2c.scl"
+values = [11]
+why = "the SPI camera's clock, not an I2C bus"
+
+[[accept]]
+sources = ["esp-claw"]
+devices = ["esp32-p4-nano-10.1-a"]
+role = "i2s.din"
+values = [9]
+why = "esp-claw swaps the two: Waveshare's BSP and xiaozhi have DOUT 9, DIN 11"
+
+[[accept]]
+sources = ["esp-claw"]
+devices = ["esp32-p4-nano-10.1-a"]
+role = "i2s.dout"
+values = [11]
+why = "esp-claw swaps the two: Waveshare's BSP and xiaozhi have DOUT 9, DIN 11"
+
+[[accept]]
+sources = ["xiaozhi-esphome"]
+devices = ["esp32-s3-audio-board"]
+role = "spi.mosi"
+values = [2]
+why = "a display wired to the camera connector's pins"
+
+[[accept]]
+sources = ["xiaozhi"]
+devices = ["esp32-s3-lcd-0.85"]
+role = "touch.int"
+values = [48]
+why = "no touch panel on this board: copied from the 1.54 (GPIO 48 is the LED ring)"
+
+[[accept]]
+sources = ["zephyr"]
+devices = ["esp32-s3-rlcd-4.2"]
+role = "i2s.din"
+values = [8]
+why = "Zephyr swaps the two: xiaozhi, esp-claw and ESPHome have DOUT 8, DIN 10"
+
+[[accept]]
+sources = ["zephyr"]
+devices = ["esp32-s3-rlcd-4.2"]
+role = "i2s.dout"
+values = [10]
+why = "Zephyr swaps the two: xiaozhi, esp-claw and ESPHome have DOUT 8, DIN 10"
+
+[[accept]]
+sources = ["xiaozhi"]
+devices = ["esp32-s3-touch-amoled-1.8-v2"]
+role = "touch.int"
+values = [13]
+why = "copied from the 2.16: Waveshare's BSP for both versions has GPIO 21, and 13 is unconnected"
+
+[[accept]]
+sources = ["tactility"]
+devices = ["esp32-s3-touch-amoled-2.06"]
+role = "spi.miso"
+values = [5]
+why = "the QSPI display's D1; ours names the card's MISO"
+
+[[accept]]
+sources = ["xiaozhi"]
+devices = ["esp32-s3-lcd-1.54"]
+role = "reset"
+values = [47]
+why = "the touch edition's touch reset"
+
+[[accept]]
+sources = ["arduino"]
+devices = ["esp32-s3-touch-lcd-1.85c"]
+role = "i2c.scl"
+values = [7]
+why = "the header's I2C bus"
+
+[[accept]]
+sources = ["arduino"]
+devices = ["esp32-s3-touch-lcd-1.85c"]
+role = "i2c.sda"
+values = [15]
+why = "the header's I2C bus"
+
+[[accept]]
+sources = ["display-panel"]
+devices = ["esp32-s3-touch-lcd-1.85", "esp32-s3-touch-lcd-1.85c"]
+role = "touch.reset"
+values = [0]
+why = "the TCA9554's P0, not a SoC pin"
+
+[[accept]]
+sources = ["display-panel"]
+devices = ["esp32-s3-touch-lcd-1.85"]
+role = "lcd.reset"
+values = [1]
+why = "the TCA9554's P1, not a SoC pin"
+
+[[accept]]
+sources = ["xiaozhi-esphome"]
+devices = ["esp32-s3-touch-lcd-1.85c"]
+role = "i2s.bclk"
+values = [15]
+why = "the V1 board's microphone clock; the V2 (ES7210) shares BCLK 48"
+
+[[accept]]
+sources = ["xiaozhi-esphome"]
+devices = ["esp32-s3-touch-lcd-1.85c"]
+role = "i2s.ws"
+values = [2]
+why = "the V1 board's microphone select; the V2 (ES7210) shares WS 38"
+
+[[accept]]
+sources = ["schematic"]
+devices = ["spotpear-ball-v3", "spotpear-ball-v3-low"]
+role = "cam.href"
+values = [17, 42]
+why = "the sheet's alternative without the card: a 0 ohm link (R66 to R69) to a pin of the microSD, which our boards have fitted"
+
+[[accept]]
+sources = ["schematic"]
+devices = ["spotpear-ball-v3", "spotpear-ball-v3-low"]
+role = "cam.pclk"
+values = [21]
+why = "the sheet's alternative without the card: a 0 ohm link (R66 to R69) to a pin of the microSD, which our boards have fitted"
+
+[[accept]]
+sources = ["schematic"]
+devices = ["spotpear-ball-v3", "spotpear-ball-v3-low"]
+role = "cam.vsync"
+values = [18]
+why = "the sheet's alternative without the card: a 0 ohm link (R66 to R69) to a pin of the microSD, which our boards have fitted"
+
+[[accept]]
+sources = ["schematic"]
+devices = ["spotpear-ball-v3", "spotpear-ball-v3-low"]
+role = "cam.xclk"
+values = [13]
+why = "the sheet's alternative without the card: a 0 ohm link (R66 to R69) to a pin of the microSD, which our boards have fitted"
+
+[[accept]]
+sources = ["schematic"]
+devices = ["esp32-s31-korvo-1"]
+role = "lcd.sclk"
+values = [61]
+why = "the 3-wire SPI of another display on the same connector"
+
+[[accept]]
+sources = ["m5unified"]
+devices = ["atoms3r-cam-echo-base"]
+role = "i2s.bclk"
+values = [5]
+why = "M5Unified's set-up for the ATOMIC SPK base; ours is the Echo Base"
+
+[[accept]]
+sources = ["m5unified"]
+devices = ["atoms3r-cam-echo-base"]
+role = "i2s.dout"
+values = [38]
+why = "M5Unified's set-up for the ATOMIC SPK base; ours is the Echo Base"
+
+[[accept]]
+sources = ["m5unified"]
+devices = ["atoms3r-cam-echo-base"]
+role = "i2s.ws"
+values = [39]
+why = "M5Unified's set-up for the ATOMIC SPK base; ours is the Echo Base"
+
+[[accept]]
+sources = ["schematic"]
+devices = ["esp32-p4-wifi6-touch-lcd-4b"]
+role = "lcd.backlight"
+values = [33]
+why = "the boost converter's enable, pulled up to 5 V (R57); the brightness is the PWM on GPIO 26"
+
+[[accept]]
+sources = ["schematic"]
+devices = ["esp32-s3-touch-lcd-3.49"]
+role = "lcd.te"
+values = [21]
+why = "an alternative to the reset by a resistor (R35, R27)"
+
+[[accept]]
+sources = ["schematic"]
+devices = ["esp32-s3-touch-lcd-3.5", "esp32-s3-touch-lcd-3.5b"]
+role = "chip.int"
+values = [0]
+why = "the IMU's INT1 through a resistor beside BOOT: not wired in ours"
+
+[[accept]]
+sources = ["schematic"]
+devices = ["spotpear-tv"]
+role = "i2s.mclk"
+values = [41]
+why = "the camera's MCLK (XCLK)"
+
+[[accept]]
+sources = ["schematic"]
+devices = ["spotpear-tv"]
+role = "sd.clk"
+values = [43]
+why = "a 0 ohm option (R65) that the factory image does not use: GPIO 43 is its PA_CTRL"
+
+[[accept]]
+sources = ["freenove-media-kit"]
+devices = ["freenove-media-kit-1.14"]
+role = "lcd.backlight"
+values = [20]
+why = "the sketches' name for the pin they pulse low, the 3.5 inch kit's panel reset; Freenove's xiaozhi fork has the backlight on 2 and its OpenAI image drives a PWM there"

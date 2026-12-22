@@ -69,8 +69,7 @@ cs = 7
 dc = 6
 reset = { from = "gpio4", active = "low" }
 backlight = 42
-glass = { base = "ILI9341", name = "ILI9341-320x240", width = 240, height = 320, swap_xy = true, upside_down = true }
-guess = "the glass's mounting is what xiaozhi's swap and mirrors imply"
+glass = { base = "ILI9341", name = "ILI9341-320x240", width = 240, height = 320, bgr_glass = false, swap_xy = true, upside_down = true }
 
 # No photo or drawing of the board was found (its README is another board's): a board around the
 # 2.4" glass (48.96 x 36.72 mm active), the keys below it; sizes and places are estimates.

@@ -16,7 +16,7 @@ Opsco (Worldsemi WS2812 compatible), single-wire (RMT).
 
 [Evidence](../../../../../CONTRIBUTING.md#evidence-levels) counted by `scripts/catalog.py` (other bullets are kept):
 
-- E4: 91 proofs reached it (79 with console checks, 66 with a golden picture) on 70 devices, of 105 on devices that carry it ([coverage](../../../../../docs/coverage.json)).
+- E4: 93 proofs reached it (91 with console checks, 68 with a golden picture) on 70 devices, of 108 on devices that carry it ([coverage](../../../../../docs/coverage.json)).
 - E3: 1 unit test here; not reviewed whether their expected values come from the datasheet or from the model.
 - E2: the facts under *For the model* cite pinned drivers or datasheets.
 

@@ -90,8 +90,11 @@ Pins with more than one use, by the class of `scripts/pinshare.py` that explains
 Guesses marked in the data:
 
 - the amplifier's part is not named
-- the board sits on USB with the charger charging
 - the microphone's part is not named
+
+The state the model shows the board in:
+
+- the board sits on USB with the charger charging
 
 ## Correctness
 
@@ -99,4 +102,4 @@ Guesses marked in the data:
 
 - E4: 2 proofs on 1 of 1 device ([firmware.toml](firmware.toml)), 2 with console checks, 2 with a golden (recorded here); they reached 3 of 4 modelled parts, not i2s_mic ([coverage](../../../../docs/coverage.json)).
 - E3: no unit tests.
-- E1: 3 guesses marked in the code.
+- E1: 2 guesses marked in the code.

@@ -14,3 +14,5 @@ notes = "zip holds merged-binary.bin (10164289 B, sha256 2e05cd8a6466b85060aef9c
 [[firmware.proof]]
 name = "xiaozhi"
 seconds = 15
+scroll = true
+console = ["Cst816x: Get CST816x chip ID: 0xB6", "Es8311AudioCodec: ES8311 software reset complete", "WifiConfigurationAp: Access Point started with SSID Xiaozhi-3502", "StateMachine: State: starting -> wifi_configuring"]

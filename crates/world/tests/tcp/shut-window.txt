@@ -1,0 +1,21 @@
+# Linux 6.8.0-155-generic (scripts/net-oracle/tcp.py shut-window)
+0.1 > S seq=0 win=5760 mss=1440
+0.2 < SA seq=0 ack=1 len=0
+20.3 > A seq=1 ack=1 win=5760
+40.4 app send 10000
+40.5 < A seq=1 ack=1 len=1440
+40.5 < A seq=1441 ack=1 len=1440
+40.5 < A seq=2881 ack=1 len=1440
+40.5 < A seq=4321 ack=1 len=1440
+60.5 > A seq=1 ack=5761 win=0
+286.7 < A seq=5760 ack=1 len=0
+735.7 < A seq=5760 ack=1 len=0
+1679.7 < A seq=5760 ack=1 len=0
+3470.7 < A seq=5760 ack=1 len=0
+3560.7 > A seq=1 ack=5761 win=2880
+3560.7 < A seq=5761 ack=1 len=1440
+3560.8 < A seq=7201 ack=1 len=1440
+3610.8 > A seq=1 ack=8641 win=5760
+3610.9 < A seq=8641 ack=1 len=1360
+3661.0 > A seq=1 ack=10001 win=5760
+3711.1 end

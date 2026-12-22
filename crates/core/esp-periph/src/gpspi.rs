@@ -1,4 +1,10 @@
 //! GP-SPI2/3 master. The same register block on the S3, C3 and C6.
+//!
+//! Known discrepancies on the ESP32-S3. The idle clock level reaches the pads only when CMD.UPDATE
+//! applies it (as LovyanGFX uses it to clock a read's dummy bit); that the level waits for UPDATE is
+//! a guess. A transaction that ends inside a GDMA descriptor leaves the rest of it to the next: the
+//! GDMA's FIFO prefetch is not modelled, so OUT_EOF for such a descriptor rises only when the next
+//! transaction reads its last byte.
 use crate::device::{Device, WriteEffect};
 use crate::regram::RegRam;
 
@@ -53,6 +59,9 @@ impl GpSpi {
         match off {
             0x00 => { self.regs.write(0, v & !((1 << 23) | (1 << 24))); if v & (1 << 24) != 0 && self.pending.is_none() { self.transfer(); } }
             0x34 => self.int_ena = v, 0x38 => self.int_raw &= !v,
+            // the C3 has no DMA_INT_SET: its driver sets and clears a raw bit in DMA_INT_RAW itself
+            // (`spi_ll_set_int_stat`, `spi_ll_clear_int_stat`); the other chips' never write it
+            0x3c => self.int_raw = v & 0x1f_ffff,
             // SPI_DMA_INT_SET: software sets raw bits — IDF's spi_hal_init sets TRANS_DONE so that the
             // master's ISR runs for the first queued transaction (spi_ll_set_int_stat)
             0x44 => self.int_raw |= v,

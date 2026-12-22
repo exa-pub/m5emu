@@ -14,4 +14,5 @@ notes = "closed vendor build linked from the wiki"
 [[firmware.proof]]
 name = "factory"
 seconds = 15
+console = ["spotpear_lcd_3_5: GT911 touch candidate found at 0x5D", "ov5640: Detected Camera sensor PID=0x5640", "BoxAudioCodec: BoxAudioDevice initialized", "WifiConfigurationAp: Access Point started with SSID Xiaozhi-3502", "spotpear_lcd_3_5: Touch panel initialized successfully"]
 resets = 1

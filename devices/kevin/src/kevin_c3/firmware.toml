@@ -43,6 +43,37 @@ script = """
 0.0 world device at 60,0
 """
 console = ["upload: connected to the sink"]
-log = ["the station's data frames by rate (Mbit/s): 26.0: "]
-notes = "60 m from the access point the station sends at the rate its library writes into the queue's PLCP1 word (26.0 Mbit/s and the steps its rate control takes), not at the link's rate."
+log = ["the station's data frames by rate (Mbit/s): 52.0: "]
+notes = "60 m from the access point the station sends at the rate its library writes into the queue's PLCP1 word (52.0, 39.0 and 26.0 Mbit/s, the steps its rate control takes), not at the link's rate."
 
+
+# ESP-IDF's own roaming example: no published firmware for the board roams, and one that joins a
+# network and stays idle has to doze.
+[[firmware]]
+name = "ESP-IDF v5.5 wifi/roaming/roaming_11kvr (built)"
+kind = "demo"
+format = "merged-bin"
+file = "idf-roaming-esp32c3.bin"
+build = "scripts/idf-example/build.sh v5.5 wifi/roaming/roaming_11kvr esp32c3 CONFIG_EXAMPLE_WIFI_SSID=\"M5EMU\" CONFIG_EXAMPLE_WIFI_PASSWORD=\"m5emu-wifi\" CONFIG_ESP_WIFI_11R_SUPPORT=y CONFIG_ESPTOOLPY_FLASHSIZE_4MB=y"
+source = "ESP-IDF v5.5's examples/wifi/roaming/roaming_11kvr, as the Docker image espressif/idf:v5.5 ships it"
+notes = "needs docker"
+
+[[firmware.proof]]
+device = "kevin-c3"
+name = "roam"
+seconds = 14
+screen = false
+args = ["--wifi", "ssid=M5EMU,psk=m5emu-wifi,profile=enterprise"]
+script = """
+0.0 world device at 2,0
+0.1 world ap AP2 chan=11 at 6,0
+2.0 world net ping every 500
+5.0 world net ping off
+6.0 world ap AP1 btm AP2
+9.0 world ap AP2 rekey
+10.0 world net ping every 500
+13.0 world net ping off
+"""
+console = ["security: WPA2-PSK-FT", "RMM neighbor report bssid=02:53:49:4d:00:02", "bssid = 02:53:49:4d:00:02"]
+log = ["6 pings sent, 6 answered"]
+notes = "Espressif's supplicant and the access points agree on 802.11r's keys (FT-PSK), 802.11k's neighbour report and 802.11v's transition request: asked by the first access point, the station moves to the second without a four-way handshake, takes its new group key, and answers every ping before and after while it dozes."

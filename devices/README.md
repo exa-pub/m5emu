@@ -62,9 +62,12 @@ describes the verdict.
   application's ELF, for `--elf`).
 - `console`: text the firmware must print (the guest's console only); `log`: text the emulator's
   log must have (what the world or a model observed); `absent`: text neither may have.
+- `qr`: the text of a QR code on the screen, which reads only from a picture that is whole, upright
+  and in true colours (`scripts/qr.py`).
 - `screen = false` where there is no picture to check; `blank = true` when the expected screen
   is one colour (needs console or log lines); `tolerance` (mean difference per channel, default
-  8) and `pixels` (share of pixels differing by more than 64, default 0.08).
+  8) and `pixels` (share of pixels differing by more than 64, default 0.08); `scroll = true` for a
+  screen with a line that scrolls, which may show the golden's phase later than at the end.
 - The expected screen is `tests/golden/<device>/<name>.png`, 96 pixels on its longer side;
   `scripts/regress.py --update <device>/<name>` writes it. Look at it before committing it.
 

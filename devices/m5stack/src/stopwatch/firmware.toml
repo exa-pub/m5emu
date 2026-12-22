@@ -16,6 +16,7 @@ notes = "M5Burner catalogue (https://m5burner-api.m5stack.com/api/firmware)"
 device = "stopwatch"
 name = "user-demo"
 seconds = 8
+console = ["CST820: Chip ID: 0xb7, Soft Ver: 0x01", "Adev_Codec: Open codec device OK"]
 notes = "The watch face."
 
 [[firmware]]
@@ -53,6 +54,7 @@ notes = "image: merged-binary.bin (11374509 bytes, sha256 eeef93ae6ff09b7f..., m
 [[firmware.proof]]
 name = "xiaozhi"
 seconds = 9
+scroll = true
 script = """
 7.0 board {"t":"key","name":"a","down":true}
 7.2 board {"t":"key","name":"a","down":false}
@@ -75,4 +77,5 @@ notes = "M5Burner catalogue (https://m5burner-api.m5stack.com/api/firmware)"
 device = "stopwatch"
 name = "uiflow2"
 seconds = 10
+console = ["WiFi initialized"]
 notes = "UIFlow2's start page."

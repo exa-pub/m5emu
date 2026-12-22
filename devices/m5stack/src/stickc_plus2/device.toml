@@ -37,15 +37,16 @@ bus = [
 part = [
   { id = "imu", chip = "mpu6886", bus = "i2c", address = 0x68 },
   { id = "rtc", chip = "bm8563", bus = "i2c", address = 0x51 },
-  { id = "lcd", chip = "st7789v2", bus = "spi", cs = 5, dc = 14, reset = { from = "gpio12", active = "low" }, backlight = "gpio27" },
+  { id = "lcd", chip = "st7789", part = "ST7789V2", bus = "spi", cs = 5, dc = 14, reset = { from = "gpio12", active = "low" }, backlight = "gpio27" },
   { id = "mic", chip = "microphone", part = "spm1423", i2s = "pdm", din = 34 },
 ]
 key = [{ id = "A", pin = 37 }, { id = "B", pin = 39 }, { id = "C", pin = 35 }]
 # the battery divider is a fixed analog level on its pad: a charged cell (3.9 V) behind 1:2
-ladder = [{ pin = 38, idle_v = 1.95, guess = "a charged cell, 3.9 V" }]
+ladder = [{ pin = 38, idle_v = 1.95, assumed = "a charged cell, 3.9 V" }]
 
 [common.wiring.lines]
-led = { from = "gpio19", guess = "the LED and the IR emitter light while GPIO19 is high (the docs say only that they share the pin)" }
+# GPIO19 drives the NPN Q5 that sinks the red LED and the IR LED: https://m5stack-doc.oss-cn-shenzhen.aliyuncs.com/512/Sch_M5StickC_Plus2_v0.5.pdf
+led = "gpio19"
 
 # 48.0 x 24.0 x 13.5 mm (docs), the StickC Plus's orange body: the 1.14" glass, the large M5
 # key (A) under it, B on the right side, C (power) on the left side, the red LED at the top

@@ -16,6 +16,7 @@ notes = "Variant AtomS3R controller. M5Burner catalogue (https://m5burner-api.m5
 device = "atoms3r-echo-pyramid"
 name = "user-demo"
 seconds = 10
+console = ["bmi270 init ok"]
 notes = "The user demo's Wi-Fi scan page."
 
 [[firmware]]
@@ -44,6 +45,7 @@ notes = "image: merged-binary.bin (7554213 bytes, sha256 001e95a1110ecd35..., me
 [[firmware.proof]]
 name = "xiaozhi"
 seconds = 8
+scroll = true
 script = """
 6.0 board {"t":"key","name":"screen","down":true}
 6.2 board {"t":"key","name":"screen","down":false}

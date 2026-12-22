@@ -16,6 +16,7 @@ notes = "Boots to its menu."
 device = "m5go"
 name = "uiflow2"
 seconds = 10
+qr = "https://uiflow2.m5stack.com/"
 
 [[firmware]]
 name = "UIFlow2 v2.5.5 Basic, 4 MB"
@@ -45,6 +46,7 @@ notes = "Boots to its menu."
 device = "fire"
 name = "uiflow2-release"
 seconds = 10
+qr = "https://uiflow2.m5stack.com/"
 notes = "UIFlow2's start page."
 
 [[firmware]]
@@ -63,11 +65,13 @@ notes = "M5Burner \"Core Factory Test\" (Arduino)."
 device = "core-basic"
 name = "factory"
 seconds = 15
+console = ["1 networks found"]
 
 [[firmware.proof]]
 device = "core-gray"
 name = "factory"
 seconds = 15
+console = ["1 networks found"]
 
 [[firmware]]
 name = "UIFlow1 v1.10.6.1 M5GO"
@@ -121,6 +125,7 @@ notes = "M5Burner catalogue (https://m5burner-api.m5stack.com/api/firmware)"
 device = "core-basic"
 name = "uiflow2"
 seconds = 10
+qr = "https://uiflow2.m5stack.com/"
 notes = "UIFlow2's start page."
 
 [[firmware]]
@@ -139,6 +144,7 @@ notes = "M5Burner catalogue (https://m5burner-api.m5stack.com/api/firmware)"
 device = "fire"
 name = "uiflow2"
 seconds = 10
+qr = "https://uiflow2.m5stack.com/"
 
 [[firmware]]
 name = "UIFlow v1.15.5"
@@ -157,3 +163,37 @@ device = "core-basic"
 name = "uiflow1"
 seconds = 12
 notes = "UIFlow1's Wi-Fi set-up page."
+
+[[firmware]]
+name = "CircuitPython 11.0.1 (m5stack_core_basic)"
+kind = "circuitpython"
+devices = ["core-basic"]
+format = "merged-bin"
+url = "https://downloads.circuitpython.org/bin/m5stack_core_basic/en_US/adafruit-circuitpython-m5stack_core_basic-en_US-11.0.1.bin"
+sha256 = "5b28ae99d997752a5cea37a8183e6bd960417c2881f17958926838239f6e758f"
+size = 1900112
+version = "11.0.1"
+source = "https://circuitpython.org/board/m5stack_core_basic/"
+
+[[firmware.proof]]
+name = "circuitpython"
+seconds = 8
+console = ["Board ID:m5stack_core_basic", "Hello World!"]
+notes = "CircuitPython's own drivers (displayio, FourWire) and pin map: the ILI9342C, the serial console and the boot of code.py from the FAT volume it makes in flash."
+
+[[firmware]]
+name = "CircuitPython 11.0.1 (m5stack_core_fire)"
+kind = "circuitpython"
+devices = ["fire"]
+format = "merged-bin"
+url = "https://downloads.circuitpython.org/bin/m5stack_core_fire/en_US/adafruit-circuitpython-m5stack_core_fire-en_US-11.0.1.bin"
+sha256 = "6c6b1846ffcba33945630a25e8602054230e1c58b4d23b21948b992dc2d5695f"
+size = 1966368
+version = "11.0.1"
+source = "https://circuitpython.org/board/m5stack_core_fire/"
+
+[[firmware.proof]]
+name = "circuitpython"
+seconds = 8
+console = ["Board ID:m5stack_core_fire", "Hello World!"]
+notes = "CircuitPython's own drivers (displayio, FourWire) and pin map: the ILI9342C beside PSRAM."

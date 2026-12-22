@@ -90,6 +90,7 @@ impl Pca953x {
 }
 
 impl IoExpander for Pca953x {
+    fn pins(&self) -> u8 { 8 * self.variant.ports() as u8 }
     fn output(&self, n: u8) -> Option<bool> {
         let (port, bit) = ((n / 8) as usize, 1u8 << (n % 8));
         if port >= self.variant.ports() || self.config[port] & bit != 0 { return None; }

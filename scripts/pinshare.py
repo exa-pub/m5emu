@@ -48,6 +48,8 @@ CLASSES = {
     "dc-on-miso": ("benign", "a write-only display's D/C is the SPI MISO of another part: the SoC drives it while the "
                    "display is selected and reads it while the other part is"),
     "strap-key": ("benign", "a key on a strapping pin: holding it at reset selects the boot mode, as on the real board"),
+    "key-on-clock": ("benign", "a BOOT key on the pin that carries the I2S bit or master clock once the audio runs: "
+                     "the key is read only at reset (holding it later would stop the clock)"),
     "strap-output": ("benign", "a strapping pin the SoC drives once it runs: nothing on the board holds it at reset"),
     "strap-released": ("benign", "a part's output on a strapping pin that drives nothing at reset: an open-drain "
                        "interrupt, a data output that is high impedance until clocked or selected"),
@@ -179,7 +181,7 @@ def uses(dev):
             put(pin, Use("bus", b["id"], f"{b['kind']}.{names[i] if names and i < len(names) else f'dat{i}'}",
                          {"dvp": "in", "sdmmc": "io"}.get(b["kind"], "out"), (), card))
     for p in w.get("part", []):
-        for key in ("cs", "reset", "supply", "enable", "backlight", "pwdn", "bus_power"):
+        for key in ("cs", "reset", "supply", "enable", "backlight", "pwdn"):
             if key in p:
                 name = net_name(p[key], lines)
                 for pin in gpio_pins(p[key], lines):
@@ -341,6 +343,9 @@ def classify(us):
     sensed = [u for u in rest if u.kind in ("input", "pull")]
     if sensed and all(u.kind in ("input", "pull", "net", "strip") for u in rest) and any(u.kind in ("net", "strip") for u in rest):
         classes.append("line-sense")
+        rest = []
+    if len(rest) == 2 and "strap-key" in classes and any(u.kind == "bus" and u.role in ("i2s.bclk", "i2s.mclk") for u in rest):
+        classes.append("key-on-clock")
         rest = []
     if len({u.role for u in nets}) > 1 and all(u.kind == "net" for u in rest):
         classes.append("one-net")

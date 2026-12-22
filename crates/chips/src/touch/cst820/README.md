@@ -16,10 +16,12 @@ README](../cst816/README.md#known-discrepancies).
 
 [Evidence](../../../../../CONTRIBUTING.md#evidence-levels) counted by `scripts/catalog.py` (other bullets are kept):
 
-- E4: 9 proofs reached it (3 with console checks, 9 with a golden picture) on 6 devices, of 15 on devices that carry it ([coverage](../../../../../docs/coverage.json)).
+- E4: 9 proofs reached it (9 with console checks, 9 with a golden picture) on 6 devices, of 15 on devices that carry it ([coverage](../../../../../docs/coverage.json)).
 - E3: 7 unit tests of the shared model ([cst816](../cst816)); none for this variant.
 - E3 (robustness): `tests/fuzz.rs` sends the shared model ([cst816](../cst816)) any I2C transaction without a panic.
 - E2: the facts under *For the model* cite pinned drivers or datasheets.
+- E5 ([driver oracle](../../../../../tests/driver-oracle/README.md), nightly): LovyanGFX and
+  esp_lcd_touch find fingers in the corners.
 
 ## Datasheets
 

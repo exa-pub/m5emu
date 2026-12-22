@@ -14,6 +14,7 @@ notes = "flash 32 MB (image header); needs the 32 MB flash of the WROOM-1U-N32R8
 [[firmware.proof]]
 name = "factory"
 seconds = 11.5
+console = ["bsp_c5_3_5: AXP2101 ready", "Adev_Codec: Open codec device OK"]
 script = """
 8.0 touch 82 310 1
 8.2 touch 82 310 0
@@ -59,6 +60,7 @@ notes = "image inside: merged-binary.bin (merged, flash 16 MB)"
 [[firmware.proof]]
 name = "xiaozhi"
 seconds = 8
+scroll = true
 script = """
 6.0 board {"t":"key","name":"boot","down":true}
 6.2 board {"t":"key","name":"boot","down":false}

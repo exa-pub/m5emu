@@ -65,3 +65,47 @@ fn register_fuzz<B: emu_core::Bus>(make: impl Fn() -> B, windows: &[(u32, u32)])
         }
     }
 }
+
+/// Lazy device time (`esp_soc::devtime`): a bus that hands its devices the time only when one
+/// could act, and one that does at every round (`M5EMU_EAGER_DEVICES`), driven by the same random
+/// register traffic, answer the same in every register afterwards. It holds while every device's
+/// time is additive and no deadline is late, which no device says of itself.
+#[allow(dead_code)]
+fn lazy_time_is_eager_time<B: emu_core::Bus>(make: impl Fn() -> B, windows: &[(u32, u32)]) {
+    const ROUND: u32 = 64;
+    let first = env_or("M5EMU_REGFUZZ_FIRST", 0);
+    let mut wrong = Vec::new();
+    for seed in first..first + env_or("M5EMU_REGFUZZ_LAZY_SEEDS", 24) {
+        let mut lazy = make();
+        std::env::set_var("M5EMU_EAGER_DEVICES", "1");
+        let mut eager = make();
+        std::env::remove_var("M5EMU_EAGER_DEVICES");
+        let mut r = Rng(seed ^ 0x1a2);
+        // a few blocks a seed, so that their registers are set up together
+        let blocks: Vec<u32> = (0..3).map(|_| address(&mut r, windows) & !0xfff).collect();
+        let mut log = Vec::new();
+        for _ in 0..80 {
+            let a = blocks[r.below(3) as usize] + r.below(0x40) as u32 * 4;
+            if r.below(4) > 0 {
+                let v = value(&mut r);
+                log.push(format!("write {a:#010x} {v:#x}"));
+                let _ = (lazy.write32(a, v), eager.write32(a, v));
+            } else {
+                let (x, y) = (lazy.read32(a), eager.read32(a));
+                log.push(format!("read {a:#010x}"));
+                if x.as_ref().ok() != y.as_ref().ok() { wrong.push(format!("seed {seed}: {a:#010x} reads {x:x?} lazily, {y:x?} eagerly, after {}", log.join(", "))); break; }
+            }
+            let rounds = [1, 7, 300, 4000][r.below(4) as usize];
+            for _ in 0..rounds { lazy.tick(ROUND); eager.tick(ROUND); }
+            log.push(format!("{rounds} rounds"));
+        }
+        if wrong.last().is_some_and(|w| w.starts_with(&format!("seed {seed}:"))) { continue; }
+        'all: for &b in &blocks {
+            for a in (b..b + 0x1000).step_by(4) {
+                let (x, y) = (lazy.read32(a), eager.read32(a));
+                if x.as_ref().ok() != y.as_ref().ok() { wrong.push(format!("seed {seed}: {a:#010x} reads {x:x?} lazily, {y:x?} eagerly, after {}", log.join(", "))); break 'all; }
+            }
+        }
+    }
+    assert!(wrong.is_empty(), "{} seeds:\n{}", wrong.len(), wrong.iter().map(|w| w.chars().take(900).collect::<String>()).collect::<Vec<_>>().join("\n"));
+}

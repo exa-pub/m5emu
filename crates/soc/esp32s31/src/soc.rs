@@ -35,9 +35,10 @@ impl Soc for S31 {
     fn new_core(i: usize) -> Cpu {
         let mut c = Cpu::new_rv32imafc_clic();
         c.hartid = i as u32;
-        // PIE v3 (`xespv3p0`) and the hardware loops, both
-        // enabled lazily by FreeRTOS through the `EXT_ILL` CSR, as on the P4
-        c.pie = Some((riscv_rv32::pie::PieVersion::V3p0, Box::default()));
+        // the PIE of the P4 v3 (`lib.rs`) and the hardware loops, both enabled lazily by FreeRTOS
+        // through the `EXT_ILL` CSR; only core 1 has a PIE, on core 0 its instructions are illegal
+        // without a reason (`_panic_handler`, components/riscv/vectors.S of ESP-IDF v6.1)
+        if i == 1 { c.pie = Some((riscv_rv32::pie::PieVersion::V2p2, Box::default())); }
         c.ext_ill_csr = true;
         c.reset_pc = RESET_VECTOR;
         c.pc = RESET_VECTOR;
@@ -56,7 +57,8 @@ impl Soc for S31 {
     /// `HP_SYS_CLKRST_HPCORE1_CTRL0`; then it runs the ROM, which jumps to its boot address
     /// (`LP_SYSTEM_REG_BOOT_ADDR_HP_CORE1`, bit 31 set).
     fn core_state(bus: &SocBus, core: usize) -> CoreState {
-        if core == 0 { return CoreState::Running; }
+        if bus.periph.pmu.asleep || bus.periph.stalled(core) { return CoreState::Held; }
+        if core == 0 { return if bus.periph.core0_reset { CoreState::Reset } else { CoreState::Running }; }
         let (clk, reset) = bus.periph.clkrst.core1();
         if reset { CoreState::Reset } else if clk { CoreState::Running } else { CoreState::Held }
     }
@@ -69,7 +71,10 @@ impl esp_soc::SocBus for SocBus {
         let now_us = esp_soc::SocBus::cycles(self) / (periph::CPU_HZ / 1_000_000);
         self.periph.wifi_mac.mac.air.command(cmd, now_us)
     }
-    fn set_world(&mut self, clock: &world::Clock) { self.host_edit(); self.periph.wifi_mac.mac.air.set_clock(*clock); }
+    fn set_world(&mut self, clock: &world::Clock) { self.host_edit();
+        self.periph.rng = esp_periph::Rng::from_seed64(clock.stream(0, "soc-rng").next_u64());
+        self.periph.wifi_mac.mac.air.set_clock(*clock);
+    }
     fn attach_wifi(&mut self, cfg: world::wifi::ApConfig, nat: Option<world::net::nat::Nat>) -> Result<(), String> { self.host_edit();
         self.periph.wifi_mac.mac.air.attach_new(cfg, nat, self.debug.has("wifi-frames"), self.debug.has("net"), self.debug.has("air"));
         Ok(())
@@ -79,10 +84,11 @@ impl esp_soc::SocBus for SocBus {
     fn receive_ethernet_frame(&mut self, frame: &[u8]) -> Result<(), String> { self.host_edit(); self.periph.wifi_mac.mac.air.receive_relay_frame(frame) }
     fn wifi_state(&self) -> String { self.periph.wifi_mac.mac.air.host_state() }
     fn cycles(&self) -> u64 { self.cycles }
+    fn cpu_cycles_in(&self, time: u64) -> u64 { self.cpu_clock.cycles_in(time) }
     fn next_deadline(&self) -> Option<u64> {
         // the timers as they read once the deferred device time is delivered
-        let timer = match esp_periph::mmio::Dispatch::cycles_until_deadline_after(&self.periph, self.dtime.pending()) { u32::MAX => None, cycles => Some(cycles.max(1) as u64) };
-        let board = self.board.next_deadline().map(|at| at.saturating_sub(self.cycles).max(1));
+        let timer = self.dtime.timer(|| esp_periph::mmio::Dispatch::cycles_until_deadline_after(&self.periph, self.dtime.pending()));
+        let board = self.dtime.board(|| self.board.next_deadline()).map(|at| at.saturating_sub(self.cycles).max(1));
         // LCD_CAM's panel taking pixels: its DMA's EOF interrupts are what refill a bounce buffer
         let lcd = self.periph.lcd_deadline(self.dtime.pending()).map(|c| c.max(1));
         timer.into_iter().chain(board).chain(lcd).min()
@@ -95,6 +101,7 @@ impl esp_soc::SocBus for SocBus {
     fn boot_app(&mut self, app_off: usize) -> Result<u32, String> { self.host_edit();
         let image = self.flash.get(app_off..).ok_or("app offset beyond flash")?;
         let img = esp_soc::image::parse(image)?;
+        self.periph.lp.wdt.booted();
         for s in &img.segments {
             let start = app_off + s.file_off as usize;
             let end = start + s.len as usize;
@@ -126,6 +133,9 @@ impl esp_soc::SocBus for SocBus {
         p.misc.generic = old.misc.generic.into_iter().filter(|&(block, _)| block >= 0x700).collect();
         p.usb.connected = old.usb.connected;
         p.lp = old.lp;
+        if cause != esp_periph::RST_POWERON { p.pmu = old.pmu; }
+        p.pmu.digital_reset();
+        p.rng.continue_from(&old.rng);
         p.wifi_mac.mac.air = old.wifi_mac.mac.air.surviving_reboot(); p.wifi_mac.mac.log = old.wifi_mac.mac.log;
         p.ana_mst = old.ana_mst;
         p.lp.sw_reset = false;
@@ -140,6 +150,7 @@ impl esp_soc::SocBus for SocBus {
         self.flash_mmu_ctrl = crate::bus::FLASH_MMU_CTRL_RESET;
         self.psram_mmu_ctrl = 0;
         self.mmu_changed();
+        self.refresh_cpu_clock();
         self.attach_board_devices();
         self.deliver_pwm();                 // the PWM units are reset: no pin carries a signal
         cause
@@ -158,6 +169,8 @@ impl esp_soc::SocBus for SocBus {
         let Some(u) = self.periph.uart.get_mut(n) else { return };
         let before = u.irq();
         u.host_input(data);
+        self.periph.uart_wakes(n);
+        let u = &self.periph.uart[n];
         self.irq_dirty |= before != u.irq();
     }
     fn gpio_release_input(&mut self, pin: u8) { self.host_edit();
@@ -198,4 +211,15 @@ impl esp_soc::SocBus for SocBus {
     fn flash_image(&self) -> &[u8] { &self.flash }
     fn irq_sources_of(&self, core: usize, line: u32) -> Vec<usize> { (0..src::COUNT).filter(|&s| self.periph.intmtx.map[core & 1][s] == line).collect() }
     fn report(&self) -> String { [self.board.report(), self.pwm.speaker.report().unwrap_or_default(), self.periph.wifi_mac.mac.air.report(), self.pc_report()].into_iter().filter(|s| !s.is_empty()).collect::<Vec<_>>().join("\n") }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use riscv_rv32::pie::PieVersion;
+    #[test]
+    fn only_core_1_has_the_pie_its_firmware_is_built_for() {
+        assert!(<S31 as Soc>::new_core(0).pie.is_none());
+        assert_eq!(<S31 as Soc>::new_core(1).pie.map(|p| p.0), Some(PieVersion::V2p2));
+    }
 }

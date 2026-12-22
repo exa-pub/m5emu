@@ -56,6 +56,7 @@ status_notes = "on the ESP32-C6-LCD-1.54 (no touch panel) the touch set-up fails
 device = "esp32-c6-touch-lcd-1.54"
 name = "brookesia"
 seconds = 10
+console = ["CST816S: IC id: 180", "PCF85063A: PCF85063A initialized successfully", "Adev_Codec: Open codec device OK"]
 notes = "ESP-Brookesia's launcher."
 
 [[firmware]]
@@ -72,6 +73,7 @@ notes = "image inside: merged-binary.bin (merged, flash 16 MB)"
 device = "esp32-c6-touch-lcd-1.54"
 name = "xiaozhi"
 seconds = 8
+scroll = true
 console = ["State: starting -> wifi_configuring", "Wi-Fi Configuration Mode"]
 notes = "xiaozhi starts its configuration access point and shows it."
 
@@ -79,5 +81,6 @@ notes = "xiaozhi starts its configuration access point and shows it."
 device = "esp32-c6-lcd-1.54"
 name = "xiaozhi"
 seconds = 8
+scroll = true
 console = ["State: starting -> wifi_configuring", "Wi-Fi Configuration Mode"]
 notes = "The board without the touch panel: the same build runs (its touch set-up fails quietly)."

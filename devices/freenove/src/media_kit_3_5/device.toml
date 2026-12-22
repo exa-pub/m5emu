@@ -113,7 +113,11 @@ bus = "spi"
 dc = 45
 reset = { from = "gpio20", active = "low" }
 backlight = 2
-glass = { base = "ST7796", name = "ST7796-FNK0102B", width = 320, height = 480, ips = true }
+# its source lines run against the columns and its filter is BGR: Freenove's TFT_eSPI set-up leaves
+# the library's ST7796 default, MADCTL 48h, its xiaozhi fork sets BGR and swaps without a mirror, and
+# only so do the LVGL demo's icons have their colours (`img_picture_map`: blue sky, yellow sun)
+# https://github.com/Freenove/Freenove_Media_Kit_for_ESP32-S3/blob/fce6e8009f6289ce4956e2516fd7dfa863fb9db4/Sketches/Sketch_19_Lvgl_Multifunctionality/lv_img.cpp
+glass = { base = "ST7796", name = "ST7796-FNK0102B", width = 320, height = 480, ips = true, cols_reversed = true, bgr_glass = true }
 
 [[device.wiring.part]]
 id = "card"

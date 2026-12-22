@@ -50,8 +50,6 @@ Other parts: WS2812 RGB LED (status, GPIO 48); SD card slot (no card included)
 
 ## Known discrepancies
 
-- The Box's GC9A01 glass is taken to have its source lines reversed (xiaozhi mirrors X for it
-  only).
 - The microSD socket's pins (CLK 17, CMD 18, DAT0 21, one data line) are taken from Spotpear's SD
   video demo, as no pinout is published.
 - The battery ADC and the charge status are not modelled.
@@ -109,13 +107,12 @@ Pins with more than one use, by the class of `scripts/pinshare.py` that explains
 
 Guesses marked in the data:
 
-- the amplifier has no model: taken to pass the codec's output unchanged while it is on
 - the microSD's pins are those of the vendor's SD video demo
 
 ## Correctness
 
 [Evidence](../../../../CONTRIBUTING.md#evidence-levels) counted by `scripts/catalog.py` (chips: their READMEs):
 
-- E4: 7 proofs on 2 of 2 devices ([firmware.toml](firmware.toml)), 1 with console checks, 7 with a golden (recorded here); they reached 4 of 4 modelled parts ([coverage](../../../../docs/coverage.json)).
+- E4: 7 proofs on 2 of 2 devices ([firmware.toml](firmware.toml)), 5 with console checks, 7 with a golden (recorded here); they reached 4 of 4 modelled parts ([coverage](../../../../docs/coverage.json)).
 - E3: no unit tests.
-- E1: 2 guesses marked in the code.
+- E1: 1 guess marked in the code.

@@ -10,7 +10,7 @@ commit, rerun and review the diff.
 
 The ESP32-P4 and ESP32-S31 (Xesppie, RISCVInstrInfoESPV.td):
 - PIE version: the base class (`EspVInst` = xespv2p1, the ESP32-P4 before v3; `Esp32V2P2Inst` =
-  xespv2p2, the P4 v3; `Esp32V3P0Inst` = xespv3p0, the ESP32-S31), RISCVInstrFormatsESP.td.
+  xespv2p2, the P4 v3; `Esp32V3P0Inst` = xespv3p0, which no chip here has), RISCVInstrFormatsESP.td.
 - Mnemonic and operand order: the AsmString. Match and mask: the constant bits of `Inst`;
   operand fields: the `Inst{..} = op{..}` pieces (a tied operand, `$rs1r = $rs1`, is its twin's).
 - Operand kind by its type: QR is a Q register, and so are QR_64_LO/QR_64_HI, the 64-bit halves
@@ -425,6 +425,10 @@ def xtensa_kind(mn):
         ld = 'LdKind::Ldbc' if x[4] else {'ip': 'LdKind::Ip', 'xp': 'LdKind::Xp', None: 'LdKind::None'}[x[3]]
         return f'Kind::Vmulas {{ signed: {b(x[1][0] == "s")}, w: {x[1][1:]}, accx: {b(x[2] == "accx")}, ld: {ld}, qup: {b(x[5])} }}'
     if x := r(r'vsmulas\.(s8|s16)\.qacc(\.ld\.incp)?'): return f'Kind::Vsmulas {{ w: {x[1][1:]}, ld: {b(x[2])} }}'
+    if x := r(r'cmul\.s16(?:\.(ld|st)\.incp)?'): return f'Kind::CmulPairs {{ ld: {b(x[1] == "ld")}, st: {b(x[1] == "st")} }}'
+    if r(r'srcq\.128\.st\.incp'): return 'Kind::SrcqSt'
+    if x := r(r'(wr_mask|set_bit|clr_bit)_gpio_out'): return 'Kind::GpioOut(GpioOp::' + {'wr_mask': 'Mask', 'set_bit': 'Set', 'clr_bit': 'Clear'}[x[1]] + ')'
+    if r(r'get_gpio_in'): return 'Kind::GpioIn'
     if x := r(r'fft\.cmul\.s16\.(ld|st)\.xp'): return f'Kind::Cmul {{ store: {b(x[1] == "st")} }}'
     if x := r(r'fft\.ams\.s16\.(ld\.incp|ld\.incp\.uaup|ld\.r32\.decp|st\.incp)'):
         return 'Kind::Ams(AmsMode::' + {'ld.incp': 'LdIncp', 'ld.incp.uaup': 'LdIncpUaup', 'ld.r32.decp': 'LdR32Decp', 'st.incp': 'StIncp'}[x[1]] + ')'

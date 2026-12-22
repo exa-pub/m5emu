@@ -19,11 +19,13 @@ IP5306_Class.hpp](https://github.com/m5stack/M5Unified/blob/fb20bf98cf73416bf15e
 
 [Evidence](../../../../../CONTRIBUTING.md#evidence-levels) counted by `scripts/catalog.py` (other bullets are kept):
 
-- E4: 10 proofs reached it (1 with console checks, 9 with a golden picture) on 5 devices, of 15 on devices that carry it ([coverage](../../../../../docs/coverage.json)).
+- E4: 10 proofs reached it (3 with console checks, 9 with a golden picture) on 5 devices, of 17 on devices that carry it ([coverage](../../../../../docs/coverage.json)).
 - E3: 3 unit tests here; not reviewed whether their expected values come from the datasheet or from the model.
 - E3 (robustness): `tests/fuzz.rs` sends it any I2C transaction without a panic.
 - E2: the facts under *For the model* cite pinned drivers or datasheets.
 - E1: 1 entry under [Known discrepancies](#known-discrepancies).
+- E5 ([driver oracle](../../../../../tests/driver-oracle/README.md), nightly): M5Unified reads the
+  level and the charger's state.
 
 ## Datasheets
 

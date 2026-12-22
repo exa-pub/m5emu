@@ -26,6 +26,7 @@ pub mod gt9895;
 #[path = "../display/hi8561/touch.rs"]
 pub mod hi8561;
 pub mod mpr121;
+pub mod si12t;
 /// The touch part of the SPD2010 display controller (the chip's directory is the display's).
 #[path = "../display/spd2010/touch.rs"]
 pub mod spd2010;
@@ -82,14 +83,25 @@ impl<const N: usize> Fingers<N> {
     pub fn clear(&mut self) { *self = Self::default(); }
 }
 
-/// An interrupt output: low while a level is held (`hold`) or until a pulse ends.
+/// An interrupt output: low while a level is held (`hold`) or a pulse lasts. What a chip has to
+/// say while its line is still low for the last thing gets a pulse of its own after it: the
+/// host acts on the edge, and may have read the chip before the second thing happened.
 #[derive(Clone, Copy, Debug, Default, emu_snap::Snap)]
-pub struct Irq { pub now: u64, pulse_end: u64, pub hold: bool }
+pub struct Irq { pub now: u64, pulse: (u64, u64), next: (u64, u64), pub hold: bool }
+/// The line's rest between two pulses, and the steps a board looks at it in
+/// (`board_kit::SLOW_PARTS_STEP_NS`): a queued pulse covers whole ones.
+const IRQ_STEP_NS: u64 = 1_000_000;
 impl Irq {
-    /// A low pulse of `width_ns` from now.
-    pub fn pulse(&mut self, width_ns: u64) { self.pulse_end = self.pulse_end.max(self.now + width_ns.max(1)); }
-    pub fn low(&self) -> bool { self.hold || self.now < self.pulse_end }
-    pub fn clear(&mut self) { self.pulse_end = 0; self.hold = false; }
+    /// A low pulse of `width_ns` from now, or after the one that lasts.
+    pub fn pulse(&mut self, width_ns: u64) {
+        if self.now >= self.next.0 { if self.now < self.next.1 { self.pulse = self.next; } self.next = (0, 0); }
+        if self.now >= self.pulse.1 { if self.next == (0, 0) { self.pulse = (self.now, self.now + width_ns.max(1)); } return; }
+        if self.next != (0, 0) { return; }          // the pulse that waits tells of this too
+        let start = self.pulse.1.next_multiple_of(IRQ_STEP_NS) + IRQ_STEP_NS;
+        self.next = (start, start + width_ns.next_multiple_of(IRQ_STEP_NS).max(IRQ_STEP_NS));
+    }
+    pub fn low(&self) -> bool { self.hold || (self.pulse.0..self.pulse.1).contains(&self.now) || (self.next.0..self.next.1).contains(&self.now) }
+    pub fn clear(&mut self) { (self.pulse, self.next) = ((0, 0), (0, 0)); self.hold = false; }
 }
 
 /// The path of one finger from press to lift, for chips that report swipes, clicks and long
@@ -183,5 +195,24 @@ mod tests {
         assert!(q.low());
         q.now = 1500;
         assert!(!q.low());
+    }
+}
+
+#[cfg(test)]
+mod irq_tests {
+    use super::Irq;
+    #[test]
+    fn what_happens_while_the_line_is_low_gets_an_edge_of_its_own() {
+        let mut i = Irq { now: 5_300_000, ..Irq::default() };
+        i.pulse(1_000_000);
+        assert!(i.low());
+        i.pulse(1_000_000);
+        i.pulse(1_000_000);
+        let levels: Vec<bool> = (6..14).map(|ms| { i.now = ms * 1_000_000; i.low() }).collect();
+        assert_eq!(levels, [true, false, true, false, false, false, false, false], "one pulse, a rest, one more");
+        i.pulse(100);
+        assert!(i.low());
+        i.now += 1_000_000;
+        assert!(!i.low());
     }
 }

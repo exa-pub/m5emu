@@ -15,10 +15,12 @@ README](../cst9220/README.md#known-discrepancies).
 
 [Evidence](../../../../../CONTRIBUTING.md#evidence-levels) counted by `scripts/catalog.py` (other bullets are kept):
 
-- E4: 3 proofs reached it (1 with console checks, 2 with a golden picture) on 1 device, of 3 on devices that carry it ([coverage](../../../../../docs/coverage.json)).
-- E3: 4 unit tests of the shared model ([cst9220](../cst9220)); none for this variant.
+- E4: 3 proofs reached it (3 with console checks, 2 with a golden picture) on 1 device, of 3 on devices that carry it ([coverage](../../../../../docs/coverage.json)).
+- E3: 5 unit tests of the shared model ([cst9220](../cst9220)); none for this variant.
 - E3 (robustness): `tests/fuzz.rs` sends the shared model ([cst9220](../cst9220)) any I2C transaction without a panic.
 - E2: the facts under *For the model* cite pinned drivers or datasheets.
+- E5 ([driver oracle](../../../../../tests/driver-oracle/README.md), nightly): LovyanGFX finds
+  fingers in the corners.
 
 ## Datasheets
 

@@ -14,9 +14,36 @@ notes = "zip holds merged-binary.bin (10052877 B, sha256 e201b48f9df743ae7f91d6a
 [[firmware.proof]]
 name = "xiaozhi"
 seconds = 8
+scroll = true
 script = """
 5.0 board {"t":"key","name":"boot","down":true}
 5.2 board {"t":"key","name":"boot","down":false}
 """
 console = ["Wi-Fi Configuration Mode", "wifi_configuring -> audio_testing"]
 notes = "BOOT starts the audio test."
+
+[[firmware]]
+name = "Tactility 0.9.0 (es3c28p)"
+kind = "tactility"
+format = "app-bin"
+offset = 0x20000
+url = "https://cdn.tactilityproject.org/firmware/stable/es3c28p-3d1e866a42eb-Tactility.bin"
+sha256 = "5efa4024ada96c431577e5ab395fbb44dad470317c2ad04690f878cce09df2df"
+size = 4330256
+version = "0.9.0"
+source = "https://tactilityproject.org"
+parts = [
+    { offset = 0x0, url = "https://cdn.tactilityproject.org/firmware/stable/es3c28p-3d1e866a42eb-bootloader.bin", file = "es3c28p-3d1e866a42eb-bootloader.bin", sha256 = "1582338fea8d7d180b859028e470bc5430c0d4b921c1904151a0857c89bc31bb" },
+    { offset = 0x8000, url = "https://cdn.tactilityproject.org/firmware/stable/es3c28p-3d1e866a42eb-partition-table.bin", file = "es3c28p-3d1e866a42eb-partition-table.bin", sha256 = "ac21d123c85787f4600d4f74e011435e70077ef4c2a54745503bb2521ead1eb2" },
+    { offset = 0xf000, url = "https://cdn.tactilityproject.org/firmware/stable/es3c28p-3d1e866a42eb-ota_data_initial.bin", file = "es3c28p-3d1e866a42eb-ota_data_initial.bin", sha256 = "7d2c7ac4888bfd75cd5f56e8d61f69595121183afc81556c876732fd3782c62f" },
+]
+
+[[firmware.proof]]
+name = "tactility"
+seconds = 10
+script = """
+7.0 touch 265 208 1
+7.2 touch 265 208 0
+"""
+console = ["Tactility v0.9.0 on"]
+notes = "Tactility's own drivers from its devicetree: the SDMMC card, the FT6336 and the ILI9341; a tap on Continue leaves the language page."

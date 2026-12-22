@@ -19,6 +19,7 @@ notes = "split image: bootloader.bin 0x0, partitions.bin 0x8000, boot_app0.bin 0
 [[firmware.proof]]
 name = "lvgl"
 seconds = 10
+console = ["SD_MMC Card Type: SDHC"]
 script = """
 6.0 board {"t":"key","name":"right","down":true}
 6.3 board {"t":"key","name":"right","down":false}
@@ -42,4 +43,5 @@ parts = [
 [[firmware.proof]]
 name = "openai"
 seconds = 10
+console = ["wifi:mode : softAP"]
 notes = "Its set-up page: the green band asking to join its access point and open 192.168.4.1. It drives the ST7796 through esp_lcd's ST7789 driver with MADCTL 20h, the LVGL demo's orientation (28h) but RGB order, so the page shows it the way up the demo is; the band runs along the long side of the glass."

@@ -86,10 +86,12 @@ impl Desc2d {
         let (y, x) = ((self.w2 & 0x3fff) as usize, ((self.w2 >> 14) & 0x3fff) as usize);
         (x, y, hb, vb, ha, va)
     }
-    /// The rows of the block: (address, bytes). A 1D descriptor is one row of `hb | ha << 14` bytes.
-    fn rows(&self) -> Vec<(u32, usize)> {
-        let (x, y, hb, vb, ha, _) = self.block();
-        if !self.two_d() { return vec![(self.buf, hb | ha << 14)]; }
+    /// The rows of the block: (address, bytes). A 1D descriptor is one row, with a length of
+    /// `hb | ha << 14` bytes, which a TX channel sends, and a size of `vb | va << 14`, which an RX
+    /// channel has room for (the descriptors of ESP-IDF's `test_apps/dma2d`).
+    fn rows(&self, rx: bool) -> Vec<(u32, usize)> {
+        let (x, y, hb, vb, ha, va) = self.block();
+        if !self.two_d() { return vec![(self.buf, if rx { vb | va << 14 } else { hb | ha << 14 })]; }
         let b2 = self.bytes2();
         (0..vb).map(|r| (self.buf + (((y + r) * ha + x) * b2 / 2) as u32, hb * b2 / 2)).collect()
     }
@@ -102,8 +104,9 @@ impl Default for Dma2d { fn default() -> Self { Self::new(false) } }
 
 fn rgb565_to_888(p: u16) -> [u8; 3] {
     let (r, g, b) = ((p >> 11) & 0x1f, (p >> 5) & 0x3f, p & 0x1f);
-    // byte 0 is blue, as the 2D-DMA stores RGB888 (B, G, R in memory order)
-    [((b << 3) | (b >> 2)) as u8, ((g << 2) | (g >> 4)) as u8, ((r << 3) | (r >> 2)) as u8]
+    // byte 0 is blue, as the 2D-DMA stores RGB888 (B, G, R in memory order); a channel's low bits
+    // are filled with its own low bits, as ESP-IDF's DMA2D_M2M_1D_RGB565_to_RGB888 expects of silicon
+    [((b << 3) | (b & 7)) as u8, ((g << 2) | (g & 3)) as u8, ((r << 3) | (r & 7)) as u8]
 }
 fn rgb888_to_565(p: &[u8]) -> [u8; 2] {
     let v = (p[2] as u16 >> 3) << 11 | (p[1] as u16 >> 2) << 5 | p[0] as u16 >> 3;
@@ -209,7 +212,7 @@ impl Dma2d {
         let mut last = a;
         for _ in 0..4096 {
             let Some(d) = Desc2d::read(mem, a) else { break };
-            for (addr, n) in d.rows() { let mut b = vec![0; n]; mem.read(addr, &mut b); p.data.extend(b); }
+            for (addr, n) in d.rows(false) { let mut b = vec![0; n]; mem.read(addr, &mut b); p.data.extend(b); }
             let (_, _, hb, vb, _, _) = d.block();
             if d.two_d() { p.w = hb; p.h += vb; } else { p.w = p.data.len(); p.h = 1; }
             p.bytes2 = if d.two_d() { d.bytes2() } else { 2 };
@@ -282,10 +285,18 @@ impl Dma2d {
                 let pbyte = [1, 2, 3, 4, 6, 8].iter().position(|&x| x == b2).unwrap_or(3) as u32;
                 d.w1 = (d.w1 & !(0xf << 28)) | pbyte << 28;
             }
-            for (addr, n) in d.rows() {
+            let from = pos;
+            for (addr, n) in d.rows(true) {
                 let n = n.min(data.len() - pos);
                 mem.write(addr, &data[pos..pos + n]);
                 pos += n;
+            }
+            // the bytes received
+            if !d.two_d() {
+                let n = (pos - from) as u32;
+                d.w0 = d.w0 & !(0x3fff << 14) | (n & 0x3fff) << 14;
+                d.w1 = d.w1 & !(0x3fff << 14) | (n >> 14 & 0x3fff) << 14;
+                mem.write(a + 4, &d.w1.to_le_bytes());
             }
             mem.write(a, &(d.w0 & !(1 << 31)).to_le_bytes());
             last = a;

@@ -1,13 +1,9 @@
 //! User-mode NAT: guest TCP and UDP flows are relayed through ordinary host sockets.
 //!
-//! TCP uses bounded buffers in both directions. SYN, data and FIN share one retransmission queue,
-//! so a dropped virtual-air frame cannot discard acknowledged guest bytes or strand a handshake.
-//! This is a small relay, without window scaling, SACK or congestion control, but it behaves like a
-//! host's TCP where that limits throughput: it advertises a 64 KiB window and an MSS of 1460, fills
-//! whatever window the guest advertises in segments of the guest's MSS, retransmits on three
-//! duplicate ACKs (RFC 5681 3.2) as well as on its timer, and probes a zero window the way Linux
-//! does (`tcp_send_probe0`: an ACK one byte behind, on a backed-off persist timer) instead of
-//! pushing a byte into it.
+//! The guest's TCP ends here, at a [`Conn`] that behaves as the far host's TCP would (`tcp`), and
+//! its bytes go through a host socket with bounded buffers in both directions. What a guest does
+//! cannot take more than [`MAX_FLOWS`] sockets of each kind, nor wedge the relay: with the table
+//! full the flow quiet for longest makes room.
 //!
 //! Every result of the host's sockets passes through the [`Boundary`], which can record it or
 //! play a recording back instead (`--record`, `--replay`). The sockets are read only in `poll`,
@@ -19,44 +15,21 @@ use std::net::{IpAddr, Ipv4Addr, SocketAddr, TcpStream, UdpSocket};
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::mpsc::{channel, Receiver, TryRecvError};
 use crate::net::boundary::{Boundary, HostTcp, HostUdp};
-use crate::net::packet::{ethernet, ip_packet, transport_checksum, udp_packet, GATEWAY_MAC};
+use crate::net::packet::{ethernet, ip_packets, udp_packet, GATEWAY_MAC};
+use crate::net::tcp::{Conn, Ends, Fate, Segment, ACK, MSS, RST, SYN};
 
-/// The largest segment the relay sends, and the MSS it announces: an Ethernet path's 1460.
-const MSS: usize = 1460;
-/// The MSS of a guest that announces none (RFC 9293 3.7.1).
-const DEFAULT_MSS: usize = 536;
-/// The receive window the relay advertises: the largest without window scaling.
-const WINDOW: u16 = 65_535;
-const RETRANSMIT_US: u64 = 300_000;
-/// The first zero-window probe, then doubling up to 64 times it: Linux's TCP_RTO_MIN (200 ms) and
-/// TCP_RTO_MAX backoff of the persist timer.
-const PERSIST_US: u64 = 200_000;
-/// Duplicate ACKs that trigger a fast retransmit (RFC 5681).
-const DUP_ACKS: u8 = 3;
-const IDLE_CLOSE_US: u64 = 120_000_000;
-const TIME_WAIT_US: u64 = 30_000_000;
+/// A quiet TCP connection is forgotten after 2 h 4 min, one that is opening or half closed after
+/// 4 min (RFC 5382 REQ-5), a UDP flow after 2 min (RFC 4787 REQ-5: not sooner).
+const TCP_IDLE_US: u64 = 7_440_000_000;
+const TCP_TRANSITORY_US: u64 = 240_000_000;
+const UDP_IDLE_US: u64 = 120_000_000;
+/// Linux's TIME-WAIT (`TCP_TIMEWAIT_LEN`).
+const TIME_WAIT_US: u64 = 60_000_000;
 const MAX_FLOWS: usize = 64;
 const MAX_CONNECTS: usize = 8;
 const UDP_BATCH: usize = 16;
-const FIN: u8 = 0x01;
-const SYN: u8 = 0x02;
-const RST: u8 = 0x04;
-const ACK: u8 = 0x10;
-const PSH: u8 = 0x08;
-
-/// The MSS option of a SYN's options, or the default when it has none.
-fn guest_mss(options: &[u8]) -> usize {
-    let mut i = 0;
-    while i < options.len() {
-        match options[i] {
-            0 => break,
-            1 => i += 1,
-            2 if i + 4 <= options.len() && options[i + 1] == 4 => return u16::from_be_bytes([options[i + 2], options[i + 3]]).max(64) as usize,
-            _ => { let l = *options.get(i + 1).unwrap_or(&0) as usize; if l < 2 { break; } i += l; }
-        }
-    }
-    DEFAULT_MSS
-}
+/// The largest UDP payload over IPv4.
+const UDP_MAX: usize = 65_507;
 
 fn ip(a: &[u8; 4]) -> Ipv4Addr { Ipv4Addr::from(*a) }
 fn address(a: &[u8; 4], port: u16) -> SocketAddr { SocketAddr::new(IpAddr::V4(ip(a)), port) }
@@ -103,125 +76,26 @@ impl emu_snap::Snap for Transport {
 }
 const HOST_FLOWS: &str = "a connection to the host's network cannot be saved in a snapshot: run with --no-internet";
 fn snap_host_udp(sock: &mut HostUdp, s: &mut emu_snap::Snapper) { if sock.is_some() { s.fail(HOST_FLOWS); } }
-#[derive(Clone, Copy, PartialEq, Eq, emu_snap::Snap)]
-enum GuestWrite { Open, Draining, Closed }
-
-#[derive(emu_snap::Snap)]
-struct Sent {
-    seq: u32,
-    flags: u8,
-    data: Vec<u8>,
-    at_us: u64,
-}
-impl Sent {
-    fn len(&self) -> usize { self.data.len() + usize::from(self.flags & (SYN | FIN) != 0) }
-}
 
 #[derive(emu_snap::Snap)]
 struct Tcp {
     /// the flow's number in the boundary's recording
     id: u64,
-    guest_mac: [u8; 6], guest_ip: [u8; 4], guest_port: u16, dst_ip: [u8; 4], dst_port: u16,
+    conn: Conn,
     transport: Transport,
-    guest_write: GuestWrite,
-    host_closed: bool,
-    our_seq: u32,
-    guest_seq: u32,
-    guest_window: u16,
-    /// the guest's MSS: the most the relay puts in one segment
-    mss: usize,
-    to_host: VecDeque<u8>,
-    unacked: VecDeque<Sent>,
+    /// the guest's FIN went on to the host
+    host_shut: bool,
     last_activity_us: u64,
-    /// duplicate ACKs in a row, and the zero-window persist timer with its backoff
-    dup_acks: u8,
-    persist_at_us: Option<u64>,
-    persist_backoff: u32,
 }
 
 impl Tcp {
-    fn handshake_pending(&self) -> bool { self.unacked.front().is_some_and(|s| s.flags & SYN != 0) }
-    fn in_flight(&self) -> usize { self.unacked.iter().map(Sent::len).sum() }
-
-    fn acknowledge(&mut self, ack: u32) {
-        let Some(first) = self.unacked.front() else { return };
-        let mut count = ack.wrapping_sub(first.seq) as usize;
-        if count > self.in_flight() { return; } // old or beyond anything sent
-        while count > 0 {
-            let sent = self.unacked.front_mut().unwrap();
-            let n = sent.len();
-            if count < n {
-                sent.data.drain(..count);
-                sent.seq = ack;
-                break;
-            }
-            count -= n;
-            self.unacked.pop_front();
+    fn closed(&self) -> bool { matches!(self.transport, Transport::Closed) }
+    fn idle_limit_us(&self) -> u64 {
+        match self.transport {
+            Transport::TimeWait => TIME_WAIT_US,
+            Transport::Connected(_) if !self.conn.handshake_pending() && !self.conn.guest_done && !self.conn.finished => TCP_IDLE_US,
+            _ => TCP_TRANSITORY_US,
         }
-    }
-
-    fn accept(&mut self, seq: u32, data: &[u8], fin: bool) {
-        if self.guest_write != GuestWrite::Open || seq != self.guest_seq { return; }
-        if data.len() > WINDOW as usize - self.to_host.len() { return; }
-        self.to_host.extend(data);
-        self.guest_seq = self.guest_seq.wrapping_add(data.len() as u32);
-        if fin {
-            self.guest_seq = self.guest_seq.wrapping_add(1);
-            self.guest_write = GuestWrite::Draining;
-        }
-    }
-
-    fn segment(&self, flags: u8, data: &[u8], seq: u32) -> Vec<u8> {
-        let mut seg = Vec::with_capacity(24 + data.len());
-        seg.extend_from_slice(&self.dst_port.to_be_bytes());
-        seg.extend_from_slice(&self.guest_port.to_be_bytes());
-        seg.extend_from_slice(&seq.to_be_bytes());
-        seg.extend_from_slice(&self.guest_seq.to_be_bytes());
-        // a SYN carries the MSS option
-        let syn = flags & SYN != 0;
-        seg.extend_from_slice(&[if syn { 0x60 } else { 0x50 }, flags]);
-        seg.extend_from_slice(&(WINDOW - self.to_host.len() as u16).to_be_bytes());
-        seg.extend_from_slice(&[0; 4]);
-        if syn { seg.extend_from_slice(&[2, 4]); seg.extend_from_slice(&(MSS as u16).to_be_bytes()); }
-        seg.extend_from_slice(data);
-        let check = transport_checksum(&self.dst_ip, &self.guest_ip, 6, &seg);
-        seg[16..18].copy_from_slice(&check.to_be_bytes());
-        ethernet(&self.guest_mac, &GATEWAY_MAC, 0x0800, &ip_packet(6, &self.dst_ip, &self.guest_ip, &seg))
-    }
-
-    fn send(&mut self, flags: u8, data: Vec<u8>, now_us: u64) -> Vec<u8> {
-        let frame = self.segment(flags, &data, self.our_seq);
-        let sent = Sent { seq: self.our_seq, flags, data, at_us: now_us };
-        self.our_seq = self.our_seq.wrapping_add(sent.len() as u32);
-        self.unacked.push_back(sent);
-        frame
-    }
-
-    fn retransmit(&mut self, now_us: u64) -> Option<Vec<u8>> {
-        let sent = self.unacked.front_mut()?;
-        if now_us.wrapping_sub(sent.at_us) < RETRANSMIT_US { return None; }
-        Some(self.resend_first(now_us))
-    }
-    /// The oldest unacknowledged segment again, its timer restarted.
-    fn resend_first(&mut self, now_us: u64) -> Vec<u8> {
-        let sent = self.unacked.front_mut().expect("a segment in flight");
-        sent.at_us = now_us;
-        let sent = self.unacked.front().unwrap();
-        self.segment(sent.flags, &sent.data, sent.seq)
-    }
-    /// At a zero window with nothing in flight, an ACK one byte behind makes the guest repeat its
-    /// window; the timer backs off while the window stays shut.
-    fn persist(&mut self, now_us: u64) -> Option<Vec<u8>> {
-        if self.guest_window != 0 || !self.unacked.is_empty() || self.host_closed { self.persist_at_us = None; self.persist_backoff = 0; return None; }
-        let at = *self.persist_at_us.get_or_insert(now_us + PERSIST_US);
-        if now_us < at { return None; }
-        self.persist_backoff = (self.persist_backoff + 1).min(6);
-        self.persist_at_us = Some(now_us + (PERSIST_US << self.persist_backoff));
-        Some(self.segment(ACK, &[], self.our_seq.wrapping_sub(1)))
-    }
-
-    fn closed(&self) -> bool {
-        matches!(self.transport, Transport::Closed)
     }
 }
 
@@ -255,13 +129,17 @@ pub struct Nat {
     tcp: Vec<Tcp>,
     udp: Vec<Udp>,
     isn: u32,
+    /// the identification of the next fragmented datagram
+    ip_id: u16,
+    #[snap(skip)]
+    udp_buffer: Vec<u8>,
     /// the number the next flow gets
     next_flow: u64,
     boundary: Boundary,
     pub resolver: [u8; 4],
     pub log: bool,
     pub tcp_opened: u64, pub tcp_refused: u64, pub udp_flows: u64,
-    pub udp_evicted: u64, pub udp_send_errors: u64,
+    pub udp_evicted: u64, pub tcp_evicted: u64, pub udp_send_errors: u64,
     pub bytes_to_host: u64, pub bytes_to_guest: u64,
 }
 
@@ -276,8 +154,8 @@ impl Nat {
     /// the recording names, else the host's.
     pub fn with_boundary(log: bool, boundary: Boundary) -> Self {
         let resolver = boundary.header().map_or_else(host_resolver, |h| h.resolver);
-        Self { tcp: Vec::new(), udp: Vec::new(), isn: 0x1000, next_flow: 1, boundary, resolver, log,
-            tcp_opened: 0, tcp_refused: 0, udp_flows: 0, udp_evicted: 0, udp_send_errors: 0, bytes_to_host: 0, bytes_to_guest: 0 }
+        Self { tcp: Vec::new(), udp: Vec::new(), isn: 0x1000, ip_id: 0, udp_buffer: Vec::new(), next_flow: 1, boundary, resolver, log,
+            tcp_opened: 0, tcp_refused: 0, udp_flows: 0, udp_evicted: 0, tcp_evicted: 0, udp_send_errors: 0, bytes_to_host: 0, bytes_to_guest: 0 }
     }
 
     /// Forward a UDP datagram through a connected socket, which accepts replies only from its peer.
@@ -296,7 +174,8 @@ impl Nat {
                 let Some(sock) = self.boundary.udp_open(id, now_us, dip, open) else { return };
                 if self.udp.len() >= MAX_FLOWS {
                     let oldest = self.udp.iter().enumerate().max_by_key(|(_, f)| now_us.wrapping_sub(f.last_activity_us)).unwrap().0;
-                    self.udp.remove(oldest);
+                    let gone = self.udp.remove(oldest);
+                    self.boundary.forget(gone.id);
                     self.udp_evicted += 1;
                     if self.log { eprintln!("[nat] UDP evicted least recently active flow (table full)"); }
                 }
@@ -325,60 +204,57 @@ impl Nat {
     #[allow(clippy::too_many_arguments, reason = "inject the connector without process-global state in admission tests")]
     fn tcp_in_with_connect(&mut self, gmac: &[u8; 6], gip: &[u8; 4], dip: &[u8; 4], seg: &[u8], now_us: u64,
                            connector: impl FnOnce(SocketAddr) -> Option<Receiver<io::Result<TcpStream>>>) -> Vec<Vec<u8>> {
-        if seg.len() < 20 { return Vec::new(); }
-        let off = ((seg[12] >> 4) as usize) * 4;
-        if off < 20 || off > seg.len() { return Vec::new(); }
-        let sport = u16::from_be_bytes([seg[0], seg[1]]);
-        let dport = u16::from_be_bytes([seg[2], seg[3]]);
-        let seq = u32::from_be_bytes(seg[4..8].try_into().unwrap());
-        let ack = u32::from_be_bytes(seg[8..12].try_into().unwrap());
-        let flags = seg[13];
-        let data = &seg[off..];
-        let window = u16::from_be_bytes([seg[14], seg[15]]);
-        let idx = self.tcp.iter().position(|c| c.guest_ip == *gip && c.guest_port == sport && c.dst_port == dport && c.dst_ip == *dip);
-        if flags & (SYN | ACK | RST) == SYN && idx.is_none() {
-            let evict = if self.tcp.len() >= MAX_FLOWS {
-                // Finished flows remember final ACKs only while their bounded slots are spare.
-                let Some(i) = self.tcp.iter().position(|c| matches!(c.transport, Transport::TimeWait | Transport::Closed)) else { return Vec::new() };
-                Some(i)
-            } else { None };
-            let id = self.next_flow; self.next_flow += 1;
-            let Some(pending) = self.boundary.tcp_connect(id, now_us, dip, || connector(address(dip, dport))) else { return Vec::new() };
-            if let Some(i) = evict { self.tcp.remove(i); }
-            self.isn = self.isn.wrapping_add(0x10000);
-            self.tcp.push(Tcp { id, guest_mac: *gmac, guest_ip: *gip, guest_port: sport, dst_ip: *dip, dst_port: dport,
-                transport: Transport::Connecting(pending), guest_write: GuestWrite::Open, host_closed: false,
-                our_seq: self.isn, guest_seq: seq.wrapping_add(1), guest_window: window, mss: guest_mss(&seg[20..off]).min(MSS),
-                to_host: VecDeque::new(), unacked: VecDeque::new(), last_activity_us: now_us, dup_acks: 0, persist_at_us: None, persist_backoff: 0 });
-            if self.log { eprintln!("[nat] TCP {}:{} -> {}:{} connecting", ip(gip), sport, ip(dip), dport); }
-            return Vec::new();
+        let Some(s) = Segment::parse(seg) else { return Vec::new() };
+        let ends = Ends { guest_mac: *gmac, guest_ip: *gip, guest_port: s.sport, dst_ip: *dip, dst_port: s.dport };
+        let opens = s.flags & (SYN | ACK | RST) == SYN;
+        let mut idx = self.tcp.iter().position(|c| !c.closed() && c.conn.ends == Ends { guest_mac: c.conn.ends.guest_mac, ..ends });
+        if let Some(i) = idx.filter(|_| opens) {
+            // a guest that uses its port again: after a connection it closed first at once, else with
+            // a sequence number past the old one's (RFC 9293 3.6.1); while the host still connects,
+            // another SYN is another connection
+            let c = &self.tcp[i];
+            let again = match c.transport {
+                Transport::TimeWait => !c.conn.active_close || c.conn.accepts_syn_after(&s),
+                Transport::Connecting(_) => !c.conn.same_syn(&s),
+                _ => false,
+            };
+            if again { let gone = self.tcp.remove(i); self.boundary.forget(gone.id); idx = None; }
         }
-        let Some(i) = idx else { return Vec::new() };
+        let Some(i) = idx else {
+            if !opens { return ends.refuse(&s).into_iter().collect(); }
+            self.open(ends, &s, now_us, connector);
+            return Vec::new();
+        };
         let c = &mut self.tcp[i];
         c.last_activity_us = now_us;
-        if flags & RST != 0 { c.transport = Transport::Closed; return Vec::new(); }
-        if matches!(c.transport, Transport::TimeWait) {
-            return if flags & FIN != 0 { vec![c.segment(ACK, &[], c.our_seq)] } else { Vec::new() };
-        }
-        if flags & SYN != 0 {
-            return if c.handshake_pending() { vec![c.segment(SYN | ACK, &[], c.unacked[0].seq)] } else { Vec::new() };
-        }
-        if !matches!(c.transport, Transport::Connected(_)) { return Vec::new(); }
         let mut out = Vec::new();
-        if flags & ACK != 0 {
-            let duplicate = data.is_empty() && flags & FIN == 0 && window == c.guest_window && c.unacked.front().is_some_and(|s| s.seq == ack);
-            c.acknowledge(ack); c.guest_window = window;
-            if duplicate {
-                c.dup_acks = c.dup_acks.saturating_add(1);
-                if c.dup_acks == DUP_ACKS { out.push(c.resend_first(now_us)); }
-            } else { c.dup_acks = 0; }
-        }
-        if c.handshake_pending() { return out; }
-        if !data.is_empty() || flags & FIN != 0 {
-            c.accept(seq, data, flags & FIN != 0);
-            out.push(c.segment(ACK, &[], c.our_seq));
+        match c.transport {
+            // nothing was answered yet; a reset gives the attempt up
+            Transport::Connecting(_) => if s.flags & RST != 0 { c.transport = Transport::Closed; },
+            Transport::TimeWait => if s.flags & RST != 0 { c.transport = Transport::Closed; } else { out.push(c.conn.ack()); },
+            Transport::Connected(_) => if c.conn.segment_in(&s, now_us, &mut out) == Fate::Reset { c.transport = Transport::Closed; },
+            Transport::Closed => {}
         }
         out
+    }
+
+    /// A SYN of a new flow: the host starts to connect, and the SYN-ACK follows once it has. With
+    /// no connect to spare nothing answers, and the guest's SYN comes again.
+    fn open(&mut self, ends: Ends, syn: &Segment, now_us: u64, connector: impl FnOnce(SocketAddr) -> Option<Receiver<io::Result<TcpStream>>>) {
+        let id = self.next_flow; self.next_flow += 1;
+        let Some(pending) = self.boundary.tcp_connect(id, now_us, &ends.dst_ip, || connector(address(&ends.dst_ip, ends.dst_port))) else { return };
+        if self.tcp.len() >= MAX_FLOWS {
+            // what is over goes first, then the connection that was quiet for longest
+            let i = self.tcp.iter().position(|c| matches!(c.transport, Transport::TimeWait | Transport::Closed)).unwrap_or_else(|| {
+                self.tcp_evicted += 1;
+                self.tcp.iter().enumerate().min_by_key(|(_, c)| c.last_activity_us).unwrap().0
+            });
+            let gone = self.tcp.remove(i);
+            self.boundary.forget(gone.id);
+        }
+        self.isn = self.isn.wrapping_add(0x10000);
+        self.tcp.push(Tcp { id, conn: Conn::new(ends, self.isn, syn), transport: Transport::Connecting(pending), host_shut: false, last_activity_us: now_us });
+        if self.log { eprintln!("[nat] TCP {}:{} -> {}:{} connecting", ip(&ends.guest_ip), ends.guest_port, ip(&ends.dst_ip), ends.dst_port); }
     }
 
     /// Pump a bounded amount of host traffic, then retransmit and expire flows.
@@ -386,8 +262,8 @@ impl Nat {
         let mut out = Vec::new();
         for c in &mut self.tcp {
             if c.closed() { continue; }
-            if c.host_closed && c.guest_write == GuestWrite::Closed && c.unacked.is_empty()
-                && matches!(c.transport, Transport::Connected(_)) {
+            let Ends { dst_ip, dst_port, .. } = c.conn.ends;
+            if c.conn.finished && c.host_shut && c.conn.all_acked() && matches!(c.transport, Transport::Connected(_)) {
                 // Release the host socket but keep enough state to re-ACK a lost final ACK.
                 c.transport = Transport::TimeWait;
                 c.last_activity_us = now_us;
@@ -402,69 +278,69 @@ impl Nat {
                     Some(Ok(sock)) => {
                         c.transport = Transport::Connected(sock);
                         self.tcp_opened += 1;
-                        if self.log { eprintln!("[nat] TCP {}:{} connected", ip(&c.dst_ip), c.dst_port); }
-                        out.push(c.send(SYN | ACK, Vec::new(), now_us));
+                        if self.log { eprintln!("[nat] TCP {}:{dst_port} connected", ip(&dst_ip)); }
+                        out.push(c.conn.syn_ack(now_us));
                     }
                     Some(Err(e)) => {
-                        if self.log { eprintln!("[nat] TCP {}:{} failed: {}", ip(&c.dst_ip), c.dst_port, e); }
+                        if self.log { eprintln!("[nat] TCP {}:{dst_port} failed: {}", ip(&dst_ip), e); }
                         self.tcp_refused += 1;
-                        out.push(c.segment(RST | ACK, &[], c.our_seq));
+                        out.push(c.conn.reset());
                         c.transport = Transport::Closed;
                     }
                     None => {}
                 }
             }
-            if matches!(c.transport, Transport::Connected(_)) && !c.handshake_pending() {
+            if matches!(c.transport, Transport::Connected(_)) && !c.conn.handshake_pending() {
                 let Transport::Connected(sock) = &mut c.transport else { unreachable!() };
-                let queued = c.to_host.len();
-                match flush_pending(&mut self.boundary.tcp(c.id, now_us, sock), &mut c.to_host) {
+                let queued = c.conn.received.len();
+                match flush_pending(&mut self.boundary.tcp(c.id, now_us, sock), &mut c.conn.received) {
                     Ok(n) => self.bytes_to_host += n as u64,
-                    Err(_) => { out.push(c.segment(RST | ACK, &[], c.our_seq)); c.transport = Transport::Closed; continue; }
+                    Err(_) => { out.push(c.conn.reset()); c.transport = Transport::Closed; continue; }
                 }
-                if c.guest_write == GuestWrite::Draining && c.to_host.is_empty() {
+                if c.conn.guest_done && !c.host_shut && c.conn.received.is_empty() {
                     self.boundary.tcp(c.id, now_us, sock).shutdown_write();
-                    c.guest_write = GuestWrite::Closed;
+                    c.host_shut = true;
                 }
-                if c.to_host.len() < queued { out.push(c.segment(ACK, &[], c.our_seq)); } // reopen the receive window
-                // fill the guest's window; a shut one is probed by `persist`
-                let send_window = usize::from(c.guest_window);
-                while !c.host_closed && c.in_flight() < send_window {
-                    let room = send_window - c.in_flight();
+                if c.conn.received.len() < queued { out.extend(c.conn.window_update()); }
+                loop {
+                    let room = c.conn.room();
+                    if room == 0 { break; }
                     let mut buf = [0; MSS];
                     let Transport::Connected(sock) = &mut c.transport else { break };
-                    match self.boundary.tcp(c.id, now_us, sock).read(&mut buf[..room.min(c.mss)]) {
-                        Ok(0) => { c.host_closed = true; out.push(c.send(FIN | ACK, Vec::new(), now_us)); }
+                    match self.boundary.tcp(c.id, now_us, sock).read(&mut buf[..room]) {
+                        Ok(0) => out.push(c.conn.finish(now_us)),
                         Ok(n) => {
-                            if self.log { eprintln!("[nat] TCP {}:{} -> guest {} bytes (seq {})", ip(&c.dst_ip), c.dst_port, n, c.our_seq); }
+                            if self.log { eprintln!("[nat] TCP {}:{dst_port} -> guest {n} bytes", ip(&dst_ip)); }
                             self.bytes_to_guest += n as u64;
                             c.last_activity_us = now_us;
-                            out.push(c.send(PSH | ACK, buf[..n].to_vec(), now_us));
+                            out.push(c.conn.data(buf[..n].to_vec(), now_us));
                         }
                         Err(e) if e.kind() == ErrorKind::WouldBlock => break,
                         Err(e) if e.kind() == ErrorKind::Interrupted => continue,
-                        Err(_) => { out.push(c.segment(RST | ACK, &[], c.our_seq)); c.transport = Transport::Closed; break; }
+                        Err(_) => { out.push(c.conn.reset()); c.transport = Transport::Closed; }
                     }
                 }
             }
-            if let Some(frame) = c.retransmit(now_us) { out.push(frame); }
-            if matches!(c.transport, Transport::Connected(_)) && !c.handshake_pending() { if let Some(frame) = c.persist(now_us) { out.push(frame); } }
+            if matches!(c.transport, Transport::Connected(_)) && c.conn.timers(now_us, &mut out) == Fate::TimedOut {
+                if self.log { eprintln!("[nat] TCP {}:{dst_port}: the guest stopped answering", ip(&dst_ip)); }
+                c.transport = Transport::Closed;
+            }
         }
+        if !self.udp.is_empty() { self.udp_buffer.resize(UDP_MAX, 0); }
         for flow in &mut self.udp {
-            let mut buf = [0; 2048];
             for _ in 0..UDP_BATCH {
-                let Ok(n) = self.boundary.udp_recv(flow.id, now_us, &flow.sock, &mut buf) else { break };
+                let Ok(n) = self.boundary.udp_recv(flow.id, now_us, &flow.sock, &mut self.udp_buffer) else { break };
                 if self.log { eprintln!("[nat] UDP reply {} bytes -> guest port {}", n, flow.guest_port); }
                 self.bytes_to_guest += n as u64;
                 flow.last_activity_us = now_us;
-                let udp = udp_packet(&flow.reply_src, &flow.guest_ip, flow.dst_port, flow.guest_port, &buf[..n]);
-                out.push(ethernet(&flow.guest_mac, &GATEWAY_MAC, 0x0800, &ip_packet(17, &flow.reply_src, &flow.guest_ip, &udp)));
+                let udp = udp_packet(&flow.reply_src, &flow.guest_ip, flow.dst_port, flow.guest_port, &self.udp_buffer[..n]);
+                self.ip_id = self.ip_id.wrapping_add(1);
+                out.extend(ip_packets(17, &flow.reply_src, &flow.guest_ip, &udp, self.ip_id).iter().map(|p| ethernet(&flow.guest_mac, &GATEWAY_MAC, 0x0800, p)));
             }
         }
-        self.tcp.retain(|c| {
-            let timeout = if matches!(c.transport, Transport::TimeWait) { TIME_WAIT_US } else { IDLE_CLOSE_US };
-            !c.closed() && now_us.wrapping_sub(c.last_activity_us) < timeout
-        });
-        self.udp.retain(|f| now_us.wrapping_sub(f.last_activity_us) < IDLE_CLOSE_US);
+        let boundary = &mut self.boundary;
+        self.tcp.retain(|c| { let keep = !c.closed() && now_us.wrapping_sub(c.last_activity_us) < c.idle_limit_us(); if !keep { boundary.forget(c.id); } keep });
+        self.udp.retain(|f| { let keep = now_us.wrapping_sub(f.last_activity_us) < UDP_IDLE_US; if !keep { boundary.forget(f.id); } keep });
         self.boundary.flush();
         out
     }
@@ -484,3 +360,5 @@ pub fn host_resolver() -> [u8; 4] {
 
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod kernel_tests;

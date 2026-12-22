@@ -152,8 +152,8 @@ impl Cst816 {
                     }
                 };
                 self.stroke.active = false;
-                self.irq_on(IRQ_EN_CHANGE);
-                if g != gesture::LONG_PRESS { self.set_gesture(g); }
+                // the lift and the gesture it makes are one report
+                if g == gesture::LONG_PRESS { self.irq_on(IRQ_EN_CHANGE); } else { self.regs[0x01] = g; self.irq_on(IRQ_EN_CHANGE | IRQ_EN_MOTION); }
             }
             (false, false) => {}
         }

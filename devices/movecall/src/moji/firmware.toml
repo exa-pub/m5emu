@@ -14,9 +14,36 @@ notes = "zip holds merged-binary.bin (10052877 B, sha256 b0ef21e102942f90233e9e9
 [[firmware.proof]]
 name = "xiaozhi"
 seconds = 7
+scroll = true
 script = """
 5.0 board {"t":"key","name":"boot","down":true}
 5.2 board {"t":"key","name":"boot","down":false}
 """
 console = ["Wi-Fi Configuration Mode", "wifi_configuring -> audio_testing"]
 notes = "BOOT starts the audio test."
+
+[[firmware]]
+name = "ESP-Claw v0.2.0 (movecall_moji_esp32s3)"
+kind = "esp-claw"
+format = "app-bin"
+offset = 0x20000
+url = "https://v0-2-0.versions.esp-claw.com/firmware/master/movecall_moji_esp32s3/Serial%20JTAG/edge_agent.bin"
+file = "esp-claw-edge_agent.bin"
+sha256 = "4a42244c3a9ab7fb9130228c600cc5b98e8191c9ecb8492b6186dba5a150f2eb"
+size = 3636592
+version = "0.2.0"
+source = "https://github.com/espressif/esp-claw"
+parts = [
+    { offset = 0x0, url = "https://v0-2-0.versions.esp-claw.com/firmware/master/movecall_moji_esp32s3/Serial%20JTAG/bootloader/bootloader.bin", file = "esp-claw-bootloader.bin", sha256 = "4aa6e52fff43abe10372132a8cda8075010a049a55dbadc7c6d9742341b1ee00" },
+    { offset = 0x9000, url = "https://v0-2-0.versions.esp-claw.com/firmware/master/movecall_moji_esp32s3/Serial%20JTAG/partition_table/partition-table.bin", file = "esp-claw-partition-table.bin", sha256 = "46a6c00b7e1e00a9880e2c0dc458da5f1c33fe62d13ae838dfb8f944fa431024" },
+    { offset = 0x10000, url = "https://v0-2-0.versions.esp-claw.com/firmware/master/movecall_moji_esp32s3/Serial%20JTAG/ota_data_initial.bin", file = "esp-claw-ota_data_initial.bin", sha256 = "7d2c7ac4888bfd75cd5f56e8d61f69595121183afc81556c876732fd3782c62f" },
+    { offset = 0xa20000, url = "https://v0-2-0.versions.esp-claw.com/firmware/master/movecall_moji_esp32s3/Serial%20JTAG/system.bin", file = "esp-claw-system.bin", sha256 = "479c921cea97c988572eaebfc536d11d910e57dae11fcd2cbb2a6219789f8980" },
+    { offset = 0xcaa000, url = "https://v0-2-0.versions.esp-claw.com/firmware/master/movecall_moji_esp32s3/Serial%20JTAG/storage.bin", file = "esp-claw-storage.bin", sha256 = "2c35120e1a9a644b56799debed00c46993a8115158dae6fe5945a94fbfff7e08" },
+]
+
+[[firmware.proof]]
+name = "esp-claw"
+seconds = 10
+scroll = true
+console = ["App Claw runtime started", "URL=http://192.168.4.1/"]
+notes = "ESP-Claw's agent on esp_board_manager's own description of the board: the GC9A01 through LVGL and the ES8311; its access point and provisioning page come up."

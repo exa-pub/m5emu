@@ -15,6 +15,7 @@ notes = "flash 16 MB (image header)"
 [[firmware.proof]]
 name = "factory"
 seconds = 10
+console = ["CST816S: IC id: 180"]
 
 [[firmware]]
 name = "xiaozhi v2.6.0 c5-touch-lcd-1.69"
@@ -30,6 +31,7 @@ notes = "image inside: merged-binary.bin (merged, flash 16 MB)"
 device = "esp32-c5-touch-lcd-1.69"
 name = "xiaozhi"
 seconds = 10
+scroll = true
 console = ["StateMachine: State: starting -> wifi_configuring"]
 notes = "Wi-Fi setup screen."
 
@@ -147,3 +149,27 @@ script = """
 console = ["connected with M5EMU, aid = 1, channel 36", "phy mode HE20, channel 36, access point 11ax 1", "upload: connected to the sink", "rssi -47"]
 log = ["the station's data frames by rate (Mbit/s): 86.0: "]
 notes = "5 GHz: the access point on channel 36 (OFDM basic rates, no DS Parameter Set); the C5 scans 2.4 GHz and then 5 GHz, the world following its radio by the carrier frequency the PHY writes into the baseband (0x600A_7848), associates in HE20 on channel 36, hears the access point 7 dB weaker than in 2.4 GHz (TGax's 20 log10(f / 2.4 GHz)) and uploads at HE MCS 7."
+
+# ESP-IDF's own station: no published firmware for the board joins a network by itself and stays
+# idle, as a station that dozes must.
+[[firmware]]
+name = "ESP-IDF v5.5 wifi/getting_started/station (built)"
+kind = "demo"
+format = "merged-bin"
+file = "idf-wifi-station-c5.bin"
+build = "scripts/idf-example/build.sh v5.5 wifi/getting_started/station esp32c5 CONFIG_ESP_WIFI_SSID=\"M5EMU\" CONFIG_ESP_WIFI_PASSWORD=\"m5emu-wifi\" CONFIG_ESPTOOLPY_FLASHSIZE_4MB=y"
+source = "ESP-IDF v5.5's examples/wifi/getting_started/station, as the Docker image espressif/idf:v5.5 ships it"
+notes = "needs docker"
+
+[[firmware.proof]]
+device = "esp32-c5-touch-lcd-1.69"
+name = "station-doze"
+seconds = 10
+screen = false
+script = """
+3.0 world net ping every 500
+9.0 world net ping off
+"""
+console = ["wifi station: got ip:10.0.2.15", "wifi:pm start, type: 1"]
+log = ["12 pings sent, 12 answered"]
+notes = "The associated station dozes between beacons (ESP-IDF's default modem sleep): the MAC's TBTT interrupt wakes it, the beacon's TIM tells it that the access point holds a ping for it, and it answers every one, after about a beacon interval."

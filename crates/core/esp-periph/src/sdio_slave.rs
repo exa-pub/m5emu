@@ -14,7 +14,9 @@
 //! EOF; a packet the host writes fills the loaded receive descriptors and raises TX_DONE and
 //! TX_SUC_EOF. The card's function 0 (CCCR, FBR) answers as an SDIO 2.0 card with two functions,
 //! high speed and 4-bit support. Guesses: the CCCR values beyond what drivers check, that RX_NEW_PACKET
-//! rises when a send link starts, and that a function-0 CIS read returns an empty tuple chain.
+//! rises once a send link has started and its length is written, whichever comes last (the driver
+//! starts the link first, and a host that came between would find no length), and that a function-0 CIS
+//! read returns an empty tuple chain.
 
 use crate::sdmmc::{DmaMemory, Response, SdCard};
 use crate::{Device, WriteEffect};
@@ -243,6 +245,8 @@ pub struct SdioSlave {
     sent_total: u64,
     /// a send link was started: its descriptors go into the bus FIFO at the next `service`
     send_start: bool,
+    /// a send link was loaded, a length written, since RX_NEW_PACKET last rose
+    loaded: bool, length: bool,
     debug: bool,
 }
 
@@ -255,7 +259,7 @@ impl SdioSlave {
     pub fn new(link: Link) -> Self {
         let mut hinf = vec![0; 0x400];
         hinf[1] = 562 << 12; // cfg_data1: SDIO_VER reset value
-        SdioSlave { link, hinf, slc: vec![0; 0x400], int_raw: 0, rx_cur: None, rx_last: None, rx_resume: false, sent: VecDeque::new(), sent_total: 0, send_start: false, debug: false }
+        SdioSlave { link, hinf, slc: vec![0; 0x400], int_raw: 0, rx_cur: None, rx_last: None, rx_resume: false, sent: VecDeque::new(), sent_total: 0, send_start: false, loaded: false, length: false, debug: false }
     }
     fn s(&self, off: u32) -> u32 { self.slc[(off / 4) as usize] }
     fn raw(&self) -> u32 { self.int_raw | self.link.lock().unwrap().frhost & 0xff }
@@ -351,8 +355,17 @@ impl SdioSlave {
         }
         let mut b = self.link.lock().unwrap();
         b.to_host.extend(bytes.iter().copied());
-        b.host_int_raw |= HOST_RX_NEW_PACKET;
         if self.debug { eprintln!("[sdio] slave queued a send ({} bytes waiting): {}", b.to_host.len(), hex(&bytes[..bytes.len().min(96)])); }
+        drop(b);
+        self.loaded = true;
+        self.announce();
+    }
+
+    fn announce(&mut self) {
+        if self.loaded && self.length {
+            (self.loaded, self.length) = (false, false);
+            self.link.lock().unwrap().host_int_raw |= HOST_RX_NEW_PACKET;
+        }
     }
 
     fn reset_send(&mut self) {
@@ -361,6 +374,7 @@ impl SdioSlave {
         b.host_read = 0;
         self.sent.clear();
         self.sent_total = 0;
+        self.loaded = false;
     }
 
     /// Whether `service` has work: a send link was started, or `pump` has data to move.
@@ -422,6 +436,8 @@ impl Device for SdioSlave {
                         if v & 1 << 20 != 0 { b.pkt_len = w; }
                         if v & 1 << 21 != 0 { b.pkt_len = (b.pkt_len + 1) & 0xfffff; }
                         if v & 1 << 22 != 0 { b.pkt_len = (b.pkt_len + w) & 0xfffff; }
+                        drop(b);
+                        if v & 7 << 20 != 0 { self.length = true; self.announce(); }
                     }
                     _ => crate::mmio::unmodelled(),
                 }
@@ -491,9 +507,10 @@ mod tests {
         slave.write(SLC + S_RX_LINK, LINK_START);
         assert!(slave.needs_service());
         slave.service(&mut m);
-        slave.write(SLC + S_LEN_CONF, 10 | 1 << 20);
         slave.write(SLCHOST + H_FUNC1_INT_ENA, HOST_RX_NEW_PACKET);
         cmd52(&mut host, true, 0, 0x04, 0b11);
+        assert!(!host.irq(), "the length is not there yet");
+        slave.write(SLC + S_LEN_CONF, 10 | 1 << 20);
         assert!(host.irq());
         assert_eq!(cmd52(&mut host, false, 1, H_PKT_LEN, 0), 10);
         host.command(53, 1 << 28 | (CMD53_END - 10) << 9 | 10);

@@ -54,6 +54,8 @@ pub trait SpiDevice: Send + emu_snap::Snap {
     fn deselect(&mut self) {}
     /// The level of its BUSY (or ready, or interrupt) output, where it has one.
     fn busy(&self) -> bool { false }
+    /// When (ns) it next does something by itself, where that is known.
+    fn next_change(&self) -> Option<u64> { None }
     /// Time passes (`now` in ns).
     fn advance(&mut self, _now: u64) {}
 }

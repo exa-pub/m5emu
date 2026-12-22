@@ -13,10 +13,12 @@ Belling RTC, I2C, I2C address 0x51 ([ESPHome bm8563](https://github.com/esphome/
 
 [Evidence](../../../../../CONTRIBUTING.md#evidence-levels) counted by `scripts/catalog.py` (other bullets are kept):
 
-- E4: 35 proofs reached it (18 with console checks, 30 with a golden picture) on 12 devices, of 38 on devices that carry it ([coverage](../../../../../docs/coverage.json)).
-- E3: 2 unit tests here; not reviewed whether their expected values come from the datasheet or from the model.
+- E4: 37 proofs reached it (29 with console checks, 32 with a golden picture) on 12 devices, of 45 on devices that carry it ([coverage](../../../../../docs/coverage.json)).
+- E3: 3 unit tests here; not reviewed whether their expected values come from the datasheet or from the model.
 - E3 (robustness): `tests/fuzz.rs` sends it any I2C transaction without a panic.
 - E2: the facts under *For the model* cite pinned drivers or datasheets.
+- E5 ([driver oracle](../../../../../tests/driver-oracle/README.md), nightly): SensorLib and
+  M5Unified set dates over month and leap boundaries, alarms and the timer.
 
 ## Datasheets
 

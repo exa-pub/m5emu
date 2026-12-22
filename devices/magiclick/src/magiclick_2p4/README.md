@@ -60,8 +60,7 @@ low)
 
 - The RC is held discharged (a reset never counts as a double reset).
 - The board is taken to be on USB and charging (GPIO 48 high); the battery ADC is not modelled.
-- The NV3023 is a stub; the glass's row direction and colour order are inferred from xiaozhi's
-  settings.
+- The NV3023 is a stub.
 - The shell's colour and size are estimated from a photo.
 - The speaker's rating and the panel's size are not stated in the BOM; PCBs 2.4 and 2.4A differ
   in the amplifier's control.
@@ -105,11 +104,9 @@ Pins with more than one use, by the class of `scripts/pinshare.py` that explains
 | codec | es8311 | i2c | 0x18 |  |
 | lcd | nv3023 | spi | CS GPIO17 | reset gpio14, active low; backlight GPIO13 |
 
-Guesses marked in the data:
+The state the model shows the board in:
 
 - on USB the charger's status output says charging
-- the NS4150B is taken as always on (the v2.4 board leaves it unswitched)
-- the glass's row direction and colour order are what xiaozhi's MY and BGR settings imply
 
 ## Correctness
 
@@ -117,4 +114,3 @@ Guesses marked in the data:
 
 - E4: 1 proof on 1 of 1 device ([firmware.toml](firmware.toml)), 1 with console checks, 1 with a golden (recorded here); they reached 1 of 3 modelled parts, not es8311, ns4150b ([coverage](../../../../docs/coverage.json)).
 - E3: no unit tests.
-- E1: 3 guesses marked in the code.

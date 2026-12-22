@@ -17,7 +17,24 @@ notes = "M5Burner UIFlow2.0, category dial"
 [[firmware.proof]]
 name = "uiflow2"
 seconds = 12
+console = ["WiFi initialized"]
 script = """
 8.0 knob cw 1
 """
 notes = "A step of the encoder turns to the settings page."
+
+[[firmware]]
+name = "CircuitPython 11.0.1 (m5stack_dial)"
+kind = "circuitpython"
+format = "merged-bin"
+url = "https://downloads.circuitpython.org/bin/m5stack_dial/en_US/adafruit-circuitpython-m5stack_dial-en_US-11.0.1.bin"
+sha256 = "6adbc6434a889c4070d79618266bf633e517088e5da73f8c40e975ecc2c987e0"
+size = 1925648
+version = "11.0.1"
+source = "https://circuitpython.org/board/m5stack_dial/"
+
+[[firmware.proof]]
+name = "circuitpython"
+seconds = 8
+log = ["usb host: configured"]
+notes = "CircuitPython's own drivers (displayio, FourWire) and pin map: the GC9A01 driven with MX set and the source direction (SS) clear, where M5GFX does the opposite."

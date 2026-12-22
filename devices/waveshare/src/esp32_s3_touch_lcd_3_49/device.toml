@@ -67,7 +67,9 @@ bus = [
   { id = "i2c", kind = "i2c", sda = 47, scl = 48 },
   { id = "i2c_touch", kind = "i2c", sda = 17, scl = 18 },
   { id = "qspi", kind = "spi", sclk = 10, mosi = 11 },
-  { id = "sd_spi", kind = "spi", sclk = 41, mosi = 39, miso = 40 },
+  # one data line on the SDMMC host, as the vendor's code drives the slot:
+  # https://github.com/waveshareteam/ESP32-S3-Touch-LCD-3.49/blob/def6edd0b6e1925ed09702eed01a2f181afdf8c1/Examples/Arduino/04_SD_Card/sdcard_bsp.cpp#L14-L36
+  { id = "sd", kind = "sdmmc", clk = 41, cmd = 39, data = [40, 255, 255, 255] },
   { id = "i2s", kind = "i2s", mclk = 7, bclk = 15, ws = 46, dout = 45, din = 6 },
 ]
 key = [{ id = "boot", pin = 0 }, { id = "pwr", pin = 16 }]
@@ -76,7 +78,8 @@ key = [{ id = "boot", pin = 0 }, { id = "pwr", pin = 16 }]
 # an expander pin left an input reads its pull-up: NS_MODE off (a guess)
 speaker = "io.p7"
 # BL_EN (R22 pulls it up: on while it floats, a guess)
-bl_en = { from = "io.p1", pull = "up", guess = "an expander pin left an input reads its pull-up: BL_EN on" }
+# R22 pulls BL_EN up to VSYS: https://files.waveshare.com/wiki/ESP32-S3-Touch-LCD-3.49/ESP32-S3-Touch-LCD-3.49-Schematic.pdf
+bl_en = { from = "io.p1", pull = "up" }
 
 [[common.wiring.part]]
 id = "io"
@@ -139,8 +142,7 @@ cs = 9
 [[common.wiring.part]]
 id = "sd"
 chip = "sdcard"
-bus = "sd_spi"
-cs = 38
+bus = "sd"
 
 [[device]]
 id = "esp32-s3-touch-lcd-3.49"

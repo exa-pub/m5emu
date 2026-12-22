@@ -34,7 +34,7 @@ bus = [
   { id = "dvp", kind = "dvp", xclk = 39, pclk = 14, vsync = 42, href = 41, data = [12, 10, 9, 11, 13, 21, 38, 40] },
 ]
 key = [{ id = "boot", pin = 0 }]
-input = [{ to = "gpio48", from = "low", guess = "on USB the charger says charging (low)" }]
+input = [{ to = "gpio48", from = "low", assumed = "on USB the charger says charging (low)" }]
 
 [[common.wiring.part]]
 id = "camera"

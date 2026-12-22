@@ -16,6 +16,7 @@ notes = "flash 16 MB (image header)"
 [[firmware.proof]]
 name = "factory"
 seconds = 10
+console = ["CST9217: Chip Type: 0x9217, ProjectID: 0x6854", "QMI8658: QMI8658 initialized successfully", "Adev_Codec: Open codec device OK"]
 
 [[firmware.proof]]
 name = "specanalyzer"
@@ -42,6 +43,7 @@ notes = "flash 32 MB (image header)"
 [[firmware.proof]]
 name = "factory"
 seconds = 10
+console = ["CST9217: Chip Type: 0x9217, ProjectID: 0x6854", "QMI8658: QMI8658 initialized successfully", "DEV_LCD_TOUCH_SUB_I2C: Successfully initialized LCD touch: lcd_touch"]
 
 [[firmware]]
 name = "xiaozhi v2.6.0 s3-touch-amoled-1.75"
@@ -57,6 +59,8 @@ notes = "image inside: merged-binary.bin (merged, flash 16 MB)"
 [[firmware.proof]]
 name = "xiaozhi"
 seconds = 15
+scroll = true
+console = ["CST9217: Chip Type: 0x9217, ProjectID: 0x6854", "BoxAudioCodec: BoxAudioDevice initialized", "WifiConfigurationAp: Access Point started with SSID Xiaozhi-3502", "WaveshareEsp32s3TouchAMOLED1inch75: Touch panel initialized successfully"]
 
 [[firmware]]
 name = "xiaozhi v2.6.0 s3-touch-amoled-1.75c"
@@ -73,5 +77,6 @@ notes = "image inside: merged-binary.bin (merged, flash 16 MB)"
 device = "esp32-s3-touch-amoled-1.75c"
 name = "xiaozhi"
 seconds = 10
+scroll = true
 console = ["StateMachine: State: starting -> wifi_configuring"]
 notes = "Wi-Fi setup screen."

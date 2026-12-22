@@ -14,3 +14,5 @@ notes = "zip holds merged-binary.bin (10052877 B, sha256 7924dc732c5638e7a3a4ee1
 [[firmware.proof]]
 name = "xiaozhi"
 seconds = 15
+scroll = true
+console = ["Es8311AudioCodec: ES8311 software reset complete", "WifiConfigurationAp: Access Point started with SSID Xiaozhi-3502", "StateMachine: State: starting -> wifi_configuring"]

@@ -14,6 +14,7 @@ notes = "flash 32 MB (image header)"
 [[firmware.proof]]
 name = "factory"
 seconds = 10
+console = ["GT911: TouchPad_ID:0x39,0x31,0x31", "PCF85063A: PCF85063A initialized successfully", "Adev_Codec: Open codec device OK"]
 notes = "The launcher's first page on the 7 inch RGB panel."
 
 [[firmware]]
@@ -29,5 +30,6 @@ notes = "image inside: merged-binary.bin (merged, flash 32 MB)"
 [[firmware.proof]]
 name = "xiaozhi"
 seconds = 8
+scroll = true
 console = ["Wi-Fi Configuration Mode"]
 notes = "Wi-Fi setup screen on the RGB panel."

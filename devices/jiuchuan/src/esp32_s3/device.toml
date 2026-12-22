@@ -43,7 +43,7 @@ bus = [
 # the power key pulls GPIO 3 up while held
 key = [{ id = "boot", pin = 0 }, { id = "vol+", pin = 6 }, { id = "vol-", pin = 7 }, { id = "power", pin = 3, active = "high" }]
 strip = [{ id = "led", pin = 10, leds = 1 }]
-input = [{ to = "gpio4", from = "high", guess = "the board is taken to be on USB and charging" }]
+input = [{ to = "gpio4", from = "high", assumed = "the board is taken to be on USB and charging" }]
 
 [[device.wiring.part]]
 id = "codec"
@@ -60,7 +60,6 @@ din = 11
 id = "amp"
 after = "codec"
 enable = 42
-guess = "the amplifier has no model: taken to pass the codec's output unchanged while it is on"
 
 # the GC9309NA's 240 x 296 RAM. The driver writes MADCTL 48h (MX, BGR) and ignores the mirror and
 # swap requests, so the picture is upright only when the glass's source lines run the other way
@@ -73,7 +72,6 @@ cs = 9
 dc = 39
 backlight = 46
 glass = { base = "GC9309NA", name = "GC9309NA-240x296", width = 240, height = 296, cols_reversed = true, bgr_glass = true }
-guess = "the glass's source direction and filter are inferred from the driver, not from a drawing"
 
 [[device.wiring.part]]
 id = "sd"

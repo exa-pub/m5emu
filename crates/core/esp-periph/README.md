@@ -1,9 +1,8 @@
 # esp-periph
 
-Peripheral IP that Espressif chips share, written once, one module per block in [src](src):
-timers, interrupt lines, GPIO, I2C, GP-SPI, SPI0/1, I2S pacing, GDMA register state, SD/MMC
-host, SDIO slave, USB (DWC2, Serial/JTAG), RMT, LEDC, MCPWM, SAR ADC, RTC_CNTL, watchdogs, eFuse,
-crypto, RNG, UART. Besides them the MMIO dispatch (`mmio.rs`, `device_set!`, with register RAM
+Peripheral IP that Espressif chips share, written once, one module per block in [src](src), and
+the signals between them and the pads (`fabric.rs`).
+Besides them the MMIO dispatch (`mmio.rs`, `device_set!`, with register RAM
 for what no model handles) and the register truth check (`regcheck.rs`). Each SoC crate maps
 the blocks and walks their DMA descriptors.
 
@@ -16,56 +15,61 @@ the blocks and walks their DMA descriptors.
   (so a byte store to a FIFO register pops a byte); the PMS alignment interrupt is not modelled.
 - GPIO: a pin's level-triggered interrupt shows in GPIO_STATUS and PCPU_INT for as long as its level
   holds, and clearing it there has no effect meanwhile (a guess).
+- GPIO: a pad whose input buffer is off (FUN_IE) reads 0, from ESP-IDF's documentation, not seen on
+  an S3 ([R36](../../../docs/risks.md)).
+- GPIO: SPI2's IO4 to IO7 never drive their pads (inferred, `Gpio::with_quiet_signals`).
 - I2C on the ESP32-S3, C3, C5, C6, P4 and S31: a command list completes after its time on the
   wire (`I2c::with_bus_time`). Clock stretching, the setup and hold times and the glitch filter
   are not counted, and on the C6, C5 and P4, whose divider sits in the clock controller, it is
   taken to be 1 (what IDF sets for buses from 40 kHz up). The classic ESP32's controller still
   completes at once.
-- GP-SPI with DMA_TX_ENA and no GDMA out-link to read (IDF's full-duplex reads without a transmit
-  buffer): the transaction completes with zeros on MOSI and OUTFIFO_EMPTY_ERR raised; the TRM's note
-  on that bit says a master stops instead (guess from firmware that works on the SenseCAP Watcher).
-- The S3's GP-SPI idle clock level reaches the pads only when CMD.UPDATE applies it (as LovyanGFX
-  uses it to clock a read's dummy bit); that the level waits for UPDATE is a guess.
-- ESP32-S3 GP-SPI DMA: a transaction that ends inside a GDMA descriptor leaves the rest of it to the
-  next; the GDMA's FIFO prefetch is not modelled, so OUT_EOF for such a descriptor rises only when
-  the next transaction reads its last byte.
-- Watchdogs: the RTC watchdog and the timer groups' watchdogs (MWDT) bite on every SoC, but not in
-  their flash-boot mode, and the super watchdog is not modelled: a firmware that would be reset by
-  it runs on.
+- GP-SPI: guesses about the S3's idle clock, its DMA and a DMA transmit with no out-link, in
+  [gpspi.rs](src/gpspi.rs).
+- Watchdogs: the RTC watchdog and the timer groups' watchdogs (MWDT) bite on every SoC, the RTC
+  watchdog also in its flash-boot mode; the timer groups' flash-boot mode and the
+  super watchdog are not modelled: a firmware they would reset runs on.
+- WiFi MAC timers (`mac_time.rs`, S3, C3, C5, C6 and S31), guesses: the TBTT interrupt comes its early
+  time before the TBTT; one TSF serves every TSF index; a timer fires once per arming.
+- Sleep on the chips with a PMU (`pmu.rs`): light sleep is instant and loses no state.
+- ECC: a Jacobian result has Z = 1, not silicon's; no SM2.
 - USB OTG (the S3's): device mode in slave and buffer-DMA mode, host mode in scatter/gather DMA mode
-  (as ESP-IDF's host stack uses it; no isochronous, split or low-speed transactions; a NAKed
-  transaction waits for the next frame, HFNUM.FrRem reads 0). The incomplete-isochronous interrupts
-  are never raised. The eFuse that selects the transceiver is taken as not burnt. While the
-  connector belongs to the OTG controller, what firmware writes to USB Serial/JTAG is dropped rather
-  than left to fill its FIFO. Several register effects are guesses, the registers being
-  undocumented (listed in [dwc2.rs](src/dwc2.rs)).
+  (no isochronous, split or low-speed transactions; a NAKed
+  transaction waits for the next frame, HFNUM.FrRem reads 0). The transceiver's eFuse is taken
+  as not burnt. While the connector belongs to the OTG controller, what firmware writes to USB
+  Serial/JTAG is dropped, not left in its FIFO. Several register effects are guesses, the
+  registers being undocumented (listed in [dwc2.rs](src/dwc2.rs)).
 - SD cards on the SD/MMC host (ESP32-S3, ESP32-P4): commands, responses and data complete at once,
-  CRCs on the lines are not modelled (a width mismatch is reported as a data CRC error); a command
+  line CRCs are not modelled (a width mismatch is a data CRC error); a command
   no card answers reports its timeout at once and CMD_DONE after the response timeout at an assumed
   400 kHz card clock.
-- Not modelled on any SoC: RMT receive, PCNT, ULP, flash encryption and secure boot.
+- Pads: only LEDC, MCPWM, RMT, UART TXD and I2S clocks reach them by the matrix.
+- Analog calibrations ([regi2c.rs](src/regi2c.rs)) end at once and measure nothing. MSPI sampling
+  fails only at the clocks of [mspi_eye.rs](src/mspi_eye.rs). The die is always at 25 °C.
+- Not modelled on any SoC: ULP, flash encryption and secure boot.
 
 ## Correctness
 
 Evidence by [level](../../../CONTRIBUTING.md#evidence-levels); risks in
 [docs/risks.md](../../../docs/risks.md):
 
+- E5 (nightly): ESP-IDF's on-target tests, which pass on real chips (`scripts/idf-tests.py`), on
+  every SoC; `scripts/idf-tests/expected.toml` has the known failures.
 - E4: every proof on the S3, C3, C5, C6, P4 and S31 goes through these models, and every ESP32
   proof through the register fallback (`mmio`), the watchdogs, SHA, MCPWM and the I2C core.
 - E3 against Espressif's descriptions: every register a model handles, on all seven SoCs, is
   probed after reset and after writing ones and zeros (`regcheck`, the SoC crates'
   `tests/regtruth.rs`) against the SVDs of esp-pacs `dbb9d24c` joined with ESP-IDF `2ef4b3a9`'s
-  access types (`scripts/regtruth.py`); the differences that stay are listed with their reasons
+  access types (`scripts/regtruth.py`); what differs is listed with its reasons
   in each SoC crate's `tests/regtruth.known`.
 - E3: timer alarms (`timg`, `systimer`) against the TRMs' trigger tables, the RTC and timer-group
   watchdogs (`rwdt`, `mwdt`), sub-word accesses (`mmio`), and the device tests.
 - E3 (robustness): the shared GDMA walk (`gdma.rs` `walk_tests`: owner bit, write-back,
-  descriptor errors, the step budget), the SD host's IDMAC and the SDIO slave against looping,
-  unwritable and huge lists (`sdmmc.rs`, `sdio_slave.rs` tests); every SoC's
+  descriptor errors, restarts, memory to memory, the step budget), the SD host's IDMAC and the SDIO
+  slave against broken lists; every SoC's
   `tests/register_fuzz.rs` drives these models with random register traffic.
+- E3 against published vectors: ECC (`ecc.rs`: those of ESP-IDF's on-target test) and the AES
+  block modes (NIST SP 800-38A).
 - E2: `timg`, `systimer`, `rwdt`, `mwdt`, `mmio` cite TRM sections and ESP-IDF lines; register
   layouts cite ESP-IDF headers in `dwc2`, `sdmmc`.
-- E1: 13 guesses in the code (DWC2 4, SDIO slave 2, SAR ADC 2, ...); what a byte store does on
-  the bus (E2: a read-modify-write, mechanism undocumented).
-- Gaps: `gdma` and the dispatch tables have few tests; OUT_LINK RESTART reloads the list's head
-  (R5).
+- E1: 13 guesses in the code (DWC2 4, SDIO slave 2, SAR ADC 2, ...).
+- Gaps: the dispatch tables have few tests.

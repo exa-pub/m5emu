@@ -129,7 +129,7 @@ pub fn from_hex(s: &str) -> Option<Vec<u8>> { unhex(s) }
 enum Mode {
     Live,
     /// the world's own servers (`endpoint`): every flow is one of them, nothing is recorded
-    Virtual { flows: BTreeMap<u64, Endpoint> },
+    Virtual { flows: BTreeMap<u64, Endpoint>, passed: bool },
     Record(SharedLog),
     Replay { flows: BTreeMap<u64, VecDeque<Event>>, diverged: bool },
 }
@@ -152,7 +152,7 @@ impl emu_snap::Snap for Boundary {
         kind.snap(s);
         match (&mut self.mode, kind) {
             (Mode::Live, 0) => {}
-            (Mode::Virtual { flows }, 1) => flows.snap(s),
+            (Mode::Virtual { flows, passed }, 1) => { flows.snap(s); passed.snap(s); }
             _ => s.fail("the snapshot's network boundary differs from this run's (--no-internet?)"),
         }
         self.log.snap(s);
@@ -164,12 +164,14 @@ impl Default for Boundary { fn default() -> Self { Boundary::live() } }
 impl Boundary {
     pub fn live() -> Self { Boundary { mode: Mode::Live, header: None, log: false } }
     /// The host side of the world's virtual endpoints (`endpoint`).
-    pub fn virtual_endpoints() -> Self { Boundary { mode: Mode::Virtual { flows: BTreeMap::new() }, header: None, log: false } }
-    fn endpoint(&mut self, flow: u64) -> Option<&mut Endpoint> { match &mut self.mode { Mode::Virtual { flows } => flows.get_mut(&flow), _ => None } }
+    pub fn virtual_endpoints() -> Self { Boundary { mode: Mode::Virtual { flows: BTreeMap::new(), passed: false }, header: None, log: false } }
+    pub(super) fn endpoint(&mut self, flow: u64) -> Option<&mut Endpoint> { match &mut self.mode { Mode::Virtual { flows, .. } => flows.get_mut(&flow), _ => None } }
     /// Whether a captive portal endpoint took a POST.
-    pub fn portal_passed(&self) -> bool { matches!(&self.mode, Mode::Virtual { flows } if flows.values().any(|e| e.passed)) }
+    pub fn portal_passed(&self) -> bool { matches!(&self.mode, Mode::Virtual { flows, passed } if *passed || flows.values().any(|e| e.passed)) }
     /// Forget that the portal was passed.
-    pub fn reopen_portal(&mut self) { if let Mode::Virtual { flows } = &mut self.mode { for e in flows.values_mut() { e.passed = false; } } }
+    pub fn reopen_portal(&mut self) { if let Mode::Virtual { flows, passed } = &mut self.mode { *passed = false; for e in flows.values_mut() { e.passed = false; } } }
+    /// A flow is over: the world's endpoint of it goes.
+    pub fn forget(&mut self, flow: u64) { if let Mode::Virtual { flows, passed } = &mut self.mode { *passed |= flows.remove(&flow).is_some_and(|e| e.passed); } }
     /// Record to `out`, starting with `header`.
     pub fn record(out: SharedLog, header: Header) -> io::Result<Self> {
         let r = header.resolver;
@@ -244,7 +246,7 @@ impl Boundary {
     /// connect could be started (too many running, or the replay says so).
     pub fn tcp_connect<T>(&mut self, flow: u64, now_us: u64, dst: &[u8; 4], start: impl FnOnce() -> Option<T>) -> Option<Option<T>> {
         match &mut self.mode {
-            Mode::Virtual { flows } => { flows.insert(flow, Endpoint::new(EndpointKind::of(dst)?, false)); Some(None) }
+            Mode::Virtual { flows, .. } => { flows.insert(flow, Endpoint::new(EndpointKind::of(dst)?, false)); Some(None) }
             Mode::Replay { .. } => match self.take(flow, now_us, |k| matches!(k, Kind::TcpConnect(_))) {
                 Some(Kind::TcpConnect(true)) => Some(None),
                 Some(_) => None,
@@ -279,7 +281,7 @@ impl Boundary {
 
     /// Open the host socket of UDP `flow` with `open` (live).
     pub fn udp_open(&mut self, flow: u64, now_us: u64, dst: &[u8; 4], open: impl FnOnce() -> Option<UdpSocket>) -> Option<HostUdp> {
-        if let Mode::Virtual { flows } = &mut self.mode { flows.insert(flow, Endpoint::new(EndpointKind::of(dst)?, true)); return Some(None); }
+        if let Mode::Virtual { flows, .. } = &mut self.mode { flows.insert(flow, Endpoint::new(EndpointKind::of(dst)?, true)); return Some(None); }
         if self.replaying() {
             return match self.take(flow, now_us, |k| matches!(k, Kind::UdpOpen(_))) {
                 Some(Kind::UdpOpen(true)) => Some(None),

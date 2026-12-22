@@ -43,6 +43,7 @@ parts = [
 [[firmware.proof]]
 name = "openai-realtime"
 seconds = 12
+scroll = true
 console = ["spd2010: LCD panel create success", "Iot Knob Config Succeed", "Please set openai api key and wifi ssid and password via cmdline"]
 tolerance = 12
 pixels = 0.2
@@ -61,5 +62,6 @@ notes = "image: merged-binary.bin (13583073 bytes, sha256 d8ef5a3d8d695860..., m
 [[firmware.proof]]
 name = "xiaozhi"
 seconds = 12
+scroll = true
 console = ["spd2010: LCD panel create success", "SscmaCamera: SSCMA client connected", "SscmaCamera: Device Info - ID: 69691905", "MCP: Add tool: self.camera.take_photo", "WifiConfigurationAp: Access Point started"]
 notes = "xiaozhi brings up the SPD2010 and the codecs, connects its SSCMA client to the HX6538 (whose availability reads are full-duplex DMA transactions with no out-link: GP-SPI underflows and completes), reads the device info, registers its camera tool and shows its WiFi configuration screen."

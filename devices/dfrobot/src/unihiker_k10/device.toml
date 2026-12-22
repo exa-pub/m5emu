@@ -38,7 +38,7 @@ load = { base_ma = 120, terms = [{ of = "backlight", ma = 80 }] }
 bus = [
   { id = "i2c", kind = "i2c", sda = 47, scl = 48 },
   { id = "spi", kind = "spi", sclk = 12, mosi = 21, miso = 41 },
-  { id = "i2s", kind = "i2s", mclk = 3, dout = 45, din = 39 },
+  { id = "i2s", kind = "i2s", mclk = 3, bclk = 0, ws = 38, dout = 45, din = 39 },
   # D0..D7 are config.h's D2..D9: https://github.com/78/xiaozhi-esp32/blob/2aadcead61dca64a8b8d18e8831cb45d7593c2f6/main/boards/dfrobot/df-k10/config.h#L44-L72,
   # https://github.com/78/xiaozhi-esp32/blob/2aadcead61dca64a8b8d18e8831cb45d7593c2f6/main/boards/dfrobot/df-k10/df_k10_board.cc#L176-L192
   { id = "dvp", kind = "dvp", xclk = 7, pclk = 17, vsync = 4, href = 5, data = [8, 10, 11, 9, 18, 16, 15, 6] },
@@ -54,7 +54,8 @@ part = [
   # MADCTL.MY alone (0x88 with BGR) for an upright portrait picture: the gate lines are reversed
   { id = "lcd", chip = "ili9341", bus = "spi", cs = 14, dc = 13, backlight = "io.p0", glass = { base = "ILI9341", name = "ILI9341", width = 240, height = 320, rows_reversed = true } },
   { id = "sd", chip = "sdcard", bus = "spi", cs = 40 },
-  { id = "amp", chip = "ns4168", i2s = "i2s", dout = 45, guess = "the NS4168 plays the left slot" },
+  # CTRL to 3.3 V: the left slot (NS4168 datasheet): https://dfimg.dfrobot.com/wiki/24709/DFR0992-EN_unihiker-k10_schematics_V1.0.pdf
+  { id = "amp", chip = "ns4168", i2s = "i2s", dout = 45 },
 ]
 key = [
   { id = "boot", pin = 0 },

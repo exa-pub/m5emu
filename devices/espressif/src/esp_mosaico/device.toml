@@ -16,7 +16,7 @@ title = "Espressif ESP-Mosaico (V1.2)"
 summary = "ESP32-S31 with 16 MB flash and 16 MB PSRAM, 2.16\" 480 x 480 CO5300 QSPI AMOLED, CST9220 touch, ES8311 + NS4150B, BMI270, BQ27220"
 parts = ["battery", "imu", "touch", "speaker", "mic", "wifi"]
 panels = ["CO5300-480x480"]
-components = ["co5300", "cst9220", "es8311", "ns4150b", "bmi270", "bq27220", "tp4057", "lma2718b331_oe1"]
+components = ["co5300", "cst9220", "es8311", "ns4150b", "bmi270", "bmm150", "bq27220", "tp4057", "lma2718b331_oe1"]
 
 # V1.2 programs 0x0102 (major 1, minor 2) into the eFuse user data, which xiaozhi reads to pick
 # the board's pins (`DetectBoardVariant`)
@@ -32,8 +32,8 @@ efuse_user_data = "0201"
 # its I2C on GPIO 0/1. The panel is on quad SPI: D0-D3 on GPIO 36, 51, 35, 9, no D/C line;
 # an AMOLED makes its own light (the brightness is its WRDISBV register). GPIO 60 is VCC_PW (the
 # 3.3 V rail, low = on), 57 the power off (open drain). The camera board's pins are listed, its
-# OV3640 not modelled. Not modelled: the BMM150 magnetometers of the magnetic module detection, the
-# vibration motor, the power switch (SAM8108).
+# OV3640 not modelled. Not modelled: the SPI NAND (SPI3, GPIO 20 to
+# 25), the vibration motor, the power switch (SAM8108).
 [device.wiring]
 outputs = ["speaker"]
 load = { base_ma = 150 }
@@ -51,6 +51,9 @@ part = [
   { id = "touch", chip = "cst9220", bus = "i2c", address = 0x5a, int = 6, guess = "the CO5300 and the touch panel are powered whatever VCC_PW does" },
   { id = "imu", chip = "bmi270", bus = "i2c", address = 0x69 },
   { id = "gauge", chip = "bq27220", bus = "i2c", address = 0x55, cell_mah = 65 },
+  # https://github.com/TactilityProject/Tactility/blob/3a29739255736baaab909067f83441c0b455ab62/Devices/espressif-esp-mosaico/espressif%2Cesp-mosaico.dts#L108-L121
+  { id = "mag_a", chip = "bmm150", bus = "i2c", address = 0x11 },
+  { id = "mag_b", chip = "bmm150", bus = "i2c", address = 0x12 },
   # GPIO 45 is the NS4150B's CTRL
   { id = "amp", chip = "ns4150b", after = "codec", enable = "speaker" },
   { id = "lcd", chip = "co5300", bus = "spi", cs = 50, reset = { from = "gpio44", active = "low" }, guess = "the glass shows the CO5300's scan as it is: xiaozhi neither mirrors nor swaps" },

@@ -36,6 +36,8 @@ pub mod csr {
     /// Why an instruction was illegal (`EXT_ILL_CSR` of ESP-IDF `riscv/vectors.S`).
     pub const EXT_ILL: u32 = 0x7F0;
     pub const MHWLOOP0_START: u32 = 0x7C6; pub const MHWLOOP1_COUNT: u32 = 0x7CB; pub const MHWLOOP_STATE: u32 = 0x7F1;
+    /// The same seven registers in user mode (TRM v1.0 § 2.7.1.6).
+    pub const UHWLOOP0_START: u32 = 0x8C0; pub const UHWLOOP_STATE: u32 = 0x8C6;
 }
 
 pub mod exc {
@@ -44,6 +46,9 @@ pub mod exc {
     pub const LOAD_MISALIGNED: u32 = 4; pub const LOAD_ACCESS_FAULT: u32 = 5;
     pub const STORE_MISALIGNED: u32 = 6; pub const STORE_ACCESS_FAULT: u32 = 7;
     pub const ECALL_M: u32 = 11;
+    /// Espressif's: a PIE instruction with two results in one Q register or an undefined selector
+    /// (measured on the P4 and the S31: release notes of espressif/esp-emulator v0.49.0)
+    pub const PIE_ILLEGAL_OPERAND: u32 = 0x1f;
 }
 
 pub mod mstatus {
@@ -139,8 +144,8 @@ pub struct Cpu {
     /// `EXT_ILL` (0x7F0): why the last illegal instruction trapped (`exec::EXT_ILL_*`), on cores
     /// with coprocessors (those with a PIE, or `ext_ill_csr`)
     pub ext_ill: u32,
-    /// the core has `EXT_ILL` without a PIE this model decodes (the S31, whose PIE v3 is not
-    /// decoded yet: its FPU and hardware loops still trap lazily through it)
+    /// the core has `EXT_ILL` without a PIE (the S31's core 0: its FPU and hardware loops trap
+    /// lazily through it)
     pub ext_ill_csr: bool,
     /// mintstatus also at 0x346 (`csr::MINTSTATUS_P4V1`)
     pub mintstatus_p4v1: bool,
@@ -184,6 +189,9 @@ impl Cpu {
     /// Whether the core has the F extension (`misa.F`).
     #[inline]
     pub fn has_f(&self) -> bool { self.misa & (1 << 5) != 0 }
+    /// Whether the core has the hardware loops: those with the FPU do (the P4's, the S31's).
+    #[inline]
+    pub fn has_hwlp(&self) -> bool { self.has_f() }
     /// Whether F instructions may run: the core has the FPU and `mstatus.FS` is not off.
     #[inline]
     pub fn fpu_on(&self) -> bool { self.has_f() && self.mstatus & mstatus::FS != 0 }
@@ -230,16 +238,21 @@ impl Cpu {
     #[inline(always)]
     pub fn mie_enabled(&self) -> bool { self.mstatus & mstatus::MIE != 0 }
 
+    /// The hardware loops' machine-mode CSR a user-mode one is, or the number itself.
+    fn hwlp_alias(&self, n: u32) -> u32 {
+        match n { csr::UHWLOOP_STATE if self.has_hwlp() => csr::MHWLOOP_STATE, csr::UHWLOOP0_START..csr::UHWLOOP_STATE if self.has_hwlp() => n - csr::UHWLOOP0_START + csr::MHWLOOP0_START, _ => n }
+    }
+
     pub fn read_csr(&mut self, n: u32) -> u32 {
         use csr::*;
-        match n {
+        match self.hwlp_alias(n) {
             MSTATUS => if self.mstatus & mstatus::FS == mstatus::FS_DIRTY { self.mstatus | mstatus::SD } else { self.mstatus & !mstatus::SD },
             MISA => self.misa,
             FFLAGS if self.has_f() => self.fcsr & 0x1f,
             FRM if self.has_f() => (self.fcsr >> 5) & 7,
             FCSR if self.has_f() => self.fcsr & 0xff,
             JVT => self.jvt,
-            MHWLOOP0_START..=MHWLOOP1_COUNT => { let k = (n - MHWLOOP0_START) as usize; self.hwlp[k / 3][k % 3] }
+            m @ MHWLOOP0_START..=MHWLOOP1_COUNT => { let k = (m - MHWLOOP0_START) as usize; self.hwlp[k / 3][k % 3] }
             MHWLOOP_STATE => self.hwlp_state,
             PIE_STATE if self.pie.is_some() => self.pie_state,
             EXT_ILL if self.pie.is_some() || self.ext_ill_csr => self.ext_ill,
@@ -269,6 +282,7 @@ impl Cpu {
 
     pub fn write_csr(&mut self, n: u32, v: u32) {
         use csr::*;
+        let n = self.hwlp_alias(n);
         match n {
             MSTATUS => self.mstatus = self.mstatus_write(v),
             MIE => self.mie = v,

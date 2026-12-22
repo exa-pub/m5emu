@@ -16,6 +16,8 @@ notes = "vendor xiaozhi build from the 1.28 Box wiki"
 device = "sp-esp32-s3-1.28-box"
 name = "factory"
 seconds = 10
+scroll = true
+console = ["Es8311AudioCodec: ES8311 software reset complete", "WifiConfigurationAp: Access Point started with SSID Xiaozhi-3502", "StateMachine: State: starting -> wifi_configuring"]
 notes = "Wi-Fi setup screen."
 
 [[firmware]]
@@ -33,6 +35,8 @@ notes = "vendor xiaozhi build from the MUMA wiki"
 device = "sp-esp32-s3-1.54-muma"
 name = "factory"
 seconds = 10
+scroll = true
+console = ["Es8311AudioCodec: ES8311 software reset complete", "WifiConfigurationAp: Access Point started with SSID Xiaozhi-3502", "StateMachine: State: starting -> wifi_configuring"]
 notes = "Wi-Fi setup screen."
 
 [[firmware]]
@@ -50,7 +54,7 @@ notes = "plays MJPEG from the SD card"
 name = "sd-video"
 seconds = 6
 console = ["Failed to open /video1.mjpeg file for reading"]
-notes = "The demo mounts the card on the SD host (one data line) and looks for /video1.mjpeg on it; the blank card has none, and the demo says so on the panel."
+notes = "The demo mounts the card on the SD host (one data line) and looks for /video1.mjpeg on it; the blank card has none, and the demo says so on the panel, mirrored: it leaves SS (B6h) clear and sets MADCTL A8h, a pair that mirrors on the glass the clock and xiaozhi show upright."
 
 [[firmware]]
 name = "1.28 Box touch clock"
@@ -94,6 +98,8 @@ notes = "image: merged-binary.bin (9651365 bytes, sha256 1d92202971a14423..., me
 [[firmware.proof]]
 name = "xiaozhi"
 seconds = 15
+scroll = true
+console = ["Es8311AudioCodec: ES8311 software reset complete", "WifiConfigurationAp: Access Point started with SSID Xiaozhi-3502", "StateMachine: State: starting -> wifi_configuring"]
 
 [[firmware]]
 name = "xiaozhi v2.6.0 (spotpear-sp-esp32-s3-1.54-muma)"
@@ -109,3 +115,5 @@ notes = "image: merged-binary.bin (9603233 bytes, sha256 c9168b6d8dcf2cb5..., me
 [[firmware.proof]]
 name = "xiaozhi"
 seconds = 15
+scroll = true
+console = ["Es8311AudioCodec: ES8311 software reset complete", "WifiConfigurationAp: Access Point started with SSID Xiaozhi-3502", "StateMachine: State: starting -> wifi_configuring"]

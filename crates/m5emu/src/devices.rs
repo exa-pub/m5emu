@@ -54,9 +54,19 @@ pub fn all() -> Vec<Device> {
     board_kit::data::from_disk(v)
 }
 
-/// A device by its id or one of its other names, case ignored.
-pub fn find(name: &str) -> Option<Device> {
-    all().into_iter().find(|d| d.is_named(name))
+/// A device by its id or one of its other names, case ignored, or one described by a file:
+/// `FILE.toml` (its first device) or `FILE.toml:ID`, the schema of a family's `device.toml`.
+pub fn find(name: &str) -> Result<Device, String> {
+    let (file, id) = match name.rsplit_once(':') { Some((f, id)) if f.ends_with(".toml") => (f, Some(id)), _ => (name, None) };
+    if !file.ends_with(".toml") {
+        return all().into_iter().find(|d| d.is_named(name)).ok_or_else(|| format!("unknown device {name} (--list-devices)"));
+    }
+    let text = std::fs::read_to_string(file).map_err(|e| format!("{file}: {e}"))?;
+    let family: &'static board_kit::Family = Box::leak(Box::new(board_kit::Family::parse(&text).map_err(|e| format!("{file}: {e}"))?));
+    let info = family.devices.iter().find(|d| id.is_none_or(|id| d.id.eq_ignore_ascii_case(id))).ok_or_else(|| format!("{file}: no device {}", id.unwrap_or_default()))?;
+    if info.wiring.is_none() { return Err(format!("{file}: {} has no [wiring]", info.id)); }
+    board_kit::data::build(info, &[]).map_err(|e| format!("{file}: {}: {e}", info.id))?;
+    Ok(Device { info, build: Box::new(move || board_kit::data::build(info, &[]).expect("built once already")) })
 }
 
 /// `m5emu --wiring`: the wiring of device `name` as JSON, or of every device (`all`) as an array.
@@ -64,7 +74,7 @@ pub fn wiring(name: &str) -> Result<String, String> {
     let value = if name == "all" {
         serde_json::Value::Array(all().iter().map(|d| board_kit::data::wiring_json(d.info)).collect())
     } else {
-        board_kit::data::wiring_json(find(name).ok_or_else(|| format!("unknown device {name} (--list-devices)"))?.info)
+        board_kit::data::wiring_json(find(name)?.info)
     };
     serde_json::to_string_pretty(&value).map_err(|e| e.to_string())
 }
@@ -96,9 +106,9 @@ mod tests {
         for d in &devices {
             let board = (d.build)();
             assert_eq!(board.info.id, d.info.id);
-            assert!(find(d.id()).is_some());
+            assert!(find(d.id()).is_ok());
         }
-        assert_eq!(find("CORE2").map(|d| d.id()), Some("core2-v1.3"));
+        assert_eq!(find("CORE2").unwrap().id(), "core2-v1.3");
     }
 
     /// Every device built from data: its wiring builds, no two chips share an address on a bus,
@@ -157,6 +167,31 @@ mod tests {
         assert!(checked >= 9, "{checked} devices built from data");
     }
 
+    /// Pads 34 to 39 of the ESP32 have no pull of their own: a key there reads its resting level
+    /// only from a resistor of the board, and on every chip a key held changes the level.
+    #[test]
+    fn a_key_rests_at_the_other_level_than_held() {
+        use esp_soc::BoardModel as _;
+        let (mut keys, mut input_only) = (0, 0);
+        for d in all() {
+            let mut b = (d.build)();
+            for k in b.keys.iter().filter(|k| k.expander.is_none() && k.pin < 64).map(|k| (k.id, k.pin)).collect::<Vec<_>>() {
+                let (id, (name, pin)) = (d.id(), k);
+                assert_eq!(b.level_of(pin), Some(true), "{id}: key {name} on GPIO {pin} is open and nothing pulls it up");
+                b.host_command(&esp_soc::json::parse_json(&format!(r#"{{"t":"key","name":"{name}","down":true}}"#)).unwrap()).unwrap();
+                assert_eq!(b.level_of(pin), Some(false), "{id}: key {name} on GPIO {pin} is held");
+                b.host_command(&esp_soc::json::parse_json(&format!(r#"{{"t":"key","name":"{name}","down":false}}"#)).unwrap()).unwrap();
+                keys += 1;
+                input_only += usize::from(d.info.chip.soc == "esp32" && (34..40).contains(&pin));
+            }
+            // the keys to the supply are lines of the wiring
+            for k in d.info.wiring.iter().flat_map(|w| &w.key).filter(|k| k.active.is_some_and(|l| l.high()) && !k.toggle) {
+                if let Some(pin) = k.pin { assert_eq!(b.level_of(pin), Some(false), "{}: key {} on GPIO {pin} is open and nothing pulls it down", d.id(), k.id); keys += 1; }
+            }
+        }
+        assert!(keys > 400 && input_only > 20, "{keys} keys, {input_only} on input-only pads");
+    }
+
     #[test]
     fn the_wiring_prints_as_json() {
         let all: serde_json::Value = serde_json::from_str(&wiring("all").unwrap()).unwrap();
@@ -178,7 +213,7 @@ mod tests {
             for dir in dirs.flatten() {
                 let (Ok(toml), Ok(readme)) = (std::fs::read_to_string(dir.path().join("device.toml")), std::fs::read_to_string(dir.path().join("README.md"))) else { continue };
                 let ids = toml.lines().filter_map(|l| l.strip_prefix("id = \"").and_then(|r| r.split('"').next()));
-                let wired = ids.filter_map(find).any(|d| (d.build)().audio_references().iter().any(|r| r.2 != 0));
+                let wired = ids.filter_map(|i| find(i).ok()).any(|d| (d.build)().audio_references().iter().any(|r| r.2 != 0));
                 let says = readme.contains("wired in the model");
                 assert_eq!(wired, says, "{}: the README {} a wired echo reference", dir.path().display(), if says { "claims" } else { "does not mention" });
                 families += wired as usize;

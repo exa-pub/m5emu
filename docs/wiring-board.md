@@ -4,8 +4,9 @@ The tables of a family's `wiring` besides its buses and parts ([wiring-parts.md]
 [wiring.md](wiring.md) says how they are merged and how lines are read.
 
 - `lines`: named lines. `outputs` lists the lines the page shows, by name, in order.
-- `key`: `id` of the look's key with `pin` (to ground; `active = "high"` drives it high while held,
-  or without a pin is only `key.<id>`),
+- `key`: `id` of the look's key with `pin` (a contact to ground: open, it drives nothing and the pin is
+  pulled up, unless `pull` says otherwise; `active = "high"` drives it high while held, pulled down
+  otherwise, or without a pin is only `key.<id>`),
   `expander` and `input`, `ladder` (its pad) and `volts`, `touch_key`, `encoder` (`[clk, dt]`),
   `hook`, `keypad` (a keyboard controller's id) with `cell` (its row and column in the chip's
   matrix), `latch` (a key that works the cell's latch only: on USB the SoC sees nothing) or

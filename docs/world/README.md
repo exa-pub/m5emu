@@ -110,6 +110,11 @@ across libm implementations.
   difference it reports the µs and the flow and closes the network. TLS replays too, because
   the guest's randomness comes from the recorded seed.
 
+## Captures
+
+`m5emu --pcap FILE` writes the air and the emulated networks for Wireshark (`capture.rs`);
+`python3 scripts/pcap-check.py` has tshark judge the captures of proofs.
+
 ## Scenarios and live control
 
 One syntax serves `--script` (`<seconds> world <command>`), the page and the API

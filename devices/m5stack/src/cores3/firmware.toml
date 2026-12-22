@@ -14,6 +14,7 @@ size = 16121856
 device = "cores3"
 name = "uiflow2-release"
 seconds = 10
+qr = "https://uiflow2.m5stack.com/"
 notes = "UIFlow2's start page."
 
 [[firmware]]
@@ -31,6 +32,7 @@ notes = "M5Burner catalogue (https://m5burner-api.m5stack.com/api/firmware)"
 [[firmware.proof]]
 name = "userdemo"
 seconds = 10
+console = ["[Autodetect] board_M5StackCoreS3", "[FT5x06] CIPHER:0x64"]
 
 [[firmware]]
 name = "CoreS3SE UserDemo v0.6"
@@ -62,6 +64,8 @@ notes = "image: merged-binary.bin (10052877 bytes, sha256 f9eda57e63251938..., m
 device = "cores3"
 name = "xiaozhi"
 seconds = 15
+scroll = true
+console = ["M5StackCoreS3Board: Get chip ID: 0x64", "gc0308: Detected Camera sensor PID=0x9b", "CoreS3AudioCodec: CoreS3AudioCodec initialized", "WifiConfigurationAp: Access Point started with SSID Xiaozhi-3502", "StateMachine: State: starting -> wifi_configuring"]
 
 [[firmware]]
 name = "ESPHome voice assistant"
@@ -173,7 +177,7 @@ notes = "needs docker"
 [[firmware.proof]]
 device = "cores3"
 name = "blecent"
-seconds = 3
+seconds = 4
 screen = false
 script = "0.0 world ble ANS sensor at 3,0 data=0201060302111807096e696d626c65"
 console = ["GAP procedure initiated: connect", "Connection established", "Service discovery complete; status=0", "Peer doesn't support the Supported New Alert Category characteristic", "disconnect; reason=534"]

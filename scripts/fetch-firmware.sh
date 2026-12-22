@@ -9,7 +9,8 @@
 # WHAT selects by vendor, family, device id or firmware kind (m5stack, core2, fire, uiflow2);
 # without it everything is fetched. An entry with `build` instead of `url` (an image no vendor
 # publishes) is built by that script of this repository, which gets the output path as its last
-# argument (scripts/esp-hosted/build.sh needs docker). -n lists what would be fetched. M5EMU_FIRMWARE_DIR puts
+# argument (scripts/esp-hosted/build.sh needs docker); what it leaves beside the image (the ELF a
+# proof names) comes along, and an image whose ELF is missing is built again. -n lists what would be fetched. M5EMU_FIRMWARE_DIR puts
 # the files somewhere else than firmware/ (an existing download cache, for instance). Needs
 # python3 (3.11 or later, for its TOML reader) and curl.
 set -e
@@ -24,7 +25,8 @@ sha256_of() {
   else openssl dgst -sha256 -r < "$1"; fi | cut -d' ' -f1
 }
 
-# one line per entry: directory, file name, sha256 (or -), format, url, members (offset=file,...)
+# one line per entry: directory, file name, sha256 (or -), format, url, members (offset=file,...),
+# the ELFs its proofs need beside it (or -)
 python3 -I - "$DEST" "$@" <<'PY' > "${TMPDIR:-/tmp}/m5emu-firmware.$$"
 import pathlib, sys, tomllib
 dest = sys.argv[1]
@@ -42,11 +44,12 @@ for path in sorted(pathlib.Path("devices").glob("*/src/*/firmware.toml")):
         url = fw.get("url") or "build:" + fw["build"]
         name = fw.get("file") or url.rsplit("/", 1)[-1]
         members = ",".join(f"{m['offset']}={m['file']}" for m in fw.get("members", [])) or "-"
-        print(f"{dest}/{vendor}/{family}\t{name}\t{fw.get('sha256') or '-'}\t{fw['format']}\t{url}\t{members}")
+        elfs = " ".join(sorted({p["elf"] for p in fw.get("proof", []) if "elf" in p})) or "-"
+        print(f"{dest}/{vendor}/{family}\t{name}\t{fw.get('sha256') or '-'}\t{fw['format']}\t{url}\t{members}\t{elfs}")
         # the other images of a split image, flashed with it at their offsets
         for part in fw.get("parts", []):
             pname = part.get("file") or part["url"].rsplit("/", 1)[-1]
-            print(f"{dest}/{vendor}/{family}\t{pname}\t{part.get('sha256') or '-'}\tpart\t{part['url']}\t-")
+            print(f"{dest}/{vendor}/{family}\t{pname}\t{part.get('sha256') or '-'}\tpart\t{part['url']}\t-\t-")
 PY
 list="${TMPDIR:-/tmp}/m5emu-firmware.$$"
 trap 'rm -f "$list"' EXIT
@@ -79,10 +82,16 @@ with zipfile.ZipFile(sys.argv[1]) as z:
 PY
 }
 
-while IFS="$tab" read -r dir name sha format url members; do
+# Whether every ELF the proofs of an image name is beside it.
+have_elfs() {
+  [ "$2" = "-" ] && return 0
+  for elf in $2; do [ -f "$1/$elf" ] || return 1; done
+}
+
+while IFS="$tab" read -r dir name sha format url members elfs; do
   out="$dir/$name"
   if [ -n "$DRY" ]; then echo "$out <- $url"; continue; fi
-  if [ -f "$out" ] && { [ "$sha" = "-" ] || [ "$(sha256_of "$out")" = "$sha" ]; }; then
+  if [ -f "$out" ] && { [ "$sha" = "-" ] || [ "$(sha256_of "$out")" = "$sha" ]; } && have_elfs "$dir" "$elfs"; then
     echo "have $out"
     if [ "$format" = zip ] && [ ! -f "${out%.zip}.bin" ]; then unzip_image "$out" "$members" || status=1; fi
     continue
@@ -90,16 +99,19 @@ while IFS="$tab" read -r dir name sha format url members; do
   mkdir -p "$dir"
   case "$url" in build:*)
     echo "building $out"
+    # in a directory of its own under its real name, so that the files beside it keep theirs
+    rm -rf "$out.part"; mkdir "$out.part"
     # the build command's words are split on purpose: a script and its arguments
     # shellcheck disable=SC2086
-    if ! sh ${url#build:} "$out.part"; then echo "${url#build:}: build failed" >&2; rm -f "$out.part"; status=1; continue; fi
-    mv "$out.part" "$out"
+    if ! sh ${url#build:} "$out.part/$name"; then echo "${url#build:}: build failed" >&2; rm -rf "$out.part"; status=1; continue; fi
+    if ! have_elfs "$out.part" "$elfs"; then echo "${url#build:}: left no $elfs beside $name" >&2; rm -rf "$out.part"; status=1; continue; fi
+    mv "$out.part"/* "$dir/"; rmdir "$out.part"
     continue;;
   esac
   echo "fetching $out"
   if ! curl -fsSL --retry 3 "$url" -o "$out.part"; then echo "$url: download failed" >&2; rm -f "$out.part"; status=1; continue; fi
   if [ "$sha" != "-" ] && [ "$(sha256_of "$out.part")" != "$sha" ]; then
-    echo "$url: SHA-256 is $(sha256_of "$out.part"), expected $sha" >&2; rm -f "$out.part"; status=1; continue
+    echo "$url: SHA-256 is $(sha256_of "$out.part"), expected $sha (republished? pin the url to the commit or release that has this image)" >&2; rm -f "$out.part"; status=1; continue
   fi
   mv "$out.part" "$out"
   if [ "$format" = zip ]; then unzip_image "$out" "$members" || status=1; fi

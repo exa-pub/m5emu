@@ -15,18 +15,20 @@ notes = "from the esp-box ESP Launchpad config https://espressif.github.io/esp-b
 device = "esp32-s3-box-3"
 name = "factory"
 seconds = 15
+console = ["GT911: TouchPad_ID:0x39,0x31,0x31", "Adev_Codec: Open codec device OK"]
 
 [[firmware.proof]]
 device = "esp32-s3-box-3-tt21100"
 name = "factory"
 seconds = 15
+console = ["Adev_Codec: Open codec device OK"]
 
 [[firmware]]
 name = "Factory test"
 kind = "factory"
 format = "merged-bin"
 offset = 0x0
-url = "https://espressif.github.io/esp-box/factory_test_fw-ESP-BOX-3.bin"
+url = "https://raw.githubusercontent.com/espressif/esp-box/aae1b7a6d193d968cf53e42f291a60c4ca1c622c/bin/factory_test_fw-ESP-BOX-3.bin"
 sha256 = "8164ac1635b1523f8eee1da090f460d65a4fab97824236a2244fe2a77da34199"
 size = 1095184
 notes = "production test image from the esp-box launchpad config"
@@ -35,6 +37,7 @@ notes = "production test image from the esp-box launchpad config"
 device = "esp32-s3-box-3"
 name = "factory-test"
 seconds = 10
+console = ["GT911: TouchPad_ID:0x39,0x31,0x31"]
 notes = "The factory test's menu (main board, dock, bracket, sensor tests)."
 
 [[firmware]]
@@ -51,6 +54,7 @@ notes = "esp-box launchpad; more demos (mp3, usb_headset, matter_switch) in the 
 device = "esp32-s3-box-3"
 name = "lv-demos"
 seconds = 12
+console = ["GT911: TouchPad_ID:0x39,0x31,0x31"]
 notes = "LVGL's widgets demo."
 
 [[firmware]]
@@ -58,15 +62,17 @@ name = "Brookesia chatbot"
 kind = "demo"
 format = "merged-bin"
 offset = 0x0
-url = "https://espressif.github.io/esp-brookesia/agent/chatbot/chatbot_esp32s3_espressif_esp_box_3.bin"
+url = "https://raw.githubusercontent.com/espressif/esp-brookesia/a7924ae79bf54d7f598b424ae105498f93ec66b2/images/agent/chatbot/chatbot_esp32s3_espressif_esp_box_3.bin"
 sha256 = "f275336cce4f4103c0bebed4c1599a02e2057939183663de4f3e7ec331127a0d"
 size = 16018850
-notes = "esp-brookesia GitHub Pages image"
+notes = "esp-brookesia's image cache branch gh-pages-cache at run #90 (its GitHub Pages serve only the newest build)"
 
 [[firmware.proof]]
 device = "esp32-s3-box-3"
 name = "chatbot"
 seconds = 12
+scroll = true
+qr = "inverted: WIFI:T:nopass;S:ESP-AP-3502;P:;;"
 console = ["DHCP server started on interface WIFI_AP_DEF"]
 notes = "The ChatGPT demo's set-up page: its soft AP and the QR code to reach it."
 
@@ -84,6 +90,8 @@ notes = "image: merged-binary.bin (10164289 bytes, sha256 942c1b78c2a8d697..., m
 device = "esp32-s3-box-3"
 name = "xiaozhi"
 seconds = 15
+scroll = true
+console = ["BoxAudioCodec: BoxAudioDevice initialized", "WifiConfigurationAp: Access Point started with SSID Xiaozhi-3502", "StateMachine: State: starting -> wifi_configuring"]
 
 [[firmware]]
 name = "ESPHome voice assistant"
@@ -99,5 +107,23 @@ notes = "ESPHome wake-word-voice-assistants 26.6.1"
 device = "esp32-s3-box-3"
 name = "esphome"
 seconds = 34
+qr = "https://home-assistant.io/s3-box-no-wifi"
 console = ["Setting MADCTL for rotation 0, value C8", "setup() finished successfully!"]
 notes = "The panel stays dark for the first 30 s, as on the board: the on_boot draw (priority 600) runs before the display is set up, and ESPHome's component.update skips a component that is not ready (UpdateComponentAction, esphome/core/base_automation.h); the on_boot 30 s retry then draws the No Wi-Fi page with its QR code."
+
+[[firmware]]
+name = "CircuitPython 11.0.1 (espressif_esp32s3_box_3)"
+kind = "circuitpython"
+devices = ["esp32-s3-box-3"]
+format = "merged-bin"
+url = "https://downloads.circuitpython.org/bin/espressif_esp32s3_box_3/en_US/adafruit-circuitpython-espressif_esp32s3_box_3-en_US-11.0.1.bin"
+sha256 = "2bb7022d298cfeab8b36f484af1c000ee1c24d7141a3c3965da721aebb2f12a2"
+size = 2071456
+version = "11.0.1"
+source = "https://circuitpython.org/board/espressif_esp32s3_box_3/"
+
+[[firmware.proof]]
+name = "circuitpython"
+seconds = 8
+log = ["usb host: configured 303a:"]
+notes = "CircuitPython's own drivers (displayio, FourWire) and pin map: the panel's reset, active high, and its colours without inversion."

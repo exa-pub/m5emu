@@ -29,21 +29,27 @@ fn block_words(blk: u32) -> &'static [u32] {
 }
 
 #[derive(emu_snap::Snap)]
-pub struct Efuse { pub ram: RegRam }
+pub struct Efuse {
+    pub ram: RegRam,
+    /// CMD; STATUS is the word before it
+    cmd: u32,
+}
 impl Efuse {
     pub fn new(mac: [u8; 6]) -> Self {
-        let mut e = Efuse { ram: RegRam::new() };
+        let mut e = Efuse { ram: RegRam::new(), cmd: 0x1d4 };
         e.ram.write(0x44, u32::from_be_bytes([mac[2], mac[3], mac[4], mac[5]]));
         e.ram.write(0x48, ((mac[0] as u32) << 8 | mac[1] as u32) | (2 << 18));   // wafer_version_minor_lo = 2 (rev v0.2)
         e.ram.write(0x6c, 1);                                                    // blk_version_major = 1
         e.ram.write(0x1cc, 0x8c);
-        e.ram.write(0x1d0, 0);
+        e.ram.write(0x1d0, 1);                                                   // STATUS.STATE: idle (`pmu_sleep_finish` waits for it)
         e
     }
+    /// The C5's and S31's CMD is one word later (0x1D8).
+    pub fn with_cmd(mut self, cmd: u32) -> Self { self.ram.write(self.cmd - 4, 0); self.cmd = cmd; self.ram.write(cmd - 4, 1); self.ram.write(cmd, 0); self }
     pub fn read(&self, off: u32) -> u32 { self.ram.read(off) }
     pub fn write(&mut self, off: u32, v: u32) {
         match off {
-            0x1d4 => if v & 2 != 0 && self.ram.read(0x1cc) & 0xffff == 0x5a5a { self.program((v >> 2) & 0xf) },   // CMD: done at once
+            o if o == self.cmd => if v & 2 != 0 && self.ram.read(0x1cc) & 0xffff == 0x5a5a { self.program((v >> 2) & 0xf) },   // CMD: done at once
             _ => self.ram.fallback_write(off, v),
         }
     }

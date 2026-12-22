@@ -44,9 +44,9 @@ part = [
   # mirrored and 80 columns of offset, which with MADCTL.MV and MY puts the picture in RAM rows
   # 0..239; that it shows upright means a glass mounted a quarter turn from the controller with
   # its source lines reversed
-  { id = "lcd", chip = "st7789", bus = "spi", dc = 15, reset = { from = "gpio16", active = "low" }, backlight = 7, glass = { base = "ST7789", name = "ST7789-240x240-K08", width = 240, height = 240, swap_xy = true, cols_reversed = true }, guess = "the glass's mounting is inferred from xiaozhi's settings, not from a drawing" },
+  { id = "lcd", chip = "st7789", bus = "spi", dc = 15, reset = { from = "gpio16", active = "low" }, backlight = 7, glass = { base = "ST7789", name = "ST7789-240x240-K08", width = 240, height = 240, swap_xy = true, cols_reversed = true } },
 ]
-input = [{ to = "gpio3", from = "high", guess = "on USB the charger's status output says charging" }]
+input = [{ to = "gpio3", from = "high", assumed = "on USB the charger's status output says charging" }]
 key = [{ id = "boot", pin = 0 }, { id = "vol+", pin = 47 }, { id = "vol-", pin = 46 }]
 strip = [{ id = "led", pin = 40, leds = 1 }]
 

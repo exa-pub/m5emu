@@ -35,6 +35,7 @@ notes = "image: merged-binary.bin (11124461 bytes, sha256 4030606d3fb5d437..., m
 [[firmware.proof]]
 name = "xiaozhi"
 seconds = 8
+scroll = true
 console = ["PY32 ready (version 0x01)", "servo power on", "Wi-Fi Configuration Mode"]
 notes = "The base's PY32 answers and powers the servos (which are not modelled: the neck carries on without their position); the face on the Wi-Fi setup screen."
 
@@ -54,3 +55,25 @@ name = "esphome"
 seconds = 12
 console = ["[I][app:"]
 notes = "ESPHome's satellite: StackChan's face, starting."
+
+[[firmware]]
+name = "Tactility 0.9.0 (m5stack-stackchan)"
+kind = "tactility"
+format = "app-bin"
+offset = 0x20000
+url = "https://cdn.tactilityproject.org/firmware/stable/m5stack-stackchan-3d1e866a42eb-Tactility.bin"
+sha256 = "2f6483e5e558dcd85af7a783b55559500a2d602b1d28475e8c610ab976f76e4d"
+size = 4534896
+version = "0.9.0"
+source = "https://tactilityproject.org"
+parts = [
+    { offset = 0x0, url = "https://cdn.tactilityproject.org/firmware/stable/m5stack-stackchan-3d1e866a42eb-bootloader.bin", file = "m5stack-stackchan-3d1e866a42eb-bootloader.bin", sha256 = "edc2619a42c496f85671a8a016ba8cbf61d17442009466c2aa2adb355555b21e" },
+    { offset = 0x8000, url = "https://cdn.tactilityproject.org/firmware/stable/m5stack-stackchan-3d1e866a42eb-partition-table.bin", file = "m5stack-stackchan-3d1e866a42eb-partition-table.bin", sha256 = "ac21d123c85787f4600d4f74e011435e70077ef4c2a54745503bb2521ead1eb2" },
+    { offset = 0xf000, url = "https://cdn.tactilityproject.org/firmware/stable/m5stack-stackchan-3d1e866a42eb-ota_data_initial.bin", file = "m5stack-stackchan-3d1e866a42eb-ota_data_initial.bin", sha256 = "7d2c7ac4888bfd75cd5f56e8d61f69595121183afc81556c876732fd3782c62f" },
+]
+
+[[firmware.proof]]
+name = "tactility"
+seconds = 10
+console = ["Tactility v0.9.0 on"]
+notes = "Tactility's own drivers from its devicetree, the INA226 on the base among them."

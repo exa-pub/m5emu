@@ -75,7 +75,7 @@ panels = ["ST7789V2"]
 components = ["axp192", "mpu6886", "bm8563", "st7789"]
 passive = ["spm1423", "buzzer"]
 wiring.speaker = 2
-wiring.part = [{ id = "pmic", cell_mah = 120 }, { id = "lcd", chip = "st7789v2" }]
+wiring.part = [{ id = "pmic", cell_mah = 120 }, { id = "lcd", chip = "st7789", part = "ST7789V2" }]
 look.screen = [5.3, 5.0, 14.9, 26.5]
 look.pixels = [135, 240]
 

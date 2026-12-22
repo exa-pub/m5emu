@@ -17,6 +17,8 @@ pub mod xl9535;
 pub mod xl9555;
 
 pub trait IoExpander: emu_snap::Snap {
+    /// How many pins it has: `n` of the others is below it.
+    fn pins(&self) -> u8;
     /// What pin `n` drives: `Some(level)` while it is an output, `None` while it is an input.
     /// An open-drain output driven high is released: `Some(true)` as the pull-up makes it.
     fn output(&self, n: u8) -> Option<bool>;

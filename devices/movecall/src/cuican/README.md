@@ -42,7 +42,6 @@ Other parts: status LED (GPIO 21, xiaozhi's SingleLed; the vendor page says one 
 
 ## Known discrepancies
 
-- The glass is taken to have its source lines reversed (xiaozhi mirrors X).
 - The AW8010 has no model: it passes the codec's output unchanged while GPIO 17 is high.
 - Where the BOOT key sits is a guess.
 - The code drives one panel; how the second is wired (a shared bus, say) is not verified.
@@ -85,15 +84,9 @@ Pins with more than one use, by the class of `scripts/pinshare.py` that explains
 | amp | — (aw8010) |  | after codec | enable GPIO17 |
 | lcd | gc9a01 | spi | CS GPIO13 | reset gpio11, active low; backlight GPIO16 |
 
-Guesses marked in the data:
-
-- the AW8010 has no model: taken to pass the codec's output unchanged while GPIO 17 is high
-- the glass has its source lines reversed: what xiaozhi's mirror in X implies
-
 ## Correctness
 
 [Evidence](../../../../CONTRIBUTING.md#evidence-levels) counted by `scripts/catalog.py` (chips: their READMEs):
 
-- E4: 1 proof on 1 of 1 device ([firmware.toml](firmware.toml)), 1 with console checks, 1 with a golden (recorded here); they reached 2 of 2 modelled parts ([coverage](../../../../docs/coverage.json)).
+- E4: 2 proofs on 1 of 1 device ([firmware.toml](firmware.toml)), 2 with console checks, 2 with a golden (recorded here); they reached 2 of 2 modelled parts ([coverage](../../../../docs/coverage.json)).
 - E3: no unit tests.
-- E1: 2 guesses marked in the code.

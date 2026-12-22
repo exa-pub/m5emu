@@ -15,6 +15,7 @@ notes = "zip holds merged-binary.bin (9603233 B, sha256 d68b49e26e8ca0c0eab6ace1
 [[firmware.proof]]
 name = "4g"
 seconds = 4
+scroll = true
 console = ["Detected modem: ML307R-DL-MBRH0S00", "PDP Context 1 IP: 10.0.2.15", "HTTP connection created, ID: 0, protocol: https, host: api.tenclass.net", "HTTP request error: Connection to server failed", "Check new version failed, retry in 10 seconds (1/10)"]
 notes = "The ML307R answers on the UART (through UHCI and GDMA): it is found at 115200 baud, moved to 921600, registers and brings up its PDP context; the OTA check goes out through the module's HTTP client into its operator's network, which is closed in the suite, so the connection is refused and the firmware retries."
 
@@ -32,6 +33,8 @@ notes = "zip holds merged-binary.bin (9603233 B, sha256 d927e08e8d3e57fde83d50ea
 [[firmware.proof]]
 name = "xiaozhi"
 seconds = 15
+scroll = true
+console = ["WifiConfigurationAp: Access Point started with SSID Xiaozhi-3502", "StateMachine: State: starting -> wifi_configuring"]
 
 [[firmware]]
 name = "xiaozhi v2.6.0 nologo-xingzhi-cube-0.96oled-ml307"
@@ -47,6 +50,7 @@ notes = "zip holds merged-binary.bin (8949709 B, sha256 a2f594b740b9f992411904b4
 [[firmware.proof]]
 name = "4g"
 seconds = 4
+scroll = true
 console = ["Detected modem: ML307R-DL-MBRH0S00", "PDP Context 1 IP: 10.0.2.15", "HTTP connection created, ID: 0, protocol: https, host: api.tenclass.net", "HTTP request error: Connection to server failed", "Check new version failed, retry in 10 seconds (1/10)"]
 notes = "The ML307R answers on the UART (through UHCI and GDMA): it is found at 115200 baud, moved to 921600, registers and brings up its PDP context; the OTA check goes out through the module's HTTP client into its operator's network, which is closed in the suite, so the connection is refused and the firmware retries."
 
@@ -64,6 +68,8 @@ notes = "zip holds merged-binary.bin (8949709 B, sha256 d0a7744770d27d90247c7e45
 [[firmware.proof]]
 name = "xiaozhi"
 seconds = 15
+scroll = true
+console = ["WifiConfigurationAp: Access Point started with SSID Xiaozhi-3502", "StateMachine: State: starting -> wifi_configuring"]
 
 [[firmware]]
 name = "xiaozhi v2.6.0 nologo-xingzhi-cube-1.54tft-ml307"
@@ -79,6 +85,7 @@ notes = "zip holds merged-binary.bin (10164289 B, sha256 5ea3c8fb7aa3e04d8474f5b
 [[firmware.proof]]
 name = "4g"
 seconds = 4
+scroll = true
 console = ["Detected modem: ML307R-DL-MBRH0S00", "PDP Context 1 IP: 10.0.2.15", "HTTP connection created, ID: 0, protocol: https, host: api.tenclass.net", "HTTP request error: Connection to server failed", "Check new version failed, retry in 10 seconds (1/10)"]
 notes = "The ML307R answers on the UART (through UHCI and GDMA): it is found at 115200 baud, moved to 921600, registers and brings up its PDP context; the OTA check goes out through the module's HTTP client into its operator's network, which is closed in the suite, so the connection is refused and the firmware retries."
 
@@ -96,6 +103,8 @@ notes = "zip holds merged-binary.bin (10164289 B, sha256 ba582a984e5ce0d5fb7fd81
 [[firmware.proof]]
 name = "xiaozhi"
 seconds = 15
+scroll = true
+console = ["WifiConfigurationAp: Access Point started with SSID Xiaozhi-3502", "StateMachine: State: starting -> wifi_configuring"]
 
 [[firmware]]
 name = "TienHuyIoT Vietnam fork cube 1.54 v2.0.5.06"
@@ -113,4 +122,6 @@ notes = "Variant 1.54tft-wifi. community xiaozhi fork with music/radio; bootload
 device = "xingzhi-cube-1.54tft"
 name = "xiaozhi-vietnam"
 seconds = 10
+scroll = true
+console = ["WifiConfigurationAp: Access Point started with SSID TienHuyIoT-3502", "Application: STATE: configuring"]
 notes = "Wi-Fi setup screen of the Vietnamese build."

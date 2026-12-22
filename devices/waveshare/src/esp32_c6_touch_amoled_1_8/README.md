@@ -75,8 +75,7 @@ Other parts: XM25QH128DHIQT (16 MB SPI flash)
 - The factory image sets the brightness (a polling SPI transaction) while the LVGL task may start
   a flush on the same SPI device, without a lock; IDF refuses that, so whether a frame is drawn
   depends on timing. On the board, as in the model, they miss each other.
-- That EXIO3 reads the PWR key, the AXP2101's start-up programming (ALDO1 on) and the QMI8658's
-  address are guesses.
+- The AXP2101's start-up programming (ALDO1 on) is a guess.
 - The V3 board (PCB V1.2: reworked AXP2101 and button circuit, the SD on the QSPI's GPIO0-2,
   other pins) is not modelled; xiaozhi has no separate V3 config.
 
@@ -135,14 +134,12 @@ Lines (asserted when the source is high, or a rail is on, unless marked):
 
 Guesses marked in the data:
 
-- EXIO3 reads the PWR key high while it is pressed
 - the AXP2101's start-up programming (ALDO1 on, as on the S3 sibling)
-- the QMI8658's address (SA0 high)
 
 ## Correctness
 
 [Evidence](../../../../CONTRIBUTING.md#evidence-levels) counted by `scripts/catalog.py` (chips: their READMEs):
 
-- E4: 3 proofs on 2 of 2 devices ([firmware.toml](firmware.toml)), 2 with console checks, 3 with a golden (recorded here); they reached 7 of 11 modelled parts, not ns4150b, pcf85063a, qmi8658, sdcard ([coverage](../../../../docs/coverage.json)).
+- E4: 3 proofs on 2 of 2 devices ([firmware.toml](firmware.toml)), 3 with console checks, 3 with a golden (recorded here); they reached 7 of 11 modelled parts, not ns4150b, pcf85063a, qmi8658, sdcard ([coverage](../../../../docs/coverage.json)).
 - E3: no unit tests.
-- E1: 3 guesses marked in the code.
+- E1: 1 guess marked in the code.

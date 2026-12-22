@@ -184,17 +184,16 @@ impl WebServer {
 
 /// Queue a binary message from a page. Microphone audio (type 3) is a stream: it is bounded
 /// and the oldest chunk goes when the machine is not keeping up. Uploads are never dropped
-/// while there is room for a handful of them.
-fn queue_binary(sh: &mut Shared, d: Vec<u8>) {
+/// while there is room for a handful of them; false when there is not.
+fn queue_binary(sh: &mut Shared, d: Vec<u8>) -> bool {
     if d.first() == Some(&3) {
         while sh.incoming_bin.iter().filter(|m| m.first() == Some(&3)).count() >= 32 {
             let Some(i) = sh.incoming_bin.iter().position(|m| m.first() == Some(&3)) else { break };
             sh.incoming_bin.remove(i);
         }
-        sh.incoming_bin.push_back(d);
-    } else if sh.incoming_bin.iter().filter(|m| m.first() != Some(&3)).count() < 8 {
-        sh.incoming_bin.push_back(d);
-    }
+    } else if sh.incoming_bin.iter().filter(|m| m.first() != Some(&3)).count() >= 8 { return false; }
+    sh.incoming_bin.push_back(d);
+    true
 }
 
 /// Whether a request is addressed to this server by a name no one else controls. A page that
@@ -315,6 +314,14 @@ fn content_type(path: &str) -> &'static str {
 
 fn error_json(why: &str) -> String { format!("{{\"ok\":false,\"error\":\"{}\"}}", json_escape(why)) }
 
+/// Answer an upload: taken for the machine, or refused because it has not taken the last ones yet.
+fn queue_upload(stream: &mut TcpStream, shared: &Mutex<Shared>, message: Vec<u8>) {
+    // the machine's lock is not held while a client that reads slowly is written to
+    let taken = queue_binary(&mut shared.lock().unwrap(), message);
+    let _ = if taken { http_response(stream, "200 OK", "application/json", b"{\"ok\":true}") }
+            else { http_response(stream, "503 Service Unavailable", "application/json", error_json("uploads are waiting for the machine: try again").as_bytes()) };
+}
+
 fn http_response(stream: &mut TcpStream, status: &str, ctype: &str, body: &[u8]) -> std::io::Result<()> {
     write!(stream, "HTTP/1.1 {status}\r\nContent-Type: {ctype}\r\nContent-Length: {}\r\nX-Content-Type-Options: nosniff\r\nConnection: close\r\n\r\n", body.len())?;
     stream.write_all(body)
@@ -348,14 +355,15 @@ fn handle_client(mut stream: TcpStream, shared: Arc<Mutex<Shared>>) {
                 match stream.read(&mut buf) { Ok(0) | Err(_) => return, Ok(n) => body.extend_from_slice(&buf[..n]) }
             }
             body.truncate(length);
+            let bad = |stream: &mut TcpStream, why: &str| { let _ = http_response(stream, "400 Bad Request", "application/json", error_json(why).as_bytes()); };
             let ok = |stream: &mut TcpStream| { let _ = http_response(stream, "200 OK", "application/json", b"{\"ok\":true}"); };
             match (method.as_str(), api) {
                 ("GET", "device") => { let info = shared.lock().unwrap().info.clone(); let _ = http_response(&mut stream, "200 OK", "application/json", info.as_bytes()); }
                 ("GET", "state") => { let state = shared.lock().unwrap().state.clone(); let _ = http_response(&mut stream, "200 OK", "application/json", state.as_bytes()); }
-                ("GET", "screenshot.bmp") => match bmp_from_frame(&shared.lock().unwrap().frame) {
+                ("GET", "screenshot.bmp") => { let bmp = bmp_from_frame(&shared.lock().unwrap().frame); match bmp {
                     Some(bmp) => { let _ = http_response(&mut stream, "200 OK", "image/bmp", &bmp); }
                     None => { let _ = http_response(&mut stream, "503 Service Unavailable", "text/plain", b"no frame yet"); }
-                },
+                } }
                 ("GET", "speaker.wav") => {
                     let wav = shared.lock().unwrap().speaker.as_ref().map(|(rate, ch, ring)| {
                         let mut w = crate::audio::wav_header(*rate, *ch, (ring.len() / *ch.max(&1) as usize) as u64).to_vec();
@@ -386,24 +394,31 @@ fn handle_client(mut stream: TcpStream, shared: Arc<Mutex<Shared>>) {
                 }
                 // POST /api/firmware[?offset=0x10000]: the body is the image
                 ("POST", "firmware") => {
-                    let offset = query(&target, "offset").and_then(|v| u32::from_str_radix(v.trim_start_matches("0x"), if v.starts_with("0x") { 16 } else { 10 }).ok()).unwrap_or(u32::MAX);
+                    let offset = match query(&target, "offset") {
+                        None => Some(u32::MAX),
+                        Some(v) => match v.strip_prefix("0x") { Some(hex) => u32::from_str_radix(hex, 16).ok(), None => v.parse().ok() }.filter(|&o| o != u32::MAX),
+                    };
+                    let Some(offset) = offset else { bad(&mut stream, "offset is a number, decimal or 0x…"); return };
+                    if body.is_empty() { bad(&mut stream, "no image in the body"); return; }
                     let mut m = vec![6u8]; m.extend_from_slice(&offset.to_le_bytes()); m.extend_from_slice(&body);
-                    queue_binary(&mut shared.lock().unwrap(), m); ok(&mut stream);
+                    queue_upload(&mut stream, &shared, m);
                 }
                 // POST /api/camera[?width=W&height=H[&live=1]]: RGBA pixels of that size, or an image file
                 ("POST", "camera") => {
-                    let num = |k: &str| query(&target, k).and_then(|v| v.parse::<u32>().ok()).unwrap_or(0);
+                    let num = |k: &str| query(&target, k).map_or(Some(0), |v| v.parse::<u32>().ok());
+                    let (Some(width), Some(height), Some(live)) = (num("width"), num("height"), num("live")) else { bad(&mut stream, "width, height and live are numbers"); return };
                     let mut m = vec![9u8];
-                    m.extend_from_slice(&num("width").to_le_bytes()); m.extend_from_slice(&num("height").to_le_bytes()); m.push((num("live") != 0) as u8);
+                    m.extend_from_slice(&width.to_le_bytes()); m.extend_from_slice(&height.to_le_bytes()); m.push((live != 0) as u8);
                     m.extend_from_slice(&body);
-                    queue_binary(&mut shared.lock().unwrap(), m); ok(&mut stream);
+                    queue_upload(&mut stream, &shared, m);
                 }
-                ("POST", "sd") => { let mut m = vec![7u8]; m.extend_from_slice(&body); queue_binary(&mut shared.lock().unwrap(), m); ok(&mut stream); }
+                ("POST", "sd") if body.len() < 1 << 20 => bad(&mut stream, "a card image is at least 1 MiB"),
+                ("POST", "sd") => { let mut m = vec![7u8]; m.extend_from_slice(&body); queue_upload(&mut stream, &shared, m); }
                 // the document that describes the API is served from the embedded assets
-                ("GET", "openapi.yaml") => match shared.lock().unwrap().assets.iter().find(|(name, _)| *name == path).map(|(_, bytes)| bytes.to_vec()) {
-                    Some(body) => { let _ = http_response(&mut stream, "200 OK", content_type(path), &body); }
+                ("GET", "openapi.yaml") => { let assets = shared.lock().unwrap().assets; match assets.iter().find(|(name, _)| *name == path) {
+                    Some((_, body)) => { let _ = http_response(&mut stream, "200 OK", content_type(path), body); }
                     None => { let _ = http_response(&mut stream, "404 Not Found", "text/plain", b"not built in"); }
-                },
+                } }
                 _ => { let _ = http_response(&mut stream, "404 Not Found", "text/plain", b"no such endpoint"); }
             }
             return;
@@ -442,6 +457,8 @@ fn handle_client(mut stream: TcpStream, shared: Arc<Mutex<Shared>>) {
     // A TCP read may have included the first frame after the HTTP head.
     let mut input = req[head_end..].chain(&mut stream);
     let mut read_exact = |n: usize| -> Option<Vec<u8>> { let mut v = vec![0u8; n]; input.read_exact(&mut v).ok()?; Some(v) };
+    // a message may come in fragments (RFC 6455, section 5.4): its opcode, then what came so far
+    let mut open: Option<(u8, Vec<u8>)> = None;
     while let Some(h) = read_exact(2) {
         let op = h[0] & 0xf; let masked = h[1] & 0x80 != 0; let mut len = (h[1] & 0x7f) as u64;
         if op >= 8 && (h[0] & 0x80 == 0 || len > 125) { break; }
@@ -451,11 +468,25 @@ fn handle_client(mut stream: TcpStream, shared: Arc<Mutex<Shared>>) {
         if len > 64 << 20 { break; }
         let Some(mut data) = read_exact(len as usize) else { break };
         if masked { for (i, b) in data.iter_mut().enumerate() { *b ^= mask[i & 3]; } }
+        let (op, data) = match (op, open.take()) {
+            // a control frame may come between the fragments of a message
+            (8.., rest) => { open = rest; (op, data) }
+            (0, Some((first, mut message))) => {
+                if message.len() + data.len() > 64 << 20 { break; }
+                message.append(&mut data);
+                if h[0] & 0x80 == 0 { open = Some((first, message)); continue; }
+                (first, message)
+            }
+            // a continuation of nothing, or a new message inside another
+            (0, None) | (_, Some(_)) => break,
+            (_, None) if h[0] & 0x80 == 0 => { open = Some((op, data)); continue; }
+            (_, None) => (op, data),
+        };
         match op {
             8 => break,
             9 => { if tx.send(frame(10, &data)).is_err() { break; } }
             1 => { shared.lock().unwrap().incoming.push_back((String::from_utf8_lossy(&data).to_string(), None)); }
-            2 => queue_binary(&mut shared.lock().unwrap(), data),
+            2 => { queue_binary(&mut shared.lock().unwrap(), data); }
             _ => {}
         }
     }

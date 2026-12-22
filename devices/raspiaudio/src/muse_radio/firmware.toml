@@ -14,4 +14,5 @@ notes = "full 8 MB image; update_firmware.bin in the repo is the OTA app"
 [[firmware.proof]]
 name = "factory"
 seconds = 8
+console = ["setup() finished successfully!", "ESP Audio Stack ready"]
 notes = "The setup screen (Improv over serial and BLE, Wi-Fi AP), the landscape picture on the turned glass."

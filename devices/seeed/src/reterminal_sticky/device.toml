@@ -56,8 +56,9 @@ part = [
 ]
 key = [{ id = "ok", pin = 4 }, { id = "up", pin = 5 }, { id = "down", pin = 6 }]
 input = [
-  { to = "gpio9", from = "high", guess = "USB is in (GPIO9 high)" },
-  { to = "gpio11", from = "low", guess = "the card detect reads low with a card in" },
+  { to = "gpio9", from = "high", assumed = "USB is in (GPIO9 high)" },
+  # the socket's switch G1 goes to its VSS: https://github.com/Seeed-Projects/OSHW-reTerminal-Sticky/blob/main/hardware/schematics/reTerminal_Sticky_Schematic_diagram_260609.pdf
+  { to = "gpio11", from = "low" },
 ]
 
 [device.look]

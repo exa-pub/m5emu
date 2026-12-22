@@ -30,7 +30,7 @@ psram_mb = 8
 # the base, from xiaozhi-esp32 `main/boards/m5stack/stackchan` (config.h: servos on UART1, TX
 # GPIO 6, RX GPIO 7 at 1 Mbaud, IDs 1 and 2; `stackchan.cc`: the PY32 at I2C 0x6F) and M5Stack's
 # StackChan documentation (12 WS2812C, Si12T touch at 0x68, IR TX G5, RX G10). Not modelled: the
-# servos and their serial bus, the Si12T touch sensor, the IR parts, the base's battery.
+# servos and their serial bus, the IR parts, the base's battery.
 #
 # Pins from M5Stack's CoreS3 schematic (Sch_M5_CoreS3_v1.0), M5Unified and M5GFX, as the README
 # summarises them: LCD CS 3, microSD CS 4, SPI SCK 36, MOSI 37 (3-wire: the LCD answers on it),
@@ -58,7 +58,11 @@ bus = [
   { id = "dvp", kind = "dvp", pclk = 45, vsync = 46, href = 38, data = [39, 40, 41, 42, 15, 16, 48, 47] },
 ]
 part = [
-  { id = "pmic", chip = "axp2101", bus = "i2c", address = 0x34 },
+  # ALDO1 and ALDO2 are on at power-on: M5Stack's voice assistant for the CoreS3 talks to the
+  # AW88298 and the ES7210 without ever switching them on (its outputs only set their voltage)
+  # https://github.com/m5stack/esphome-yaml/blob/2026.3.0/common/cores3-satellite-base.yaml#L195-L217
+  # https://github.com/m5stack/esphome-yaml/blob/2026.3.0/components/axp2101/axp2101.cpp
+  { id = "pmic", chip = "axp2101", bus = "i2c", address = 0x34, otp = [[0x90, 0x03]], guess = "that the other LDOs are off at power-on" },
   { id = "io", chip = "aw9523b", bus = "i2c", address = 0x58 },
   { id = "touch", chip = "ft6336u", bus = "i2c", address = 0x38, reset = { from = "io.p0", active = "low" } },
   { id = "rtc", chip = "bm8563", bus = "i2c", address = 0x51 },
@@ -71,12 +75,22 @@ part = [
   # the servos' power enable VM_EN, driven high and read back; the ring's 12 LEDs from its LED
   # RAM, RGB565, latched through LED_CFG
   { id = "base", chip = "m5ioe1", bus = "i2c", address = 0x6f, leds = 12, strip = "ring" },
+  # the battery's current and voltage through 10 mOhm, A0 pulled up: 0x41
+  # https://m5stack-doc.oss-cn-shenzhen.aliyuncs.com/1205/SCH_Power.pdf (U2)
+  { id = "monitor", chip = "ina226", bus = "i2c", address = 0x41, measures = ["pmic.battery"], shunt_mohm = 10 },
   { id = "imu", chip = "bmi270", bus = "i2c", address = 0x69 },
   { id = "camera", chip = "gc0308", bus = "i2c", address = 0x21, dvp = "dvp" },
   { id = "light", chip = "ltr553", bus = "i2c", address = 0x23 },
+  # the three touch zones on the top of the head, which the firmware reads as channels 1..3
+  { id = "head", chip = "si12t", bus = "i2c", address = 0x68 },
   { id = "mag", chip = "bmm150", behind = "imu", address = 0x10 },
   { id = "lcd", chip = "ili9342c", bus = "spi", cs = 3, dc = 35, reset = { from = "io.p9", active = "low" }, backlight = "backlight" },
   { id = "sd", chip = "sdcard", bus = "spi", cs = 4, supply = { from = "pmic.aldo4", min_mv = 2500 } },
+]
+key = [
+  { id = "head-1", keypad = "head", cell = [0, 0] },
+  { id = "head-2", keypad = "head", cell = [0, 1] },
+  { id = "head-3", keypad = "head", cell = [0, 2] },
 ]
 input = [
   { to = "io.p10", from = "touch.int" },
@@ -101,6 +115,9 @@ label = "StackChan"
 label_at = [30.75, 46.0]
 keys = [
   { id = "power", label = "PWR", kind = "push", at = [2.75, 17.0, 1.6, 6.5] },
+  { id = "head-1", label = "head 1", kind = "push", at = [17.0, 0.4, 8.0, 2.0] },
+  { id = "head-2", label = "head 2", kind = "push", at = [26.75, 0.4, 8.0, 2.0] },
+  { id = "head-3", label = "head 3", kind = "push", at = [36.5, 0.4, 8.0, 2.0] },
 ]
 ports = [
   { id = "port-a", label = "PORT.A", kind = "grove", at = [2.55, 38.0, 1.2, 8.0], color = "#d33", pins = [[2, "SDA"], [1, "SCL"]] },

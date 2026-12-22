@@ -111,10 +111,21 @@ fn commands_are_the_messages_the_protocol_and_the_boards_take() {
         assert!(spec.remove("t"), "{schema}: t is required");
         let code: BTreeSet<String> = required.iter().map(|(m, _)| m.to_string()).collect();
         assert_eq!(spec, code, "{schema}: required members");
+        let mut spec = keys(&e, &["components", "schemas", &schema, "properties"]);
+        spec.remove("t");
+        let code: BTreeSet<String> = required.iter().map(|(m, _)| m.to_string()).chain(esp_soc::protocol::optional(kind).iter().map(|(m, _)| m.to_string())).collect();
+        assert_eq!(spec, code, "{schema}: members");
     }
     let board = ["components", "schemas", "BoardCommand", "properties", "cmd", "discriminator", "mapping"];
     let code: BTreeSet<String> = board_kit::BOARD_COMMANDS.iter().map(|k| k.to_string()).collect();
     assert_eq!(keys(&e, &board), code, "board command kinds");
+    for kind in board_kit::BOARD_COMMANDS {
+        let schema = mapped(&e, &board, kind);
+        let mut spec = keys(&e, &["components", "schemas", &schema, "properties"]);
+        assert!(spec.remove("t"), "{schema}: t");
+        let code: BTreeSet<String> = board_kit::board_command_members(kind).iter().map(|(m, _)| m.to_string()).collect();
+        assert_eq!(spec, code, "{schema}: members");
+    }
 }
 
 /// The state and the description of every device, as a board writes them, against the schemas;

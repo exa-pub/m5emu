@@ -37,7 +37,7 @@ on pins, wiring, description and looks: [device.toml](device.toml), the GPIO map
 | touch | [Si12T](../../../../crates/chips/src/touch/si12t) | I2C |
 
 Other parts in the base: PY32L020 IO expander MCU (I2C 0x6F/0x71; IO1 = servo power VM_EN);
-12 WS2812C RGB LEDs; ST25R3916 NFC reader (I2C 0x50); TPS61088. The PY32L020 and the Si12T are
+12 WS2812C RGB LEDs; ST25R3916 NFC reader (I2C 0x50); TPS61088. The PY32L020 is
 known from the docs only (the Ring board's schematic has no text layer). In the head: W25Q128
 (16 MB flash), microSD slot (SPI).
 
@@ -72,7 +72,7 @@ known from the docs only (the Ring board's schematic has no text layer). In the 
 ## Known discrepancies
 
 - The SCS0009 servos and their serial bus are not modelled (the firmware finds no neck), nor the
-  Si12T touch zones, the IR parts, the NFC reader and the base's battery and power path.
+  IR parts, the NFC reader and the base's battery and power path.
 - The head, the "StackChan Core" (C156, 16 MB / 8 MB per the shop), is taken to be a CoreS3 in
   every respect; the docs say the StackChan app rejects a plain CoreS3, so it may differ in
   firmware or an undocumented detail.
@@ -131,9 +131,11 @@ Pins with more than one use, by the class of `scripts/pinshare.py` that explains
 | adc | es7210 | i2c | 0x40 | supply pmic.aldo2; echo reference: inputs 3 hear amp |
 | amp | aw88298 | i2c | 0x36 | reset io.p2, active low, pulled down; supply pmic.aldo1 |
 | base | m5ioe1 | i2c | 0x6f |  |
+| monitor | ina226 | i2c | 0x41 | measures pmic.battery |
 | imu | bmi270 | i2c | 0x69 |  |
 | camera | gc0308 | i2c | 0x21 |  |
 | light | ltr553 | i2c | 0x23 |  |
+| head | si12t | i2c | 0x68 |  |
 | mag | bmm150 |  | 0x10, behind imu |  |
 | lcd | ili9342c | spi | CS GPIO3 | reset io.p9, active low; backlight `backlight` |
 | sd | sdcard | spi | CS GPIO4 | supply pmic.aldo4, on from 2500 mV |
@@ -146,12 +148,13 @@ Lines (asserted when the source is high, or a rail is on, unless marked):
 
 Guesses marked in the data:
 
+- that the other LDOs are off at power-on
 - the backlight's curve is the Core2's
 
 ## Correctness
 
 [Evidence](../../../../CONTRIBUTING.md#evidence-levels) counted by `scripts/catalog.py` (chips: their READMEs):
 
-- E4: 3 proofs on 1 of 1 device ([firmware.toml](firmware.toml)), 3 with console checks, 3 with a golden (recorded here); they reached 11 of 14 modelled parts, not bmm150, ina226, sdcard ([coverage](../../../../docs/coverage.json)).
+- E4: 4 proofs on 1 of 1 device ([firmware.toml](firmware.toml)), 4 with console checks, 4 with a golden (recorded here); they reached 14 of 15 modelled parts, not bmm150 ([coverage](../../../../docs/coverage.json)).
 - E3: no unit tests.
-- E1: 1 guess marked in the code.
+- E1: 2 guesses marked in the code.

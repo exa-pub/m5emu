@@ -44,8 +44,7 @@ ports = [
 # `ESP_HOSTED_P4_DEV_BOARD_FUNC_BOARD` with a C6). The microSD socket on SD slot 0's IO MUX pins,
 # four data lines: CLK 43, CMD 44, D0..D3 39..42, no card detect (Waveshare-ESP32-components
 # f4968653, `bsp/esp32_p4_wifi6_touch_lcd_4b/include/bsp/esp32_p4_wifi6_touch_lcd_4b.h` L53-58);
-# its supply switch (an AO3401 whose gate GPIO 45 a 10K resistor holds low) is taken as on. Not
-# modelled: the NS4150B amplifier's enable (GPIO 53). The 10.1" display's backlight is its own
+# its supply switch (an AO3401 whose gate GPIO 45 a 10K resistor holds low) is taken as on. The 10.1" display's backlight is its own
 # microcontroller's, not a P4 pin (Waveshare's BSP: `BSP_LCD_BACKLIGHT` `GPIO_NUM_NC`, `esp32_p4_nano.h`
 # L46; xiaozhi's `DISPLAY_BACKLIGHT_PIN GPIO_NUM_NC`).
 # The ESP32-P4-Nano with the 10.1" DSI display: the ESP32-P4-WIFI6-Touch-LCD's core board (its
@@ -65,6 +64,8 @@ part = [
   { id = "codec", chip = "es8311", bus = "i2c", address = 0x18, i2s = "i2s", dout = 9, din = 11 },
   # the display board carries Waveshare's backlight microcontroller (0x45)
   { id = "dsi_mcu", chip = "waveshare_dsi_mcu", bus = "i2c", address = 0x45 },
+  # GPIO 53 high = on: https://github.com/waveshareteam/Waveshare-ESP32-components/blob/f4968653c836e58f2487278ef16748ab205c9ba7/bsp/esp32_p4_nano/include/bsp/esp32_p4_nano.h#L44
+  { id = "amp", chip = "ns4150b", after = "codec", enable = 53 },
   { id = "sd", chip = "sdcard", bus = "sd" },
 ]
 key = [{ id = "boot", pin = 35 }]

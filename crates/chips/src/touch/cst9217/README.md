@@ -15,8 +15,8 @@ README](../cst9220/README.md#known-discrepancies).
 
 [Evidence](../../../../../CONTRIBUTING.md#evidence-levels) counted by `scripts/catalog.py` (other bullets are kept):
 
-- E4: 5 proofs reached it (2 with console checks, 5 with a golden picture) on 2 devices, of 5 on devices that carry it ([coverage](../../../../../docs/coverage.json)).
-- E3: 4 unit tests of the shared model ([cst9220](../cst9220)); none for this variant.
+- E4: 5 proofs reached it (5 with console checks, 5 with a golden picture) on 2 devices, of 5 on devices that carry it ([coverage](../../../../../docs/coverage.json)).
+- E3: 5 unit tests of the shared model ([cst9220](../cst9220)); none for this variant.
 - E3 (robustness): `tests/fuzz.rs` sends the shared model ([cst9220](../cst9220)) any I2C transaction without a panic.
 - E2: the facts under *For the model* cite pinned drivers or datasheets.
 

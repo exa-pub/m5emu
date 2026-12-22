@@ -25,7 +25,7 @@ XL9555 and XL9535 as variants.
 
 [Evidence](../../../../../CONTRIBUTING.md#evidence-levels) counted by `scripts/catalog.py` (other bullets are kept):
 
-- E4: 42 proofs reached it (18 with console checks, 42 with a golden picture) on 21 devices, of 51 on devices that carry it ([coverage](../../../../../docs/coverage.json)).
+- E4: 45 proofs reached it (45 with console checks, 44 with a golden picture) on 21 devices, of 55 on devices that carry it ([coverage](../../../../../docs/coverage.json)).
 - E3: 4 unit tests here; not reviewed whether their expected values come from the datasheet or from the model.
 - E3 (robustness): `tests/fuzz.rs` sends it any I2C transaction without a panic.
 - E2: the facts under *For the model* cite pinned drivers or datasheets.

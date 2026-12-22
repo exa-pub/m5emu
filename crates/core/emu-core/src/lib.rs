@@ -7,6 +7,7 @@ pub mod bus;
 pub mod clock;
 pub mod core;
 pub mod pagemap;
+pub mod softfp;
 /// Espressif's QEMU as a differential oracle for the CPU crates' ignored tests.
 #[cfg(feature = "oracle")]
 pub mod oracle;

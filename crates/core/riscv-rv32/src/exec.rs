@@ -287,10 +287,15 @@ pub fn exec_insn<B: Bus>(cpu: &mut Cpu, bus: &mut B, i: &Insn, pc: u32) -> Resul
         }
         CmMvsa01 => { let (x, y) = (cpu.get(10), cpu.get(11)); cpu.set(i.rs1, x); cpu.set(i.rs2, y); }
         CmMva01s => { let (x, y) = (a, b); cpu.set(10, x); cpu.set(11, y); }
-        // ---- Zcmt: the target is the word at jvt + 4 × index; cm.jalt links ra
+        // ---- Zcmt: the target is the word at jvt + 4 × index; cm.jalt links ra. The table is
+        // instruction memory, so a fault on it is an instruction access fault (Zc 1.0.4, jvt;
+        // QEMU target/riscv/zce_helper.c `cm_jalt`)
         CmJt | CmJalt => {
             let entry = cpu.jvt.wrapping_add(4 * immu);
-            let target = ld!(cpu, bus, read32, entry, pc);
+            let Ok(target) = bus.read32(entry) else {
+                cpu.trap(exc::INSN_ACCESS_FAULT, entry, pc);
+                return Err(Trap::Exception(exc::INSN_ACCESS_FAULT));
+            };
             if i.op == CmJalt { cpu.set(1, next); }
             new_pc = target & !1;
         }
@@ -317,10 +322,11 @@ pub fn exec_insn<B: Bus>(cpu: &mut Cpu, bus: &mut B, i: &Insn, pc: u32) -> Resul
         Pie => {
             let Some((version, _)) = cpu.pie.as_ref().map(|(v, s)| (*v, s)) else { cpu.trap(exc::ILLEGAL_INSN, i.raw, pc); return Err(Trap::Exception(exc::ILLEGAL_INSN)) };
             if cpu.pie_state & 3 == 0 { cpu.ext_ill |= EXT_ILL_PIE; cpu.trap(exc::ILLEGAL_INSN, i.raw, pc); return Err(Trap::Exception(exc::ILLEGAL_INSN)); }
-            let Some(op) = crate::pie::lookup(version, i.raw) else { cpu.trap(exc::ILLEGAL_INSN, i.raw, pc); return Err(Trap::Exception(exc::ILLEGAL_INSN)) };
             let state = &mut cpu.pie.as_mut().unwrap().1;
-            match crate::pie::execute(op, i.raw, crate::pie::Regs { x: &mut cpu.x, pie: state }, bus) {
+            match crate::pie::execute(version, i.raw, crate::pie::Regs { x: &mut cpu.x, pie: state }, bus) {
                 crate::pie::Outcome::Done => { cpu.pie_state = 3; }
+                crate::pie::Outcome::Illegal => { cpu.trap(exc::ILLEGAL_INSN, i.raw, pc); return Err(Trap::Exception(exc::ILLEGAL_INSN)); }
+                crate::pie::Outcome::IllegalOperand => { cpu.trap(exc::PIE_ILLEGAL_OPERAND, i.raw, pc); return Err(Trap::Exception(exc::PIE_ILLEGAL_OPERAND)); }
                 crate::pie::Outcome::Unimplemented => return Err(Trap::Unimplemented(pc, i.raw)),
                 crate::pie::Outcome::Fault(addr, store) => {
                     let cause = if store { exc::STORE_ACCESS_FAULT } else { exc::LOAD_ACCESS_FAULT };
@@ -337,6 +343,13 @@ pub fn exec_insn<B: Bus>(cpu: &mut Cpu, bus: &mut B, i: &Insn, pc: u32) -> Resul
         // the FP CSRs are part of the FPU: off with it
         Csrrw | Csrrs | Csrrc | Csrrwi | Csrrsi | Csrrci if (1..=3).contains(&immu) && cpu.has_f() && !cpu.fpu_on() => {
             cpu.ext_ill |= EXT_ILL_FPU;
+            cpu.trap(exc::ILLEGAL_INSN, i.raw, pc); return Err(Trap::Exception(exc::ILLEGAL_INSN));
+        }
+        // the hardware loops' CSRs likewise: "accessing HWLP configuration CSRs will cause an illegal
+        // instruction exception" while the unit's STATE is off (ESP32-P4 TRM v1.0 § 2.7.1.3)
+        Csrrw | Csrrs | Csrrc | Csrrwi | Csrrsi | Csrrci
+            if cpu.hwlp_state & 3 == 0 && cpu.has_hwlp() && matches!(immu, 0x7c6..=0x7cb | 0x8c0..=0x8c5) => {
+            cpu.ext_ill |= EXT_ILL_HWLP;
             cpu.trap(exc::ILLEGAL_INSN, i.raw, pc); return Err(Trap::Exception(exc::ILLEGAL_INSN));
         }
         // a write to a read-only CSR (number bits 11:10 = 3) is an illegal instruction, also
@@ -361,8 +374,9 @@ pub fn exec_insn<B: Bus>(cpu: &mut Cpu, bus: &mut B, i: &Insn, pc: u32) -> Resul
     }
     cpu.pc = new_pc;
     // A hardware loop's last instruction, falling through: back to the start while iterations
-    // remain (loop 0, the inner one, first when both end here). TRM v1.0 § 2.7.1.
-    if new_pc == next && (cpu.hwlp[0][2] | cpu.hwlp[1][2]) != 0 {
+    // remain (loop 0, the inner one, first when both end here), unless the unit is off, when what
+    // its CSRs hold is not valid (another task's loop, say). TRM v1.0 § 2.7.1.
+    if new_pc == next && (cpu.hwlp[0][2] | cpu.hwlp[1][2]) != 0 && cpu.hwlp_state & 3 != 0 {
         for l in 0..2 {
             let [start, end, count] = cpu.hwlp[l];
             if count != 0 && end == pc {
