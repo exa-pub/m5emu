@@ -221,6 +221,11 @@ impl Display for Epaper {
     }
     fn read_bits(&mut self, bits: usize) -> Vec<u8> { vec![0; bits.div_ceil(8)] }
     fn busy(&self) -> Option<bool> { Some(self.busy_now()) }
+    fn next_change(&self) -> Option<u64> {
+        // a refresh shows its quarters as it goes (`phase`)
+        let quarter = self.refresh.as_ref().map(|r| { let q = (r.end - r.start).max(1); (1..=4).map(|k| r.start + (q * k).div_ceil(4)).find(|&t| t > self.now).unwrap_or(r.end) });
+        quarter.into_iter().chain((self.now < self.busy_until).then_some(self.busy_until)).min()
+    }
     fn advance(&mut self, now_ns: u64) {
         let before = self.phase().map(|(q, _)| q);
         self.now = self.now.max(now_ns);

@@ -143,6 +143,7 @@ impl M5ioe1 {
 }
 
 impl IoExpander for M5ioe1 {
+    fn pins(&self) -> u8 { PINS as u8 }
     fn output(&self, n: u8) -> Option<bool> {
         let n = n as usize;
         if n >= PINS || self.mode() & 1 << n == 0 { return None; }

@@ -205,6 +205,7 @@ impl Nt26 {
 }
 
 impl UartPart for Nt26 {
+    fn line_names(&self) -> &'static [(&'static str, bool)] { &[("mrdy", false), ("srdy", true)] }
     fn receive(&mut self, byte: u8, baud: Option<u32>, now_us: u64) {
         self.now_us = now_us;
         if !self.powered { return; }

@@ -79,6 +79,7 @@ impl Aw9523b {
 }
 
 impl IoExpander for Aw9523b {
+    fn pins(&self) -> u8 { 16 }
     fn output(&self, n: u8) -> Option<bool> {
         let (port, bit) = ((n / 8) as usize, 1u8 << (n % 8));
         if self.direction[port] & bit != 0 || self.gpio_mode[port] & bit == 0 { return None; }

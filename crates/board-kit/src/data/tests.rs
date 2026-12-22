@@ -96,9 +96,50 @@ fn mistakes_in_the_data_are_named() {
     assert!(bad("wiring.lines = { amp = \"io.q1\" }").contains("no output \"q1\""), "{}", bad("wiring.lines = { amp = \"io.q1\" }"));
     assert!(bad("wiring.lines = { amp = \"nobody.p1\" }").contains("no part \"nobody\""));
     assert!(bad("wiring.part = [{ id = \"x\", chip = \"unobtainium\", bus = \"i2c\", address = 1 }]").contains("not in board_kit::data::registry"));
-    assert!(bad("wiring.part = [{ id = \"x\", chip = \"max98357a\", bus_power = \"gpio4\" }]").contains("no I2C chip"));
     let pmic = "wiring.part = [{ id = \"pmic\", chip = \"axp192\", bus = \"i2c\", address = 0x34 }]\nwiring.lines = { amp = \"pmic.ldo9\" }";
     assert!(bad(pmic).contains("it has: dcdc1"));
+}
+
+/// Data whose every member is well formed and that still describes no board.
+#[test]
+fn contradictions_in_the_data_are_refused() {
+    let bad = |wiring: &str, says: &str| {
+        let text = TOML.replacen("[[device]]\nid = \"a\"", &format!("[[device]]\nid = \"a\"\n{wiring}"), 1);
+        let e = match Family::parse(&text) {
+            Err(e) => e,
+            Ok(f) => { let f: &'static Family = Box::leak(Box::new(f)); build(&f.devices[0], HOOKS).err().unwrap_or_else(|| panic!("taken: {wiring}")) }
+        };
+        assert!(e.contains(says), "{wiring}\n  says {e:?}\n  not {says:?}");
+    };
+    // lines that read themselves, directly, by way of others, and behind a gate
+    bad(r#"wiring.lines = { amp = "amp" }"#, "line amp: it reads itself: amp -> amp");
+    bad(r#"wiring.lines = { amp = { any = ["x", 5] }, x = { from = "y", active = "low" }, y = { from = "gpio3", gate = "amp" } }"#, "it reads itself: amp -> x -> y -> amp");
+    bad(r#"wiring.lines = { spare = "gpio3" }"#, "line spare: nothing reads it");
+    bad(r#"wiring.lines = { amp = { any = [5], all = [6] } }"#, "`all` or `any`");
+    bad(r#"wiring.lines = { amp = { any = [5], pull = "up" } }"#, "`pull` needs `from`");
+    bad(r#"wiring.lines = { amp = { from = "gpio5", active = "hgih" } }"#, "hgih");
+    bad(r#"wiring.lines = { amp = { from = "gpio5", actve = "low" } }"#, "actve");
+    bad(r#"wiring.lines = { amp = "gpio49" }"#, "GPIO 0 to 48");
+    bad(r#"wiring.lines = { amp = "io.p8" }"#, "io has pins p0 to p7");
+    bad(r#"wiring.key = [{ id = "boot", omit = true }, { id = "k", expander = "io", input = 8 }]"#, "no such pin of io");
+    bad(r#"wiring.input = [{ to = "io.p8", from = "low" }]"#, "no such pin");
+    // two things where one is meant
+    bad(r#"wiring.bus = [{ id = "i2", kind = "i2c", sda = 3, scl = 4 }, { id = "i2", kind = "i2c", sda = 3, scl = 4 }]"#, "twice");
+    bad(r#"wiring.part = [{ id = "io2", chip = "pca9557", bus = "i2c", address = 0x19 }]"#, "parts io and io2: both at address 0x19 on bus i2c");
+    bad("wiring.bus = [{ id = \"spi\", kind = \"spi\", sclk = 11, mosi = 12 }]\nwiring.part = [{ id = \"sd\", chip = \"sdcard\", bus = \"spi\", cs = 13 }, { id = \"lcd\", chip = \"st7789\", panel = \"ST7789\", bus = \"spi\", cs = 13, dc = 14 }]", "parts sd and lcd: one `cs` on bus spi");
+    bad(r#"wiring.key = [{ id = "boot", expander = "io", input = 1 }]"#, "`pin` does not go with `expander`");
+    bad(r#"wiring.key = [{ id = "boot", encoder = [3, 4], latch = true }]"#, "exclude each other");
+    bad(r#"wiring.input = [{ to = "gpio9", from = 3 }, { to = "gpio9", from = 4 }]"#, "input to \"gpio9\" twice");
+    // members a part does not follow
+    bad(r#"wiring.part = [{ id = "amp", chip = "ns4150b", supply = "gpio3" }]"#, "part amp: `supply`: ns4150b");
+    bad(r#"wiring.part = [{ id = "rtc", int = 3 }]"#, "part rtc: `int`");
+    bad(r#"wiring.part = [{ id = "rtc", variant = "bm8563b" }]"#, "`variant`");
+    bad(r#"wiring.part = [{ id = "rtc", address = 0x80 }]"#, "0x08 to 0x77");
+    bad(r#"wiring.part = [{ id = "rtc", hook = "flip_flop" }]"#, "exclude each other");
+    bad(r#"wiring.part = [{ id = "none", omit = true }]"#, "no such entry");
+    bad(r#"wiring.part = [{ id = "rtc", omit = "yes" }]"#, "`omit` is `true`");
+    bad(r#"wiring.part = [{ chip = "bm8563" }]"#, "wiring.part: every entry needs its `id`");
+    bad(r#"wiring.bus = [{ id = "i2c", mosi = 3 }]"#, "kind i2c has no `mosi`");
 }
 
 /// The wiring of a data-built board answers as the trait says: what it watches, its load.
@@ -133,6 +174,16 @@ fn every_registered_chip_is_made() {
     assert!(make(&p("out3"), None, None).err().unwrap().contains("one of out1, out2"));
     let gauge = PartSpec { id: "x".into(), chip: "bq27220".into(), ..Default::default() };
     assert!(make(&gauge, None, None).err().unwrap().contains("cell_mah"));
+}
+
+/// The display controllers the data may name are the models there are.
+#[test]
+fn every_display_model_is_named() {
+    let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../chips/src/display");
+    let mut dirs: Vec<String> = std::fs::read_dir(dir).unwrap().flatten().filter(|e| e.path().is_dir()).map(|e| e.file_name().into_string().unwrap())
+        .filter(|n| n != "waveshare_dsi_mcu").chain(["hub75".to_string()]).collect();
+    dirs.sort();
+    assert_eq!(dirs, super::registry::DISPLAYS);
 }
 
 /// A GT911 on two addresses answers at the one it latched.
@@ -220,7 +271,7 @@ summary = "a codec and an amplifier without a model"
 id = "b"
 title = "B"
 summary = "an I2S DAC and an amplifier with a supply"
-wiring.part = [{ id = "codec", chip = "max98357a", bus = "", address = 0 }, { id = "amp", supply = 6 }]
+wiring.part = [{ id = "codec", omit = true }, { id = "dac", chip = "max98357a", i2s = "i2s", dout = 10 }, { id = "amp", after = "dac", supply = 6 }]
 "##;
 
 /// An amplifier's enable switches what comes out of it, never the codec before it: the codec

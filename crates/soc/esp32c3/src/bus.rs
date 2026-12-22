@@ -557,7 +557,7 @@ impl SocBus {
             self.irq_dirty = true;
         }
         self.pins_active = self.board_edges || self.uart_pins || self.periph.rmt.rmt.is_running();
-        if self.board_edges && self.board.next_deadline().is_some_and(|cycle| cycle <= self.cycles) {
+        if self.board_edges {
             self.irq_dirty |= esp_soc::gpio::deliver_board_inputs(&mut *self.board, &mut self.periph.gpio, &mut self.gpio_events, self.cycles);
         }
         self.periph.gpio.input_changes.clear();

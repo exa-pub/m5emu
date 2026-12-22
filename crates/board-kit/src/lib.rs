@@ -38,6 +38,19 @@ use std::sync::{Arc, Mutex};
 
 pub type Shared<T> = Arc<Mutex<T>>;
 pub fn shared<T>(value: T) -> Shared<T> { Arc::new(Mutex::new(value)) }
+/// A chip's state as a snapshot saves and loads it (`Board::with_cold_start`).
+pub type ChipState = Box<dyn Fn(&mut emu_snap::Snapper)>;
+/// A part that comes back from a loss of supply as it was made: its state then, which is
+/// configuration, and the gate of its own supply, where a switch is before it.
+#[derive(emu_snap::Snap)]
+struct ColdPart { #[snap(skip)] state: ChipState, #[snap(skip)] made: Vec<u8>, #[snap(skip)] gate: Option<PowerGate>, supplied: bool }
+impl ColdPart {
+    fn lose(&self) {
+        let mut s = emu_snap::Snapper::loader(self.made.clone());
+        (self.state)(&mut s);
+        s.finish().expect("a chip's state loads");
+    }
+}
 /// A card socket: the card in it, if any. The SPI bus and the SoC's SD host on the same pins
 /// reach the same card.
 pub type CardSlot = Shared<Option<SdCard>>;
@@ -67,8 +80,10 @@ impl esp_periph::sdmmc::SdCard for SdHostCard {
 /// The rate a board counts the SoC's cycles at until the SoC that takes it says its own
 /// (`BoardModel::set_time_base`): only a board no SoC runs, as in a board's tests, keeps it.
 pub const UNTOLD_CYCLES_PER_SECOND: u64 = 240_000_000;
-/// How often the parts that keep time are advanced.
-const SLOW_PARTS_STEP_NS: u64 = 1_000_000;
+/// The parts that keep time (power chip, clock, sensors, touch scans) act at the whole multiples
+/// of this, whatever steps the SoC's time comes in, so that what they do does not depend on how
+/// often a SoC looks at its board.
+pub const SLOW_PARTS_STEP_NS: u64 = 1_000_000;
 
 /// The SoC's pins as the board sees them: which are driven as plain outputs and to what, and
 /// which carry a PWM signal.
@@ -297,8 +312,10 @@ pub struct Board {
     spi_transfers: u64,
     /// pins the wiring looks at
     watched: u64,
-    /// board time (ns) the slow parts — power chip, clock, sensors — were last advanced to
+    /// board time (ns) the slow parts — power chip, clock, sensors — were last advanced to, a
+    /// multiple of `SLOW_PARTS_STEP_NS`, and the SoC's cycle their next step is due at
     advanced_ns: u64,
+    next_step: u64,
     /// the levels of the lines `Wiring::ext_lines` drives, as the buses last saw them
     ext_levels: Vec<(u8, bool)>,
     /// quarter turns clockwise from the controller's scan to the picture as the glass is mounted
@@ -316,6 +333,8 @@ pub struct Board {
     pub usb: Option<Shared<dyn chips::radio::UsbPart>>,
     /// a HUB75 LED matrix on the SoC's pins
     pub hub75: Option<Hub75Port>,
+    /// the parts that lose their registers with their supply
+    cold: Vec<ColdPart>,
     /// the model types of the parts held as trait objects, by the address of their handle: what
     /// the audit's coverage calls them (`BoardModel::coverage`)
     #[snap(skip)]
@@ -403,8 +422,8 @@ impl Board {
     pub fn with_wiring(info: &'static DeviceInfo, wiring: Box<dyn Wiring>) -> Self {
         Board { info, i2c: Vec::new(), spi: Vec::new(), pmic: None, rtc: None, imu: None, env: None, light: None, mag: None, touch: None, display_chip: None, keys: Vec::new(), ladder_keys: Vec::new(), ladders: Vec::new(), battery_pads: Vec::new(), touch_keys: Vec::new(), strips: Vec::new(), led_chips: Vec::new(), encoders: Vec::new(), pulls: Vec::new(), speaker_pin: None, audio_in: Vec::new(), audio_out: Vec::new(), references: Vec::new(), chip_sides: Vec::new(), air: Air::default(), i2s_pins: None, camera: None, expander_lines: Vec::new(), i2c_controllers: 2,
                 wiring, lines: Lines::default(), rails: Rails::default(), edges: Vec::new(), released: Vec::new(), extra_inputs: Vec::new(),
-                cycle: 0, cycles_per_second: UNTOLD_CYCLES_PER_SECOND, state_version: 0, gpio_events: 0, spi_transfers: 0, watched: u64::MAX, advanced_ns: 0, ext_levels: Vec::new(), display_turns: 0, coprocessor: None,
-                sd_host: Vec::new(), card_power: Arc::new(std::sync::atomic::AtomicBool::new(true)), uarts: Vec::new(), uart_powered: true, usb: None, hub75: None, part_types: Vec::new() }
+                cycle: 0, cycles_per_second: UNTOLD_CYCLES_PER_SECOND, state_version: 0, gpio_events: 0, spi_transfers: 0, watched: u64::MAX, advanced_ns: 0, next_step: 0, ext_levels: Vec::new(), display_turns: 0, coprocessor: None,
+                sd_host: Vec::new(), card_power: Arc::new(std::sync::atomic::AtomicBool::new(true)), uarts: Vec::new(), uart_powered: true, usb: None, hub75: None, cold: Vec::new(), part_types: Vec::new() }
     }
     /// Remember the model type of a part the board holds as a trait object.
     fn typed<T: ?Sized>(mut self, part: &Shared<T>, name: &'static str) -> Self {
@@ -687,8 +706,31 @@ impl Board {
         self.expander_lines.push((chip, lines.iter().map(|&(pin, line)| (pin, line, true)).collect()));
         self
     }
+    /// A part that comes back in its power-on state when its supply goes and returns, the board's or
+    /// the one `gate` says it has: `state` as it is now is what it comes back in.
+    pub fn with_cold_start(mut self, state: ChipState, gate: Option<PowerGate>) -> Self {
+        let mut s = emu_snap::Snapper::saver();
+        state(&mut s);
+        let made = s.finish().expect("a chip's state saves");
+        self.cold.push(ColdPart { state, made, gate, supplied: false });
+        self
+    }
+    /// The supply of the parts `lost` names went away: they forget what firmware told them. What the
+    /// world does to them (how the board is held, the light on it) stays.
+    fn lose_registers(&mut self, lost: impl Fn(&ColdPart) -> bool) {
+        let motion = self.imu.as_ref().map(|c| c.lock().unwrap().motion());
+        let environment = self.env.as_ref().map(|c| c.lock().unwrap().environment());
+        let light = self.light.as_ref().map(|c| c.lock().unwrap().light());
+        let field = self.mag.as_ref().map(|c| c.lock().unwrap().field());
+        for c in &self.cold { if lost(c) { c.lose(); } }
+        if let (Some(c), Some(m)) = (&self.imu, motion) { c.lock().unwrap().set_motion(m); }
+        if let (Some(c), Some(e)) = (&self.env, environment) { c.lock().unwrap().set_environment(e); }
+        if let (Some(c), Some(l)) = (&self.light, light) { c.lock().unwrap().set_light(l); }
+        if let (Some(c), Some(f)) = (&self.mag, field) { c.lock().unwrap().set_field(f); }
+        self.advance_slow_parts();
+    }
     /// Assembled: bring the parts in line with the wiring's power-on state.
-    pub fn ready(mut self) -> Self { self.watched = self.wiring.watched_pins() | self.camera.as_ref().map_or(0, CameraPort::pin_mask); self.refresh(); self }
+    pub fn ready(mut self) -> Self { self.next_step = self.cycle_at_ns(self.advanced_ns + SLOW_PARTS_STEP_NS); self.watched = self.wiring.watched_pins() | self.camera.as_ref().map_or(0, CameraPort::pin_mask); self.refresh(); self }
 
     /// For tests: hold a line of the wiring (`Wiring::force_line`) and apply what follows.
     pub fn force_line(&mut self, name: &str, asserted: Option<bool>) -> bool {
@@ -722,6 +764,16 @@ impl Board {
     fn refresh(&mut self) {
         let mut rails = self.wiring.rails(&self.lines);
         if let Some(p) = &self.pmic { rails.powered &= p.lock().unwrap().powered(); }
+        if self.rails.powered && !rails.powered {
+            // an expander's outputs float again: the lines are not what they were
+            self.lose_registers(|_| true);
+            rails = Rails { powered: false, ..self.wiring.rails(&self.lines) };
+        }
+        let on = |c: &ColdPart| c.gate.as_ref().is_none_or(|g| g.load(std::sync::atomic::Ordering::Relaxed));
+        if self.cold.iter().any(|c| on(c) != c.supplied) {
+            self.lose_registers(|c| c.supplied && !on(c));
+            for c in &mut self.cold { c.supplied = on(c); }
+        }
         if rails != self.rails {
             let old = std::mem::replace(&mut self.rails, rails.clone());
             self.state_version += 1;
@@ -780,6 +832,26 @@ impl Board {
             self.ext_levels = ext;
         }
         self.update_touch_int();
+    }
+    /// The next step of the parts that keep time, and what they drive after it.
+    fn step_slow_parts(&mut self) {
+        self.cycle = self.cycle.max(self.next_step);
+        self.advanced_ns += SLOW_PARTS_STEP_NS;
+        self.next_step = self.cycle_at_ns(self.advanced_ns + SLOW_PARTS_STEP_NS);
+        if let Some(p) = &self.pmic { let load = self.wiring.load_ma(&self.rails); p.lock().unwrap().advance(self.advanced_ns, load); }
+        if let Some(c) = &self.rtc { c.lock().unwrap().advance(self.advanced_ns); }
+        self.advance_slow_parts();
+        self.wiring.advance(self.advanced_ns, &self.rails);
+        self.refresh();
+    }
+    /// The parts the board supplies, at the last step.
+    fn advance_slow_parts(&self) {
+        let now = self.advanced_ns;
+        if let Some(t) = &self.touch { t.chip.lock().unwrap().advance(now); }
+        if let Some(c) = &self.imu { c.lock().unwrap().advance(now); }
+        if let Some(c) = &self.env { c.lock().unwrap().advance(now); }
+        if let Some(c) = &self.light { c.lock().unwrap().advance(now); }
+        if let Some(c) = &self.mag { c.lock().unwrap().advance(now); }
     }
     /// What the expanders' outputs drive onto bus lines reaches the buses as pin changes.
     fn follow_expander_lines(&mut self) {
@@ -840,9 +912,57 @@ impl Board {
 /// in `api/openapi.yaml` (`BoardCommand`); a test holds the two together.
 pub const BOARD_COMMANDS: &[&str] = &["power", "battery", "key", "encoder", "imu", "touch", "env", "light", "mag", "rtc", "sd", "lcd", "camera"];
 
+/// What a member of a board command holds.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Member { Flag, Number, Text, Vector }
+/// The members a kind of board command takes besides `t`.
+pub fn board_command_members(kind: &str) -> &'static [(&'static str, Member)] {
+    use Member::*;
+    match kind {
+        "power" => &[("usb", Flag), ("bus5v", Flag)],
+        "battery" => &[("present", Flag), ("level", Number), ("temperature", Number)],
+        "key" => &[("name", Text), ("down", Flag)],
+        "encoder" => &[("name", Text), ("steps", Number)],
+        "imu" => &[("accel", Vector), ("gyro", Vector), ("temperature", Number)],
+        "touch" => &[("id", Number), ("x", Number), ("y", Number), ("down", Flag)],
+        "env" => &[("temperature", Number), ("humidity", Number), ("pressure", Number), ("gas", Number)],
+        "light" => &[("lux", Number), ("infrared", Number), ("proximity", Number)],
+        "mag" => &[("field", Vector)],
+        "rtc" => &[("unix", Number)],
+        "sd" => &[("action", Text), ("megabytes", Number), ("path", Text), ("read_only", Flag)],
+        "lcd" => &[("variant", Text)],
+        "camera" => &[("source", Text), ("path", Text)],
+        _ => &[],
+    }
+}
+/// The largest number a board command may hold: seconds to the year 9999 for a clock, a million
+/// of any physical quantity's unit.
+fn largest(member: &str) -> f64 { if member == "unix" { 253_402_300_799.0 } else { 1e6 } }
+
+/// Whether `cmd` holds only members its `kind` takes, each of its type and in reach: a misspelt
+/// one would otherwise do nothing and be answered as done.
+fn check_command(kind: &str, cmd: &Json) -> Result<(), String> {
+    let Json::Obj(given) = cmd else { return Err("a board command is an object".into()) };
+    let takes = board_command_members(kind);
+    for (name, v) in given.iter().filter(|m| m.0 != "t") {
+        let Some((_, member)) = takes.iter().find(|m| m.0 == name) else {
+            return Err(format!("{kind}: no member {name:?} (it takes {})", takes.iter().map(|m| m.0).collect::<Vec<_>>().join(", ")));
+        };
+        let number = |v: &Json| v.as_f64().is_some_and(|x| x.abs() <= largest(name));
+        let (ok, what) = match member {
+            Member::Flag => (matches!(v, Json::Bool(_) | Json::Int(0 | 1)) || matches!(v, Json::Str(s) if ["0", "1", "true", "false"].contains(&s.as_str())), "true or false"),
+            Member::Number => (number(v), "a number in its range"),
+            Member::Text => (matches!(v, Json::Str(_)), "a string"),
+            Member::Vector => (v.as_arr().is_some_and(|a| a.len() == 3 && a.iter().all(number)), "three numbers in their range"),
+        };
+        if !ok { return Err(format!("{kind}: {name} must be {what}")); }
+    }
+    Ok(())
+}
+
 impl BoardModel for Board {
     fn name(&self) -> &'static str { &self.info.id }
-    fn set_time_base(&mut self, cycles_per_second: u64) { if cycles_per_second != 0 { self.cycles_per_second = cycles_per_second; } }
+    fn set_time_base(&mut self, cycles_per_second: u64) { if cycles_per_second != 0 { self.cycles_per_second = cycles_per_second; self.next_step = self.cycle_at_ns(self.advanced_ns + SLOW_PARTS_STEP_NS); } }
 
     fn gpio_changes(&mut self, changes: &[(u8, bool)]) {
         self.gpio_events += changes.len() as u64;
@@ -1094,44 +1214,32 @@ impl BoardModel for Board {
     fn take_edges(&mut self) -> Vec<BoardEdge> { std::mem::take(&mut self.edges) }
 
     fn advance_to(&mut self, cycle: u64) {
-        self.cycle = self.cycle.max(cycle);
-        let now = self.ns(self.cycle);
-        // batteries, clocks and sensors do not need more than a millisecond of resolution, and this
-        // is called every time the SoC model catches its devices up
-        // ... but what a chip drives after firmware talked to it (a rail, a reset line, an interrupt) follows at once
+        // what a chip drives after firmware talked to it (a rail, a reset line, an interrupt)
+        // follows at once, before what time brings: a touch panel's INT released by reading its
+        // report, then pulled down by its next one, is two edges for the SoC, in that order
         let mut talked = false;
         for bus in &self.i2c { talked |= bus.take_touched(); }
-        // displays with a refresh in progress (e-paper) drive BUSY as time passes
+        if talked { self.refresh(); }
+        while self.next_step <= cycle { self.step_slow_parts(); }
+        self.cycle = self.cycle.max(cycle);
+        let now = self.ns(self.cycle);
         self.advance_encoders(now);
         let mut edges = Vec::new();
         let alive = self.alive();
+        // displays with a refresh in progress (e-paper) drive BUSY as time passes
         for bus in &mut self.spi { bus.advance(now, &mut edges); bus.update_te(now, alive, &mut edges); }
         for (pin, level) in edges { self.edge(pin, level); }
         if let Some(d) = &self.display_chip { d.lock().unwrap().advance(now); }
-        // first what the chips drive since the firmware talked to them (a touch panel's INT
-        // released by reading its report), then what they do as time passes (its next report
-        // pulls INT down again): both edges reach the SoC, in that order
-        if talked { self.refresh(); }
-        if now.saturating_sub(self.advanced_ns) < SLOW_PARTS_STEP_NS && self.advanced_ns != 0 { return; }
-        self.advanced_ns = now.max(1);
-        if let Some(p) = &self.pmic { let load = self.wiring.load_ma(&self.rails); p.lock().unwrap().advance(now, load); }
-        if let Some(t) = &self.touch { t.chip.lock().unwrap().advance(now); }
-        self.refresh();
-        if let Some(c) = &self.rtc { c.lock().unwrap().advance(now); }
-        if let Some(c) = &self.imu { c.lock().unwrap().advance(now); }
-        if let Some(c) = &self.env { c.lock().unwrap().advance(now); }
-        if let Some(c) = &self.light { c.lock().unwrap().advance(now); }
-        if let Some(c) = &self.mag { c.lock().unwrap().advance(now); }
-        self.wiring.advance(now, &self.rails);
     }
     fn powered(&self) -> bool { self.pmic.as_ref().is_none_or(|p| p.lock().unwrap().powered()) }
-    /// The next edge of a panel's TE line, so that the SoC sees every pulse.
+    /// When a part next acts by itself: the next step of those that keep time, an edge of a
+    /// panel's TE line, the end of what holds BUSY, a transition of a knob being turned.
     fn next_deadline(&self) -> Option<u64> {
         let now = self.ns(self.cycle);
         let alive = self.alive();
         let turning = self.encoders.iter().filter(|e| !e.pending.is_empty()).map(|e| e.next_ns.max(now + 1));
-        let next = self.spi.iter().filter_map(|b| b.next_te_edge(now, alive)).chain(turning).min()?;
-        Some(self.cycle_at_ns(next))
+        let next = self.spi.iter().filter_map(|b| b.next_edge(now, alive)).chain(turning).min();
+        Some(next.map_or(self.next_step, |ns| self.cycle_at_ns(ns).min(self.next_step)))
     }
 
     fn host_info(&self) -> String { self.info.to_json() }
@@ -1139,6 +1247,7 @@ impl BoardModel for Board {
     fn host_command(&mut self, cmd: &Json) -> Result<(), String> {
         let kind = cmd.get("t").and_then(Json::as_str).unwrap_or_default().to_string();
         if !BOARD_COMMANDS.contains(&kind.as_str()) { return Err(format!("unknown board command {kind:?}")); }
+        check_command(&kind, cmd)?;
         let id: &'static str = &self.info.id;
         let no = move |part: &str| format!("{id} has no {part}");
         match kind.as_str() {
@@ -1465,7 +1574,8 @@ mod tests {
             assert_eq!(b.cycles_per_second(), hz);
             assert!(b.turn_encoder("knob", 1));
             b.advance_to(0);
-            assert_eq!(b.next_deadline(), Some(ENCODER_PHASE_NS * hz / 1_000_000_000), "{hz}");
+            while b.edges.len() < 2 { let at = b.next_deadline().unwrap(); b.advance_to(at); }
+            assert_eq!(b.edges[1].cycle - b.edges[0].cycle, ENCODER_PHASE_NS * hz / 1_000_000_000, "{hz}");
         }
     }
 
@@ -1591,13 +1701,12 @@ look = { width = 10.0, height = 10.0, corner = 1.0, color = "#000", screen = [0.
         assert!(b.input_levels().contains(&(40, true)) && b.input_levels().contains(&(41, true)), "open at a detent");
         b.host_command(&parse_json(r#"{"t":"encoder","name":"dial","steps":-1}"#).unwrap()).unwrap();
         let mut seen = Vec::new();
-        while let Some(at) = b.next_deadline() {
+        for _ in 0..40 {
+            let at = b.next_deadline().unwrap();
             b.advance_to(at);
             seen.extend(b.take_edges().into_iter().filter(|e| e.pin >= 40).map(|e| (e.pin, e.level)));
-            if seen.len() >= 4 { break; }
         }
         assert_eq!(seen, vec![(41, false), (40, false), (41, true), (40, true)], "counter-clockwise: DT leads");
-        assert_eq!(b.next_deadline(), None);
         assert!(b.host_command(&parse_json(r#"{"t":"encoder","name":"wheel","steps":1}"#).unwrap()).is_err());
     }
 

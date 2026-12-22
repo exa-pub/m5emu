@@ -179,7 +179,7 @@ def uses(dev):
             put(pin, Use("bus", b["id"], f"{b['kind']}.{names[i] if names and i < len(names) else f'dat{i}'}",
                          {"dvp": "in", "sdmmc": "io"}.get(b["kind"], "out"), (), card))
     for p in w.get("part", []):
-        for key in ("cs", "reset", "supply", "enable", "backlight", "pwdn", "bus_power"):
+        for key in ("cs", "reset", "supply", "enable", "backlight", "pwdn"):
             if key in p:
                 name = net_name(p[key], lines)
                 for pin in gpio_pins(p[key], lines):

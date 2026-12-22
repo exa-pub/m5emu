@@ -36,7 +36,7 @@ part = [
   { id = "imu", chip = "bmi270", bus = "i2c", address = 0x68 },
   { id = "pm", chip = "m5pm1", bus = "i2c", address = 0x6e },
   { id = "amp", chip = "aw8737a", after = "codec", enable = "speaker" },
-  { id = "lcd", chip = "st7789v2", bus = "spi", cs = 41, dc = 45, supply = "supply", reset = { from = "gpio21", active = "low" }, backlight = "gpio38" },
+  { id = "lcd", chip = "st7789", part = "ST7789V2", bus = "spi", cs = 41, dc = 45, supply = "supply", reset = { from = "gpio21", active = "low" }, backlight = "gpio38" },
 ]
 key = [{ id = "key1", pin = 11 }, { id = "key2", pin = 12 }]
 # the charger reports "not charging" on the PM1's G0

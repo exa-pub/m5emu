@@ -57,6 +57,7 @@ impl LedArray for EchoPyramidCtrl {
 }
 
 impl IoExpander for EchoPyramidCtrl {
+    fn pins(&self) -> u8 { 4 }
     fn output(&self, _: u8) -> Option<bool> { None }
     fn set_input(&mut self, n: u8, level: bool) { if n < 4 { self.regs[n as usize] = !level as u8; } }
     fn int_low(&self) -> bool { false }

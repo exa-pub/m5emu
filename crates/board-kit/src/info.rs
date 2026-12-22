@@ -275,8 +275,8 @@ pub struct Family { pub family: FamilyInfo, pub devices: Vec<DeviceInfo> }
 /// `over` laid onto `base`: tables member by member, everything else replaced. Within
 /// `wiring`, a list of tables that all have an `id` is merged by id: an entry of `over` is laid
 /// onto the entry of `base` with its id, or added at the end; `omit = true` removes it.
-fn merge(base: &mut toml::Value, over: toml::Value) { merge_in(base, over, false) }
-fn merge_in(base: &mut toml::Value, over: toml::Value, wiring: bool) {
+fn merge(base: &mut toml::Value, over: toml::Value) -> Result<(), String> { merge_in(base, over, false) }
+fn merge_in(base: &mut toml::Value, over: toml::Value, wiring: bool) -> Result<(), String> {
     let by_id = |a: &toml::Value| a.as_array().is_some_and(|a| a.iter().all(|e| e.get("id").is_some_and(toml::Value::is_str)));
     match (base, over) {
         (toml::Value::Table(b), toml::Value::Table(o)) => {
@@ -289,7 +289,17 @@ fn merge_in(base: &mut toml::Value, over: toml::Value, wiring: bool) {
                     }
                 }
                 let inner = wiring || k == "wiring";
-                match b.get_mut(&k) { Some(slot) => merge_in(slot, v, inner), None => { b.insert(k, v); } }
+                // without an id an entry would replace the common list instead of joining it
+                if wiring && ["bus", "part", "key", "strip"].contains(&k.as_str()) {
+                    let whole = |l: &toml::Value| !l.is_array() || by_id(l);
+                    if !whole(&v) || b.get(&k).is_some_and(|b| !whole(b)) { return Err(format!("wiring.{k}: every entry needs its `id`")); }
+                    // twice in one list, an entry would be laid onto the first of its id
+                    for list in [Some(&v), b.get(&k)].into_iter().flatten().filter_map(toml::Value::as_array) {
+                        let ids: Vec<&str> = list.iter().filter_map(|e| e.get("id")?.as_str()).collect();
+                        if let Some(i) = (1..ids.len()).find(|&i| ids[..i].contains(&ids[i])) { return Err(format!("wiring.{k}: {:?} twice", ids[i])); }
+                    }
+                }
+                match b.get_mut(&k) { Some(slot) => merge_in(slot, v, inner)?, None => { b.insert(k, v); } }
             }
         }
         (slot, v) if wiring && by_id(slot) && by_id(&v) => {
@@ -297,17 +307,18 @@ fn merge_in(base: &mut toml::Value, over: toml::Value, wiring: bool) {
             for mut e in v.as_array().unwrap().iter().cloned() {
                 let omitted = e.as_table_mut().and_then(|t| t.remove("omit"));
                 let id = e.get("id").and_then(toml::Value::as_str).unwrap_or_default().to_string();
-                let omit = omitted.and_then(|o| o.as_bool()).unwrap_or(false);
+                let omit = match omitted { None => false, Some(toml::Value::Boolean(true)) => true, Some(o) => return Err(format!("{id:?}: omit = {o}: `omit` is `true` or left out")) };
                 match list.iter().position(|x| x.get("id").and_then(toml::Value::as_str) == Some(id.as_str())) {
                     Some(i) if omit => { list.remove(i); }
-                    Some(i) => merge_in(&mut list[i], e, true),
-                    None if omit => {}
+                    Some(i) => merge_in(&mut list[i], e, true)?,
+                    None if omit => return Err(format!("{id:?} is omitted, but `common` has no such entry")),
                     None => list.push(e),
                 }
             }
         }
         (slot, v) => *slot = v,
     }
+    Ok(())
 }
 
 impl Family {
@@ -320,8 +331,11 @@ impl Family {
         let mut devices = Vec::new();
         for (n, entry) in entries.into_iter().enumerate() {
             let mut v = common.clone();
-            merge(&mut v, entry);
-            let d: DeviceInfo = v.try_into().map_err(|e: toml::de::Error| format!("device {}: {e}", n + 1))?;
+            let name = entry.get("id").and_then(toml::Value::as_str).map_or_else(|| format!("device {}", n + 1), |id| format!("device {id:?}"));
+            merge(&mut v, entry).map_err(|e| format!("{name}: {e}"))?;
+            let d: DeviceInfo = v.try_into().map_err(|e: toml::de::Error| format!("{name}: {}", e.to_string().trim_end()))?;
+            crate::data::check::device(&d).map_err(|e| format!("{name}: {e}"))?;
+            if devices.iter().any(|x: &DeviceInfo| x.id == d.id) { return Err(format!("{name} twice")); }
             devices.push(d);
         }
         Ok(Family { family, devices })

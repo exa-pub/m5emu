@@ -111,6 +111,7 @@ impl Pi4ioe5v6408 {
 }
 
 impl IoExpander for Pi4ioe5v6408 {
+    fn pins(&self) -> u8 { 8 }
     fn output(&self, n: u8) -> Option<bool> {
         let bit = 1u8 << (n & 7);
         (n < 8 && self.driving() & bit != 0).then_some(self.output & bit != 0)

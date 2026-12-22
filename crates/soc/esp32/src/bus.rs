@@ -101,6 +101,9 @@ pub struct SocBus {
     code_blk: Vec<u8>,
     tick_pending: u32,
     tick_budget: u32,
+    /// `M5EMU_EAGER_DEVICES`: device time is delivered at every round, as `esp_soc::devtime` does
+    #[snap(skip)]
+    eager: bool,
     board_edges: bool,
     /// (output enable of pins in plain GPIO mode, output latch) as last shown to the board
     gpio_drive: (u64, u64),
@@ -126,7 +129,7 @@ impl SocBus {
             rom1: Vec::new(), rtc_fast: vec![0; RTC_SIZE as usize], rtc_slow: vec![0; RTC_SIZE as usize],
             flash: vec![0xff; flash_size], psram: vec![0; psram_size], mmu: [vec![MMU_INVALID; MMU_ENTRIES], vec![MMU_INVALID; MMU_ENTRIES]],
             periph: Peripherals::new(mac), board: Box::new(esp_soc::NoBoard), cycles: 0, cpu_clock: esp_soc::cpu_clock::CpuClock::new(CPU_HZ), last_fault: None, irq_dirty: false, gpio_events: None, debug: Default::default(),
-            tlb: vec![TlbEntry::EMPTY; TLB_ENTRIES], page_ver: Vec::new(), ver_base: [0; 8], code_blk: Vec::new(), tick_pending: 0, tick_budget: 0, board_edges: false, gpio_drive: (0, 0), ext_cache: None, timing_penalty: 0, pwm: [None; 40], speaker: esp_soc::pinaudio::PinSpeaker::new(CPU_HZ),
+            tlb: vec![TlbEntry::EMPTY; TLB_ENTRIES], page_ver: Vec::new(), ver_base: [0; 8], code_blk: Vec::new(), tick_pending: 0, tick_budget: 0, eager: std::env::var_os("M5EMU_EAGER_DEVICES").is_some(), board_edges: false, gpio_drive: (0, 0), ext_cache: None, timing_penalty: 0, pwm: [None; 40], speaker: esp_soc::pinaudio::PinSpeaker::new(CPU_HZ),
             audio_keep: 48_000 * 2 * 60, air_host: Default::default(),
         };
         b.set_flash_jedec();
@@ -1091,7 +1094,7 @@ impl Bus for SocBus {
         let time = self.cpu_clock.time_of(cycles);
         self.cycles += time;
         self.tick_pending = self.tick_pending.saturating_add(time.min(u32::MAX as u64) as u32);
-        if self.tick_pending < self.tick_budget { return 0; }
+        if self.tick_pending < self.tick_budget && !self.eager { return 0; }
         self.flush_ticks();
         u32::from(self.irq_dirty)
     }

@@ -37,7 +37,7 @@ bus = [
 part = [
   { id = "imu", chip = "mpu6886", bus = "i2c", address = 0x68 },
   { id = "rtc", chip = "bm8563", bus = "i2c", address = 0x51 },
-  { id = "lcd", chip = "st7789v2", bus = "spi", cs = 5, dc = 14, reset = { from = "gpio12", active = "low" }, backlight = "gpio27" },
+  { id = "lcd", chip = "st7789", part = "ST7789V2", bus = "spi", cs = 5, dc = 14, reset = { from = "gpio12", active = "low" }, backlight = "gpio27" },
   { id = "mic", chip = "microphone", part = "spm1423", i2s = "pdm", din = 34 },
 ]
 key = [{ id = "A", pin = 37 }, { id = "B", pin = 39 }, { id = "C", pin = 35 }]

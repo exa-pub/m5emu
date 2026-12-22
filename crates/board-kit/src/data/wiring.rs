@@ -130,7 +130,10 @@ impl<'a> Compiler<'a> {
             return chip.out_names().iter().find(|n| **n == out).map(|n| Src::Power(i, n)).ok_or_else(|| format!("{s:?}: {} has no output {out:?} (it has: {})", part, chip.out_names().join(", ")));
         }
         if let Some(e) = &self.parts.expander[i] {
-            if let Some(n) = out.strip_prefix('p').and_then(|n| n.parse().ok()) { return Ok(Src::Exp(i, n)); }
+            if let Some(n) = out.strip_prefix('p').and_then(|n| n.parse().ok()) {
+                let pins = e.lock().unwrap().pins();
+                return if n < pins { Ok(Src::Exp(i, n)) } else { Err(format!("{s:?}: {part} has pins p0 to p{}", pins - 1)) };
+            }
             if let Some(n) = e.lock().unwrap().out_names().iter().find(|n| **n == out) { return Ok(Src::ExpOut(i, n)); }
         }
         Err(format!("{s:?}: part {part:?} has no output {out:?}"))
@@ -214,8 +217,9 @@ pub struct DataWiring {
     /// the SoC's pins as `rails` last saw them, for the inputs, selects and camera lines that
     /// read SoC pins (the board asks `rails` first whenever a pin they read changes)
     #[snap(skip)] seen: std::sync::Mutex<Lines>,
-    /// supply switches of chips on I2C (`bus_power`): the gate the bus reads, and its line
-    #[snap(skip)] pub(crate) gates: Vec<(crate::PowerGate, CLine)>,
+    /// chips on I2C that answer only while supplied and out of reset: the gate the bus reads, their
+    /// supply and reset
+    #[snap(skip)] pub(crate) gates: Vec<(crate::PowerGate, Option<CLine>, Option<CLine>)>,
     /// touch panels whose INT a line drives (`int_from`)
     #[snap(skip)] pub(crate) touch_int: Vec<(Shared<dyn TouchPanel>, CLine)>,
     #[snap(skip)] load: Option<(f64, Vec<(Of, f64, Option<f64>, bool)>)>,
@@ -290,8 +294,8 @@ impl DataWiring {
     /// The parts' own interrupts and outputs, the UART parts' supplies and the co-processor's
     /// enable, which the board's other lines do not need.
     pub(crate) fn with_parts(mut self, ints: Vec<Option<Box<dyn Fn() -> bool + Send>>>, outs: Vec<Option<Box<dyn Fn(&str) -> Option<Out> + Send>>>,
-                             uart_supply: Vec<CLine>, coprocessor: Option<CLine>, touch_int: Vec<(Shared<dyn TouchPanel>, CLine)>, gates: Vec<(crate::PowerGate, CLine)>) -> Self {
-        self.watched |= uart_supply.iter().chain(&coprocessor).chain(touch_int.iter().map(|t| &t.1)).chain(gates.iter().map(|g| &g.1)).fold(0, |m, l| m | pins(l, &self.named, 0));
+                             uart_supply: Vec<CLine>, coprocessor: Option<CLine>, touch_int: Vec<(Shared<dyn TouchPanel>, CLine)>, gates: Vec<(crate::PowerGate, Option<CLine>, Option<CLine>)>) -> Self {
+        self.watched |= uart_supply.iter().chain(&coprocessor).chain(touch_int.iter().map(|t| &t.1)).chain(gates.iter().flat_map(|g| g.1.iter().chain(&g.2))).fold(0, |m, l| m | pins(l, &self.named, 0));
         (self.ints, self.outs, self.uart_supply, self.coprocessor, self.touch_int, self.gates) = (ints, outs, uart_supply, coprocessor, touch_int, gates);
         self
     }
@@ -384,7 +388,10 @@ impl Wiring for DataWiring {
         for (h, name, l) in &self.hook_inputs { self.hooks[*h].input(name, self.asserted(l, lines)); }
         for (enable, l) in &self.enables { enable(self.asserted(l, lines)); }
         for (t, l) in &self.touch_int { t.lock().unwrap().int_driven(self.level(l, lines)); }
-        for (g, l) in &self.gates { g.store(self.asserted(l, lines), std::sync::atomic::Ordering::Relaxed); }
+        for (g, supply, reset) in &self.gates {
+            let on = supply.as_ref().is_none_or(|l| self.asserted(l, lines)) && !reset.as_ref().is_some_and(|l| self.asserted(l, lines));
+            g.store(on, std::sync::atomic::Ordering::Relaxed);
+        }
         let r = &self.rails;
         let all = |ls: &[CLine]| ls.iter().all(|l| self.asserted(l, lines));
         let none = |ls: &[CLine]| !ls.iter().any(|l| self.asserted(l, lines));
@@ -426,7 +433,9 @@ impl Wiring for DataWiring {
         self.ips.store(panel.is_none_or(|p| p.ips), std::sync::atomic::Ordering::Relaxed);
         let seen = self.seen();
         let mut v = Vec::new();
-        for (to, l) in &self.inputs {
+        // an expander's inputs first: a SoC pin may read the interrupt they raise
+        let (expanders, pins): (Vec<_>, Vec<_>) = self.inputs.iter().partition(|i| matches!(i.0, Target::Expander(..)));
+        for (to, l) in expanders.into_iter().chain(pins) {
             // the target is high while the line is asserted
             let level = self.level(l, &seen).map(|v| v == l.high);
             match *to {

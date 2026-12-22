@@ -8,6 +8,7 @@
 //! What the data cannot say goes into a hook: a part written in Rust in the family's crate,
 //! registered by name (`Hook`), whose outputs lines read like a chip's.
 pub mod build;
+pub mod check;
 pub mod registry;
 pub mod wiring;
 
@@ -165,6 +166,14 @@ pub struct BusSpec {
 }
 
 impl BusSpec {
+    /// Its pin by the member's name.
+    pub fn named(&self, name: &str) -> Option<u8> {
+        match name {
+            "sda" => self.sda, "scl" => self.scl, "sclk" => self.sclk, "mosi" => self.mosi, "miso" => self.miso, "mclk" => self.mclk, "bclk" => self.bclk, "ws" => self.ws,
+            "dout" => self.dout, "din" => self.din, "tx" => self.tx, "rx" => self.rx, "clk" => self.clk, "cmd" => self.cmd, "wr" => self.wr, "xclk" => self.xclk,
+            "pclk" => self.pclk, "vsync" => self.vsync, "href" => self.href, _ => None,
+        }
+    }
     /// The bus's pins by name, in a fixed order.
     pub fn pins(&self) -> Vec<(&'static str, u8)> {
         let named = [("sda", self.sda), ("scl", self.scl), ("sclk", self.sclk), ("mosi", self.mosi), ("miso", self.miso), ("mclk", self.mclk),
@@ -208,9 +217,6 @@ pub struct PartSpec {
     #[serde(default, skip_serializing_if = "Option::is_none")] pub te: Option<u8>,
     /// the interrupt output (active low), on a SoC pin
     #[serde(default, skip_serializing_if = "Option::is_none")] pub int: Option<u8>,
-    /// a supply switch an I2C chip sits behind: it answers on its bus only while this line is
-    /// asserted (codecs a SoC pin powers)
-    #[serde(default, skip_serializing_if = "Option::is_none")] pub bus_power: Option<Line>,
     /// `false` for a chip that plays and records whose playback the board does not loop into
     /// its capture (no echo reference between its two sides)
     #[serde(default, skip_serializing_if = "Option::is_none")] pub loopback: Option<bool>,
@@ -222,7 +228,8 @@ pub struct PartSpec {
     #[serde(default, skip_serializing_if = "Option::is_none")] pub int_from: Option<Line>,
     /// reset: asserted holds the part in reset
     #[serde(default, skip_serializing_if = "Option::is_none")] pub reset: Option<Line>,
-    /// supply: asserted while the part is supplied
+    /// supply: asserted while the part is supplied; a chip on I2C answers only then, and forgets
+    /// its registers when it goes
     #[serde(default, skip_serializing_if = "Option::is_none")] pub supply: Option<Line>,
     /// an amplifier's enable (CTRL, SD_MODE)
     #[serde(default, skip_serializing_if = "Option::is_none")] pub enable: Option<Line>,
@@ -337,12 +344,29 @@ pub struct MountSpec {
 /// Sources: `gpioN`; `high`, `low`; `<part>.<output>` (a power chip's rail or pin as its
 /// `PowerChip::out` names it, an IO expander's `pN`, `int` of a touch panel or expander, `on` of
 /// a power chip, an output of a hook); `key.<id>` (a key the wiring holds).
-#[derive(Clone, Debug, Deserialize, Serialize)]
+#[derive(Clone, Debug, Serialize)]
 #[serde(untagged)]
 pub enum Line {
     Pin(u8),
     Name(String),
     Spec(LineSpec),
+}
+
+/// By hand, not `untagged`: a mistake inside a table is then reported as that table's (which member
+/// is unknown), not as "no variant matches".
+impl<'de> Deserialize<'de> for Line {
+    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        struct V;
+        impl<'de> serde::de::Visitor<'de> for V {
+            type Value = Line;
+            fn expecting(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result { f.write_str("a line: a SoC pin (a number), a source or a named line (a string), or a table") }
+            fn visit_u64<E: serde::de::Error>(self, v: u64) -> Result<Line, E> { u8::try_from(v).map(Line::Pin).map_err(|_| E::custom(format!("pin {v}"))) }
+            fn visit_i64<E: serde::de::Error>(self, v: i64) -> Result<Line, E> { u8::try_from(v).map(Line::Pin).map_err(|_| E::custom(format!("pin {v}"))) }
+            fn visit_str<E: serde::de::Error>(self, v: &str) -> Result<Line, E> { Ok(Line::Name(v.to_string())) }
+            fn visit_map<A: serde::de::MapAccess<'de>>(self, m: A) -> Result<Line, A::Error> { LineSpec::deserialize(serde::de::value::MapAccessDeserializer::new(m)).map(Line::Spec) }
+        }
+        d.deserialize_any(V)
+    }
 }
 
 #[derive(Clone, Debug, Default, Deserialize, Serialize)]

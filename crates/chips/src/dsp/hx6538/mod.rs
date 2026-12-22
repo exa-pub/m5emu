@@ -160,6 +160,7 @@ impl SpiDevice for Hx6538 {
         if full_duplex { vec![0xff; rx_len] } else { self.read(rx_len) }
     }
     fn deselect(&mut self) { if !self.packet.is_empty() { self.packet_done(); } }
+    fn next_change(&self) -> Option<u64> { self.ready_at.filter(|_| self.powered && !self.in_reset) }
     fn advance(&mut self, now: u64) {
         self.now = now;
         if let Some(t) = self.ready_at {

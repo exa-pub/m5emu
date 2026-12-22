@@ -102,6 +102,9 @@ pub struct SocBus {
     /// batch when a timer is due, a peripheral register is accessed, or the active-device
     /// backstop expires. Quiet devices allow a longer backstop.
     tick_pending: u32, tick_budget: u32,
+    /// `M5EMU_EAGER_DEVICES`: device time is delivered at every round, as `esp_soc::devtime` does
+    #[snap(skip)]
+    eager: bool,
     /// EX133 virtual quanta: stop in front of device-register accesses / one was just refused.
     pub(crate) defer_mmio: bool, pub(crate) mmio_deferred: bool, pub vq_violations: u64,
     approximate_cache: Option<crate::approximate_cache::CacheTiming>,
@@ -177,7 +180,7 @@ impl SocBus {
             rtc_fast: vec![0; 8192], rtc_slow: vec![0; 8192], flash: vec![0xff; flash_size], psram: vec![0; psram_size],
             mmu: [MMU_INVALID; MMU_ENTRIES], periph: Peripherals::new(mac), board: Box::new(crate::board::NoBoard), uart_pins: false, cycles: 0, cpu_clock: esp_soc::cpu_clock::CpuClock::new(crate::periph::CPU_HZ), last_fault: None, spi_dma_fault: [None; 2], irq_dirty: false, gpio_events: None, debug: Default::default(), board_edges: true,
             spi2_timing: false, spi_scheduled: [None, None], spi_pins: [None, None], spi_idle_high: [false; 2], reported_out: 0, reported_enable: 0,
-            tlb: vec![TlbEntry::EMPTY; TLB_SIZE], page_ver: Vec::new(), ver_base: [0; 7], flash_epoch: BUS_EPOCHS.fetch_add(1, std::sync::atomic::Ordering::Relaxed) << 32, code_blk: Vec::new(), tick_pending: 0, tick_budget: 0, defer_mmio: false, mmio_deferred: false, vq_violations: 0,
+            tlb: vec![TlbEntry::EMPTY; TLB_SIZE], page_ver: Vec::new(), ver_base: [0; 7], flash_epoch: BUS_EPOCHS.fetch_add(1, std::sync::atomic::Ordering::Relaxed) << 32, code_blk: Vec::new(), tick_pending: 0, tick_budget: 0, eager: std::env::var_os("M5EMU_EAGER_DEVICES").is_some(), defer_mmio: false, mmio_deferred: false, vq_violations: 0,
             approximate_cache: None, approximate_cache_pending: 0, approximate_cache_fast_internal: false, approximate_cache_inline: false,
             approximate_cache_yield_miss: false,
             cache_resource: CacheResource::default(),
@@ -974,7 +977,7 @@ impl Bus for SocBus {
         let time = self.cpu_clock.time_of(cycles);
         self.cycles += time;
         self.tick_pending = self.tick_pending.saturating_add(time.min(u32::MAX as u64) as u32);
-        if self.tick_pending < self.tick_budget { return 0; }
+        if self.tick_pending < self.tick_budget && !self.eager { return 0; }
         self.flush_ticks();
         u32::from(self.irq_dirty)
     }

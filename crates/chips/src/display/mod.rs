@@ -293,6 +293,9 @@ pub trait Display: Send + emu_snap::Snap {
     fn rgb_frame(&mut self, _w: u32, _h: u32, _rgb565: &[u8]) {}
     /// The level of the BUSY output, for controllers that have one.
     fn busy(&self) -> Option<bool> { None }
+    /// When (ns) the BUSY output or the picture next changes by itself, where that is known: a
+    /// refresh in progress ends.
+    fn next_change(&self) -> Option<u64> { None }
     /// The tearing-effect output is on (TEON, 35h, until TEOFF, 34h) and the panel scans:
     /// a board with the TE line wired pulses it once a frame (`te_level`).
     fn tearing(&self) -> bool { false }

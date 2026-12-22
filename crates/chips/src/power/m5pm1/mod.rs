@@ -74,10 +74,12 @@ impl M5pm1 {
 }
 
 impl IoExpander for M5pm1 {
+    fn pins(&self) -> u8 { 5 }
     /// GPIO `n` (0..4): driven while it is an output; an open-drain output driven high releases.
     fn output(&self, n: u8) -> Option<bool> {
+        if n > 4 { return None; }
         let bit = 1 << n;
-        if n > 4 || self.regs[GPIO_MODE as usize] & bit == 0 { return None; }
+        if self.regs[GPIO_MODE as usize] & bit == 0 { return None; }
         let high = self.regs[GPIO_OUT as usize] & bit != 0;
         if high && self.regs[GPIO_DRV as usize] & bit != 0 { Some(true) } else { Some(high) }
     }

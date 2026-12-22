@@ -23,6 +23,8 @@ type OutMaker = Box<dyn Fn(Vec<Shared<dyn AudioChip + Send>>) -> (Shared<dyn Aud
 pub struct Made {
     /// the model's type, as the audit's coverage names it
     pub type_name: &'static str,
+    /// the chip's whole state, saved or loaded: what the board puts back when its supply goes
+    pub state: Option<crate::ChipState>,
     /// the address of its handle (a chip on two I2S lines is found by it)
     pub ptr: usize,
     pub i2c: Option<Box<dyn Fn(I2cBus, u8) -> I2cBus>>,
@@ -73,7 +75,7 @@ pub struct Made {
 }
 
 impl Made {
-    fn of<T: 'static>(c: &Shared<T>) -> Made { Made { type_name: std::any::type_name::<T>(), ptr: std::sync::Arc::as_ptr(c) as *const () as usize, ..Default::default() } }
+    fn of<T: emu_snap::Snap + 'static>(c: &Shared<T>) -> Made { let h = c.clone(); Made { state: Some(Box::new(move |s| h.lock().unwrap().snap(s))), type_name: std::any::type_name::<T>(), ptr: std::sync::Arc::as_ptr(c) as *const () as usize, ..Default::default() } }
     fn i2c<T: I2cDevice + 'static>(mut self, c: &Shared<T>) -> Self {
         let (a, b, g) = (c.clone(), c.clone(), c.clone());
         self.i2c = Some(Box::new(move |bus, addr| bus.chip(addr, &a)));
@@ -113,11 +115,22 @@ impl Made {
 /// The chips that are slaves on an SPI bus with a select (not display controllers).
 pub const SPI_SLAVES: &[&str] = &["hx6538", "sx1262", "xpt2046", "xu316"];
 
-/// The chips `make` knows, for the documentation and the tests.
+/// The display controllers a part on an SPI, i80, RGB, DSI or HUB75 bus can be: their directories
+/// in `crates/chips/src/display`, and `hub75` for plain shift drivers. The panel spec says what
+/// such a part does; its `chip` says which controller the board carries.
+pub const DISPLAYS: &[&str] = &[
+    "axs15231b", "co5300", "ek79007", "fm6126a", "gc9107", "gc9309na", "gc9503", "gc9a01", "gc9d01n", "hi8561",
+    "hub75", "hx8394", "ili9341", "ili9342c", "ili9486", "ili9881c", "it8951", "jd79653a", "jd9165", "jd9365",
+    "jd9853", "nv3023", "nv3030b", "nv3041a", "rm67162", "rm69a10", "sh1106", "sh8601", "spd2010", "ssd1306",
+    "ssd1677", "ssd1681", "ssd16xx", "ssd2677", "ssd2683", "st7102", "st7121", "st7123", "st7262", "st7305",
+    "st7701s", "st7703", "st7735s", "st7789", "st77916", "st77922", "st7796",
+];
+
 /// The PDM microphones of `CHIPS`: their clock is the WS pin of their bus
 /// (`crate::audio_clock`); `microphone` is one without a model of its own.
 pub const PDM_MICROPHONES: &[&str] = &["microphone", "pdm_mic", "spm1423", "mp34dt05_a", "msm261d4030h1cpm", "msm261dhp006"];
 
+/// The chips `make` knows, for the documentation and the tests.
 pub const CHIPS: &[&str] = &[
     "aht20", "aw8737a", "aw87559", "aw88298", "aw9523b", "axp192", "axp2101", "axs15231b", "bm8563", "bmi270", "bmm150", "bq27220", "ch32v003",
     "ch32v006", "cst226se", "waveshare_dsi_mcu", "hx6538", "ml307", "nt26", "rndis_4g", "sx1262", "xpt2046", "xu316", "cst3530", "cst816", "cst820", "cst9217", "cst9220", "cw2017", "es7210", "es7243e", "es8156", "es8311", "es8374",
@@ -129,6 +142,23 @@ pub const CHIPS: &[&str] = &[
     "spm1423", "ssd1306", "st7123", "st77922", "stm32g030", "stm8", "sy6970", "t_keyboard", "tas2780", "tca8418", "tca9554", "tca9555",
     "tlv320aic3204", "tpa6211a1", "tt21100", "xl9535", "xl9555", "xvf3800",
 ];
+
+/// Whether `make` reads member `member` of a part of `chip` (beyond those every part may have).
+pub fn takes(chip: &str, member: &str) -> bool {
+    let chips: &[&str] = match member {
+        "variant" => &["ltr553", "shtc3", "es8388", "tlv320aic3204", "i2s_amp", "i2s_mic", "pdm_mic", "ov5640", "aht20", "sy6970", "cst816", "cst9220", "gt911", "st7123"],
+        "channel" => &["inmp441", "msm261s4030h0r", "max98357a", "i2s_amp", "i2s_mic", "ics_43434", "sph0645lm4h_b", "pdm_mic", "spm1423", "mp34dt05_a", "msm261d4030h1cpm", "msm261dhp006", "ns4168"],
+        "cell_mah" => &["axp192", "bq27220", "cw2017"],
+        "otp" => &["axp2101"],
+        "key_points" => &["cst816"],
+        "factory_size" => &["gt911", "gt1151"],
+        "calibration" => &["xpt2046"],
+        "version" => &["xu316"],
+        "leds" => &["m5ioe1"],
+        _ => &[],
+    };
+    chips.contains(&chip)
+}
 
 fn channel(p: &PartSpec) -> Result<bool, String> {
     match p.channel.as_deref() { None | Some("left") => Ok(false), Some("right") => Ok(true), Some(o) => Err(format!("channel {o:?}: left or right")) }

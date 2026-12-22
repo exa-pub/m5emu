@@ -83,6 +83,16 @@ impl SpiBus {
             _ => None,
         }).min()
     }
+    /// When a line of this bus next changes by itself after `now_ns`: a TE line, or a BUSY output
+    /// whose slave knows when (`Display::next_change`, `SpiDevice::next_change`).
+    pub fn next_edge(&self, now_ns: u64, alive: Alive) -> Option<u64> {
+        let busy = self.slaves.iter().filter_map(|s| match s {
+            SpiSlave::Panel(p) => p.panel.next_change(),
+            SpiSlave::Device(d) => d.dev.lock().unwrap().next_change(),
+            SpiSlave::Card(_) => None,
+        }).filter(|&at| at > now_ns).min();
+        self.next_te_edge(now_ns, alive).into_iter().chain(busy).min()
+    }
     /// The TE lines as the panels drive them at `now_ns` (low while the output is off).
     pub fn update_te(&mut self, now_ns: u64, alive: Alive, edges: &mut Vec<(u8, bool)>) {
         for slave in &mut self.slaves {
@@ -256,7 +266,8 @@ impl SpiBus {
     /// A transaction of an SPI controller. `None` when it is not for a slave of this bus.
     pub fn exchange(&mut self, t: &SpiTransfer, alive: Alive) -> Option<Vec<u8>> {
         if !self.parallel.is_empty() { return None; }
-        if t.pins.sclk != 0 && t.pins.sclk & (1u64 << self.sclk) == 0 { return None; }
+        // a clock an expander drives (from `EXT_PIN` up) is on no pin of the SoC's controllers
+        if t.pins.sclk != 0 && (self.sclk >= crate::EXT_PIN || t.pins.sclk & (1u64 << self.sclk) == 0) { return None; }
         let rx_bytes = t.rx_bits.div_ceil(8);
         let cs_of = |s: &SpiSlave| match s { SpiSlave::Panel(p) => (p.cs, p.cs_level), SpiSlave::Card(c) => (c.cs, c.cs_level), SpiSlave::Device(d) => (d.cs, d.cs_level) };
         // a slave without a select pin (tied low) takes every transfer on its bus
@@ -382,6 +393,17 @@ mod tests {
         bus.pin_change(cs, false, ON, &mut Vec::new());
         assert!(bus.exchange(&t, ON).is_some());
         assert!(bus.panel_ref().unwrap().status().on, "DISPON reached the panel");
+    }
+
+    /// The 3-wire SPI of an expander hears no transaction of the SoC's controllers, whatever pin
+    /// their clock is on, and one whose clock is the pin a wrapped shift would name.
+    #[test]
+    fn a_bus_on_an_expander_hears_no_controller() {
+        let mut bus = SpiBus::new(crate::EXT_PIN + 11, crate::EXT_PIN + 4, None).panel(chips::display::ILI9342C, NO_PIN, NO_PIN);
+        let t = transfer(12, &[0x29], false);
+        assert_eq!(t.pins.sclk, 1 << 11);
+        assert!(bus.exchange(&t, ON).is_none());
+        assert!(!bus.panel_ref().unwrap().status().on);
     }
 
     #[test]
