@@ -24,7 +24,7 @@ Modelled in m5emu: [mod.rs](mod.rs), with the PCF85063TP (no alarm or timer) as 
 
 [Evidence](../../../../../CONTRIBUTING.md#evidence-levels) counted by `scripts/catalog.py` (other bullets are kept):
 
-- E4: 34 proofs reached it (29 with console checks, 32 with a golden picture) on 27 devices, of 97 on devices that carry it ([coverage](../../../../../docs/coverage.json)).
+- E4: 34 proofs reached it (34 with console checks, 32 with a golden picture) on 27 devices, of 97 on devices that carry it ([coverage](../../../../../docs/coverage.json)).
 - E3: 4 unit tests here; not reviewed whether their expected values come from the datasheet or from the model.
 - E3 (robustness): `tests/fuzz.rs` sends it any I2C transaction without a panic.
 - E2: the facts under *For the model* cite pinned drivers or datasheets.

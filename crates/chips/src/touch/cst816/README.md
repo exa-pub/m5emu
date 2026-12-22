@@ -18,7 +18,7 @@ CST816D, CST820 and CST716, told apart by the chip ID (`Variant`).
 
 [Evidence](../../../../../CONTRIBUTING.md#evidence-levels) counted by `scripts/catalog.py` (other bullets are kept):
 
-- E4: 42 proofs reached it (36 with console checks, 40 with a golden picture) on 27 devices, of 67 on devices that carry it ([coverage](../../../../../docs/coverage.json)).
+- E4: 42 proofs reached it (40 with console checks, 40 with a golden picture) on 27 devices, of 67 on devices that carry it ([coverage](../../../../../docs/coverage.json)).
 - E3: 7 unit tests here; not reviewed whether their expected values come from the datasheet or from the model.
 - E3 (robustness): `tests/fuzz.rs` sends it any I2C transaction without a panic.
 - E2: the facts under *For the model* cite pinned drivers or datasheets.
