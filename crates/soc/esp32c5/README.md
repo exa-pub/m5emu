@@ -52,14 +52,12 @@ Evidence by [level](../../../CONTRIBUTING.md#evidence-levels); risks in
   `crates/m5emu/tests/snapshot.rs` at three points on the C5-Touch-LCD-1.69.
 - E4: 17 proofs ran on it, 2 of them as a co-processor (14 with console checks, 9 with a golden picture). Blocks reached through a model (proofs): APB_SARADC 17, BUS_MONITOR 17, CACHE 17, GPIO/GPIO_EXT 17, INTMTX 17, INTPRI 17, IO_MUX 17, LP_AON/LP_UART/LP_I2C/LP_WDT 17, LP_I2C_ANA_MST/LPPERI/LP_ANA 17, LP_IO_MUX/LP_GPIO/EFUSE/OTP_DEBUG 17, MODEM_PWR1 17, PCR 17, PMU/LP_CLKRST/LP_TIMER 17, SHA 17, SPIMEM0 17, SPIMEM1 17, SYSTIMER 17, TIMG0 17, TIMG1 17, UART0 17, USB_SERIAL_JTAG 17, MODEM0 14, AHB_DMA 12, I2C 9, I2S 8, SPI2 8, MODEM_PWR0 4, AES 3, LEDC 3, HINF 2, RMT 2, SLC 2, SLCHOST 2. Blocks without a model (register RAM): HP_APM 17, HP_SYSTEM 17, HUK/LP_TEE/LP_APM 17, KEYMNG 17, LP_I2C_ANA_MST/LPPERI/LP_ANA 17, MODEM0 17, MODEM_PWR1 17, PMU/LP_CLKRST/LP_TIMER 17, TEE 17, MODEM_PWR0 12, CPU_APM 9, LP_AON/LP_UART/LP_I2C/LP_WDT 9, LP_IO_MUX/LP_GPIO/EFUSE/OTP_DEBUG 9. Recorded by `scripts/regress.py --coverage` ([coverage](../../../docs/coverage.json)).
 - E3: 6 tests: the CLIC and the AHB/AXI DMA, which the P4 and S31 reuse, are nearly untested.
-  The register truth test (`tests/regtruth.rs`): 1499 registers its models handle against the
+  The register truth test (`tests/regtruth.rs`): 1778 registers its models handle against the
   esp-pacs SVD with ESP-IDF's access types (`src/regspec.txt`), the differences that stay in
   `tests/regtruth.known`; the RTC and timer-group watchdogs bite.
-- E3 (robustness): `tests/register_fuzz.rs`; IN_LINK RESTART goes on where the channel stopped,
+- E3 (robustness): `tests/register_fuzz.rs`; a link RESTART goes on where the channel stopped,
   as the GDMA's (`periph.rs` test); the DMA walks are `esp_periph`'s.
 - E1: 8 guesses in the code; the entries under Known discrepancies.
-- Gaps: OUT_LINK RESTART still reloads the list's head, as the shared GDMA model does, where the
-  TRM says "from the last address" (R5).
 
 ## Datasheets
 

@@ -719,7 +719,7 @@ impl<S: Soc> Machine<S> {
             self.refresh_irq();
             if self.bus.sw_reset() { self.drain_console(); return Stop::SwReset; }
             if self.bus.cycles() >= self.max_cycles { self.drain_console(); return Stop::Halted; }
-            for (i, state) in on.iter_mut().enumerate().take(S::CORES).skip(1) {
+            for (i, state) in on.iter_mut().enumerate().take(S::CORES) {
                 *state = match S::core_state(&self.bus, i) {
                     CoreState::Reset => { self.core_held[i] = true; false }
                     CoreState::Held => false,
@@ -803,7 +803,7 @@ impl<S: Soc> Machine<S> {
             if can_batch && busy == usize::MAX {
                 let (mut enabled, mut all_busy) = (0u32, true);
                 for i in 0..S::CORES { if on[i] { enabled += 1; all_busy &= !idle[i]; } }
-                if all_busy && enabled > 1 {
+                if all_busy && enabled > 1 && on[0] {
                     let k = self.bb_quanta(max_insns - (n - start), n);
                     if k > 1 {
                         self.bb_stats[0] += 1; self.bb_stats[5] += k;
@@ -882,6 +882,7 @@ impl<S: Soc> Machine<S> {
                 round_elapsed = round_elapsed.max(elapsed + stalls[i]);
                 if i == 0 { n += quantum; }
             }
+            if !on[0] { n += quantum; }                  // core 0 stalled by the other one
             let stall = if APPROXIMATE { *stalls[..S::CORES].iter().max().unwrap() } else { 0 };
             if APPROXIMATE {
                 // Coarse lockstep approximation: both cores meet again after the slower batch.
@@ -1009,7 +1010,7 @@ impl<S: Soc> Machine<S> {
                 // batch-s1: the accesses may have moved a device deadline or a core's run state. Re-bound
                 // from this round's start (core 0 already counted it in `n`); the loop top would re-plan.
                 open = false;
-                if (1..S::CORES).any(|i| on[i] != (S::core_state(&self.bus, i) == CoreState::Running)) { break; }
+                if (0..S::CORES).any(|i| on[i] != (S::core_state(&self.bus, i) == CoreState::Running)) { break; }
                 k = self.bb_quanta(k * q, *n - q);
                 self.bus.set_defer(true);
             }

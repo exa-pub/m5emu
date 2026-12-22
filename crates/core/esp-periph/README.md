@@ -2,8 +2,8 @@
 
 Peripheral IP that Espressif chips share, written once, one module per block in [src](src):
 timers, interrupt lines, GPIO, I2C, GP-SPI, SPI0/1, I2S pacing, GDMA register state, SD/MMC
-host, SDIO slave, USB (DWC2, Serial/JTAG), RMT, LEDC, MCPWM, SAR ADC, RTC_CNTL, watchdogs, eFuse,
-crypto, RNG, UART. Besides them the MMIO dispatch (`mmio.rs`, `device_set!`, with register RAM
+host, SDIO slave, USB (DWC2, Serial/JTAG), RMT, LEDC, MCPWM, SAR ADC, RTC_CNTL, watchdogs, sleep
+(PMU, REGDMA), eFuse, crypto, RNG, UART. Besides them the MMIO dispatch (`mmio.rs`, `device_set!`, with register RAM
 for what no model handles) and the register truth check (`regcheck.rs`). Each SoC crate maps
 the blocks and walks their DMA descriptors.
 
@@ -24,20 +24,18 @@ the blocks and walks their DMA descriptors.
 - GP-SPI with DMA_TX_ENA and no GDMA out-link to read (IDF's full-duplex reads without a transmit
   buffer): the transaction completes with zeros on MOSI and OUTFIFO_EMPTY_ERR raised; the TRM's note
   on that bit says a master stops instead (guess from firmware that works on the SenseCAP Watcher).
-- The S3's GP-SPI idle clock level reaches the pads only when CMD.UPDATE applies it (as LovyanGFX
-  uses it to clock a read's dummy bit); that the level waits for UPDATE is a guess.
-- ESP32-S3 GP-SPI DMA: a transaction that ends inside a GDMA descriptor leaves the rest of it to the
-  next; the GDMA's FIFO prefetch is not modelled, so OUT_EOF for such a descriptor rises only when
-  the next transaction reads its last byte.
-- Watchdogs: the RTC watchdog and the timer groups' watchdogs (MWDT) bite on every SoC, but not in
-  their flash-boot mode, and the super watchdog is not modelled: a firmware that would be reset by
-  it runs on.
+- The S3's GP-SPI: two guesses about its idle clock and its DMA, in [gpspi.rs](src/gpspi.rs).
+- Watchdogs: the RTC watchdog and the timer groups' watchdogs (MWDT) bite on every SoC, the RTC
+  watchdog also in its flash-boot mode (not the ESP32's); the timer groups' flash-boot mode and the
+  super watchdog are not modelled: a firmware that would be reset by them runs on.
+- Sleep on the chips with a PMU (`pmu.rs`): light sleep loses no register or CPU state, whatever it
+  powers down, and entering and leaving it take no time.
+- ECC: a result in Jacobian coordinates has Z = 1, silicon's another Z that depends on its
+  undocumented order of additions; SM2 is not modelled.
 - USB OTG (the S3's): device mode in slave and buffer-DMA mode, host mode in scatter/gather DMA mode
   (as ESP-IDF's host stack uses it; no isochronous, split or low-speed transactions; a NAKed
   transaction waits for the next frame, HFNUM.FrRem reads 0). The incomplete-isochronous interrupts
-  are never raised. The eFuse that selects the transceiver is taken as not burnt. While the
-  connector belongs to the OTG controller, what firmware writes to USB Serial/JTAG is dropped rather
-  than left to fill its FIFO. Several register effects are guesses, the registers being
+  are never raised. The eFuse that selects the transceiver is taken as not burnt. Several register effects are guesses, the registers being
   undocumented (listed in [dwc2.rs](src/dwc2.rs)).
 - SD cards on the SD/MMC host (ESP32-S3, ESP32-P4): commands, responses and data complete at once,
   CRCs on the lines are not modelled (a width mismatch is reported as a data CRC error); a command
@@ -60,12 +58,14 @@ Evidence by [level](../../../CONTRIBUTING.md#evidence-levels); risks in
 - E3: timer alarms (`timg`, `systimer`) against the TRMs' trigger tables, the RTC and timer-group
   watchdogs (`rwdt`, `mwdt`), sub-word accesses (`mmio`), and the device tests.
 - E3 (robustness): the shared GDMA walk (`gdma.rs` `walk_tests`: owner bit, write-back,
-  descriptor errors, the step budget), the SD host's IDMAC and the SDIO slave against looping,
+  descriptor errors, restarts, memory to memory, the step budget), the SD host's IDMAC and the SDIO slave against looping,
   unwritable and huge lists (`sdmmc.rs`, `sdio_slave.rs` tests); every SoC's
   `tests/register_fuzz.rs` drives these models with random register traffic.
+- E3 against published vectors: ECC (`ecc.rs`: those of ESP-IDF's on-target test) and the AES
+  block modes (NIST SP 800-38A).
+- E5 *(manual)*: ESP-IDF's own on-target tests (`scripts/idf-tests.py`), which pass on Espressif's
+  boards, run on every SoC against these models.
 - E2: `timg`, `systimer`, `rwdt`, `mwdt`, `mmio` cite TRM sections and ESP-IDF lines; register
   layouts cite ESP-IDF headers in `dwc2`, `sdmmc`.
-- E1: 13 guesses in the code (DWC2 4, SDIO slave 2, SAR ADC 2, ...); what a byte store does on
-  the bus (E2: a read-modify-write, mechanism undocumented).
-- Gaps: `gdma` and the dispatch tables have few tests; OUT_LINK RESTART reloads the list's head
-  (R5).
+- E1: 13 guesses in the code (DWC2 4, SDIO slave 2, SAR ADC 2, ...).
+- Gaps: the dispatch tables have few tests.

@@ -69,7 +69,7 @@ Evidence by [level](../../../CONTRIBUTING.md#evidence-levels); risks in
   descriptor addresses wrap at 32 bits.
 - E1: 25 guesses in the code, most in the Bluetooth core (`src/btdm`, listed under Known
   discrepancies); unmodelled registers answer from the register description.
-- Gaps: lldesc DMA without owner checks (R5).
+- Gaps: lldesc DMA without owner checks.
 
 ## Datasheets
 

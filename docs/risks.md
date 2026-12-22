@@ -8,8 +8,6 @@ and code comments cite them; a risk that is closed leaves the list.
   gate a release; the Xtensa JIT parity test is x86-only.
 - **R3** No oracle for instruction semantics QEMU does not model: the S3's FPU and PIE, the P4's
   Zcmp, Zcmt, PIE and hardware loops, and interrupts.
-- **R5** GDMA OUT_LINK RESTART reloads the list's head, where the TRM says it goes on from the last
-  address.
 - **R8** Registers without a model answer from their descriptions; the radio blocks have no
   description, and the super watchdog is not modelled.
 - **R9** Floating point of the standard library is not checked across host platforms; the NAT's
