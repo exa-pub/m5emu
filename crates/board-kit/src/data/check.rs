@@ -91,7 +91,7 @@ fn unfollowed(p: &PartSpec, r: &Role) -> Option<(&'static str, &'static str)> {
         (p.dc.is_some(), r.display, "dc", "is no display"),
         (p.busy.is_some(), r.display || r.spi, "busy", "has no BUSY output the board follows"),
         (p.te.is_some(), r.display, "te", "is no display"),
-        (p.int.is_some(), r.touch, "int", "is no touch panel (the interrupt of another chip is an `input` from its `int`)"),
+        (p.int.is_some(), r.touch || listed, "int", "is no touch panel (the interrupt of another chip is an `input` from its `int`)"),
         (p.int_from.is_some(), r.touch, "int_from", "is no touch panel"),
         (p.loopback.is_some(), p.din.is_some() && p.dout.is_some(), "loopback", "does not both play and record"),
         (!p.chip_inputs.is_empty(), r.hook || r.inputs, "chip_inputs", "has no inputs of its own"),

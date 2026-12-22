@@ -46,7 +46,8 @@ part = [
   # GPIO 18 high cuts the camera's supply: the sensor is powered down
   { id = "camera", chip = "gc0308", bus = "sccb", address = 0x21, dvp = "dvp", pwdn = 18 },
   # SDO to ground: 0x68; the BMM150 (U3) on its auxiliary interface
-  { id = "imu", chip = "bmi270", bus = "sys", address = 0x68, int = 16 },
+  # its INT1 is on GPIO16; the BMI270 model drives no interrupt
+  { id = "imu", chip = "bmi270", bus = "sys", address = 0x68 },
   { id = "mag", chip = "bmm150", behind = "imu", address = 0x10 },
 ]
 key = [{ id = "key", pin = 41 }]
