@@ -41,8 +41,8 @@ parts = [
 name = "tactility"
 seconds = 10
 script = """
-7.0 touch 250 190 1
-7.2 touch 250 190 0
+7.0 touch 265 208 1
+7.2 touch 265 208 0
 """
 console = ["Tactility v0.9.0 on"]
 notes = "Tactility's own drivers from its devicetree: the SDMMC card, the FT6336 and the ILI9341; a tap on Continue leaves the language page."

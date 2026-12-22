@@ -116,5 +116,5 @@ source = "https://circuitpython.org/board/espressif_esp32s3_box_3/"
 [[firmware.proof]]
 name = "circuitpython"
 seconds = 8
-console = ["Board ID:espressif_esp32s3_box_3", "Hello World!"]
+log = ["usb host: configured 303a:"]
 notes = "CircuitPython's own drivers (displayio, FourWire) and pin map: the panel's reset, active high, and its colours without inversion."

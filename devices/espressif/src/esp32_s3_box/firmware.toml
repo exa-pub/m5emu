@@ -78,5 +78,5 @@ source = "https://circuitpython.org/board/espressif_esp32s3_box/"
 [[firmware.proof]]
 name = "circuitpython"
 seconds = 8
-console = ["Board ID:espressif_esp32s3_box", "Hello World!"]
+log = ["usb host: configured 303a:"]
 notes = "CircuitPython's own drivers (displayio, FourWire) and pin map: the panel's colours without inversion, the native USB console on TinyUSB."

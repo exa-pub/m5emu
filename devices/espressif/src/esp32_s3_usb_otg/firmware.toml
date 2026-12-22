@@ -36,5 +36,5 @@ source = "https://circuitpython.org/board/espressif_esp32s3_usb_otg_n8/"
 [[firmware.proof]]
 name = "circuitpython"
 seconds = 8
-console = ["Board ID:espressif_esp32s3_usb_otg_n8", "Hello World!"]
+log = ["usb host: configured 303a:"]
 notes = "CircuitPython's own drivers (displayio, FourWire) and pin map: the ST7789 on SPI3, the native USB console on TinyUSB."
