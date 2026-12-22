@@ -32,6 +32,10 @@ mod snapshot;
 mod crash;
 #[cfg(test)]
 mod api_spec;
+#[cfg(test)]
+mod board_props;
+#[cfg(test)]
+mod hostile;
 
 /// The release version when the build was given one (CI sets `M5EMU_VERSION`), else the crate's.
 const VERSION: &str = match option_env!("M5EMU_VERSION") { Some(v) => v, None => concat!(env!("CARGO_PKG_VERSION"), "-dev") };
@@ -281,13 +285,13 @@ fn parse_args() -> Result<Options, String> {
             "--chip-rev" => o.chip_rev = Some(match value("--chip-rev")?.as_str() { "1" => 1, "3" => 3, v => return Err(format!("--chip-rev {v}: 1 or 3")) }),
             "--mac" => {
                 let v = value("--mac")?;
-                let bytes: Vec<u8> = v.split(':').filter_map(|b| u8::from_str_radix(b, 16).ok()).collect();
-                o.mac = bytes.try_into().map_err(|_| format!("--mac {v}: expected six hexadecimal octets"))?;
+                let bytes: Result<Vec<u8>, _> = v.split(':').map(|b| u8::from_str_radix(b, 16)).collect();
+                o.mac = bytes.unwrap_or_default().try_into().map_err(|_| format!("--mac {v}: expected six hexadecimal octets"))?;
             }
             "--elf" => o.elf = Some(value("--elf")?),
             "--ble" => o.ble = true,
             "--coprocessor" => o.coprocessor = Some(value("--coprocessor")?),
-            "--seconds" => o.seconds = Some(value("--seconds")?.parse().map_err(|_| "--seconds needs a number")?),
+            "--seconds" => o.seconds = Some(value("--seconds")?.parse().ok().filter(|s| (0.0..1e9).contains(s)).ok_or("--seconds needs a number of seconds")?),
             "--fast" => o.fast = true,
             "--no-jit" => o.no_jit = true,
             "--console" => {
@@ -457,6 +461,9 @@ fn drive<C: Chip>(m: &mut Machine<C>, o: &Options, boot: &mut Boot, limit: u64, 
                 Stop::Unimplemented(pc, raw) => { m.host_log(format!("instruction {raw:#08x} at {pc:#010x} ({}) is not implemented: stopped; reset to restart", m.sym(pc))); m.host.paused = true; }
                 other => { let regs = m.dump_regs(); m.host_log(format!("stopped: {other:?}\n{regs}")); m.host.paused = true; }
             }
+        } else if !m.host.paused {
+            m.max_cycles = limit;
+            m.run_switched_off();
         } else {
             m.host_idle();
             std::thread::sleep(Duration::from_millis(20));
@@ -466,7 +473,7 @@ fn drive<C: Chip>(m: &mut Machine<C>, o: &Options, boot: &mut Boot, limit: u64, 
             match request {
                 HostRequest::Pause => { m.host.paused = true; m.host_log("paused"); }
                 HostRequest::Resume => { m.host.paused = false; }
-                HostRequest::Power(false) => m.host_log("the board switched off"),
+                HostRequest::Power(false) => { m.switch_off(); m.host_log("the board switched off"); }
                 HostRequest::Power(true) => {
                     // a cold start: the chip comes out of power-on reset
                     m.bus.request_reset(chip::RST_POWERON);
@@ -490,7 +497,7 @@ fn drive<C: Chip>(m: &mut Machine<C>, o: &Options, boot: &mut Boot, limit: u64, 
         }
         if m.bus.cycles() >= limit || m.bus.cycles() >= m.pause_at || m.script_ended() { break; }
         // with nobody to resume it, a stopped machine is the end of the run
-        if !o.web && (m.host.paused || !m.host.powered) { break; }
+        if !o.web && m.host.paused { break; }
         if let Some(path) = &o.flash_file { if saved_at.elapsed() > Duration::from_secs(5) { save_flash(m, path); *saved_at = std::time::Instant::now(); } }
     }
     Ok(())
@@ -683,6 +690,7 @@ fn run_on<C: Chip>(mut o: Options, device: board_kit::Device) -> Result<(), Stri
         emu_snap::Snap::snap(&mut m, &mut loader);
         loader.finish().map_err(|e| format!("{path}: {e}"))?;
         boot = boot_mode(&m);
+        m.host.powered = m.bus.board_ref().powered();
         m.host_log(format!("{path}: the machine as it was at {:.6} s", m.seconds()));
         if let Some(script) = &o.script {
             m.load_script(&std::fs::read_to_string(script).map_err(|e| format!("{script}: {e}"))?)?;

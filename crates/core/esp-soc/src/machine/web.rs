@@ -104,13 +104,8 @@ impl<S: Soc> Machine<S> {
     /// machine runs and from `host_idle` while it does not.
     pub(super) fn web_push(&mut self) {
         let Some(w) = self.web.clone() else { return };
-        // the board's supply is the board's business; the front-end stops and restarts the chip
-        let powered = self.bus.board_ref().powered();
-        if powered != self.host.powered {
-            self.host.powered = powered;
-            self.host.requests.push(HostRequest::Power(powered));
-            self.max_cycles = 0;
-        }
+        // a page's switch works while the run is paused too
+        self.check_power();
         // console
         self.drain_console();
         if self.ws.uart0_sent > self.console.uart0.len() { self.ws.uart0_sent = 0; }
@@ -162,7 +157,7 @@ impl<S: Soc> Machine<S> {
         }
     }
 
-    /// Serve the host while execution is suspended (paused, powered off): input is accepted
+    /// Serve the host while execution is suspended (paused): input is accepted
     /// and state is published, time stands still.
     pub fn host_idle(&mut self) {
         self.web_poll_input();

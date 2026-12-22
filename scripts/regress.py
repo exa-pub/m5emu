@@ -108,6 +108,8 @@ CONTENT = 0.005       # a picture whose pixels differ from its dominant colour o
                       # more than DIFF in less than this share of them shows nothing: blank
 PROOF_FIELDS = {"device", "name", "seconds", "boot", "script", "args", "coprocessor", "elf", "console", "log", "absent",
                 "screen", "blank", "qr", "resets", "tolerance", "pixels", "notes"}
+# A scripted input the board or the world would not take (a key it does not have).
+REFUSED = re.compile(r"\[script\] refused: ")
 # What firmware prints when it crashes (ESP-IDF's panic handler, abort, assert, stack checks):
 # a proof whose firmware crashed fails, whatever else it printed.
 CRASH = re.compile(r"Guru Meditation Error|abort\(\) was called|assert failed: |\*\*\*ERROR\*\*\* A stack overflow|Stack smashing protect failure")
@@ -445,6 +447,10 @@ def check(p, args, run, code, out, r):
             r["mips"] = int(m.group(2)) / r["wall"] / 1e6
     problems = []
     r["complaints"] = complaints.unexplained(guest, KNOWN)
+    # an input the board or the world refused never reached the firmware: the proof did not do what it says
+    refused = list(dict.fromkeys(l for l in log.splitlines() if REFUSED.match(l)))
+    if refused:
+        problems.append("a scripted input was refused: " + "; ".join(refused[:3]))
     if args.strict and r["complaints"]:
         problems.append(f"{len(r['complaints'])} unexplained complaints: " + ", ".join(repr(c[:100]) for c in r["complaints"][:3]))
     if code != 0:

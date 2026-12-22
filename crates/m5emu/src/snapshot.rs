@@ -8,12 +8,12 @@
 //! is not in the file and is compiled again.
 //!
 //! The file: `MAGIC`, the format version (u32), the header's length (u32) and its text
-//! (`key value` lines), then the state.
+//! (`key value` lines, the state's digest among them), then the state.
 use std::io::Write;
 
 const MAGIC: &[u8] = b"m5emu snapshot\n";
 /// The layout of the file around the state; the state's own layout is the build's.
-const FORMAT: u32 = 1;
+const FORMAT: u32 = 2;
 
 /// What a machine was built from: one `key value` per line, in a fixed order.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -62,7 +62,7 @@ pub fn build_id(version: &str) -> String {
 }
 
 pub fn write(path: &str, id: &Identity, state: &[u8]) -> Result<(), String> {
-    let header = id.text();
+    let header = format!("{}state {}\n", id.text(), digest(state));
     let mut out = Vec::with_capacity(MAGIC.len() + 8 + header.len() + state.len());
     out.extend_from_slice(MAGIC);
     out.extend_from_slice(&FORMAT.to_le_bytes());
@@ -85,8 +85,12 @@ pub fn read(path: &str) -> Result<(Identity, Vec<u8>), String> {
     if format != FORMAT { return Err(format!("{path}: snapshot format {format}, this emulator reads format {FORMAT}")); }
     let n = word(4)? as usize;
     let header = rest.get(8..8 + n).ok_or_else(|| format!("{path}: the file ends early"))?;
-    let id = Identity::parse(std::str::from_utf8(header).map_err(|_| format!("{path}: bad header"))?)?;
-    Ok((id, rest[8 + n..].to_vec()))
+    let mut id = Identity::parse(std::str::from_utf8(header).map_err(|_| format!("{path}: bad header"))?).map_err(|e| format!("{path}: {e}"))?;
+    let state = &rest[8 + n..];
+    // a damaged state may still load, into a machine that never was
+    if id.get("state") != Some(&digest(state)) { return Err(format!("{path}: the file is damaged (its state does not match its digest)")); }
+    id.0.retain(|(k, _)| k != "state");
+    Ok((id, state.to_vec()))
 }
 
 /// `--save-snapshot [SECONDS:]FILE`: where (emulated seconds, the run's end when left out) and to
@@ -118,6 +122,30 @@ mod tests {
         b.0[2].1 = "6".into();
         assert_eq!(a.mismatch(&b).unwrap(), "seed: this run 1, the snapshot 2");
         assert_eq!(Identity::parse(&a.text()).unwrap(), a);
+    }
+
+    /// A file with any one byte changed, or cut anywhere, is refused, and never panics.
+    #[test]
+    fn a_damaged_file_is_refused() {
+        let path = std::env::temp_dir().join(format!("m5emu-damaged-{}.snap", std::process::id()));
+        let path = path.to_str().unwrap();
+        let mut id = Identity::new();
+        id.add("device", "core2-v1.3");
+        id.add("seed", "1");
+        write(path, &id, &[7; 100]).unwrap();
+        assert_eq!(read(path).unwrap(), (id.clone(), vec![7; 100]));
+        let whole = std::fs::read(path).unwrap();
+        for at in 0..whole.len() {
+            std::fs::write(path, &whole[..at]).unwrap();
+            assert!(read(path).is_err(), "cut at {at}");
+            for flip in [1, 0x20, 0x80] {
+                let mut d = whole.clone();
+                d[at] ^= flip;
+                std::fs::write(path, &d).unwrap();
+                assert!(read(path).map_or(true, |(i, _)| i.mismatch(&id).is_some()), "byte {at} ^ {flip:#x}");
+            }
+        }
+        std::fs::remove_file(path).unwrap();
     }
 
     #[test]

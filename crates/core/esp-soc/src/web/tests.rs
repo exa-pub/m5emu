@@ -355,3 +355,62 @@ fn the_speaker_s_last_seconds_are_a_wav_file() {
     assert_eq!(&body[..44], &crate::audio::wav_header(100, 2, frames as u64));
     assert_eq!(&body[body.len() - 8..], [7, 0, 0xf9, 0xff, 8, 0, 0xf8, 0xff]);
 }
+
+/// Browsers send a large message in fragments, and may ping between them.
+#[test]
+fn a_fragmented_message_arrives_whole() {
+    let web = socket_web();
+    let mut connection = Connection::new(&web);
+    connection.handshake(None);
+    assert!(connection.head().starts_with("HTTP/1.1 101"));
+    let part = |opcode: u8, last: bool, payload: &[u8]| { let mut f = masked_frame(opcode, payload); if !last { f[0] &= 0x7f; } f };
+    for f in [part(2, false, &[7, 1, 2]), part(9, true, b"still there"), part(0, false, &[3]), part(0, true, &[4, 5]), part(1, true, b"after")] { connection.socket.write_all(&f).unwrap(); }
+    connection.expect_frame(10, b"still there");
+    let deadline = std::time::Instant::now() + Duration::from_secs(3);
+    let mut text = Vec::new();
+    while text.is_empty() && std::time::Instant::now() < deadline { text = web.poll_incoming(); std::thread::sleep(Duration::from_millis(2)); }
+    assert_eq!(text, ["after"]);
+    assert_eq!(web.poll_incoming_bin(), [vec![7, 1, 2, 3, 4, 5]]);
+    // a continuation of nothing ends the connection
+    connection.socket.write_all(&part(0, true, b"x")).unwrap();
+    assert_eq!(connection.socket.read(&mut [0; 8]).unwrap(), 0);
+}
+
+fn request(web: &WebServer, head: &str, body: &[u8]) -> String {
+    let mut c = Connection::new(web);
+    write!(c.socket, "{head} HTTP/1.1\r\nHost: localhost\r\nContent-Length: {}\r\n\r\n", body.len()).unwrap();
+    c.socket.write_all(body).unwrap();
+    c.head()
+}
+
+/// A malformed parameter is refused, not replaced by a default: an image goes where it was meant to.
+#[test]
+fn an_upload_with_a_bad_parameter_is_refused() {
+    let web = socket_web();
+    for bad in ["/api/firmware?offset=0xzz", "/api/firmware?offset=", "/api/firmware?offset=-1", "/api/firmware?offset=4294967295", "/api/camera?width=ten&height=1", "/api/sd"] {
+        assert!(request(&web, &format!("POST {bad}"), &[0xe9, 0]).starts_with("HTTP/1.1 400"), "{bad}");
+    }
+    assert!(request(&web, "POST /api/firmware", &[]).starts_with("HTTP/1.1 400"));
+    assert!(web.poll_incoming_bin().is_empty());
+    for _ in 0..8 { assert!(request(&web, "POST /api/firmware?offset=0x10000", &[0xe9, 0]).starts_with("HTTP/1.1 200")); }
+    assert!(request(&web, "POST /api/firmware", &[0xe9]).starts_with("HTTP/1.1 503"), "more than the machine has room for");
+    assert_eq!(web.poll_incoming_bin()[0], [6, 0, 0, 1, 0, 0xe9, 0]);
+}
+
+/// A client that asks for a picture and never reads it holds up no one: the machine publishes on.
+#[test]
+fn a_client_that_does_not_read_its_picture_does_not_stop_the_machine() {
+    let web = socket_web();
+    let (w, h) = (2000u16, 2000u16);
+    let mut f = vec![1];
+    f.extend_from_slice(&w.to_le_bytes()); f.extend_from_slice(&h.to_le_bytes()); f.resize(5 + w as usize * h as usize * 2, 0);
+    web.set_frame(f);
+    let mut c = Connection::new(&web);
+    write!(c.socket, "GET /api/screenshot.bmp HTTP/1.1\r\nHost: localhost\r\n\r\n").unwrap();
+    // the answer has begun, and is larger than what the sockets hold
+    c.socket.read_exact(&mut [0; 1]).unwrap();
+    let (tx, rx) = mpsc::channel();
+    let other = web.clone();
+    std::thread::spawn(move || { other.set_state("on".into()); let _ = tx.send(()); });
+    rx.recv_timeout(Duration::from_secs(2)).expect("the server's lock is held while the client is written to");
+}

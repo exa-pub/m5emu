@@ -223,6 +223,7 @@ paths:
         "400": { $ref: "#/components/responses/BadRequest" }
         "403": { $ref: "#/components/responses/ForeignOrigin" }
         "413": { $ref: "#/components/responses/TooLarge" }
+        "503": { $ref: "#/components/responses/Busy" }
 
   /api/sd:
     post:
@@ -240,6 +241,7 @@ paths:
         "400": { $ref: "#/components/responses/BadRequest" }
         "403": { $ref: "#/components/responses/ForeignOrigin" }
         "413": { $ref: "#/components/responses/TooLarge" }
+        "503": { $ref: "#/components/responses/Busy" }
 
   /api/camera:
     post:
@@ -266,6 +268,7 @@ paths:
         "400": { $ref: "#/components/responses/BadRequest" }
         "403": { $ref: "#/components/responses/ForeignOrigin" }
         "413": { $ref: "#/components/responses/TooLarge" }
+        "503": { $ref: "#/components/responses/Busy" }
 
 components:
   responses:
@@ -279,10 +282,19 @@ components:
             properties:
               ok: { type: boolean, const: true }
     BadRequest:
-      description: The request has no Host header, more than one, or one that is not a valid host and port
+      description: >-
+        The request has no Host header, more than one, or one that is not a valid host and port (as
+        text); or a parameter or the body cannot be what the endpoint takes (as JSON)
       content:
         text/plain:
           schema: { type: string }
+        application/json:
+          schema: { $ref: "#/components/schemas/Refusal" }
+    Busy:
+      description: The machine has not taken the uploads before this one yet; nothing was queued
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Refusal" }
     ForeignOrigin:
       description: >-
         The request addresses the emulator by a name it does not know (not an IP address, not
