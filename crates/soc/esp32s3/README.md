@@ -37,7 +37,7 @@ in the [catalog](../../../docs/catalog.md).
 - The octal flash of `flash = "octal"` devices answers MXIC's OPI commands.
 - A store to the mask ROM changes nothing and raises no exception (inferred from esp-dsp, which
   rewrites the ROM's FFT table on every S3).
-- Timing is an estimate: the cost of a cache miss is derived from the SPI clock
+- Timing is estimated: the cost of a cache miss is derived from the SPI clock
   and read mode the firmware programs, and both CPUs share one cache model and wait for each
   other's misses. The DCache is taken to have 8 ways, cache maintenance
   (invalidate, write-back) leaves the models' contents alone, and misses do not queue behind each
@@ -45,7 +45,7 @@ in the [catalog](../../../docs/catalog.md).
 - WiFi MAC timers, guesses: the TBTT interrupt comes its early time (0x6003_5030 bits 31:16)
   before the TBTT; one TSF serves every TSF index, and the TSF timers compare with its low 32
   bits; a timer fires once per arming.
-- LCD_CAM in RGB mode: the shift a DMA restart inside a frame causes is a guess.
+- LCD_CAM in RGB mode: how far a DMA restart inside a frame shifts it is a guess.
 - BLE on the chip's own controller (the C3's too): the clock counts on through a modem sleep; the scan's channel order, the active-scan
   flag, how long a connection event listens, and a central's choice of PDU and WinOffset are
   inferred, not read from the ROM (listed in [lc.rs](../../core/esp-soc/src/ble/lc.rs)); a PDU
