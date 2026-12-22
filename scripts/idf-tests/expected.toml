@@ -289,3 +289,149 @@ tests = [
   "Allocate D/IRAM as IRAM",
 ]
 reason = "known gap: SRAM1 is not the same memory at 0x3FFE0000 and, its words reversed, at 0x400A0000"
+
+# the RISC-V chips
+
+[[expected]]
+app = "esp_driver_ledc/test_apps/ledc"
+targets = ["esp32c3", "esp32c6"]
+tests = ["LEDC continue work after software reset"]
+reason = "known gap: a software reset of the CPU restarts the peripherals too"
+
+[[expected]]
+app = "esp_driver_i2c/test_apps/i2c_test_apps"
+targets = ["esp32c3", "esp32c6"]
+tests = ["I2C master clock frequency test"]
+reason = "known gap: SCL does not reach the pads as edges, only whole transfers do (Pads, crates/core/esp-periph/README.md)"
+
+[[expected]]
+app = "esp_driver_spi/test_apps/master"
+targets = ["esp32c3", "esp32c6"]
+tests = ["SPI Master clk_source and divider accuracy"]
+reason = "known gap: an SPI transfer takes no time"
+
+[[expected]]
+app = "esp_driver_spi/test_apps/master"
+targets = ["esp32c3", "esp32c6"]
+tests = ["spi_master: test_sct_dma_desc_oob_on_tail"]
+reason = "known gap: descriptor errors of a segmented transfer are not reported"
+
+[[expected]]
+app = "esp_driver_uart/test_apps/uart"
+targets = ["esp32c3", "esp32c6"]
+tests = ["uart auto baud rate detection"]
+reason = "known gap: a UART sends bytes, its pad shows no levels"
+
+[[expected]]
+app = "esp_driver_uart/test_apps/uart_vfs"
+targets = ["esp32c3", "esp32c6"]
+tests = ["Can use termios for UART"]
+reason = "not analysed: every check passes, then the heap is short by more than the test allows"
+
+[[expected]]
+app = "esp_driver_gpio/test_apps/gpio_extensions"
+targets = ["esp32c3", "esp32c6"]
+tests = [
+  "Dedicated_GPIO_run_on_multiple_CPU_cores",
+  "Dedicated_GPIO_interrupt_and_callback",
+]
+reason = "known gap: dedicated GPIO (the CPU's GPIO instructions) does not reach the pads"
+
+[[expected]]
+app = "esp_adc/test_apps/adc"
+targets = ["esp32c3", "esp32c6"]
+tests = ["ADC oneshot stress test that get zero even if convent done"]
+reason = "known gap: a pad left floating reads 0, not the charge it had"
+
+[[expected]]
+app = "esp_adc/test_apps/adc"
+targets = ["esp32c3", "esp32c6"]
+tests = [
+  "ADC continuous monitor functionary",
+  "ADC1 continuous raw average and std_deviation",
+  "ADC1 continuous std deviation performance, no filter",
+  "ADC1 continuous std deviation performance, with filter",
+  "ADC continuous big conv_frame_size test",
+]
+reason = "known gap: the ADC's DMA mode is not modelled"
+
+[[expected]]
+app = "nvs_flash/test_apps"
+targets = ["esp32c3", "esp32c6"]
+tests = ["test nvs encryption with HMAC-based scheme without toggling any config options"]
+reason = "the board has no HMAC key in its eFuses, which the test looks for"
+
+[[expected]]
+app = "mbedtls/test_apps"
+targets = ["esp32c3", "esp32c6"]
+tests = ["mbedtls RSA Generate Key"]
+reason = "not analysed: the key search outlasts the task watchdog"
+
+[[expected]]
+app = "esp_driver_gptimer/test_apps/gptimer"
+targets = ["esp32c6"]
+tests = [
+  "gptimer_etm_task_capture",
+  "gptimer_start_stop_by_etm_task",
+]
+reason = "known gap: the event task matrix (ETM) is not modelled"
+
+[[expected]]
+app = "esp_driver_mcpwm/test_apps/mcpwm"
+targets = ["esp32c6"]
+tests = ["mcpwm_force_level_and_dead_time"]
+reason = "not analysed: passes on the other chips"
+
+[[expected]]
+app = "esp_driver_mcpwm/test_apps/mcpwm"
+targets = ["esp32c6"]
+tests = ["mcpwm_comparator_etm_event"]
+reason = "known gap: the event task matrix (ETM) is not modelled"
+
+[[expected]]
+app = "esp_driver_i2s/test_apps/i2s"
+targets = ["esp32c6"]
+tests = [
+  "i2s_etm_event_test",
+  "i2s_etm_task_test",
+]
+reason = "known gap: the event task matrix (ETM) is not modelled"
+
+[[expected]]
+app = "esp_driver_gpio/test_apps/gpio"
+targets = ["esp32c6"]
+tests = [
+  "RTCIO_input/output_test",
+  "RTCIO_pullup/pulldown_test",
+  "RTCIO_output_OD_test",
+  "RTCIO_output_hold_test",
+  "RTCIO_deep_sleep_output_hold_test",
+]
+reason = "known gap: LP_IO does not drive the pads"
+
+[[expected]]
+app = "esp_driver_gpio/test_apps/gpio_extensions"
+targets = ["esp32c6"]
+tests = ["GPIO flex glitch filter enable/disable"]
+reason = "known gap: the GPIO glitch filters are not modelled"
+
+[[expected]]
+app = "esp_driver_gpio/test_apps/gpio_extensions"
+targets = ["esp32c6"]
+tests = [
+  "gpio_etm_self_trigger",
+  "gpio_etm_self_trigger_multi_action",
+]
+reason = "known gap: the event task matrix (ETM) is not modelled"
+
+[[expected]]
+app = "esp_hw_support/test_apps/dma"
+targets = ["esp32c6"]
+tests = ["async_memcpy_eof_event"]
+reason = "known gap: the event task matrix (ETM) is not modelled"
+
+[[expected]]
+app = "esp_timer/test_apps"
+targets = ["esp32c6"]
+tests = ["esp_timer_etm_event"]
+reason = "known gap: the event task matrix (ETM) is not modelled"

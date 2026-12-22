@@ -12,47 +12,47 @@
 #   board     the board of boards.toml it runs on, <target>-<board> (the bare <target>)
 #   fixture   the app runs all its tests at boot, without a menu
 #   timeout   emulated seconds a test may take (60; a test's own [timeout=N] when longer)
-#   subset    names --subset selects by
+#   subset    names --subset selects by: `nightly` for the ESP32 and S3, `nightly-riscv` for the others
 
 [[app]]
 path = "esp_driver_gptimer/test_apps/gptimer"
 targets = ["esp32", "esp32s3", "esp32c3", "esp32c5", "esp32c6", "esp32p4", "esp32s31"]
-subset = ["nightly"]
+subset = ["nightly", "nightly-riscv"]
 
 [[app]]
 path = "esp_driver_ledc/test_apps/ledc"
 targets = ["esp32", "esp32s3", "esp32c3", "esp32c5", "esp32c6", "esp32p4", "esp32s31"]
-subset = ["nightly"]
+subset = ["nightly", "nightly-riscv"]
 
 [[app]]
 path = "esp_driver_mcpwm/test_apps/mcpwm"
 targets = ["esp32", "esp32s3", "esp32c5", "esp32c6", "esp32p4", "esp32s31"]
-subset = ["nightly"]
+subset = ["nightly", "nightly-riscv"]
 
 [[app]]
 path = "esp_driver_pcnt/test_apps/pulse_cnt"
 targets = ["esp32", "esp32s3", "esp32c5", "esp32c6", "esp32p4", "esp32s31"]
-subset = ["nightly"]
+subset = ["nightly", "nightly-riscv"]
 
 [[app]]
 path = "esp_driver_rmt/test_apps/rmt"
 targets = ["esp32", "esp32s3", "esp32c3", "esp32c5", "esp32c6", "esp32p4", "esp32s31"]
-subset = ["nightly"]
+subset = ["nightly", "nightly-riscv"]
 
 [[app]]
 path = "esp_driver_i2s/test_apps/i2s"
 targets = ["esp32", "esp32s3", "esp32c3", "esp32c5", "esp32c6", "esp32p4", "esp32s31"]
-subset = ["nightly"]
+subset = ["nightly", "nightly-riscv"]
 
 [[app]]
 path = "esp_driver_i2c/test_apps/i2c_test_apps"
 targets = ["esp32", "esp32s3", "esp32c3", "esp32c5", "esp32c6", "esp32p4", "esp32s31"]
-subset = ["nightly"]
+subset = ["nightly", "nightly-riscv"]
 
 [[app]]
 path = "esp_driver_spi/test_apps/master"
 targets = ["esp32", "esp32s3", "esp32c3", "esp32c5", "esp32c6", "esp32p4", "esp32s31"]
-subset = ["nightly"]
+subset = ["nightly", "nightly-riscv"]
 
 [[app]]
 path = "esp_driver_spi/test_apps/slave"
@@ -70,6 +70,7 @@ targets = ["esp32s3", "esp32c3", "esp32c5", "esp32c6", "esp32p4"]
 path = "esp_driver_uart/test_apps/uart"
 targets = ["esp32", "esp32s3", "esp32c3", "esp32c5", "esp32c6", "esp32p4", "esp32s31"]
 answers = [["select to test 'uart' or 'lp_uart' port", "uart"]]
+subset = ["nightly-riscv"]
 
 [[app]]
 path = "esp_driver_uart/test_apps/uart_vfs"
@@ -89,7 +90,7 @@ targets = ["esp32s3", "esp32c3", "esp32c5", "esp32c6", "esp32p4"]
 [[app]]
 path = "esp_driver_gpio/test_apps/gpio"
 targets = ["esp32", "esp32s3", "esp32c3", "esp32c5", "esp32c6", "esp32p4", "esp32s31"]
-subset = ["nightly"]
+subset = ["nightly", "nightly-riscv"]
 
 [[app]]
 path = "esp_driver_gpio/test_apps/gpio_extensions"
@@ -213,6 +214,7 @@ targets = ["esp32p4"]
 [[app]]
 path = "esp_driver_ppa/test_apps"
 targets = ["esp32p4"]
+subset = ["nightly-riscv"]
 
 [[app]]
 path = "esp_driver_isp/test_apps/isp"
@@ -252,7 +254,7 @@ targets = ["esp32p4", "esp32c5"]
 [[app]]
 path = "esp_hw_support/test_apps/dma"
 targets = ["esp32", "esp32s3", "esp32c3", "esp32c5", "esp32c6", "esp32p4"]
-subset = ["nightly"]
+subset = ["nightly", "nightly-riscv"]
 
 [[app]]
 path = "esp_hw_support/test_apps/dma2d"
@@ -261,6 +263,7 @@ targets = ["esp32p4"]
 [[app]]
 path = "esp_hw_support/test_apps/esp_hw_support_unity_tests"
 targets = ["esp32", "esp32s3", "esp32c3", "esp32c5", "esp32c6", "esp32p4", "esp32s31"]
+subset = ["nightly-riscv"]
 
 [[app]]
 path = "esp_hw_support/test_apps/rtc_clk"
@@ -284,17 +287,18 @@ subset = ["nightly"]
 path = "freertos/test_apps/freertos"
 targets = ["esp32", "esp32s3", "esp32c3", "esp32c5", "esp32c6", "esp32p4", "esp32s31"]
 config = "default"
-subset = ["nightly"]
+subset = ["nightly", "nightly-riscv"]
 
 [[app]]
 path = "esp_system/test_apps/esp_system_unity_tests"
 targets = ["esp32", "esp32s3", "esp32c3", "esp32c5", "esp32c6", "esp32p4", "esp32s31"]
 config = "default"
-subset = ["nightly"]
+subset = ["nightly", "nightly-riscv"]
 
 [[app]]
 path = "esp_timer/test_apps"
 targets = ["esp32", "esp32s3", "esp32c3", "esp32c5", "esp32c6", "esp32p4", "esp32s31"]
+subset = ["nightly-riscv"]
 
 [[app]]
 path = "esp_rom/test_apps/rom_tests"
@@ -331,11 +335,12 @@ config = "default"
 path = "hal/test_apps/crypto"
 targets = ["esp32", "esp32s3", "esp32c3", "esp32c5", "esp32c6", "esp32p4"]
 fixture = true
-subset = ["nightly"]
+subset = ["nightly", "nightly-riscv"]
 
 [[app]]
 path = "esp_security/test_apps/crypto_drivers"
 targets = ["esp32", "esp32s3", "esp32c3", "esp32c5", "esp32c6", "esp32p4", "esp32s31"]
+subset = ["nightly-riscv"]
 
 [[app]]
 path = "mbedtls/test_apps"
