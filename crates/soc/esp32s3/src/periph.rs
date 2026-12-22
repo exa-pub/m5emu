@@ -993,12 +993,7 @@ impl Peripherals {
         match spi0.read(0xec) & 3 {
             // the driver's 80 MHz test takes the extra dummy off the eye: its pattern repeats
             2 if self.spi1.psram_mode != esp_periph::PsramMode::Quad => { let (m, n) = delay(0xc0, 0xc4); [false, S3_PSRAM_80M_DTR.misses(m, n, 0)] }
-            // a quad PSRAM's table and read (EBh) are the flash's; its eye is taken to be as well
-            // (guess: no log of a real board with one at 120 MHz was found)
-            3 => {
-                let at = |mode, num| { let (m, n) = delay(mode, num); S3_FLASH_120M_STR.misses(m, n, self.spi1.flash_extra_dummy()) };
-                [self.spi1.flash_cr2 == 0 && at(0xac, 0xb0), self.spi1.psram_mode == esp_periph::PsramMode::Quad && at(0xc0, 0xc4)]
-            }
+            3 if self.spi1.flash_cr2 == 0 => { let (m, n) = delay(0xac, 0xb0); [S3_FLASH_120M_STR.misses(m, n, self.spi1.flash_extra_dummy()), false] }
             _ => [false; 2],
         }
     }

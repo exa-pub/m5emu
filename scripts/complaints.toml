@@ -221,3 +221,8 @@ why = "The first start with an empty card: ESP-Claw copies its files there, Tact
 class = "silicon"
 match = ["^driver: starting .* took \\d+ ms", "^app_scheduler: .*using default stack depth", "^esp_psram: Virtual address not enough for PSRAM", "^SD_HOST: input line delay not supported", "^DUMMY_CODEC: PA control disabled"]
 why = "Remarks on Tactility's start time and stack sizes, its codec without an amplifier pin, the ESP32's 4 MB PSRAM window (IDF esp_psram.c), and an SD host without input delay (IDF sd_host_sdmmc.c)."
+
+[[complaint]]
+class = "gap"
+match = ["^W MSPI Timing: tuning fail, best point is fallen back to index 2"]
+why = "A quad PSRAM at 120 MHz (StackChan with Tactility) reads well at every sampling point: only octal PSRAM and quad flash have a data eye (crates/core/esp-periph/src/mspi_eye.rs, whose test covers the flash's own tuning)."
