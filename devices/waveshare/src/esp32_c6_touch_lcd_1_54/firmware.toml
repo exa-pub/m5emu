@@ -73,6 +73,7 @@ notes = "image inside: merged-binary.bin (merged, flash 16 MB)"
 device = "esp32-c6-touch-lcd-1.54"
 name = "xiaozhi"
 seconds = 8
+scroll = true
 console = ["State: starting -> wifi_configuring", "Wi-Fi Configuration Mode"]
 notes = "xiaozhi starts its configuration access point and shows it."
 
@@ -80,5 +81,6 @@ notes = "xiaozhi starts its configuration access point and shows it."
 device = "esp32-c6-lcd-1.54"
 name = "xiaozhi"
 seconds = 8
+scroll = true
 console = ["State: starting -> wifi_configuring", "Wi-Fi Configuration Mode"]
 notes = "The board without the touch panel: the same build runs (its touch set-up fails quietly)."

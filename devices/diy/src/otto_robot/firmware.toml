@@ -15,6 +15,7 @@ notes = "zip holds merged-binary.bin (10533124 B, sha256 ccbc163c6e3d8b8d7c07682
 device = "otto-robot"
 name = "xiaozhi"
 seconds = 8
+scroll = true
 script = """
 5.0 board {"t":"key","name":"boot","down":true}
 5.2 board {"t":"key","name":"boot","down":false}

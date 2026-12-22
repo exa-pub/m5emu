@@ -30,6 +30,7 @@ notes = "image inside: merged-binary.bin (merged, flash 16 MB)"
 [[firmware.proof]]
 name = "xiaozhi"
 seconds = 16
+scroll = true
 script = """
 13.0 board {"t":"key","name":"boot","down":true}
 13.2 board {"t":"key","name":"boot","down":false}

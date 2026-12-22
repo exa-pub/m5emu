@@ -564,6 +564,12 @@ impl Board {
         }
         for (pin, level) in edges { self.contact(pin, !level); }
     }
+    /// The level the board gives a pin the SoC does not drive: what a part drives, else the pull on
+    /// the board; `None` when it floats.
+    pub fn level_of(&self, pin: u8) -> Option<bool> {
+        let (up, down) = self.board_pulls();
+        self.input_levels().iter().rev().find(|l| l.0 == pin).map(|l| l.1).or(if up >> pin & 1 != 0 { Some(true) } else { (down >> pin & 1 != 0).then_some(false) })
+    }
     pub fn with_speaker(mut self, pin: u8) -> Self { self.speaker_pin = Some(pin); self }
     /// A part on a UART: it hears the SoC's TX pin `soc_tx` and drives its RX pin `soc_rx`
     /// (`Wiring::uart_power` supplies it). `--debug modem` makes it say what it does.

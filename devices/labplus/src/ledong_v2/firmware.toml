@@ -27,6 +27,7 @@ notes = "the release's own source and build (scripts/build.py, ESP-IDF 6.1) with
 [[firmware.proof]]
 name = "xiaozhi"
 seconds = 8
+scroll = true
 script = """
 5.0 board {"t":"key","name":"a","down":true}
 5.2 board {"t":"key","name":"a","down":false}

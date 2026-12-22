@@ -11,7 +11,7 @@ use esp_periph::{fabric::{Clocks, Fabric, Part}, pcnt::Pcnt};
 use esp_periph::mac_time::MacTimeBlock;
 use esp_periph::regi2c::AnalogRegs;
 use esp_periph::{device_set, mmio, Device, DeviceSet, Dispatch, Misc, RegRam, WriteEffect, NO_SOURCE};
-use esp_periph::{Aes, Efuse, Gpio, GpSpi, I2s, Ledc, LedcLayout, Mcpwm, Rsa, Sha, Systimer, TimerGroup, Uart, UartLayout, UsbSerialJtag, SpiMem};
+use esp_periph::{Aes, Efuse, Gpio, GpSpi, I2s, Ledc, LedcLayout, Mcpwm, Rsa, Sha, Systimer, TimerGroup, Uart, UartLayout, uart::UartPads, UsbSerialJtag, SpiMem};
 use esp32c6::periph::{AssistDebug, GdmaC6, LpSys};
 
 /// The CPU clock the model counts in. The C5 runs at up to 240 MHz (`Kconfig.cpu`); ESP-IDF's
@@ -720,7 +720,7 @@ impl Peripherals {
         match addr >> 12 {
             0x91 => if off >= 0xd4 {
                 self.fabric.dirty = true;
-                for from in 0..2 { self.uart[from].tapped = (0..2).any(|to| self.uart_hears(to, from)); }
+                self.uart_pads().route();
             }
             0x90 => if let Some(pin) = off.checked_sub(0x0).map(|o| o / 4).filter(|&n| n < 29) {
                 self.gpio.0.set_pad(pin as u8, v);
@@ -747,23 +747,13 @@ impl Peripherals {
     fn uart_clocks(&mut self) {
         for n in 0..2 {
             let hz = Uart::sclk_hz(self.pcr.read(4 + 12 * n as u32), [48_000_000, 17_500_000, 80_000_000, 0]);
-            self.uart[n].set_tx_clock(hz, CPU_HZ / 15);
-            self.uart[n].cycles_per_tick = CPU_HZ as f64 / hz.max(1) as f64;
+            self.uart[n].set_source(hz, CPU_HZ, 15);
         }
     }
-    /// UART `to` receives from the pad UART `from` transmits on (UnRXD_IN and UnTXD_OUT have one number).
-    fn uart_hears(&self, to: usize, from: usize) -> bool {
-        const SIGNAL: [u32; 2] = [6, 9];
-        let g = &self.gpio.0;
-        g.loops(SIGNAL[to], SIGNAL[from])
-    }
-    /// The bytes that have left a UART reach the receivers that hear it.
-    fn uart_deliver(&mut self) {
-        for from in 0..2 {
-            if self.uart[from].left.is_empty() { continue; }
-            let bytes = std::mem::take(&mut self.uart[from].left);
-            for to in 0..2 { if self.uart_hears(to, from) { self.uart[to].host_input(&bytes); } }
-        }
+    /// The UARTs as the pads connect them.
+    fn uart_pads(&mut self) -> UartPads<'_, 2> {
+        let [uart0, uart1] = &mut self.uart;
+        UartPads { uarts: [uart0, uart1], gpio: &self.gpio.0, signals: [6, 9] }
     }
     /// Let the signals between the peripherals and the pads follow what happened up to now.
     #[inline]
@@ -783,8 +773,8 @@ impl Peripherals {
             Part { outputs: (80, 6), inputs: &[(80, 9, 0)], device: mcpwm },
             Part { outputs: (13, 5), inputs: &[], device: i2s_clocks },
             Part { outputs: (0, 0), inputs: &[(101, 16, 0), (76, 4, 32)], device: pcnt },
-            Part { outputs: (0, 0), inputs: &[(6, 1, 0)], device: uart0 },
-            Part { outputs: (0, 0), inputs: &[(9, 1, 0)], device: uart1 },
+            Part { outputs: (6, 1), inputs: &[(6, 1, 0)], device: uart0 },
+            Part { outputs: (9, 1), inputs: &[(9, 1, 0)], device: uart1 },
         ], clock.cycles());
         self.refresh_optional(0x14);
     }
@@ -882,7 +872,7 @@ impl Peripherals {
         if self.pmu.busy() { return self.sleep_tick(cycles); }
         Dispatch::tick(self, cycles);
         self.take_wdt_resets();
-        self.uart_deliver();
+        self.uart_pads().deliver();
         self.i2s_clocks.tick(cycles);
         if self.fabric.watched() || !self.gpio.0.input_changes.is_empty() { self.settle_signals(); }
     }

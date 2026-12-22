@@ -38,6 +38,7 @@ notes = "Variant V1 (SH8601). image inside: merged-binary.bin (merged, flash 16 
 [[firmware.proof]]
 name = "xiaozhi"
 seconds = 8
+scroll = true
 script = """
 6.0 board {"t":"key","name":"boot","down":true}
 6.2 board {"t":"key","name":"boot","down":false}
@@ -59,6 +60,7 @@ notes = "Variant V2 (CO5300). image inside: merged-binary.bin (merged, flash 16 
 [[firmware.proof]]
 name = "xiaozhi"
 seconds = 8
+scroll = true
 script = """
 6.0 board {"t":"key","name":"boot","down":true}
 6.2 board {"t":"key","name":"boot","down":false}

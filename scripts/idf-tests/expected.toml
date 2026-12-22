@@ -68,26 +68,8 @@ reason = "known gap: GP-SPI slaves are not modelled"
 [[expected]]
 app = "esp_driver_uart/test_apps/uart"
 targets = ["esp32", "esp32s3"]
-tests = [
-  "uart read write test",
-  "uart tx with ringbuffer test",
-  "uart int state restored after flush",
-  "uart in one-wire mode",
-  "uart auto baud rate detection",
-]
-reason = "known gap: what a UART sends does not come back through a pad or CONF0.LOOPBACK"
-
-[[expected]]
-app = "esp_driver_uart/test_apps/uart_vfs"
-targets = ["esp32", "esp32s3"]
-tests = [
-  "can read from stdin",
-  "CRs are removed from the stdin correctly",
-  "read with uart driver (blocking)",
-  "read with uart driver (non-blocking)",
-  "Can use termios for UART",
-]
-reason = "known gap: what a UART sends does not come back through CONF0.LOOPBACK"
+tests = ["uart auto baud rate detection"]
+reason = "known gap: the console's UART drives its pad through the IO MUX, and only signals the GPIO matrix puts on a pad reach other peripherals (Pads, crates/core/esp-periph/README.md)"
 
 [[expected]]
 app = "esp_driver_uart/test_apps/uhci"
@@ -203,12 +185,6 @@ app = "nvs_flash/test_apps"
 targets = ["esp32s3"]
 tests = ["test nvs encryption with HMAC-based scheme without toggling any config options"]
 reason = "the board has no HMAC key in its eFuses, which the test looks for"
-
-[[expected]]
-app = "heap/test_apps/heap_tests"
-targets = ["esp32", "esp32s3"]
-tests = ["heap caps minimum free bytes monitoring"]
-reason = "not analysed: the assertion at line 188 of test_malloc_caps.c"
 
 [[expected]]
 app = "ulp/test_apps/ulp_fsm"

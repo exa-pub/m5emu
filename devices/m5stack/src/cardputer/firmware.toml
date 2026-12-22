@@ -64,6 +64,7 @@ notes = "image: merged-binary.bin (7616373 bytes, sha256 57aeb12133f1a415..., me
 [[firmware.proof]]
 name = "xiaozhi"
 seconds = 15
+scroll = true
 console = ["WifiConfigurationAp: Access Point started with SSID Xiaozhi-3502", "StateMachine: State: starting -> wifi_configuring"]
 
 [[firmware]]
@@ -81,6 +82,7 @@ notes = "image: merged-binary.bin (7616373 bytes, sha256 598b3411c369a125..., me
 device = "cardputer-adv"
 name = "xiaozhi"
 seconds = 10
+scroll = true
 console = ["StateMachine: State: starting -> wifi_configuring"]
 notes = "Wi-Fi setup screen."
 

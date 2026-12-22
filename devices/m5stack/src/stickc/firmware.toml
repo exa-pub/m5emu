@@ -79,11 +79,11 @@ name = "ble"
 seconds = 30
 args = ["--debug", "ble"]
 script = """
-6.0 press 37 1500
-10.0 press 37 1500
-14.0 press 37 1500
-18.0 press 37 1500
-22.0 press 37 4000
+6.8 press 37 1500
+10.8 press 37 1500
+14.8 press 37 1500
+18.8 press 37 1500
+22.8 press 37 4000
 """
 log = ["[ble-config] SCAN_RSP name=\"M5-135\"", "channel=37 type=ADV_IND AdvA=24:0a:c4:4d:35:03 flags=0x06", "channel=39 type=ADV_IND", "advertising PDUs sent"]
 notes = "Button A through the IMU, RTC, microphone, IR and WiFi pages to the BLE page: its Arduino BLE server advertises on the world's air (ADV_IND on 37, 38 and 39, its name \"M5-135\" in the scan response) and the page shows \"BLE disconnect\" with that name."

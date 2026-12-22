@@ -14,5 +14,6 @@ notes = "image: merged-binary.bin (11374509 bytes, sha256 440797fe7dbf952d..., m
 [[firmware.proof]]
 name = "xiaozhi"
 seconds = 7
+scroll = true
 console = ["ESP-Mosaico v1.2 detected", "BQ27220 ready", "CST9220 touch controller initialized", "Alert [gear] Wi-Fi Configuration Mode"]
 notes = "V1.2 by its eFuse user data; the CO5300 AMOLED on GP-SPI2 in QSPI mode, its chip select and two data lines on pads above 48, shows Wi-Fi configuration mode."

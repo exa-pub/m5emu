@@ -50,6 +50,7 @@ notes = "image: merged-binary.bin (11353086 bytes, sha256 dddeb07bcf8aa73e..., m
 device = "esp-vocat"
 name = "xiaozhi"
 seconds = 8
+scroll = true
 script = """
 6.0 board {"t":"key","name":"boot","down":true}
 6.2 board {"t":"key","name":"boot","down":false}
@@ -61,6 +62,7 @@ notes = "With GPIO 48 low the switched codec does not answer, so xiaozhi takes t
 device = "esp-vocat-v1.0"
 name = "xiaozhi"
 seconds = 8
+scroll = true
 script = """
 6.0 board {"t":"key","name":"boot","down":true}
 6.2 board {"t":"key","name":"boot","down":false}

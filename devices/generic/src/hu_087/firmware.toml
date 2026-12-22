@@ -14,4 +14,5 @@ notes = "zip holds merged-binary.bin (8949709 B, sha256 866ce47cdfcc1e918f752b76
 [[firmware.proof]]
 name = "xiaozhi"
 seconds = 15
+scroll = true
 console = ["WifiConfigurationAp: Access Point started with SSID Xiaozhi-3502", "StateMachine: State: starting -> wifi_configuring"]

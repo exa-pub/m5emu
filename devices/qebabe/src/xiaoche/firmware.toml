@@ -15,6 +15,7 @@ notes = "the fork publishes the board's source, no image of it; the 128 x 64 SSD
 [[firmware.proof]]
 name = "xiaozhi"
 seconds = 8
+scroll = true
 script = """
 5.0 board {"t":"key","name":"boot","down":true}
 5.2 board {"t":"key","name":"boot","down":false}

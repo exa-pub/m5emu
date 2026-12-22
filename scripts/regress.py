@@ -36,6 +36,11 @@ Verdict. It is strict, so that a proof fails when what it claims breaks:
       half the share of the golden's pixels that differ from its dominant colour or from black,
       so a screen of either colour never passes; catalog.py --check refuses a golden with
       under 0.5 % such pixels unless the proof says `blank` and has console or log lines;
+    - `scroll` is for a screen with a line that scrolls, whose phase at the end of the run moves
+      with the firmware's timing: when such a screenshot differs from the golden, the run goes on
+      for 30 s from a snapshot, a picture every 43 ms; each band of rows that move (at most two
+      thirds of the screen) must be the golden's at some moment, give or take a pixel to the side, and
+      the still rows must be the golden's, a band to half of its own content;
     - `qr` is the text of a QR code the screen shows, read from the screenshot (scripts/qr.py): it
       reads only from a picture that is not mirrored, whole and in true colours;
     - scripted inputs come at or after the proof's `boot`.
@@ -104,10 +109,13 @@ PIXELS = 0.08         # share of the picture's pixels allowed to differ by more 
 DIFF = 64             # what counts as a differing pixel (largest channel difference)
 SEED = "1"
 EPOCH = "1767225600"  # 2026-01-01 00:00:00 UTC
+SCROLL_FOR = 30       # how long a run goes on to look for the golden's phase of a line that scrolls (s)
+SCROLL_STEP = 0.043   # and at which moments (s): not a multiple of a frame's time, or every picture
+                      # may show a frame half sent
 CONTENT = 0.005       # a picture whose pixels differ from its dominant colour or from black by
                       # more than DIFF in less than this share of them shows nothing: blank
 PROOF_FIELDS = {"device", "name", "seconds", "boot", "script", "args", "coprocessor", "elf", "console", "log", "absent",
-                "screen", "blank", "qr", "resets", "tolerance", "pixels", "notes"}
+                "screen", "blank", "qr", "resets", "tolerance", "pixels", "scroll", "notes"}
 # A scripted input the board or the world would not take (a key it does not have).
 REFUSED = re.compile(r"\[script\] refused: ")
 # What firmware prints when it crashes (ESP-IDF's panic handler, abort, assert, stack checks):
@@ -191,6 +199,8 @@ def check_proofs(fw_path, firmware, devices):
                 errors.append(f"{where}: blank must be true or false")
             elif p.get("blank") and not (p.get("console") or p.get("log")):
                 errors.append(f"{where}: a blank screen proves nothing alone: blank needs console or log lines")
+            if not isinstance(p.get("scroll", False), bool) or (p.get("scroll") and p.get("blank")):
+                errors.append(f"{where}: scroll must be true or false, and a blank screen has no line that scrolls")
             if "coprocessor" in p and p["coprocessor"] not in {f.get("file") or f.get("url", "").rsplit("/", 1)[-1] for f in firmware}:
                 errors.append(f"{where}: coprocessor {p['coprocessor']} is not a file of this firmware.toml")
             golden = GOLDEN / dev / f"{p.get('name')}.png"
@@ -198,8 +208,8 @@ def check_proofs(fw_path, firmware, devices):
                 errors.append(f"{where}: no golden tests/golden/{dev}/{p.get('name')}.png (python3 scripts/regress.py --update {dev})")
             elif p.get("screen", True):
                 errors.extend(f"{where}: {e}" for e in golden_problems(read_png(golden), p))
-            elif "blank" in p:
-                errors.append(f"{where}: blank says what the screen shows, and this proof checks no screen")
+            elif "blank" in p or "scroll" in p:
+                errors.append(f"{where}: {'blank' if 'blank' in p else 'scroll'} says what the screen shows, and this proof checks no screen")
             if not p.get("screen", True) and not p.get("console") and not p.get("log"):
                 errors.append(f"{where} checks nothing: no screen and no console or log lines")
     return errors
@@ -311,6 +321,59 @@ def compare(a, b):
         total += sum(d)
         differ += sum(1 for i in range(0, len(d), 3) if max(d[i:i + 3]) > DIFF)
     return total / (aw * ah * 3), differ / (aw * ah)
+
+
+def moving(pics):
+    """The rows that change from one moment of a run to another, as (first, last + 1); rows a
+    still one apart belong together."""
+    w, h, first = pics[0]
+    rows = [y for y in range(h) if any(compare((w, 1, [p[2][y]]), (w, 1, [first[y]]))[1] for p in pics[1:])]
+    bands = []
+    for y in rows:
+        if bands and y - bands[-1][1] <= 1:
+            bands[-1][1] = y + 1
+        else:
+            bands.append([y, y + 1])
+    return bands
+
+
+def near(a, b):
+    """The share of pixels of two pictures of a scrolling line that differ, where a pixel may
+    also be its neighbour to the left or right: scaled down, the same text at a place between
+    two pixels gives other ones."""
+    w, h, _ = a
+    far = lambda r, x, s, y: any(abs(r[3 * x + k] - s[3 * y + k]) > DIFF for k in range(3))
+    differ = 0
+    for ra, rb in zip(a[2], b[2]):
+        for x in range(w):
+            if far(ra, x, rb, x):
+                beside = [y for y in (x - 1, x + 1) if 0 <= y < w]
+                differ += all(far(ra, x, rb, y) for y in beside) or all(far(rb, x, ra, y) for y in beside)
+    return differ / (w * h)
+
+
+def scrolled(pics, golden, p):
+    """The verdict on a screen with lines that scroll, from pictures of many moments of one run:
+    (problems, the still rows' difference, the picture judged). Every band of rows that move is
+    taken whole from the moment it is most like the golden's; the still rows and each band must
+    pass on their own, so that a line does not make up for what the rest lacks. (None, None,
+    None) when nothing moves or more than two thirds of the rows do: no line that scrolls."""
+    w, h, rows = pics[0]
+    bands = moving(pics) if (w, h) == golden[:2] else []
+    if not 0 < sum(b - a for a, b in bands) <= h * 2 / 3:
+        return None, None, None
+    rows, still = list(rows), [y for y in range(h) if not any(a <= y < b for a, b in bands)]
+    got, want = ((w, len(still), [r[y] for y in still]) for r in (rows, golden[2]))
+    diff, (tol, pix) = compare(got, want), limits(want, p)
+    problems = [f"the still rows differ: mean {diff[0]:.1f}, {diff[1]:.1%} of pixels (max {pix:.1%})"] if diff[0] > tol or diff[1] > pix else []
+    for a, b in bands:
+        want = (w, b - a, golden[2][a:b])
+        least, best = min(((near((w, b - a, q[2][a:b]), want), k) for k, q in enumerate(pics)))
+        rows[a:b] = pics[best][2][a:b]
+        # half of the text right, as for a whole picture; `pixels` is a share of one
+        if least > content(want) / 2:
+            problems.append(f"rows {a}-{b - 1} differ at every moment, at best {least:.1%} of pixels (max {content(want) / 2:.1%})")
+    return problems, diff, (w, h, rows)
 
 
 def dominant(pic):
@@ -432,7 +495,7 @@ def base_cmd(args, device, v=None):
         (["--mutate", args.mutate] if getattr(args, "mutate", None) else []) + (v.extra if v else [])
 
 
-def check(p, args, run, code, out, r):
+def check(p, args, run, code, out, r, v=None):
     """Judge a finished run by what it printed, its exit code and its screenshot; returns the
     result. `run` holds the run's streams: `out` is the guest's console (m5emu's stdout: the
     chip's and a co-processor's UARTs and USB), `err` the emulator's log (stderr: its own lines,
@@ -497,11 +560,43 @@ def check(p, args, run, code, out, r):
             got = thumbnail(*read_png(shot))
             write_png(out / f"{p['name']}.thumb.png", *got)
             bad, diff = verdict(got, read_png(golden), p)
+            # a dead screen has nothing that scrolls, and a run that went wrong otherwise fails anyway
+            if bad and diff and p.get("scroll") and not problems and content(got) >= CONTENT:
+                left, apart, whole = scrolled([got] + later(p, args, v), read_png(golden), p)
+                if left == []:
+                    write_png(out / f"{p['name']}.thumb.png", *whole)
+                    bad, diff, r["scrolled"] = [], apart, True
+                elif left:
+                    bad.append("nor does it as its lines scroll on: " + "; ".join(left))
             problems += bad
             r["diff"] = diff
     if problems:
         r["status"], r["why"] = "FAIL", "; ".join(problems)
     return r
+
+
+def later(p, args, v):
+    """The screen (as thumbnails) at the moments after a proof's end: its run once more, saved
+    there, and a branch of it for every moment."""
+    images, _ = image_args(p)
+    with tempfile.TemporaryDirectory(prefix="m5emu-regress-") as tmp:
+        tmp = pathlib.Path(tmp)
+        script = []
+        if p.get("script"):
+            (tmp / "script").write_text(p["script"])
+            script = ["--script", str(tmp / "script")]
+        ends = [p["seconds"] + SCROLL_STEP * k for k in range(1, round(SCROLL_FOR / SCROLL_STEP) + 1)]
+        (tmp / "branches").write_text("".join(json.dumps({"name": str(k), "seconds": round(end, 3), "stdout": str(tmp / "out"),
+            "stderr": str(tmp / "err"), "screenshot": str(tmp / f"{k}.png")}) + "\n" for k, end in enumerate(ends)))
+        base = base_cmd(args, p["device"], v)
+        for cmd in (["--seconds", str(p["seconds"]), "--save-snapshot", str(tmp / "end")] + script,
+                    ["--load-snapshot", str(tmp / "end"), "--branches", str(tmp / "branches"), "--branch-jobs", "1"]):
+            try:
+                if subprocess.run(base + cmd + images, capture_output=True, timeout=args.timeout, cwd=ROOT, env=v.environ()).returncode != 0:
+                    return []
+            except subprocess.TimeoutExpired:
+                return []
+        return [thumbnail(*read_png(f)) for f in (tmp / f"{k}.png" for k in range(len(ends))) if f.exists()]
 
 
 def prepare(p, args, v):
@@ -615,7 +710,7 @@ def run_proof(p, args, v):
     keep(out, p["name"], *streams)
     run = {"out": streams[0].decode(errors="replace"), "err": streams[1].decode(errors="replace")}
     r["wall"], r["code"] = time.monotonic() - start + (booted[3] if booted else 0.0), code
-    return unrated(check(p, args, record(p, out, cmd, run, booted, r), code, out, r))
+    return unrated(check(p, args, record(p, out, cmd, run, booted, r), code, out, r, v))
 
 
 def record(p, out, cmd, run, booted, r, head=""):
@@ -705,7 +800,7 @@ def run_group(group, args, jobs, v):
             ends = [f.stat().st_mtime for f in logs if f.exists()]
             r.update(branched=True, wall=(max(ends) - started if ends else wall) + (booted[3] if booted else 0.0))
             head = f"# branch {p['name']}{' (trunk: ' + trunk.strip()[-300:] + ')' if code != 0 else ''}\n"
-            results.append(unrated(check(p, args, record(p, out, cmd, run, booted, r, head), code, out, r)))
+            results.append(unrated(check(p, args, record(p, out, cmd, run, booted, r, head), code, out, r, v)))
     return results
 
 
@@ -983,7 +1078,7 @@ def main():
             for r in f.result():
                 results.append(r)
                 tag = f"[{r['variant']}] " if first else ""
-                print(f"  {r['status']:7} {tag}{r['device']}/{r['name']} ({r['wall']:.0f} s{', branched' if r['branched'] else ''}{', from a snapshot' if r['snapshot'] else ''}){'  ' + r['why'] if r['why'] else ''}", flush=True)
+                print(f"  {r['status']:7} {tag}{r['device']}/{r['name']} ({r['wall']:.0f} s{', branched' if r['branched'] else ''}{', from a snapshot' if r['snapshot'] else ''}{', scrolled' if r.get('scrolled') else ''}){'  ' + r['why'] if r['why'] else ''}", flush=True)
     for r in results:
         r["_out"] = next(v.out for v in passes if v.label == r["variant"]) / r["device"]
     for r in results:

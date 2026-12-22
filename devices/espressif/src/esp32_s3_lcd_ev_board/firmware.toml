@@ -56,6 +56,7 @@ notes = "image: merged-binary.bin (11374509 bytes, sha256 2a843ac53fb02f2f..., m
 device = "esp32-s3-lcd-ev-board-v1.4"
 name = "xiaozhi"
 seconds = 15
+scroll = true
 console = ["BoxAudioCodec: BoxAudioDevice initialized", "WifiConfigurationAp: Access Point started with SSID Xiaozhi-3502", "StateMachine: State: starting -> wifi_configuring"]
 
 [[firmware]]
@@ -75,6 +76,7 @@ status_notes = "on the v1.4 sub-board the build's panel set-up fails (no panel h
 device = "esp32-s3-lcd-ev-board"
 name = "xiaozhi"
 seconds = 12
+scroll = true
 console = ["StateMachine: State: starting -> wifi_configuring"]
 notes = "Wi-Fi setup screen on the v1.5 sub-board."
 

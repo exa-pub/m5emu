@@ -247,7 +247,9 @@ impl SocBus {
     /// Follow the CPU clock the SYSTEM registers select (`cache::cpu_hz`).
     pub(crate) fn refresh_cpu_clock(&mut self) {
         let hz = crate::cache::cpu_hz(&self.periph);
-        if self.cpu_clock.set_hz(hz) && self.debug.has("clock") {
+        let changed = self.cpu_clock.set_hz(hz);
+        self.periph.uart_clocks();
+        if changed && self.debug.has("clock") {
             eprintln!("[clock] {:.6} s: CPU at {} MHz", self.cycles as f64 / crate::periph::CPU_HZ as f64, hz as f64 / 1e6);
         }
     }

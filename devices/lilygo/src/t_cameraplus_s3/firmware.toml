@@ -46,6 +46,7 @@ notes = "image: merged-binary.bin (10052877 bytes, sha256 d8d384fea34dfd5a..., m
 [[firmware.proof]]
 name = "xiaozhi"
 seconds = 15
+scroll = true
 console = ["LilygoTCameraPlusS3Board: Get sy6970 chip ID: 0x08", "ov2640: Detected Camera sensor PID=0x26", "Tcamerapluss3AudioCodec: Tcamerapluss3AudioCodec initialized", "WifiConfigurationAp: Access Point started with SSID Xiaozhi-3502", "StateMachine: State: starting -> wifi_configuring"]
 
 [[firmware]]
@@ -63,6 +64,7 @@ notes = "image: merged-binary.bin (10052877 bytes, sha256 3f789cb2bee1078a..., m
 device = "t-cameraplus-s3-v1.2"
 name = "xiaozhi"
 seconds = 10
+scroll = true
 console = ["StateMachine: State: starting -> wifi_configuring"]
 notes = "Wi-Fi setup screen."
 

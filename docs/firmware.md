@@ -1742,7 +1742,7 @@ M5Stack AtomS3R + Echo Base: [firmware.toml](../devices/m5stack/src/atoms3r_echo
 | Firmware | Kind | Version | Chip | Format | Size | SHA-256 | Source | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | [AtomS3R User Demo v0.3](https://m5burner-cdn.m5stack.com/firmware/dc58e57a732c92030d3502db407ddb81.bin) | factory | 0.3 | esp32s3 | merged-bin | 5.3 MB | `d3242a0ba536…` | M5Burner | **proven**: `userdemo` screen, console, 8 s |
-| [xiaozhi v2.6.0 (m5stack-atoms3r-echo-base)](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_m5stack-atoms3r-echo-base.zip) | xiaozhi | 2.6.0 | esp32s3 | zip | 2.4 MB | `25099263d9bf…` | [GitHub 78/xiaozhi-esp32 release v2.6.0](https://github.com/78/xiaozhi-esp32/releases/tag/v2.6.0) | **proven**: `xiaozhi` screen, audio, wifi-setup, 15 s |
+| [xiaozhi v2.6.0 (m5stack-atoms3r-echo-base)](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_m5stack-atoms3r-echo-base.zip) | xiaozhi | 2.6.0 | esp32s3 | zip | 2.4 MB | `25099263d9bf…` | [GitHub 78/xiaozhi-esp32 release v2.6.0](https://github.com/78/xiaozhi-esp32/releases/tag/v2.6.0) | **proven**: `xiaozhi` screen, audio, wifi-setup, 15.03 s |
 | [ESPHome voice satellite (GC9107)](https://github.com/m5stack/esphome-yaml/releases/download/2026.10.0/atoms3r-voice-base-satellite-gc9107.factory.bin) | esphome | 2026.10.0 | esp32s3 | merged-bin | 3.4 MB | `0f6a20fc08d0…` | [GitHub m5stack/esphome-yaml release 2026.10.0](https://github.com/m5stack/esphome-yaml/releases/tag/2026.10.0) | **proven**: `esphome` screen, console, 12 s |
 
 #### m5stack/atoms3r_echo_pyramid
@@ -1837,7 +1837,7 @@ M5Stack Core2: [firmware.toml](../devices/m5stack/src/core2/firmware.toml), [REA
 
 | Firmware | Kind | Version | Chip | Format | Size | SHA-256 | Source | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| [UIFlow2 v2.5.5 (M5Burner)](https://m5burner-cdn.m5stack.com/firmware/06166180a8993dc0047eda7db671ca44.bin) | uiflow2 | 2.5.5 | esp32 | merged-bin | 16.0 MB | `262ec17a3eb8…` | M5Burner | **proven**: `uiflow2` screen, 10 s; `uplink` serial, 25 s; `uplink-walk` serial, 26 s; `downlink-jump` serial, 21 s; `uplink-jump` serial, 21 s |
+| [UIFlow2 v2.5.5 (M5Burner)](https://m5burner-cdn.m5stack.com/firmware/06166180a8993dc0047eda7db671ca44.bin) | uiflow2 | 2.5.5 | esp32 | merged-bin | 16.0 MB | `262ec17a3eb8…` | M5Burner | **proven**: `uiflow2` screen, 10 s; `uplink` serial, 25 s; `uplink-walk` serial, 26 s; `downlink-jump` serial, 45 s; `uplink-jump` serial, 21 s |
 | [UIFlow2 v2.5.5 (GitHub release)](https://github.com/m5stack/uiflow-micropython/releases/download/2.5.5/uiflow-a61a294-esp32-spiram-16mb-core2-v2.5.5-20261118.bin) | uiflow2 | 2.5.5 | esp32 | merged-bin | 16.0 MB | `69a1635b93f9…` | [GitHub m5stack/uiflow-micropython release 2.5.5](https://github.com/m5stack/uiflow-micropython/releases/tag/2.5.5) | **proven**: `uiflow2-release` screen, 10 s |
 | [UIFlow_Core2 v1.15.5](https://m5burner-cdn.m5stack.com/firmware/4ae9f9cfc5e1aa1faacfea9cd0b02283.bin) | uiflow1 | 1.15.5 | esp32 | merged-bin | 12.0 MB | `3b389eea45b2…` | M5Burner | **proven**: `uiflow1` screen, 8 s |
 
@@ -3297,7 +3297,7 @@ Zectrix S3 ePaper 4.2: [firmware.toml](../devices/zectrix/src/s3_epaper_4_2/firm
 
 | Firmware | Kind | Version | Chip | Format | Size | SHA-256 | Source | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| [xiaozhi v2.6.0 zectrix-s3-epaper-4.2](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_zectrix-s3-epaper-4.2.zip) | xiaozhi | 2.6.0 | esp32s3 | zip | 2.9 MB | `795a3c1d6af3…` | [GitHub 78/xiaozhi-esp32 release v2.6.0](https://github.com/78/xiaozhi-esp32/releases/tag/v2.6.0) | **proven**: `xiaozhi` screen, wifi-setup, 15 s |
+| [xiaozhi v2.6.0 zectrix-s3-epaper-4.2](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_zectrix-s3-epaper-4.2.zip) | xiaozhi | 2.6.0 | esp32s3 | zip | 2.9 MB | `795a3c1d6af3…` | [GitHub 78/xiaozhi-esp32 release v2.6.0](https://github.com/78/xiaozhi-esp32/releases/tag/v2.6.0) | **proven**: `xiaozhi` console, 15 s |
 | [Zectrix Note4 EPD demo v1.0.0](https://github.com/itopinion/zectrix-note4-epd-demo/releases/download/v1.0.0/zectrix-note4-epd-demo-v1.0.0.bin) | demo | 1.0.0 | esp32s3 | merged-bin | 1.0 MB | `a3649af06929…` | [GitHub itopinion/zectrix-note4-epd-demo release v1.0.0](https://github.com/itopinion/zectrix-note4-epd-demo/releases/tag/v1.0.0) | **proven**: `demo` screen, keys, 9 s |
 
 ### Zhengchen (`zhengchen`)

@@ -14,5 +14,6 @@ notes = "zip holds merged-binary.bin (8949709 B, sha256 a312a3a24f8235c06308148d
 [[firmware.proof]]
 name = "xiaozhi"
 seconds = 15
+scroll = true
 console = ["EpdDisplay: EPD init", "Access Point started with SSID Xiaozhi-", "Alert [gear] Wi-Fi Configuration Mode"]
 notes = "Wi-Fi configuration mode with its soft AP on the S31's MAC; the e-paper, driven over GP-SPI3 through the AXI DMA, shows the configuration prompt (xiaozhi's main loop goes on once the WS2812 on GPIO 5 has been refreshed through the RMT)."

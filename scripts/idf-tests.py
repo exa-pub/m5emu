@@ -16,8 +16,9 @@ is one) into --cache as <target>/<app>.<config>.bin and .elf; --rebuild builds i
 tree goes away with its container; ccache's files stay in the cache directory.
 
 Runs. The emulator boots the app on the bare board of scripts/idf-tests/boards.toml, reads Unity's
-menu, and forks one run per test (m5emu --branches), so each test starts from a fresh boot. A test
-in stages goes through its resets. `[ignore]` tests are left out, as Espressif's CI leaves them,
+menu, and forks one run per test (m5emu --branches), so each test starts from a fresh boot, where
+Espressif's CI runs an app's tests one after another; the few that need an earlier one have it in
+`before`. A test in stages goes through its resets. `[ignore]` tests are left out, as Espressif's CI leaves them,
 and so are the tests for several boards.
 
 Verdict. Each test is PASS, FAIL, IGNORE (Unity's own skip), CRASH (the chip reset) or TIMEOUT.
@@ -129,10 +130,12 @@ def selected(case, app, args):
     return None
 
 
-def script_of(case, app, t0, timeout):
+def script_of(case, app, t0, timeout, cases=()):
     """What is typed to run a case. Every line has the same time: `waituart0` shifts what follows."""
     end = f"waituart0 {timeout} {DONE} || {PROMPT}"
     lines = []
+    for name in app.get("before", {}).get(case["name"], []):
+        lines += [f"uart0 {next(c['index'] for c in cases if c['name'] == name)}", f"waituart0 {timeout} {DONE}"]
     for stage in range(1, max(case["stages"], 1) + 1):
         lines.append(f"uart0 {case['index']}")
         for prompt, answer in app.get("answers", []): lines += [f"waituart0 10 {prompt}", f"uart0 {answer}"]
@@ -180,7 +183,7 @@ def run_menu(app, args, image, out, left_out):
         limit = re.search(r"\[timeout=(\d+)\]", c["tags"])
         timeout = max(int(limit[1]) if limit else 0, app.get("timeout", 60))
         base = out / f"{c['index']:03}"
-        base.with_suffix(".txt").write_text(script_of(c, app, t0, timeout))
+        base.with_suffix(".txt").write_text(script_of(c, app, t0, timeout, cases))
         branches.append(json.dumps({"name": c["name"], "seconds": t0 + timeout * max(c["stages"], 1) + 5, "script": str(base) + ".txt", "stdout": str(base) + ".out", "stderr": str(base) + ".err"}))
     (out / "branches.jsonl").write_text("\n".join(branches) + "\n")
     cmd = emulator(args, image, app)

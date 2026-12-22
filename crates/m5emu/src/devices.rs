@@ -167,6 +167,31 @@ mod tests {
         assert!(checked >= 9, "{checked} devices built from data");
     }
 
+    /// Pads 34 to 39 of the ESP32 have no pull of their own: a key there reads its resting level
+    /// only from a resistor of the board, and on every chip a key held changes the level.
+    #[test]
+    fn a_key_rests_at_the_other_level_than_held() {
+        use esp_soc::BoardModel as _;
+        let (mut keys, mut input_only) = (0, 0);
+        for d in all() {
+            let mut b = (d.build)();
+            for k in b.keys.iter().filter(|k| k.expander.is_none() && k.pin < 64).map(|k| (k.id, k.pin)).collect::<Vec<_>>() {
+                let (id, (name, pin)) = (d.id(), k);
+                assert_eq!(b.level_of(pin), Some(true), "{id}: key {name} on GPIO {pin} is open and nothing pulls it up");
+                b.host_command(&esp_soc::json::parse_json(&format!(r#"{{"t":"key","name":"{name}","down":true}}"#)).unwrap()).unwrap();
+                assert_eq!(b.level_of(pin), Some(false), "{id}: key {name} on GPIO {pin} is held");
+                b.host_command(&esp_soc::json::parse_json(&format!(r#"{{"t":"key","name":"{name}","down":false}}"#)).unwrap()).unwrap();
+                keys += 1;
+                input_only += usize::from(d.info.chip.soc == "esp32" && (34..40).contains(&pin));
+            }
+            // the keys to the supply are lines of the wiring
+            for k in d.info.wiring.iter().flat_map(|w| &w.key).filter(|k| k.active.is_some_and(|l| l.high()) && !k.toggle) {
+                if let Some(pin) = k.pin { assert_eq!(b.level_of(pin), Some(false), "{}: key {} on GPIO {pin} is open and nothing pulls it down", d.id(), k.id); keys += 1; }
+            }
+        }
+        assert!(keys > 400 && input_only > 20, "{keys} keys, {input_only} on input-only pads");
+    }
+
     #[test]
     fn the_wiring_prints_as_json() {
         let all: serde_json::Value = serde_json::from_str(&wiring("all").unwrap()).unwrap();

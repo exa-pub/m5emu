@@ -41,6 +41,7 @@ notes = "flash 32 MB (image header)"
 [[firmware.proof]]
 name = "xiaozhi-2.1.0"
 seconds = 10
+scroll = true
 console = ["FM6126A: FM6126A initialized successfully", "GdmaDma: Descriptor-chain DMA transfer started - running continuously", "ES7210: Enable TDM mode"]
 notes = "Waveshare's xiaozhi 2.1.0: the FM6126A's two configuration registers bit-banged on the HUB75 pins, then the panel streamed from LCD_CAM; LVGL shows the Wi-Fi setup screen (its status line scrolls)."
 

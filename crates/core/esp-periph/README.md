@@ -15,15 +15,16 @@ the blocks and walks their DMA descriptors.
   (so a byte store to a FIFO register pops a byte); the PMS alignment interrupt is not modelled.
 - GPIO: a pin's level-triggered interrupt shows in GPIO_STATUS and PCPU_INT for as long as its level
   holds, and clearing it there has no effect meanwhile (a guess).
+- GPIO: a pad whose input buffer is off (FUN_IE) reads 0, from ESP-IDF's documentation, not seen on
+  an S3 ([R36](../../../docs/risks.md)).
 - GPIO: SPI2's IO4 to IO7 never drive their pads (inferred, `Gpio::with_quiet_signals`).
 - I2C on the ESP32-S3, C3, C5, C6, P4 and S31: a command list completes after its time on the
   wire (`I2c::with_bus_time`). Clock stretching, the setup and hold times and the glitch filter
   are not counted, and on the C6, C5 and P4, whose divider sits in the clock controller, it is
   taken to be 1 (what IDF sets for buses from 40 kHz up). The classic ESP32's controller still
   completes at once.
-- GP-SPI with DMA_TX_ENA and no GDMA out-link to read : the transaction completes with zeros on MOSI and OUTFIFO_EMPTY_ERR raised;
-  the TRM says a master stops instead (guess from firmware that works on the SenseCAP Watcher).
-- The S3's GP-SPI: two guesses about its idle clock and its DMA, in [gpspi.rs](src/gpspi.rs).
+- GP-SPI: guesses about the S3's idle clock, its DMA and a DMA transmit with no out-link, in
+  [gpspi.rs](src/gpspi.rs).
 - Watchdogs: the RTC watchdog and the timer groups' watchdogs (MWDT) bite on every SoC, the RTC
   watchdog also in its flash-boot mode; the timer groups' flash-boot mode and the
   super watchdog are not modelled: a firmware they would reset runs on.
@@ -41,7 +42,7 @@ the blocks and walks their DMA descriptors.
   line CRCs are not modelled (a width mismatch is a data CRC error); a command
   no card answers reports its timeout at once and CMD_DONE after the response timeout at an assumed
   400 kHz card clock.
-- Pads: only LEDC, MCPWM, RMT and the I2S clocks (not MCLK) reach them.
+- Pads: only LEDC, MCPWM, RMT, UART TXD and I2S clocks reach them by the matrix.
 - Analog calibrations ([regi2c.rs](src/regi2c.rs)) end at once and measure nothing. MSPI sampling
   fails only at the clocks of [mspi_eye.rs](src/mspi_eye.rs). The die is always at 25 °C.
 - Not modelled on any SoC: ULP, flash encryption and secure boot.

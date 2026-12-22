@@ -30,6 +30,7 @@ notes = "image: merged-binary.bin (10052877 bytes, sha256 c523bcc4d5d79cf8..., m
 [[firmware.proof]]
 name = "xiaozhi"
 seconds = 15
+scroll = true
 console = ["LilygoTDisplays3ProMVSRLoraBoard: Get sy6970 chip ID: 0x08", "Tdisplays3promvsrloraAudioCodec: Tdisplays3promvsrloraAudioCodec initialized", "WifiConfigurationAp: Access Point started with SSID Xiaozhi-3502", "StateMachine: State: starting -> wifi_configuring"]
 
 [[firmware]]

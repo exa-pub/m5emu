@@ -14,4 +14,5 @@ notes = "zip holds merged-binary.bin (10052877 B, sha256 dddf11aa5f50c44c53cca6c
 [[firmware.proof]]
 name = "xiaozhi"
 seconds = 15
+scroll = true
 console = ["Detected GC0308 camera", "Wi-Fi Configuration Mode"]

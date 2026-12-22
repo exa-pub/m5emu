@@ -35,6 +35,7 @@ notes = "image: merged-binary.bin (11124461 bytes, sha256 4030606d3fb5d437..., m
 [[firmware.proof]]
 name = "xiaozhi"
 seconds = 8
+scroll = true
 console = ["PY32 ready (version 0x01)", "servo power on", "Wi-Fi Configuration Mode"]
 notes = "The base's PY32 answers and powers the servos (which are not modelled: the neck carries on without their position); the face on the Wi-Fi setup screen."
 
