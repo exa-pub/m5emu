@@ -1,7 +1,7 @@
 # Open risks
 
 What could make the emulator wrong without a test noticing, one line each. The numbers are stable
-and code comments cite them; a risk that is closed leaves the list.
+and code comments cite them; a risk that is closed leaves the list, and its number is not used again.
 
 - **R2** The strongest oracles are manual: lockstep, branch, snapshot and stress tests and the QEMU
   oracle are `#[ignore]`d and run by hand or by the nightly workflow; the arm64 test job does not
@@ -24,16 +24,16 @@ and code comments cite them; a risk that is closed leaves the list.
   threads act on the host's network (`--record` and `--replay` hold it).
 - **R10** JIT edges: code-page versions are u32 and wrap; pc 1 marks an empty slot; the RISC-V
   parity test runs without interrupts.
-- **R12** Lazy device time needs every device's time to be additive; no per-device test checks it.
-- **R15** The web queues are bounded only by the run loop draining them; a flushed code cache keeps
-  its pages.
+- **R12** Lazy device time needs every deadline to be early enough. That a device's time is additive
+  is checked (boards: `crates/m5emu/src/board_props.rs`; registers: `lazy_device_time_changes_nothing`
+  of each SoC); a deadline that is late shows only in the eager lockstep of the nightly job, on one
+  image per SoC, and on the ESP32 and S3 active DMA moves in steps of up to 256 cycles.
+- **R15** Text messages of a page queue without bound until the run loop drains them (uploads are
+  bounded); a flushed code cache keeps its pages.
 - **R16** The P4 and S31 crates depend on the C5 and C6 crates for shared IP; the world depends on
   `esp-periph` for crypto.
 - **R17** Caches are not storage: firmware that forgets cache maintenance around DMA works here and
   fails on silicon ([emu-core](../crates/core/emu-core/README.md#known-discrepancies)).
-- **R20** A complaint is explained by its message, so one about a part this board does not have (an
-  I2C address that does not acknowledge, a card that times out) hides the same message about a
-  part wired wrongly; `python3 scripts/complaints.py --class environment` lists them.
 - **R21** The wiring of about 85 devices is confirmed only by the project whose firmware proves them
   (xiaozhi's board files) and of a few by nothing but one source: `scripts/wiring_sources.py`
   counts 85 % of the wired SoC pins confirmed, 37 % by two sources.
@@ -47,3 +47,9 @@ and code comments cite them; a risk that is closed leaves the list.
   boards are not run, nor is the radio tested. What fails is in `scripts/idf-tests/expected.toml`;
   on the ESP32 and S3, TWAI, touch, the ULPs, SPI slaves and the ADC's DMA have no model, and an SPI
   transfer takes no time.
+- **R33** A complaint is explained by its message, so one about a part this board does not have (an
+  I2C address that does not acknowledge, a card that times out) hides the same message about a
+  part wired wrongly; `python3 scripts/complaints.py --class environment` lists them.
+- **R34** An interrupt the firmware misses shifts what depends on counting them: the picture of a
+  board with an RGB panel and bounce buffers depends on when a flash write falls, here as on
+  hardware, but how long the emulated flash keeps interrupts off is not measured.
