@@ -69,7 +69,11 @@ impl Gpio {
     pub fn with_pins(pins: u8) -> Self { let pins = pins.min(MAX_PINS as u8); Gpio { pins, out: 0, enable: 0, input: Self::mask_of(pins), status: 0, pin: [0; MAX_PINS], func_in_sel: [0x3c; 256], func_out_sel: [0x100; MAX_PINS], ram: RegRam::new(), changes: Vec::new(), strap: 0x0f, input_changes: Vec::new(), pull_up: 0, pull_down: 0, board_pull_up: 0, board_pull_down: 0, open_drain: 0, external_mask: 0, external_levels: 0, int_ena_pins: 0, irq_ena: 0, irq_low: 0, irq_high: 0, recorded: 0, input_select: 0x80, output_mask: 0x1ff, constant_one: 0x38, signal_pads: 0, signal_levels: 0, quiet: (u32::MAX, 0), quiet_pads: 0, input_enable: u64::MAX, rtc_pads: 0, rtc: PadDrive::default(), held_pads: 0, held: PadDrive::default() } }
     /// The output signals `first..=last` leave their pad alone although GPIO_ENABLE is set: with
     /// OEN_SEL 0 the enable is the peripheral's, and these only drive in a mode whose levels no
-    /// model puts on the pads.
+    /// model puts on the pads. Used for SPI2's IO4 to IO7: 106 to 109 on the ESP32-S3, 58 to 61 on
+    /// the P4 (https://github.com/espressif/esp-idf/blob/v5.5.1/components/soc/esp32s3/include/soc/gpio_sig_map.h
+    /// and esp32p4). That SPI2 enables them only while it moves data on eight lines is a guess
+    /// from firmware: xiaozhi v2.6.0 for Waveshare's AMOLED boards routes IO7 to GPIO 0 and reads
+    /// its BOOT key there.
     pub fn with_quiet_signals(mut self, first: u32, last: u32) -> Self { self.quiet = (first, last); self }
     /// Report every pin whose driven level changed: `out & enable` before against after. Both
     /// words matter — a driver that toggles the output *enable* to produce a level (IDF 5.5's
