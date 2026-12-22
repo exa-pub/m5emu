@@ -19,7 +19,7 @@ use esp_periph::fabric::{Clocks, Fabric, Part};
 use esp_periph::pcnt::Pcnt;
 use esp_periph::rtc_io::{self, RtcIo};
 use esp_periph::sleep::{self, Sleep, Woke};
-use esp_periph::{device_set, mmio, Device, DeviceSet, Dispatch, Gpio, Misc, RegRam, Uart, UartLayout, WriteEffect};
+use esp_periph::{device_set, mmio, Device, DeviceSet, Dispatch, Gpio, Misc, RegRam, Uart, UartLayout, uart::UartPads, WriteEffect};
 
 pub const PERIPH_BASE: u32 = 0x3FF0_0000;
 pub const PERIPH_END: u32 = 0x3FF8_0000;
@@ -401,12 +401,17 @@ pub const UART_LAYOUT: UartLayout = UartLayout { thrhd_mask: 0x7f, rxfifo_rst: 1
 /// host types is queued here and enters the 128-byte FIFO as the firmware drains it, the way
 /// a USB bridge delivers a long line over time instead of all at once.
 #[derive(emu_snap::Snap)]
-pub struct Uart32 { pub u: Uart, written: u32, read: u32, pending: std::collections::VecDeque<u8> }
+pub struct Uart32 { pub u: Uart, read: u32, pending: std::collections::VecDeque<u8> }
 impl Default for Uart32 { fn default() -> Self { Self::new() } }
 impl Uart32 {
     /// Bytes let into the FIFO at a time: below every driver's "FIFO full" threshold.
     const CHUNK: usize = 64;
-    pub fn new() -> Self { Uart32 { u: Uart::new(UART_LAYOUT), written: 0, read: 0, pending: Default::default() } }
+    pub fn new() -> Self {
+        // the reset values its baud comes from (`regspec.txt`: CLKDIV, CONF0)
+        let mut u = Uart::new(UART_LAYOUT);
+        for (off, v) in [(0x14, 0x2b6), (0x20, 0x0800_001c)] { u.write(off, v); }
+        Uart32 { u, read: 0, pending: Default::default() }
+    }
     pub fn host_input(&mut self, data: &[u8]) {
         self.pending.extend(data.iter().copied());
         if self.pending.len() > 1 << 20 { let excess = self.pending.len() - (1 << 20); self.pending.drain(..excess); }
@@ -418,7 +423,6 @@ impl Uart32 {
         let n = self.pending.len().min(Self::CHUNK);
         let chunk: Vec<u8> = self.pending.drain(..n).collect();
         self.u.host_input(&chunk);
-        self.written = self.written.wrapping_add(n as u32);
     }
     pub fn irq(&self) -> bool { self.u.irq() }
 }
@@ -431,16 +435,21 @@ impl Device for Uart32 {
                 if had { self.read = self.read.wrapping_add(1); self.feed(); }
                 v
             }
-            0x60 => ((self.read & 0x7f) << 2) | ((self.written & 0x7f) << 13),
+            // MEM_RX_STATUS: the read address, and the write address as far ahead as bytes wait
+            0x60 => ((self.read & 0x7f) << 2) | ((self.read.wrapping_add(self.u.rx_pending() as u32) & 0x7f) << 13),
             _ => self.u.read(off),
         }
     }
     fn write(&mut self, off: u32, v: u32) -> WriteEffect {
         self.u.write(off, v);
-        if off == 0x20 && self.u.rx_pending() == 0 { self.written = 0; self.read = 0; self.feed(); }       // rxfifo_rst
+        if off == 0x20 && self.u.rx_pending() == 0 { self.read = 0; self.feed(); }       // rxfifo_rst
         WriteEffect::NONE
     }
     fn irq_sources(&self) -> u64 { self.u.irq() as u64 }
+    fn clock(&self) -> Option<ClockDomain> { self.u.clock() }
+    fn tick(&mut self, ticks: u64) { self.u.tick(ticks) }
+    fn has_deadline(&self) -> bool { self.u.has_deadline() }
+    fn next_deadline(&self) -> Option<u64> { self.u.next_deadline() }
 }
 
 /// Registers that read back what was written, with a few fixed answers.
@@ -652,7 +661,7 @@ pub struct Peripherals {
     pub btcore: crate::btdm::BtCore,
     /// register RAM behind unmodelled blocks, first-touch logging, pc attribution
     pub misc: Misc,
-    clock: ClockTree<3>,
+    clock: ClockTree<4>,
     last_status: [u32; 4],
     pub intmatrix_dirty: bool,
     /// the signals between the peripherals and the pads (`esp_periph::fabric`)
@@ -664,7 +673,7 @@ pub struct Peripherals {
     i2c_used: [bool; 2],
 }
 
-device_set! { Peripherals; clock: (clock) CPU_HZ, [(ClockDomain::Apb, 3), (ClockDomain::RtcSlow, 1600), (ClockDomain::Cpu, 1)];
+device_set! { Peripherals; clock: (clock) CPU_HZ, [(ClockDomain::Systimer, 15), (ClockDomain::Apb, 3), (ClockDomain::RtcSlow, 1600), (ClockDomain::Cpu, 1)];
     0x00 "DPORT" (dport) => [SRC_FROM_CPU0, SRC_FROM_CPU0 + 1, SRC_FROM_CPU0 + 2, SRC_FROM_CPU0 + 3];
     0x01 "AES" (aes) => [];
     0x02 "RSA" (rsa) => [SRC_RSA];
@@ -776,7 +785,7 @@ impl Peripherals {
                 self.fabric.dirty = true;
             }
             // the pads' interrupts, the matrix; what counts or is captured
-            0x44 if off >= 0x88 => self.fabric.dirty = true,
+            0x44 if off >= 0x88 => { self.fabric.dirty = true; self.uart_pads().route(); }
             0x48 if (0x400..0x4c0).contains(&off) => { self.rtc.io.apply(&self.rtc.ram, 0x400, &mut self.gpio.g); self.apply_holds(); }
             0x48 if off == 0x088 => self.apply_holds(),
             0x48 if off == 0x018 && v & 1 << 31 != 0 => {
@@ -790,6 +799,7 @@ impl Peripherals {
             0x56 if off < 0x800 => self.fabric.dirty = true,
             0x57 | 0x5e | 0x6c => self.fabric.dirty = true,
             0x40 | 0x50 | 0x6e if off == 0x18 => self.fabric.dirty = true,
+            0x40 | 0x50 | 0x6e if off == 0x20 => { self.uart_clocks(); return; }      // CONF0 TICK_REF_ALWAYS_ON
             0x4f | 0x6d => {
                 for (unit, tx, bck, ws) in [(0, true, 23, 25), (0, false, 27, 28), (1, true, 24, 26), (1, false, 164, 165)] {
                     let i2s = &self.i2s[unit];
@@ -803,6 +813,17 @@ impl Peripherals {
             _ => return,
         }
         self.settle_signals();
+    }
+    /// The UARTs' source clocks: APB, or with TICK_REF_ALWAYS_ON (CONF0 bit 27) clear the 1 MHz REF_TICK.
+    pub(crate) fn uart_clocks(&mut self) {
+        // APB follows the CPU below 80 MHz (SOC_CLK_SEL: the crystal or RC_FAST)
+        let apb = self.cpu_hz().min(80_000_000);
+        for u in &mut self.uart { let hz = if u.u.reg(0x20) & 1 << 27 != 0 { apb } else { 1_000_000 }; u.u.set_source(hz, CPU_HZ, 15); }
+    }
+    /// The UARTs as the pads connect them.
+    fn uart_pads(&mut self) -> UartPads<'_, 3> {
+        let [uart0, uart1, uart2] = &mut self.uart;
+        UartPads { uarts: [&mut uart0.u, &mut uart1.u, &mut uart2.u], gpio: &self.gpio.g, signals: [14, 17, 198] }
     }
     /// The pads held now: an RTC pad by its own register's HOLD or RTC_CNTL_HOLD_FORCE, a digital
     /// one by RTC_IO_DIG_PAD_HOLD, FORCE_HOLD or the automatic hold of a deep sleep
@@ -854,9 +875,9 @@ impl Peripherals {
             Part { outputs: (23, 6), inputs: &[], device: i2s },
             Part { outputs: (164, 2), inputs: &[], device: i2s1_rx },
             Part { outputs: (0, 0), inputs: &[(39, 20, 0), (71, 12, 20)], device: pcnt },
-            Part { outputs: (0, 0), inputs: &[(14, 1, 0)], device: &mut uart0.u },
-            Part { outputs: (0, 0), inputs: &[(17, 1, 0)], device: &mut uart1.u },
-            Part { outputs: (0, 0), inputs: &[(198, 1, 0)], device: &mut uart2.u },
+            Part { outputs: (14, 1), inputs: &[(14, 1, 0)], device: &mut uart0.u },
+            Part { outputs: (17, 1), inputs: &[(17, 1, 0)], device: &mut uart1.u },
+            Part { outputs: (198, 1), inputs: &[(198, 1, 0)], device: &mut uart2.u },
         ], clock.cycles());
     }
 
@@ -934,6 +955,7 @@ impl Peripherals {
     pub fn tick(&mut self, cycles: u64) -> bool {
         if self.rtc.sleep.asleep { return self.tick_asleep(cycles); }
         let mut irq = Dispatch::tick(self, cycles);
+        irq |= self.uart_pads().deliver();
         for clocks in &mut self.i2s_clocks { clocks.tick(cycles); }
         if self.fabric.watched() || !self.gpio.g.input_changes.is_empty() {
             let before = (self.pcnt.irq(), self.gpio.g.irq(), self.mcpwm[0].irq_sources() | self.mcpwm[1].irq_sources(), self.rmt.irq());

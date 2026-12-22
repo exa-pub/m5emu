@@ -6,7 +6,7 @@ use emu_core::{ClockDomain, ClockTree};
 use esp_periph::{fabric::{Clocks, Fabric, Part}, pcnt::Pcnt, rtc_io::{self, RtcIo}, sleep::{self, Sleep, Woke}, GpSpi, Ledc, LedcLayout, Mcpwm};
 use esp_periph::{device_set, mmio, Device, DeviceSet, Dispatch, Misc, WriteEffect};
 use esp_periph::mac_time::MacTime;
-pub use esp_periph::{read_desc, reset_cause_name, Aes, DirtyMem, DmaDesc, Efuse, Gdma, GdmaInCh, GdmaOutCh, Gpio, I2s, RegRam, Rmt, RmtTxCh, Rsa, RtcCntl, Sha, SpiMem, SystemRegs, Systimer, Timer, TimerGroup, Uart, UartLayout, UsbSerialJtag,
+pub use esp_periph::{read_desc, reset_cause_name, Aes, DirtyMem, DmaDesc, Efuse, Gdma, GdmaInCh, GdmaOutCh, Gpio, I2s, RegRam, Rmt, RmtTxCh, Rsa, RtcCntl, Sha, SpiMem, SystemRegs, Systimer, Timer, TimerGroup, Uart, UartLayout, uart::UartPads, UsbSerialJtag,
                     APB_HZ, DMA_ADDR_BASE, GDMA_CHANNELS, GDMA_CH_STRIDE, RMT_MEM_WORDS, RST_POWERON, RST_RTCWDT_CPU, RST_RTCWDT_RTC, RST_RTCWDT_SYS, RST_SW_CPU, RST_SW_SYS, RTC_SLOW_HZ, SYSTIMER_HZ, XTAL_HZ};
 use std::collections::HashMap;
 
@@ -691,7 +691,7 @@ impl DeviceSet for Peripherals {
 impl Peripherals {
     pub fn new(mac: [u8; 6]) -> Self {
         Peripherals {
-            usb: UsbSerialJtag::new(CPU_HZ), usb_otg: UsbOtg::new(), uart: [Uart::new(UartLayout::S3), Uart::new(UartLayout::S3), Uart::new(UartLayout::S3)], systimer: Systimer::new(),
+            usb: UsbSerialJtag::new(CPU_HZ), usb_otg: UsbOtg::new(), uart: [0; 3].map(|_| Self::new_uart()), systimer: Systimer::new(),
             timg: [TimerGroup::new(), TimerGroup::new()], intmatrix: IntMatrix::new(), gpio: Gpio::new(), ledc: Ledc::new(LedcLayout::S3), mcpwm: [Mcpwm::new(160, 9), Mcpwm::new(166, 9)], ble_lc: Default::default(), uhci_rx: UhciRx::default(), rtc: RtcCntl::new(),
             efuse: Efuse::new(mac), system: {
                 // every peripheral clocked (SystemRegs::new: PERIP_CLK_EN0/1 all ones) and so out of
@@ -885,6 +885,7 @@ impl Peripherals {
                 if !self.rtc.sw_reset { self.rtc.sw_reset = true; self.rtc.reset_cause = esp_periph::mwdt::reset_cause(g, system); }
             }
         }
+        irq_changed |= self.uart_pads().deliver();
         self.i2s_clocks.tick(cycles);
         if self.fabric.watched() || !self.gpio.input_changes.is_empty() {
             let irqs = |p: &Self| (p.pcnt.irq(), p.gpio.irq(), p.mcpwm[0].irq_sources() | p.mcpwm[1].irq_sources(), p.rmt.irq());
@@ -900,10 +901,11 @@ impl Peripherals {
     fn signals_written(&mut self, block: u32, off: u32, v: u32) {
         match block {
             // the pads' interrupts, the matrix; what counts or is captured
-            0x04 if (0x74..0x620).contains(&off) => self.fabric.dirty = true,
+            0x04 if (0x74..0x620).contains(&off) => { self.fabric.dirty = true; self.uart_pads().route(); }
             0x16 if off < 0x800 => self.fabric.dirty = true,
             0x17 | 0x1e | 0x2c => self.fabric.dirty = true,
             0x00 | 0x10 | 0x2e if off == 0x20 => self.fabric.dirty = true,
+            0x00 | 0x10 | 0x2e if off == 0x78 => { self.uart_clocks(); return; }
             0xc0 if off == 0x20 => self.fabric.dirty = true,
             0x08 => { if !self.rtc_written(off, v) { return; } }
             0x0f | 0x2d => self.i2s_clocked(),
@@ -911,6 +913,23 @@ impl Peripherals {
             _ => return,
         }
         self.settle_signals();
+    }
+    /// A UART with the reset values its baud comes from (`regspec.txt`: CLKDIV, CONF0, CLK_CONF).
+    fn new_uart() -> Uart {
+        let mut u = Uart::new(UartLayout::S3);
+        for (off, v) in [(0x14, 0x2b6), (0x20, 0x1000_001c), (0x78, 0x0370_1000)] { u.write(off, v); }
+        u
+    }
+    /// The UARTs' source clocks: CLK_CONF's divider of the APB clock, RC_FAST or the crystal.
+    pub(crate) fn uart_clocks(&mut self) {
+        // APB follows the CPU below 80 MHz (`soc_clk_sel`: the crystal or RC_FAST)
+        let apb = crate::cache::cpu_hz(self).min(80_000_000);
+        for u in &mut self.uart { u.set_source(Uart::sclk_hz(u.clock_config(), [0, apb, 17_500_000, 40_000_000]), CPU_HZ, 15); }
+    }
+    /// The UARTs as the pads connect them.
+    fn uart_pads(&mut self) -> UartPads<'_, 3> {
+        let [uart0, uart1, uart2] = &mut self.uart;
+        UartPads { uarts: [uart0, uart1, uart2], gpio: &self.gpio, signals: [12, 15, 18] }
     }
     /// The clocks the I2S units put out now. MCLK (signals 21 and 23) is not modelled.
     fn i2s_clocked(&mut self) {
@@ -988,9 +1007,9 @@ impl Peripherals {
             Part { outputs: (166, 6), inputs: &[(169, 9, 0)], device: pwm1 },
             Part { outputs: (22, 11), inputs: &[], device: i2s_clocks },
             Part { outputs: (0, 0), inputs: &[(33, 16, 0)], device: pcnt },
-            Part { outputs: (0, 0), inputs: &[(12, 1, 0)], device: uart0 },
-            Part { outputs: (0, 0), inputs: &[(15, 1, 0)], device: uart1 },
-            Part { outputs: (0, 0), inputs: &[(18, 1, 0)], device: uart2 },
+            Part { outputs: (12, 1), inputs: &[(12, 1, 0)], device: uart0 },
+            Part { outputs: (15, 1), inputs: &[(15, 1, 0)], device: uart1 },
+            Part { outputs: (18, 1), inputs: &[(18, 1, 0)], device: uart2 },
         ], clock.cycles());
         for block in [0x1e, 0x2c] { self.refresh_optional(block); }
     }

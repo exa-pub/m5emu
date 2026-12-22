@@ -7,6 +7,8 @@
 #   test_env  the runners' special hardware this board has: tests of other environments are left out
 #   answers   [prompt, answer] pairs typed after a test was picked
 #   options   options for m5emu
+#   before    {test = [tests to run first in the same boot]}, for one that measures the heap and passes
+#             only once others have used it
 #   board     the board of boards.toml it runs on, <target>-<board> (the bare <target>)
 #   fixture   the app runs all its tests at boot, without a menu
 #   timeout   emulated seconds a test may take (60; a test's own [timeout=N] when longer)
@@ -71,10 +73,12 @@ answers = [["select to test 'uart' or 'lp_uart' port", "uart"]]
 
 [[app]]
 path = "esp_driver_uart/test_apps/uart_vfs"
+before = { "Can use termios for UART" = ["can read from stdin", "read with uart driver (blocking)"] }
 targets = ["esp32", "esp32c3", "esp32c5", "esp32c6", "esp32p4"]
 
 [[app]]
 path = "esp_driver_uart/test_apps/uart_vfs"
+before = { "Can use termios for UART" = ["can read from stdin", "read with uart driver (blocking)"] }
 targets = ["esp32s3"]
 sdkconfig = ["CONFIG_SPIRAM_MODE_OCT=y"]
 
@@ -369,6 +373,7 @@ config = "default"
 
 [[app]]
 path = "heap/test_apps/heap_tests"
+before = { "heap caps minimum free bytes monitoring" = ["Heap many random allocations timings"] }
 targets = ["esp32", "esp32s3", "esp32c3", "esp32c5", "esp32c6", "esp32p4"]
 config = "no_poisoning"
 
