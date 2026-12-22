@@ -255,7 +255,8 @@ impl Gpio {
     }
     /// Keep the level changes of these pads in `input_changes`.
     pub fn record_pads(&mut self, pads: u64) { self.recorded = pads; }
-    /// The pad's input buffer (FUN_IE of its IO_MUX register): off, it reads 0.
+    /// The pad's input buffer (FUN_IE of its IO_MUX register): off, it reads 0, as ESP-IDF's gpio.h
+    /// says of `gpio_get_level` (docs/risks.md, R36).
     pub fn set_input_enable(&mut self, pin: u8, on: bool) {
         if pin >= self.pins { return; }
         let bit = 1u64 << pin;
