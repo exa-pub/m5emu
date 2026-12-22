@@ -300,7 +300,7 @@ impl SocBus {
     /// is fine, late is not; 0 is the next round.
     fn device_budget(&mut self) -> u64 {
         let p = &self.periph;
-        if p.spi_exec || !p.gpio.changes.is_empty() || !p.gpio.input_changes.is_empty() || p.spi2.dma_tx_pending.is_some() || p.spi2.has_pending_transfer()
+        if p.pmu.requested() || p.spi_exec || !p.gpio.changes.is_empty() || !p.gpio.input_changes.is_empty() || p.spi2.dma_tx_pending.is_some() || p.spi2.has_pending_transfer()
             || !p.rmt.0.done.is_empty() { return 0; }
         let mut b = p.cycles_until_timer() as u64;
         let mut at = |c: Option<u64>| if let Some(c) = c { b = b.min(c) };
@@ -355,6 +355,13 @@ impl SocBus {
                 if matches!(a >> 12, 0x500D3 | 0x500C0 | 0x500C1 | 0x500E0 | 0x500E6) { self.deliver_pwm(); }
                 if self.periph.spi_exec { self.run_spi(); }
                 if self.periph.sdmmc.pending() { self.run_sdmmc(); }
+                // a register list software started runs at once
+                if a >> 12 == 0x50082 {
+                    if let Some((entry, to_mem, head)) = self.periph.pau.take_start(0) { let l = self.periph.pau.layout(); esp_periph::regdma::run(self, l, entry, to_mem, head); }
+                }
+                // a memory-to-memory channel copies as its second half starts
+                if a >> 12 == 0x50085 && self.periph.ahb_dma.inner.gdma.m2m_pending() { let mut g = std::mem::take(&mut self.periph.ahb_dma.inner.gdma); g.m2m_step(self); self.periph.ahb_dma.inner.gdma = g; }
+                if a >> 12 == 0x5008A && self.periph.axi_dma.dma.inner.gdma.m2m_pending() { let mut g = std::mem::take(&mut self.periph.axi_dma.dma.inner.gdma); g.m2m_step(self); self.periph.axi_dma.dma.inner.gdma = g; }
                 if self.periph.sha.dma_pending { self.sha_dma_step(); }
                 if self.periph.aes.dma_pending { self.aes_dma_step(); }
                 if self.periph.dsi.out.is_some() { self.send_dsi(); }
@@ -579,59 +586,31 @@ impl SocBus {
         } else {
             self.board.spi_transfer(2, &transfer.tx, transfer.rx_len)
         };
+        // DMA_RX_ENA: the received bytes go into the AXI DMA's list
+        if transfer.dma_rx && transfer.rx_len > 0 {
+            let mut g = std::mem::take(&mut self.periph.axi_dma.dma.inner.gdma);
+            g.receive(AXI_DMA_SPI2, &rx, transfer.rx_len, self);
+            self.periph.axi_dma.dma.inner.gdma = g;
+        }
         self.periph.spi2.finish_transfer(transfer, &rx);
     }
 
-    /// Up to `want` bytes of an AXI DMA out channel's list, to the end of a packet (EOF)
-    /// (`GdmaOutCh::pull`). `None` when the list broke (OUT_DSCR_ERR).
-    fn axi_gather_out(&mut self, ch: usize, want: usize) -> Option<Vec<u8>> {
-        let mut c = self.periph.axi_dma.dma.inner.gdma.out[ch];
-        let had = c.int_raw & esp_periph::gdma::OUT_DSCR_ERR;
-        c.int_raw &= !had;
-        let data = c.pull(self, want, true);
-        let broke = c.int_raw & esp_periph::gdma::OUT_DSCR_ERR != 0;
-        c.int_raw |= had;
-        self.periph.axi_dma.dma.inner.gdma.out[ch] = c;
-        (!broke).then_some(data)
-    }
 
-    /// `data` into an AXI DMA in channel's descriptors, the last one marked as the end of the
-    /// frame (`GdmaInCh::push`); false when the list is too short or broke.
-    fn axi_scatter_in(&mut self, ch: usize, data: &[u8]) -> bool {
-        let mut r = self.periph.axi_dma.dma.inner.gdma.inp[ch];
-        let taken = r.push(self, data, 0, true);
-        self.periph.axi_dma.dma.inner.gdma.inp[ch] = r;
-        taken == data.len() && r.int_raw & esp_periph::gdma::IN_DSCR_ERR == 0
-    }
 
-    /// SHA in DMA mode (DMA_START / DMA_CONTINUE): `DMA_BLOCK_NUM` blocks from the AXI DMA out
-    /// channel bound to it, then the accelerator is idle again (`SHA_BUSY` reads 0). A channel
-    /// that is not started yet leaves it busy until one is (the next register write).
-    fn sha_dma_step(&mut self) {
-        let Some(ch) = self.periph.axi_dma.dma.inner.gdma.out_channel_for(AXI_DMA_SHA) else { return };
-        self.periph.sha.dma_pending = false;
-        let bs = self.periph.sha.block_bytes();
-        let want = (self.periph.sha.block_num as usize).saturating_mul(bs);
-        if let Some(input) = self.axi_gather_out(ch, want).filter(|d| d.len() == want) {
-            let mut first = self.periph.sha.dma_first;
-            for block in input.chunks(bs) { self.periph.sha.hash_block(block, first); first = false; }
-        }
-        self.periph.sha.busy = false;
-        self.irq_dirty = true;
-    }
 
-    /// AES in DMA mode: the blocks of the out channel bound to it, transformed into its in
-    /// channel; then the accelerator reports DONE (state 2) and its interrupt.
+    /// AES through its DMA channels (`esp_periph::Gdma::aes_step`), in the round that has both started.
     fn aes_dma_step(&mut self) {
-        let g = &self.periph.axi_dma.dma.inner.gdma;
-        let (Some(out_ch), Some(in_ch)) = (g.out_channel_for(AXI_DMA_AES), g.in_channel_for(AXI_DMA_AES)) else { return };
-        self.periph.aes.dma_pending = false;
-        let Some(input) = self.axi_gather_out(out_ch, usize::MAX) else { self.periph.aes.state = 0; return };
-        let output = self.periph.aes.transform_blocks(&input);
-        if !self.axi_scatter_in(in_ch, &output) { self.periph.aes.state = 0; return; }
-        self.periph.aes.state = 2;
-        self.periph.aes.int_raw |= 1;
-        self.irq_dirty = true;
+        let (mut g, mut aes) = (std::mem::take(&mut self.periph.axi_dma.dma.inner.gdma), std::mem::take(&mut self.periph.aes));
+        self.irq_dirty |= g.aes_step(AXI_DMA_AES, &mut aes, self);
+        self.periph.axi_dma.dma.inner.gdma = g;
+        self.periph.aes = aes;
+    }
+    /// The same for the SHA accelerator (`esp_periph::Gdma::sha_step`).
+    fn sha_dma_step(&mut self) {
+        let (mut g, mut sha) = (std::mem::take(&mut self.periph.axi_dma.dma.inner.gdma), std::mem::take(&mut self.periph.sha));
+        self.irq_dirty |= g.sha_step(AXI_DMA_SHA, &mut sha, self);
+        self.periph.axi_dma.dma.inner.gdma = g;
+        self.periph.sha = sha;
     }
 
     fn spi2_dma_tx(&mut self) {

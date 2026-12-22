@@ -91,5 +91,5 @@ The state the model shows the board in:
 
 [Evidence](../../../../CONTRIBUTING.md#evidence-levels) counted by `scripts/catalog.py` (chips: their READMEs):
 
-- E4: 3 proofs on 1 of 1 device ([firmware.toml](firmware.toml)), 2 with console checks, 3 with a golden (recorded here); they reached 3 of 4 modelled parts, not spm1423 ([coverage](../../../../docs/coverage.json)).
+- E4: 4 proofs on 1 of 1 device ([firmware.toml](firmware.toml)), 3 with console checks, 4 with a golden (recorded here); they reached 3 of 4 modelled parts, not spm1423 ([coverage](../../../../docs/coverage.json)).
 - E3: no unit tests.

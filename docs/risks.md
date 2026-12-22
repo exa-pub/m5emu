@@ -12,8 +12,6 @@ and code comments cite them; a risk that is closed leaves the list.
   pseudocode (`pie_trm`), but where they are silent or contradict themselves only another
   emulator, never silicon, decided ([xtensa-lx7](../crates/core/xtensa-lx7/README.md#known-discrepancies),
   [riscv-rv32](../crates/core/riscv-rv32/README.md#known-discrepancies)).
-- **R5** GDMA OUT_LINK RESTART reloads the list's head, where the TRM says it goes on from the last
-  address.
 - **R8** Registers without a model answer from their descriptions; the radio blocks have no
   description, and the super watchdog is not modelled.
 - **R9** Floating point of the standard library is not checked across host platforms; the NAT's

@@ -17,8 +17,9 @@ notes = "M5Burner catalogue (https://m5burner-api.m5stack.com/api/firmware)"
 [[firmware.proof]]
 name = "factory"
 seconds = 6
+coprocessor = "esp-hosted-c6-2.13.1.bin"
 console = ["Detected GT911 touch controller", "Display initialized with resolution 720x1280", "GT911: TouchPad_ID:0x39,0x31,0x31", "Installing USB Host"]
-notes = "The UserDemo's board diagram (in landscape on the portrait panel). Without the C6 the SDIO card init fails; the temperature sensor is not modelled."
+notes = "The UserDemo's board diagram (in landscape on the portrait panel). Without the C6 the SDIO card init fails and ESP-Hosted's read task returns, which crashes the P4 as on silicon; the temperature sensor is not modelled."
 
 [[firmware]]
 name = "xiaozhi v2.6.0 (m5stack-tab5)"

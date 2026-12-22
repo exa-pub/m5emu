@@ -16,7 +16,7 @@ Ilitek display controller, SPI.
 
 [Evidence](../../../../../CONTRIBUTING.md#evidence-levels) counted by `scripts/catalog.py` (other bullets are kept):
 
-- E4: 41 proofs reached it (28 with console checks, 36 with a golden picture) on 14 devices, of 44 on devices that carry it ([coverage](../../../../../docs/coverage.json)).
+- E4: 48 proofs reached it (35 with console checks, 43 with a golden picture) on 14 devices, of 51 on devices that carry it ([coverage](../../../../../docs/coverage.json)).
 - E3: no unit tests.
 - E3 (robustness): `tests/fuzz.rs` sends it any command and data stream without a panic.
 - E2: the facts under *For the model* cite pinned drivers or datasheets.

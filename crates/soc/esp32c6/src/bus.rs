@@ -245,9 +245,9 @@ impl SocBus {
     /// whose time is not predicted (MCPWM, the board's UART pins).
     fn device_budget(&mut self) -> u64 {
         let p = &self.periph;
-        if p.spi_exec || p.spi2.dma_tx_pending.is_some() || p.aes.dma_pending || p.spi2.has_pending_transfer()
+        if p.spi_exec || p.spi2.dma_tx_pending.is_some() || p.aes.dma_pending || p.sha.dma_pending || p.spi2.has_pending_transfer()
             || !p.gpio.changes.is_empty() || !p.gpio.input_changes.is_empty() || !p.wifi_mac.tx_pending.is_empty() || p.sdio.needs_service() || p.ble_sec.pending || p.ble_bb.pending
-            || p.radio.rx_write.is_some() || p.radio.tx_request.is_some() || !p.rmt.rmt.done.is_empty() || self.uart_pins
+            || p.pmu.requested() || p.radio.rx_write.is_some() || p.radio.tx_request.is_some() || !p.rmt.rmt.done.is_empty() || self.uart_pins
             || esp_periph::Device::clock(&p.mcpwm).is_some() { return 0; }
         const APB: u64 = emu_core::clock::divider(&crate::periph::Peripherals::CLOCKS, emu_core::ClockDomain::Apb);
         let per_us = crate::periph::CPU_HZ / 1_000_000;
@@ -325,6 +325,12 @@ impl SocBus {
         if self.periph.spi_exec { self.run_spi(); }
         // TX_START: the radio's DMA reads the frame now, at the instruction that started it
         if self.periph.radio.tx_request.is_some() { self.radio_tx_fetch(); }
+        // a register list software started runs at once
+        if a >> 12 == 0x60093 {
+            if let Some((entry, to_mem, head)) = self.periph.pau.take_start(0) { let l = self.periph.pau.layout(); esp_periph::regdma::run(self, l, entry, to_mem, head); }
+        }
+        // a memory-to-memory channel copies as its second half starts
+        if a >> 12 == 0x60080 && self.periph.gdma.gdma.m2m_pending() { let mut g = std::mem::take(&mut self.periph.gdma.gdma); g.m2m_step(self); self.periph.gdma.gdma = g; }
         // A GP-SPI transfer reaches the board now, after the GPIO edges that preceded it: the
         // display's D/C line is a GPIO the driver sets right before each transaction.
         if self.periph.spi2.dma_tx_pending.is_some() { self.spi2_dma_tx(); }
@@ -503,27 +509,19 @@ impl SocBus {
         self.periph.spi2.complete_dma_tx(&data);
     }
 
-    /// AES through GDMA (peripheral 6), which is the only way ESP-IDF's driver uses the block on
-    /// this chip: the OUT chain is the input, the cipher is the shared model's, the result goes
-    /// into the IN chain, each descriptor written back with its length, SUC_EOF on the last and
-    /// the owner handed to the CPU. All of it happens in the round that set the trigger. A chain
-    /// that leaves SRAM, or an IN chain too short for the result, ends the transform where it is:
-    /// the driver sees the AES done with what was delivered.
+    /// AES through its DMA channels (`esp_periph::Gdma::aes_step`), in the round that has both started.
     fn aes_dma_step(&mut self) {
-        self.periph.aes.dma_pending = false;
-        let (out_ch, in_ch) = { let g = &self.periph.gdma.gdma; (g.out_channel_for(6), g.in_channel_for(6)) };
-        if let (Some(out_ch), Some(in_ch)) = (out_ch, in_ch) {
-            let mut c = self.periph.gdma.gdma.out[out_ch];
-            let input = c.pull(self, usize::MAX, true);
-            self.periph.gdma.gdma.out[out_ch] = c;
-            let output = self.periph.aes.transform_blocks(&input);
-            let mut r = self.periph.gdma.gdma.inp[in_ch];
-            r.push(self, &output, 0, true);
-            self.periph.gdma.gdma.inp[in_ch] = r;
-        }
-        self.periph.aes.state = 2;                                       // DONE
-        self.periph.aes.int_raw |= 1;
-        self.irq_dirty = true;
+        let (mut g, mut aes) = (std::mem::take(&mut self.periph.gdma.gdma), std::mem::take(&mut self.periph.aes));
+        self.irq_dirty |= g.aes_step(6, &mut aes, self);
+        self.periph.gdma.gdma = g;
+        self.periph.aes = aes;
+    }
+    /// The same for the SHA accelerator (`esp_periph::Gdma::sha_step`).
+    fn sha_dma_step(&mut self) {
+        let (mut g, mut sha) = (std::mem::take(&mut self.periph.gdma.gdma), std::mem::take(&mut self.periph.sha));
+        self.irq_dirty |= g.sha_step(7, &mut sha, self);
+        self.periph.gdma.gdma = g;
+        self.periph.sha = sha;
     }
 
     /// The pads the GPIO matrix routes a GP-SPI2 chip select to (FSPICS0..5, IDF v5.5.4
@@ -647,6 +645,7 @@ impl SocBus {
         if self.periph.radio.rx_write.is_some() { self.radio_rx_store(); }
         if self.periph.spi2.dma_tx_pending.is_some() { self.spi2_dma_tx(); }
         if self.periph.aes.dma_pending { self.aes_dma_step(); }
+        if self.periph.sha.dma_pending { self.sha_dma_step(); }
         if !self.periph.wifi_mac.tx_pending.is_empty() { self.wifi_tx_step(); }
         if !self.periph.wifi_mac.tx_completing.is_empty() { self.wifi_tx_complete(); }
         if self.periph.wifi_mac.air.has_ap() { self.wifi_air_step(); let now_us = self.now_us(); self.periph.wifi_mac.air.advance_to(now_us); }

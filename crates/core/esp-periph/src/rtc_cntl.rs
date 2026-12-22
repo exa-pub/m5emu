@@ -34,7 +34,7 @@ impl RtcCntl {
     pub fn new_c3() -> Self { Self::with_wdt_base(0x90) }
     fn with_wdt_base(wdt_base: u32) -> Self {
         // RTC_WDTCONFIG0..4 and RTC_WDTWPROTECT at reset (S3 and C3 SVDs): the S3's starts unlocked
-        let wdt = Rwdt::new([0x0001_3214, 0x0003_0d40, 0x0001_3880, 0xfff, 0xfff], if wdt_base == 0x98 { crate::rwdt::WDT_KEY } else { 0 });
+        let wdt = Rwdt::new_boot([0x0001_3214, 0x0003_0d40, 0x0001_3880, 0xfff, 0xfff], if wdt_base == 0x98 { crate::rwdt::WDT_KEY } else { 0 });
         let mut r = RtcCntl { ram: RegRam::new(), slow_ticks: 0, time_latch: 0, sw_reset: false, reset_cause: RST_POWERON, wdt_base, wdt,
                               sens_adc: false, analog: crate::analog::AnalogInputs::new(240_000_000), now_cycles: 0 };
         r.ram.write(0x38, 1 | (1 << 6));           // RESET_STATE: reset cause POWERON for both CPUs

@@ -1,4 +1,10 @@
 //! GP-SPI2/3 master. The same register block on the S3, C3 and C6.
+//!
+//! Known discrepancies on the ESP32-S3. The idle clock level reaches the pads only when CMD.UPDATE
+//! applies it (as LovyanGFX uses it to clock a read's dummy bit); that the level waits for UPDATE is
+//! a guess. A transaction that ends inside a GDMA descriptor leaves the rest of it to the next: the
+//! GDMA's FIFO prefetch is not modelled, so OUT_EOF for such a descriptor rises only when the next
+//! transaction reads its last byte.
 use crate::device::{Device, WriteEffect};
 use crate::regram::RegRam;
 

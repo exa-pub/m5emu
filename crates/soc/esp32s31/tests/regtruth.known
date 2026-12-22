@@ -1,5 +1,7 @@
 # Known differences between the models and the register truth (src/regspec.txt), written by
 # REGTRUTH_BLESS=1 cargo test --test regtruth: address kind where name bits got  # reason
+20341000 reserved-written in-model PAU.REGDMA_CONF bits=fffff000 got=fffffdf0  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
+20341018 reserved-written in-model PAU.INT_ENA bits=fffffffc got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 20342000 reserved-written in-model SDHOST.CTRL bits=fffff028 got=fffffff8  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 20342000 rw-lost in-model SDHOST.CTRL bits=00000007 got=fffffff8
 2034200c reserved-written in-model SDHOST.CLKSRC bits=fffffff0 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
@@ -46,9 +48,6 @@
 20343104 reserved-written in-model AHB_DMA.IN_CONF1_CH0 bits=ffffefff got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 20343108 reset fallback AHB_DMA.INFIFO_STATUS_CH0 bits=07800000 got=0000001f  # not read by any proof (census.json of scripts/census.py)
 20343108 reserved fallback AHB_DMA.INFIFO_STATUS_CH0 bits=0000001c got=0000001f  # not read by any proof (census.json of scripts/census.py)
-20343110 reset in-model AHB_DMA.IN_LINK_CH0 bits=00000011 got=01100000  # reviewed: GDMA/AHB/AXI DMA: reset and start/stop/restart bits are commands the model clears as it acts; the link's address field is what the walkers use
-20343110 reserved in-model AHB_DMA.IN_LINK_CH0 bits=01100000 got=01100000  # reviewed: GDMA/AHB/AXI DMA: reset and start/stop/restart bits are commands the model clears as it acts; the link's address field is what the walkers use
-20343110 rw-lost in-model AHB_DMA.IN_LINK_CH0 bits=00000001 got=00000000  # reviewed: GDMA/AHB/AXI DMA: reset and start/stop/restart bits are commands the model clears as it acts; the link's address field is what the walkers use
 20343134 reserved-written in-model AHB_DMA.IN_PRI_CH0 bits=fffffff0 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 20343138 reset in-model AHB_DMA.IN_PERI_SEL_CH0 bits=0000003f got=00000000  # reviewed: GDMA/AHB/AXI DMA: reset and start/stop/restart bits are commands the model clears as it acts; the link's address field is what the walkers use
 20343138 reserved-written in-model AHB_DMA.IN_PERI_SEL_CH0 bits=ffffffc0 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
@@ -58,8 +57,6 @@
 20343184 reserved-written in-model AHB_DMA.OUT_CONF1_CH0 bits=ffffefff got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 20343188 reset fallback AHB_DMA.OUTFIFO_STATUS_CH0 bits=07800001 got=0000001f  # not read by any proof (census.json of scripts/census.py)
 20343188 reserved fallback AHB_DMA.OUTFIFO_STATUS_CH0 bits=0000001c got=0000001f  # not read by any proof (census.json of scripts/census.py)
-20343190 reset in-model AHB_DMA.OUT_LINK_CH0 bits=00000008 got=00800000  # reviewed: GDMA/AHB/AXI DMA: reset and start/stop/restart bits are commands the model clears as it acts; the link's address field is what the walkers use
-20343190 reserved in-model AHB_DMA.OUT_LINK_CH0 bits=00800000 got=00800000  # reviewed: GDMA/AHB/AXI DMA: reset and start/stop/restart bits are commands the model clears as it acts; the link's address field is what the walkers use
 203431b4 reserved-written in-model AHB_DMA.OUT_PRI_CH0 bits=fffffff0 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 203431b8 reset in-model AHB_DMA.OUT_PERI_SEL_CH0 bits=0000003f got=00000000  # reviewed: GDMA/AHB/AXI DMA: reset and start/stop/restart bits are commands the model clears as it acts; the link's address field is what the walkers use
 203431b8 reserved-written in-model AHB_DMA.OUT_PERI_SEL_CH0 bits=ffffffc0 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
@@ -68,9 +65,6 @@
 20343204 reserved-written in-model AHB_DMA.IN_CONF1_CH1 bits=ffffefff got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 20343208 reset fallback AHB_DMA.INFIFO_STATUS_CH1 bits=07800000 got=0000001f  # not read by any proof (census.json of scripts/census.py)
 20343208 reserved fallback AHB_DMA.INFIFO_STATUS_CH1 bits=0000001c got=0000001f  # not read by any proof (census.json of scripts/census.py)
-20343210 reset in-model AHB_DMA.IN_LINK_CH1 bits=00000011 got=01100000  # not read by any proof (census.json of scripts/census.py)
-20343210 reserved in-model AHB_DMA.IN_LINK_CH1 bits=01100000 got=01100000  # reviewed: GDMA/AHB/AXI DMA: reset and start/stop/restart bits are commands the model clears as it acts; the link's address field is what the walkers use
-20343210 rw-lost in-model AHB_DMA.IN_LINK_CH1 bits=00000001 got=00000000  # not read by any proof (census.json of scripts/census.py)
 20343234 reserved-written in-model AHB_DMA.IN_PRI_CH1 bits=fffffff0 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 20343238 reset in-model AHB_DMA.IN_PERI_SEL_CH1 bits=0000003f got=00000000  # not read by any proof (census.json of scripts/census.py)
 20343238 reserved-written in-model AHB_DMA.IN_PERI_SEL_CH1 bits=ffffffc0 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
@@ -80,8 +74,6 @@
 20343284 reserved-written in-model AHB_DMA.OUT_CONF1_CH1 bits=ffffefff got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 20343288 reset fallback AHB_DMA.OUTFIFO_STATUS_CH1 bits=07800001 got=0000001f  # not read by any proof (census.json of scripts/census.py)
 20343288 reserved fallback AHB_DMA.OUTFIFO_STATUS_CH1 bits=0000001c got=0000001f  # not read by any proof (census.json of scripts/census.py)
-20343290 reset in-model AHB_DMA.OUT_LINK_CH1 bits=00000008 got=00800000  # not read by any proof (census.json of scripts/census.py)
-20343290 reserved in-model AHB_DMA.OUT_LINK_CH1 bits=00800000 got=00800000  # reviewed: GDMA/AHB/AXI DMA: reset and start/stop/restart bits are commands the model clears as it acts; the link's address field is what the walkers use
 203432b4 reserved-written in-model AHB_DMA.OUT_PRI_CH1 bits=fffffff0 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 203432b8 reset in-model AHB_DMA.OUT_PERI_SEL_CH1 bits=0000003f got=00000000  # not read by any proof (census.json of scripts/census.py)
 203432b8 reserved-written in-model AHB_DMA.OUT_PERI_SEL_CH1 bits=ffffffc0 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
@@ -90,9 +82,6 @@
 20343304 reserved-written in-model AHB_DMA.IN_CONF1_CH2 bits=ffffefff got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 20343308 reset fallback AHB_DMA.INFIFO_STATUS_CH2 bits=07800000 got=0000001f  # not read by any proof (census.json of scripts/census.py)
 20343308 reserved fallback AHB_DMA.INFIFO_STATUS_CH2 bits=0000001c got=0000001f  # not read by any proof (census.json of scripts/census.py)
-20343310 reset in-model AHB_DMA.IN_LINK_CH2 bits=00000011 got=01100000  # not read by any proof (census.json of scripts/census.py)
-20343310 reserved in-model AHB_DMA.IN_LINK_CH2 bits=01100000 got=01100000  # reviewed: GDMA/AHB/AXI DMA: reset and start/stop/restart bits are commands the model clears as it acts; the link's address field is what the walkers use
-20343310 rw-lost in-model AHB_DMA.IN_LINK_CH2 bits=00000001 got=00000000  # not read by any proof (census.json of scripts/census.py)
 20343334 reserved-written in-model AHB_DMA.IN_PRI_CH2 bits=fffffff0 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 20343338 reset in-model AHB_DMA.IN_PERI_SEL_CH2 bits=0000003f got=00000000  # not read by any proof (census.json of scripts/census.py)
 20343338 reserved-written in-model AHB_DMA.IN_PERI_SEL_CH2 bits=ffffffc0 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
@@ -102,8 +91,6 @@
 20343384 reserved-written in-model AHB_DMA.OUT_CONF1_CH2 bits=ffffefff got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 20343388 reset fallback AHB_DMA.OUTFIFO_STATUS_CH2 bits=07800001 got=0000001f  # not read by any proof (census.json of scripts/census.py)
 20343388 reserved fallback AHB_DMA.OUTFIFO_STATUS_CH2 bits=0000001c got=0000001f  # not read by any proof (census.json of scripts/census.py)
-20343390 reset in-model AHB_DMA.OUT_LINK_CH2 bits=00000008 got=00800000  # not read by any proof (census.json of scripts/census.py)
-20343390 reserved in-model AHB_DMA.OUT_LINK_CH2 bits=00800000 got=00800000  # reviewed: GDMA/AHB/AXI DMA: reset and start/stop/restart bits are commands the model clears as it acts; the link's address field is what the walkers use
 203433b4 reserved-written in-model AHB_DMA.OUT_PRI_CH2 bits=fffffff0 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 203433b8 reset in-model AHB_DMA.OUT_PERI_SEL_CH2 bits=0000003f got=00000000  # not read by any proof (census.json of scripts/census.py)
 203433b8 reserved-written in-model AHB_DMA.OUT_PERI_SEL_CH2 bits=ffffffc0 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
@@ -113,9 +100,6 @@
 20348010 rw-lost in-model AXI_DMA.IN_CONF0_CH0 bits=00000001 got=fffffffe  # reviewed: GDMA/AHB/AXI DMA: reset and start/stop/restart bits are commands the model clears as it acts; the link's address field is what the walkers use
 20348014 reserved-written in-model AXI_DMA.IN_CONF1_CH0 bits=ffffefff got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 20348018 reset fallback AXI_DMA.INFIFO_STATUS_CH0 bits=0000881c got=0000001f  # not read by any proof (census.json of scripts/census.py)
-20348020 reset in-model AXI_DMA.IN_LINK1_CH0 bits=00000011 got=01100000  # not read by any proof (census.json of scripts/census.py)
-20348020 reserved in-model AXI_DMA.IN_LINK1_CH0 bits=01100000 got=01100000  # reviewed: GDMA/AHB/AXI DMA: reset and start/stop/restart bits are commands the model clears as it acts; the link's address field is what the walkers use
-20348020 rw-lost in-model AXI_DMA.IN_LINK1_CH0 bits=00000001 got=00000000  # not read by any proof (census.json of scripts/census.py)
 20348040 reserved-written in-model AXI_DMA.IN_PRI_CH0 bits=fffffe00 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 20348068 rw-lost fallback AXI_DMA.IN_INT_RAW_CH1 bits=000007ff got=00000000  # not read by any proof (census.json of scripts/census.py)
 20348070 reserved-written in-model AXI_DMA.IN_INT_ENA_CH1 bits=fffff800 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
@@ -123,9 +107,6 @@
 20348078 rw-lost in-model AXI_DMA.IN_CONF0_CH1 bits=00000001 got=fffffffe  # not read by any proof (census.json of scripts/census.py)
 2034807c reserved-written in-model AXI_DMA.IN_CONF1_CH1 bits=ffffefff got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 20348080 reset fallback AXI_DMA.INFIFO_STATUS_CH1 bits=0000881c got=0000001f  # not read by any proof (census.json of scripts/census.py)
-20348088 reset in-model AXI_DMA.IN_LINK1_CH1 bits=00000011 got=01100000  # not read by any proof (census.json of scripts/census.py)
-20348088 reserved in-model AXI_DMA.IN_LINK1_CH1 bits=01100000 got=01100000  # reviewed: GDMA/AHB/AXI DMA: reset and start/stop/restart bits are commands the model clears as it acts; the link's address field is what the walkers use
-20348088 rw-lost in-model AXI_DMA.IN_LINK1_CH1 bits=00000001 got=00000000  # not read by any proof (census.json of scripts/census.py)
 203480a8 reserved-written in-model AXI_DMA.IN_PRI_CH1 bits=fffffe00 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 203480d0 rw-lost fallback AXI_DMA.IN_INT_RAW_CH2 bits=000007ff got=00000000  # not read by any proof (census.json of scripts/census.py)
 203480d8 reserved-written in-model AXI_DMA.IN_INT_ENA_CH2 bits=fffff800 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
@@ -133,9 +114,6 @@
 203480e0 rw-lost in-model AXI_DMA.IN_CONF0_CH2 bits=00000001 got=fffffffe  # not read by any proof (census.json of scripts/census.py)
 203480e4 reserved-written in-model AXI_DMA.IN_CONF1_CH2 bits=ffffefff got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 203480e8 reset fallback AXI_DMA.INFIFO_STATUS_CH2 bits=0000881c got=0000001f  # not read by any proof (census.json of scripts/census.py)
-203480f0 reset in-model AXI_DMA.IN_LINK1_CH2 bits=00000011 got=01100000  # not read by any proof (census.json of scripts/census.py)
-203480f0 reserved in-model AXI_DMA.IN_LINK1_CH2 bits=01100000 got=01100000  # reviewed: GDMA/AHB/AXI DMA: reset and start/stop/restart bits are commands the model clears as it acts; the link's address field is what the walkers use
-203480f0 rw-lost in-model AXI_DMA.IN_LINK1_CH2 bits=00000001 got=00000000  # not read by any proof (census.json of scripts/census.py)
 20348110 reserved-written in-model AXI_DMA.IN_PRI_CH2 bits=fffffe00 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 20348138 rw-lost fallback AXI_DMA.OUT_INT_RAW_CH0 bits=000007ff got=00000000  # not read by any proof (census.json of scripts/census.py)
 20348140 reserved-written in-model AXI_DMA.OUT_INT_ENA_CH0 bits=fffff800 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
@@ -144,8 +122,6 @@
 20348148 rw-lost in-model AXI_DMA.OUT_CONF0_CH0 bits=00000001 got=fffffffe  # reviewed: GDMA/AHB/AXI DMA: reset and start/stop/restart bits are commands the model clears as it acts; the link's address field is what the walkers use
 2034814c reserved-written in-model AXI_DMA.OUT_CONF1_CH0 bits=ffffefff got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 20348150 reset fallback AXI_DMA.OUTFIFO_STATUS_CH0 bits=7f80881d got=0000001f  # not read by any proof (census.json of scripts/census.py)
-20348158 reset in-model AXI_DMA.OUT_LINK1_CH0 bits=00000008 got=00800000  # reviewed: GDMA/AHB/AXI DMA: reset and start/stop/restart bits are commands the model clears as it acts; the link's address field is what the walkers use
-20348158 reserved in-model AXI_DMA.OUT_LINK1_CH0 bits=00800000 got=00800000  # reviewed: GDMA/AHB/AXI DMA: reset and start/stop/restart bits are commands the model clears as it acts; the link's address field is what the walkers use
 20348178 reserved-written in-model AXI_DMA.OUT_PRI_CH0 bits=fffffe00 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 203481a0 rw-lost fallback AXI_DMA.OUT_INT_RAW_CH1 bits=000007ff got=00000000  # not read by any proof (census.json of scripts/census.py)
 203481a8 reserved-written in-model AXI_DMA.OUT_INT_ENA_CH1 bits=fffff800 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
@@ -154,8 +130,6 @@
 203481b0 rw-lost in-model AXI_DMA.OUT_CONF0_CH1 bits=00000001 got=fffffffe  # not read by any proof (census.json of scripts/census.py)
 203481b4 reserved-written in-model AXI_DMA.OUT_CONF1_CH1 bits=ffffefff got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 203481b8 reset fallback AXI_DMA.OUTFIFO_STATUS_CH1 bits=7f80881d got=0000001f  # not read by any proof (census.json of scripts/census.py)
-203481c0 reset in-model AXI_DMA.OUT_LINK1_CH1 bits=00000008 got=00800000  # not read by any proof (census.json of scripts/census.py)
-203481c0 reserved in-model AXI_DMA.OUT_LINK1_CH1 bits=00800000 got=00800000  # reviewed: GDMA/AHB/AXI DMA: reset and start/stop/restart bits are commands the model clears as it acts; the link's address field is what the walkers use
 203481e0 reserved-written in-model AXI_DMA.OUT_PRI_CH1 bits=fffffe00 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 20348208 rw-lost fallback AXI_DMA.OUT_INT_RAW_CH2 bits=000007ff got=00000000  # not read by any proof (census.json of scripts/census.py)
 20348210 reserved-written in-model AXI_DMA.OUT_INT_ENA_CH2 bits=fffff800 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
@@ -164,8 +138,6 @@
 20348218 rw-lost in-model AXI_DMA.OUT_CONF0_CH2 bits=00000001 got=fffffffe  # not read by any proof (census.json of scripts/census.py)
 2034821c reserved-written in-model AXI_DMA.OUT_CONF1_CH2 bits=ffffefff got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 20348220 reset fallback AXI_DMA.OUTFIFO_STATUS_CH2 bits=7f80881d got=0000001f  # not read by any proof (census.json of scripts/census.py)
-20348228 reset in-model AXI_DMA.OUT_LINK1_CH2 bits=00000008 got=00800000  # not read by any proof (census.json of scripts/census.py)
-20348228 reserved in-model AXI_DMA.OUT_LINK1_CH2 bits=00800000 got=00800000  # reviewed: GDMA/AHB/AXI DMA: reset and start/stop/restart bits are commands the model clears as it acts; the link's address field is what the walkers use
 20348248 reserved-written in-model AXI_DMA.OUT_PRI_CH2 bits=fffffe00 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 20355020 reset in-model RMT.CH0CONF0 bits=00710200 got=00000000  # open: LEDC/RMT configuration words differ from the SVD in reset or self-clearing update bits (PARA_UP, CONF_UPDATE); the outputs the proofs check are modelled
 20355020 reserved-written in-model RMT.CH0CONF0 bits=fe000000 got=fe7fff78  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
@@ -363,6 +335,7 @@
 2050a824 reserved-written in-model RSA.SEARCH_ENABLE bits=fffffffe got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 2050a828 reserved-written in-model RSA.SEARCH_POS bits=fffff000 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 2050a82c reserved-written in-model RSA.INT_ENA bits=fffffffe got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
+2050b01c reserved-written in-model ECC.MULT_CONF bits=1ffffc00 got=dffffffc  # reviewed: START and RESET are commands the model clears as it acts; it keeps the rest as written
 20580000 reserved-written in-model TIMG0.T0CONFIG bits=000009ff got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 20580000 wo-echo in-model TIMG0.T0CONFIG bits=00001000 got=ffffffff  # class: a write-only (write-trigger) bit reads back what was written; ESP-IDF's HAL never reads *_CLR, *_W1TS/W1TC or trigger registers back
 2058000c rw-lost fallback TIMG0.T0UPDATE bits=80000000 got=00000000  # not read by any proof (census.json of scripts/census.py)
@@ -1020,6 +993,9 @@
 20587100 reserved-written in-model HP_SYS_CLKRST.I2S1_RX_DIV_CTRL0 bits=f0000000 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 20587104 reserved-written in-model HP_SYS_CLKRST.I2S1_TX_CTRL0 bits=fffff800 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 20587108 reserved-written in-model HP_SYS_CLKRST.I2S1_TX_DIV_CTRL0 bits=f0000000 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
+20587114 reserved-written in-model HP_SYS_CLKRST.TIMERGRP0_CTRL0 bits=fffff000 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
+20587118 reserved-written in-model HP_SYS_CLKRST.TIMERGRP0_TGRT_CTRL0 bits=ffe00000 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
+2058711c reserved-written in-model HP_SYS_CLKRST.TIMERGRP1_CTRL0 bits=fffff000 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 20587148 reserved-written in-model HP_SYS_CLKRST.LEDC_CTRL0 bits=fffff000 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 20587150 reserved-written in-model HP_SYS_CLKRST.LCDCAM_LCD_CTRL0 bits=f8000000 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 20587174 reset in-model HP_SYS_CLKRST.ANA_PLL_CTRL0 bits=00000555 got=00000555
@@ -1033,6 +1009,10 @@
 20701034 ro-written in-model LP_AON_CLKRST.LP_AONCLKRST_HPCORE1_RESET_CAUSE bits=00000001 got=ffffff83
 20701034 wo-echo in-model LP_AON_CLKRST.LP_AONCLKRST_HPCORE1_RESET_CAUSE bits=c0000000 got=ffffff83  # class: a write-only (write-trigger) bit reads back what was written; ESP-IDF's HAL never reads *_CLR, *_W1TS/W1TC or trigger registers back
 20701048 reserved-written in-model LP_AON_CLKRST.LP_AONCLKRST_HP_CLK_CTRL bits=ffffff80 got=ffffffa8  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
+20704080 reserved-written in-model PMU.HP_SLEEP_DIG_POWER bits=000fffff got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
+20704150 reserved-written in-model PMU.SLP_WAKEUP_CNTL0 bits=3fffffff got=7fffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
+20704194 reserved-written in-model PMU.HP_INT_ENA bits=07ffffff got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
+207041ec reserved-written in-model PMU.CPU_STALL_SW bits=0000ffff got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 2071502c ro-written fallback EFUSE.RD_WR_DIS bits=ffffffff got=ffffffff  # not read by any proof (census.json of scripts/census.py)
 20715030 reserved-written fallback EFUSE.RD_REPEAT_DATA0 bits=f0200380 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 20715030 ro-written fallback EFUSE.RD_REPEAT_DATA0 bits=0fdffc7f got=ffffffff  # reviewed: the eFuse read registers live in the model's storage, so a write would change them; firmware programs eFuses through PGM_DATA and CMD and never writes RD_*
@@ -1149,7 +1129,10 @@
 207151cc reset fallback EFUSE.CONF bits=0000008c got=0000008c  # not read by any proof (census.json of scripts/census.py)
 207151cc reserved-written fallback EFUSE.CONF bits=ffff0000 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 207151d0 ro-written fallback EFUSE.ECDSA bits=ffff0000 got=ffffffff  # not read by any proof (census.json of scripts/census.py)
-207151d8 reserved-written fallback EFUSE.CMD bits=ffffffc0 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
+207151d4 reset fallback EFUSE.STATUS bits=00000001 got=00000001  # reviewed: STATUS.STATE reads idle (1): ESP-IDF's pmu_sleep_finish and efuse_hal wait for it; the reset 0 is the state while the controller loads the fuses
+207151d4 reserved-written fallback EFUSE.STATUS bits=fff00000 got=ffffffff  # reviewed: STATUS.STATE reads idle (1): ESP-IDF's pmu_sleep_finish and efuse_hal wait for it; the reset 0 is the state while the controller loads the fuses
+207151d4 ro-written fallback EFUSE.STATUS bits=000fffff got=ffffffff  # reviewed: STATUS.STATE reads idle (1): ESP-IDF's pmu_sleep_finish and efuse_hal wait for it; the reset 0 is the state while the controller loads the fuses
+207151d8 rw-lost in-model EFUSE.CMD bits=0000003c got=00000000  # reviewed: ESP-IDF's efuse_reg.h puts STATUS at 0x1d4 and CMD at 0x1d8, one word later than the SVD's CMD; CMD bits act at once and clear
 207151dc reserved-written fallback EFUSE.INT_RAW bits=fffffffc got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 207151e0 reserved-written fallback EFUSE.INT_ST bits=fffffffc got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 207151e0 ro-written fallback EFUSE.INT_ST bits=00000003 got=ffffffff  # not read by any proof (census.json of scripts/census.py)
@@ -1166,6 +1149,8 @@
 207151fc wo-echo fallback EFUSE.WR_TIM_CONF0_RS_BYPASS bits=00001000 got=ffffffff  # class: a write-only (write-trigger) bit reads back what was written; ESP-IDF's HAL never reads *_CLR, *_W1TS/W1TC or trigger registers back
 2071570c reserved-written fallback EFUSE.APB2OTP_EN bits=fffffffe got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 20800010 reserved-written in-model LP_TIMER.UPDATE bits=03ffffff got=f7ffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
+20800030 reserved-written in-model LP_TIMER.INT_ENA bits=0fffffff got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
+20800040 reserved-written in-model LP_TIMER.LP_INT_ENA bits=0fffffff got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 20801000 rw-lost in-model LP_WDT.CONFIG0 bits=ffffffff got=00000000
 20801004 rw-lost in-model LP_WDT.CONFIG1 bits=ffffffff got=00000000  # not read by any proof (census.json of scripts/census.py)
 20801008 rw-lost in-model LP_WDT.CONFIG2 bits=ffffffff got=00000000  # not read by any proof (census.json of scripts/census.py)
@@ -1177,7 +1162,7 @@
 20814000 reset in-model TRNG.CONF bits=a124b63a got=e124b63a
 20814000 rw-lost in-model TRNG.CONF bits=64e5bbfc got=8b1a4403
 20814004 reset in-model TRNG.DEBUG_CONF bits=4124be3a got=e124b63a
-20814004 reserved in-model TRNG.DEBUG_CONF bits=80000000 got=e124b63a
+20814004 reserved in-model TRNG.DEBUG_CONF bits=80000000 got=e124b63a  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 20814004 ro-written in-model TRNG.DEBUG_CONF bits=0dfe0000 got=8b9a74ab
 20814004 rw-lost in-model TRNG.DEBUG_CONF bits=4001bbfc got=8b1a4403
 20814004 wo-echo in-model TRNG.DEBUG_CONF bits=00000001 got=8b9a74ab  # class: a write-only (write-trigger) bit reads back what was written; ESP-IDF's HAL never reads *_CLR, *_W1TS/W1TC or trigger registers back
@@ -1222,7 +1207,7 @@
 20814048 reset in-model TRNG.CRC_SYNC_DATA bits=e124b63a got=e124b63a
 20814048 ro-written in-model TRNG.CRC_SYNC_DATA bits=efffc797 got=8b9a74ab
 208140fc reset in-model TRNG.DATE bits=0101b10a got=e124b63a
-208140fc reserved in-model TRNG.DATE bits=e0000000 got=e124b63a
+208140fc reserved in-model TRNG.DATE bits=e0000000 got=e124b63a  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 208140fc rw-lost in-model TRNG.DATE bits=14e5bbfc got=8b1a4403
 20815000 reset in-model ADC.CTRL0 bits=0003c000 got=00000000
 20815000 reserved-written in-model ADC.CTRL0 bits=f03c3ff0 got=fffffffd  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
