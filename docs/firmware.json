@@ -15302,7 +15302,7 @@
      "device": "atoms3r-echo-base",
      "name": "xiaozhi",
      "role": "main",
-     "seconds": 15,
+     "seconds": 15.03,
      "checks": [
       "screen",
       "audio",

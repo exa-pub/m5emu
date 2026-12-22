@@ -1742,7 +1742,7 @@ M5Stack AtomS3R + Echo Base: [firmware.toml](../devices/m5stack/src/atoms3r_echo
 | Firmware | Kind | Version | Chip | Format | Size | SHA-256 | Source | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | [AtomS3R User Demo v0.3](https://m5burner-cdn.m5stack.com/firmware/dc58e57a732c92030d3502db407ddb81.bin) | factory | 0.3 | esp32s3 | merged-bin | 5.3 MB | `d3242a0ba536…` | M5Burner | **proven**: `userdemo` screen, console, 8 s |
-| [xiaozhi v2.6.0 (m5stack-atoms3r-echo-base)](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_m5stack-atoms3r-echo-base.zip) | xiaozhi | 2.6.0 | esp32s3 | zip | 2.4 MB | `25099263d9bf…` | [GitHub 78/xiaozhi-esp32 release v2.6.0](https://github.com/78/xiaozhi-esp32/releases/tag/v2.6.0) | **proven**: `xiaozhi` screen, audio, wifi-setup, 15 s |
+| [xiaozhi v2.6.0 (m5stack-atoms3r-echo-base)](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_m5stack-atoms3r-echo-base.zip) | xiaozhi | 2.6.0 | esp32s3 | zip | 2.4 MB | `25099263d9bf…` | [GitHub 78/xiaozhi-esp32 release v2.6.0](https://github.com/78/xiaozhi-esp32/releases/tag/v2.6.0) | **proven**: `xiaozhi` screen, audio, wifi-setup, 15.03 s |
 | [ESPHome voice satellite (GC9107)](https://github.com/m5stack/esphome-yaml/releases/download/2026.10.0/atoms3r-voice-base-satellite-gc9107.factory.bin) | esphome | 2026.10.0 | esp32s3 | merged-bin | 3.4 MB | `0f6a20fc08d0…` | [GitHub m5stack/esphome-yaml release 2026.10.0](https://github.com/m5stack/esphome-yaml/releases/tag/2026.10.0) | **proven**: `esphome` screen, console, 12 s |
 
 #### m5stack/atoms3r_echo_pyramid
