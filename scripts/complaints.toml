@@ -165,6 +165,11 @@ class = "environment"
 match = ["wifi_esp32:\\d+\\]: esp_wifi_sta_get_ap_info failed: ESP_ERR_WIFI_NOT_CONNECT"]
 why = "ESPHome prints its network settings before it has joined one. https://github.com/esphome/issues/issues/5699"
 
+[[complaint]]
+class = "silicon"
+match = ["^slave_ctrl: (set|get) band_mode: \\d+$"]
+why = "ESP-Hosted's co-processor firmware traces the host's request at level W, with the value asked for (the format string beside `req_wifi_get_band_mode` in its image)."
+
 # --- where the model falls short ------------------------------------------------------------------
 
 [[complaint]]
