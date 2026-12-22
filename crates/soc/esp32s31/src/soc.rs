@@ -35,9 +35,10 @@ impl Soc for S31 {
     fn new_core(i: usize) -> Cpu {
         let mut c = Cpu::new_rv32imafc_clic();
         c.hartid = i as u32;
-        // PIE v3 (`xespv3p0`) and the hardware loops, both
-        // enabled lazily by FreeRTOS through the `EXT_ILL` CSR, as on the P4
-        c.pie = Some((riscv_rv32::pie::PieVersion::V3p0, Box::default()));
+        // the PIE of the P4 v3 (`lib.rs`) and the hardware loops, both enabled lazily by FreeRTOS
+        // through the `EXT_ILL` CSR; only core 1 has a PIE, on core 0 its instructions are illegal
+        // without a reason (`_panic_handler`, components/riscv/vectors.S of ESP-IDF v6.1)
+        if i == 1 { c.pie = Some((riscv_rv32::pie::PieVersion::V2p2, Box::default())); }
         c.ext_ill_csr = true;
         c.reset_pc = RESET_VECTOR;
         c.pc = RESET_VECTOR;
@@ -210,4 +211,15 @@ impl esp_soc::SocBus for SocBus {
     fn flash_image(&self) -> &[u8] { &self.flash }
     fn irq_sources_of(&self, core: usize, line: u32) -> Vec<usize> { (0..src::COUNT).filter(|&s| self.periph.intmtx.map[core & 1][s] == line).collect() }
     fn report(&self) -> String { [self.board.report(), self.pwm.speaker.report().unwrap_or_default(), self.periph.wifi_mac.mac.air.report(), self.pc_report()].into_iter().filter(|s| !s.is_empty()).collect::<Vec<_>>().join("\n") }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use riscv_rv32::pie::PieVersion;
+    #[test]
+    fn only_core_1_has_the_pie_its_firmware_is_built_for() {
+        assert!(<S31 as Soc>::new_core(0).pie.is_none());
+        assert_eq!(<S31 as Soc>::new_core(1).pie.map(|p| p.0), Some(PieVersion::V2p2));
+    }
 }

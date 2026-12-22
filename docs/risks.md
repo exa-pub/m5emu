@@ -19,7 +19,7 @@ and code comments cite them; a risk that is closed leaves the list, and its numb
   - Against ESP-IDF's on-target tests (`scripts/idf-tests.py`): the RISC-V chips' interrupt
     controllers, as FreeRTOS, shared and nested interrupts and the watchdogs use them.
   - Without any: the other hardware-loop instructions beyond their encoding, Xtensa
-    timer, edge and NMI interrupts, PIE accesses that fault, the S31's own PIE instructions.
+    timer, edge and NMI interrupts, PIE accesses that fault.
 - **R8** Registers without a model answer from their descriptions; the radio blocks have no
   description, and the super watchdog is not modelled.
 - **R9** Floating point of the standard library is not checked across host platforms; the NAT's

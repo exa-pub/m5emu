@@ -255,7 +255,11 @@ impl S31Gpio {
             0x00 => 0x38,
             0x04 | 0x08 | 0x0c | 0x10 | 0x14 | 0x18 => off,
             0x34 => 0x20, 0x38 => 0x24, 0x3c => 0x28, 0x40 => 0x2c, 0x44 => 0x30, 0x48 => 0x34,
-            0x64 => 0x3c, 0x68 => 0x40, 0x74 => 0x44, 0x80 => 0x50,
+            0x64 => 0x3c, 0x68 => 0x40,
+            0x74 | 0x78 | 0x7c => off - 0x74 + 0x44, 0x80 | 0x84 | 0x88 => off - 0x80 + 0x50,     // STATUS, W1TS, W1TC
+            // GPIO_INT_0 and GPIO_INT_01: what INTR0 (INT_ENA bit 0) reports; ESP-IDF v6.1 uses no other
+            // (`gpio_ll_intr_enable_on_core`), and GPIO_INTR1..3 are not modelled
+            0xa4 => 0x5c, 0xb4 => 0x68,
             0xf4..=0x1b4 => off - 0xf4 + 0x74,
             0x2f4..=0x6f0 => off - 0x2f4 + 0x154,
             0xaf4..=0xbb4 => off - 0xaf4 + 0x554,
@@ -994,6 +998,24 @@ impl Peripherals {
 #[cfg(test)]
 mod tests {
     use super::*;
+    /// What `gpio_ll_get_intr_status` and `gpio_ll_clear_intr_status` of ESP-IDF v6.1 use.
+    #[test]
+    fn a_gpio_interrupt_reports_its_pin_and_is_cleared() {
+        let mut g = S31Gpio::new();
+        for (pin, status, clear) in [(5u8, 0xa4, 0x7c), (40, 0xb4, 0x88)] {
+            g.write(0xf4 + 4 * pin as u32, 1 << 13 | 1 << 7);       // INTR0, rising edge
+            g.g.set_input(pin, false);
+            g.g.set_input(pin, true);
+            assert_eq!((g.read(status), g.g.irq()), (1 << (pin % 32), true));
+            g.write(clear, 1 << (pin % 32));
+            assert_eq!((g.read(status), g.g.irq()), (0, false));
+        }
+    }
+    #[test]
+    fn the_rmt_reaches_its_dma_channel() {
+        assert_eq!(S31AhbDma::peri_in(10), S31AhbDma::RMT);
+        assert!((0..2).all(|n| S31AhbDma::i2s_peri(n) != S31AhbDma::RMT));
+    }
     #[test]
     fn the_mac_registers_of_the_s31_library_reach_the_c5_model() {
         // hal_mac_rx_get_last_dscr, hal_mac_interrupt_get_event, mac_txrx_init: unchanged
