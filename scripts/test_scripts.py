@@ -22,7 +22,9 @@ import doclint  # noqa: E402
 import pinshare  # noqa: E402
 import qr  # noqa: E402
 import regress  # noqa: E402
+import wiring_firmware  # noqa: E402
 import wiring_probe  # noqa: E402
+import wiring_sources  # noqa: E402
 idf_tests = importlib.import_module("idf-tests")
 
 BLACK, WHITE, RED = (0, 0, 0), (255, 255, 255), (255, 0, 0)
@@ -441,7 +443,7 @@ class IdfTests(unittest.TestCase):
     def test_the_lists_name_what_exists(self):
         listed = idf_tests.tomllib.loads((idf_tests.DATA / "apps.toml").read_text())["app"]
         paths = [a["path"] for a in listed]
-        self.assertEqual(len(paths), len(set((a["path"], a.get("config"), a.get("board")) for a in listed)))
+        self.assertEqual(len(paths), len(set((a["path"], a.get("config"), a.get("board"), tuple(a.get("sdkconfig", []))) for a in listed)))
         for e in idf_tests.tomllib.loads((idf_tests.DATA / "expected.toml").read_text()).get("expected", []):
             self.assertIn(e["app"], paths)
             self.assertTrue(e["tests"] and e["reason"])
@@ -465,6 +467,59 @@ class WiringProbe(unittest.TestCase):
         self.assertEqual(wiring_probe.differences(self.fingerprint(log), self.fingerprint(log), 5), [])
         lines = wiring_probe.differences(self.fingerprint(log), self.fingerprint(log, [["0x34", "axp2101"]]), 5)
         self.assertEqual(lines, ['  structure i2c[0].chips[0]: ["0x34", "axp192"] -> ["0x34", "axp2101"]'])
+
+
+class WiringSources(unittest.TestCase):
+    """scripts/wiring_sources.py: what others' board files say, against our wiring."""
+
+    DEVICE = {"id": "x", "chip": {"soc": "esp32s3"}, "wiring": {
+        "bus": [{"id": "i2c", "kind": "i2c", "sda": 1, "scl": 2}, {"id": "i2s", "kind": "i2s", "bclk": 3, "ws": 4, "dout": 5, "din": 6},
+                {"id": "pdm", "kind": "i2s", "ws": 7, "din": 8}],
+        "part": [{"id": "codec", "chip": "es8311", "bus": "i2c", "address": 0x18, "i2s": "i2s", "dout": 5},
+                 {"id": "mic", "chip": "spm1423", "i2s": "pdm", "din": 8},
+                 {"id": "lcd", "chip": "st7789", "bus": "spi", "dc": 9, "reset": "rst"}],
+        "lines": {"rst": {"from": "gpio10", "active": "low"}}}}
+
+    def judged(self, role, value, name=""):
+        return wiring_sources.judge(wiring_sources.Fact(role, value, name), wiring_sources.ours(self.DEVICE))[0]
+
+    def test_a_name_gives_its_pin_a_role(self):
+        for name, role in {"AUDIO_I2S_GPIO_DOUT": "i2s.dout", "AUDIO_CODEC_I2C_SDA_PIN": "i2c.sda", "DISPLAY_DC_PIN": "lcd.dc", "TFT_CS": "lcd.cs",
+                           "TP_PIN_NUM_INT": "touch.int", "CAMERA_PIN_D3": "cam.d3", "Y2_GPIO_NUM": "cam.d0", "SDMMC_CMD": "sd.cmd",
+                           "DISPLAY_WIDTH": "", "BSP_CAPS_AUDIO": ""}.items():
+            self.assertEqual(wiring_sources.role(name), role, name)
+
+    def test_a_pin_agrees_differs_or_is_not_ours(self):
+        self.assertEqual(self.judged("i2s.dout", 5), "agrees")
+        self.assertEqual(self.judged("i2s.dout", 6), "differs")
+        self.assertEqual(self.judged("lcd.reset", 10), "agrees")
+        self.assertEqual(self.judged("i2s.bclk", 7), "agrees", "a PDM microphone's clock is its bus's WS")
+        self.assertEqual(self.judged("sd.clk", 40), "not wired")
+        self.assertEqual(self.judged("sd.clk", 9), "differs", "the display's D/C cannot be the card's clock")
+
+    def test_an_address_is_the_named_chips_in_seven_bits_or_eight(self):
+        self.assertEqual(self.judged("addr", 0x18, "ES8311_ADDR"), "agrees")
+        self.assertEqual(self.judged("addr", 0x30, "es8311"), "agrees")
+        self.assertEqual(self.judged("addr", 0x19, "es8311"), "differs")
+        self.assertEqual(self.judged("addr", 0x51, "pcf85063a"), "not wired")
+
+    def test_a_device_tree_is_read(self):
+        text = '/ { i2c0 { compatible = "x,i2c"; pin-sda = <&gpio1 2 0>; ts@38 { compatible = "focaltech,ft5x06"; reg = <0x38>; pin-reset = <&gpio0 18 0>; }; }; };'
+        with tempfile.TemporaryDirectory() as d:
+            f = pathlib.Path(d) / "a.dts"
+            f.write_text(text)
+            facts = {(r, v) for r, v, _ in wiring_sources.read_dts([f])}
+        self.assertLessEqual({("i2c.sda", 34), ("addr", 0x38), ("touch.reset", 18)}, facts)
+
+    def test_the_extract_and_the_wiring_agree(self):
+        errors, counts = wiring_sources.check()
+        self.assertEqual(errors, [])
+        self.assertGreater(counts["agrees"], 9000)
+
+    def test_a_run_is_read_by_the_soc_s_signal_numbers(self):
+        run = {"pins": {"49": {"outputs": [[5, 25], [5, 256]], "inputs": [[6, 25], [56, 25]], "driven": {"10": 3}}}}
+        facts = wiring_firmware.routed(run, "esp32s3", json.loads(wiring_firmware.SIGNALS.read_text()))
+        self.assertEqual({(f.role, f.value) for f in facts}, {("i2s.dout", 5), ("i2s.din", 6), ("driven", 10)})
 
 
 if __name__ == "__main__":

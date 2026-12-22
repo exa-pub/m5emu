@@ -188,6 +188,7 @@ impl esp_soc::SocBus for SocBus {
                 SocBus::load_bytes(self, s.load_addr, &data)?;
             }
         }
+        self.periph.rtc.wdt.booted();
         // what the bootloader leaves behind: both caches enabled with the flash regions unmasked
         self.periph.dport.ram.write(0x040, 1 << 3); self.periph.dport.ram.write(0x058, 1 << 3);
         self.periph.dport.ram.write(0x044, 0x8e2); self.periph.dport.ram.write(0x05c, 0x8e2);
@@ -227,7 +228,7 @@ impl esp_soc::SocBus for SocBus {
         p.rtc.sw_reset = false;
         p.rtc.set_reset_state(cause);
         p.rtc.reset_cause = RST_POWERON;
-        p.rtc.wdt = periph::Rtc::new().wdt;               // the watchdog disarmed by the reset, as the S3's and C3's
+        p.rtc.wdt = periph::Rtc::new().wdt;               // the watchdog as at reset: the ROM runs under its flash-boot mode
         p.rtc.io.apply(&p.rtc.ram, 0x400, &mut p.gpio.g);
         p.apply_holds();
         // captured audio continues across the reset

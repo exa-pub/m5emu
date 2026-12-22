@@ -106,7 +106,8 @@ options:
   --log-periph          report the first access to every register nothing models, in a block without a
                         model or in a modelled device's fallback storage (in model)
   --log-periph-touch    with --log-periph, also the first access to every register (scripts/census.py)
-  --coverage FILE       write to FILE (JSON) which register blocks and board parts the run reached
+  --coverage FILE       write to FILE (JSON) which register blocks and board parts the run reached, the signals
+                        it routed to pins, the outputs it drove and the I2C addresses it called
   --mutate KIND         break one kind of hardware on purpose, to see which proofs notice (repeatable):
                         i2c-corrupt i2c-absent gpio-irq display-blank touch-dead keys-dead wifi-off
   --web-dir DIR         serve the UI from DIR instead of the built-in copy
@@ -801,7 +802,15 @@ fn write_coverage(path: &str, device: &str, soc: &str, board: Vec<(String, u64)>
         socs.entry(s).or_default().push(format!("\"{}\": \"{how}\"", esc(&block)));
     }
     let socs: Vec<String> = socs.iter().map(|(s, b)| format!("\"{}\": {{{}}}", esc(s), b.join(", "))).collect();
-    std::fs::write(path, format!("{{\"device\": \"{}\", \"soc\": \"{}\", \"parts\": {{{}}}, \"blocks\": {{{}}}}}\n", esc(device), esc(soc), parts.join(", "), socs.join(", ")))
+    let pairs = |set: &std::collections::BTreeSet<(u8, u32)>| set.iter().map(|(p, s)| format!("[{p}, {s}]")).collect::<Vec<_>>().join(", ");
+    let pins: Vec<String> = esp_periph::audit::pins().iter().map(|(pads, p)| format!("\"{pads}\": {{\"outputs\": [{}], \"inputs\": [{}], \"driven\": {{{}}}}}", pairs(&p.outputs), pairs(&p.inputs),
+        p.driven.iter().map(|(p, l)| format!("\"{p}\": {l}")).collect::<Vec<_>>().join(", "))).collect();
+    let i2c: Vec<String> = esp_periph::audit::i2c_calls().iter().map(|((pins, a), (ack, nack))| {
+        let pins = pins.map_or("null".to_string(), |(a, b)| format!("[{a}, {b}]"));
+        format!("[{pins}, {a}, {ack}, {nack}]")
+    }).collect();
+    std::fs::write(path, format!("{{\"device\": \"{}\", \"soc\": \"{}\", \"parts\": {{{}}}, \"blocks\": {{{}}}, \"pins\": {{{}}}, \"i2c\": [{}]}}\n",
+                                 esc(device), esc(soc), parts.join(", "), socs.join(", "), pins.join(", "), i2c.join(", ")))
 }
 
 fn main() {

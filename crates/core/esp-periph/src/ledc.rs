@@ -7,7 +7,7 @@
 //! steps by DUTY_SCALE every DUTY_CYCLE overflows, DUTY_NUM times, and DUTY_CHNG_END follows the
 //! last step; the C5, C6 and P4 have gamma fades (see `LedcLayout`). The output is high from the count HPOINT on for the duty's whole counts; its four
 //! fraction bits, which the chip spreads over 16 periods, only count in `output`.
-use crate::{fabric::{Edge, PadDevice}, Device, Gpio, RegRam, WriteEffect, APB_HZ};
+use crate::{fabric::{Edge, PadDevice, HOLD_PS, MAX_EDGES}, Device, Gpio, RegRam, WriteEffect, APB_HZ};
 use emu_core::ClockDomain;
 
 /// `C6`, `C5` (six channels) and `P4` (eight): 20-bit timers, 25-bit duty, and each channel's
@@ -100,7 +100,8 @@ impl Ledc {
                 if rise == fall { continue; }
                 // two edges a period: skip the periods whose edges nobody has to act on
                 let to = [rise % period, fall % period].into_iter().map(|c| if c > here { c } else { c + period }).min().unwrap_or(period);
-                until = until.min((to * count - self.phase[n]).saturating_add((self.every as u64 - 1) / 2 * modulus));
+                let hold = (HOLD_PS as u128 * hz as u128 * self.tick_hz as u128 / 1_000_000_000_000) as u64;
+                until = until.min((to * count - self.phase[n]).saturating_add(((self.every as u64 - 1) / 2).saturating_mul(modulus)).max(hold));
             }
             (until != u64::MAX).then(|| until.div_ceil(hz))
         }).min()
@@ -373,6 +374,8 @@ impl Ledc {
         let modulus = count * period;
         // a phase unit is 1 / (hz * tick_hz) seconds
         let per_second = hz as u128 * self.tick_hz as u128;
+        let skip = (left / modulus as u128).saturating_sub(MAX_EDGES as u128 / 2);
+        if skip > 0 { self.overflow(n, skip.min(u64::MAX as u128) as u64); left -= skip * modulus as u128; }
         while left > 0 {
             let from = self.phase[n];
             let to = from + ((modulus - from) as u128).min(left) as u64;
@@ -557,7 +560,7 @@ mod tests {
         ledc.follow(0, Some(1));
         ledc.tick(256);                                        // the duty is taken over
         assert!(ledc.edges.is_empty() && !ledc.level(0));
-        assert_eq!(ledc.next_deadline(), Some(10));
+        assert_eq!(ledc.next_deadline(), Some(80), "10 ticks to the edge, held for up to 1 us");
         ledc.tick(256 + 10);
         let tick_ps = 12_500;
         let e = |ago: u64, level| Edge { ago_ps: ago * tick_ps, out: 0, level };

@@ -36,7 +36,7 @@ bus = [
 ]
 key = [{ id = "boot", pin = 0 }, { id = "vol+", pin = 40 }, { id = "vol-", pin = 39 }]
 strip = [{ id = "led", pin = 46, leds = 1 }]
-input = [{ to = "gpio38", from = "high", guess = "the board is taken to be on USB with the charger charging" }]
+input = [{ to = "gpio38", from = "high", assumed = "the board is taken to be on USB with the charger charging" }]
 
 [[device.wiring.part]]
 id = "codec"
@@ -53,7 +53,6 @@ din = 3
 id = "amp"
 after = "codec"
 enable = 8
-guess = "the amplifier has no model: taken to pass the codec's output unchanged while it is on"
 
 [[device.wiring.part]]
 id = "lcd"

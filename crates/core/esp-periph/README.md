@@ -24,7 +24,7 @@ the blocks and walks their DMA descriptors.
   the TRM says a master stops instead (guess from firmware that works on the SenseCAP Watcher).
 - The S3's GP-SPI: two guesses about its idle clock and its DMA, in [gpspi.rs](src/gpspi.rs).
 - Watchdogs: the RTC watchdog and the timer groups' watchdogs (MWDT) bite on every SoC, the RTC
-  watchdog also in its flash-boot mode (not the ESP32's); the timer groups' flash-boot mode and the
+  watchdog also in its flash-boot mode; the timer groups' flash-boot mode and the
   super watchdog are not modelled: a firmware they would reset runs on.
 - WiFi MAC timers (`mac_time.rs`, S3, C3, C5, C6 and S31), guesses: the TBTT interrupt comes its early
   time before the TBTT; one TSF serves every TSF index; a timer fires once per arming.

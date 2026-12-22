@@ -46,6 +46,9 @@ bus = [
   { id = "sd", kind = "sdmmc", clk = 2, cmd = 1, data = [3, 255, 255, 41] },
 ]
 key = [{ id = "boot", pin = 0 }, { id = "key", pin = 18 }]
+# the PWR key pulls PWRON low and, through the BSS138 T1, lets GPIO16 rise to its pull-up:
+# https://files.waveshare.com/wiki/ESP32-S3-Touch-AMOLED-2.16/ESP32-S3-Touch-AMOLED-2.16-Schematic.pdf
+input = [{ to = "gpio16", from = { from = "pmic.pwron", active = "low" } }]
 
 [device.wiring.lines]
 powered = "pmic.on"

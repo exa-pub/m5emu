@@ -96,3 +96,37 @@ name = "xiaozhi"
 seconds = 8
 console = ["gt1151: IC version: GT1151", "StateMachine: State: starting -> wifi_configuring"]
 notes = "Wi-Fi setup screen on the ST7262's 800 x 480 glass; the GT1151 answers at 0x14."
+
+[[firmware]]
+name = "CircuitPython 11.0.1 (espressif_esp32s3_lcd_ev_v1.5)"
+kind = "circuitpython"
+devices = ["esp32-s3-lcd-ev-board"]
+format = "merged-bin"
+url = "https://downloads.circuitpython.org/bin/espressif_esp32s3_lcd_ev_v1.5/en_US/adafruit-circuitpython-espressif_esp32s3_lcd_ev_v1.5-en_US-11.0.1.bin"
+sha256 = "0b054941e537bd8fd823dd9e100eba980e3ae54c516df9eb0753bab0cb55a285"
+size = 2087312
+version = "11.0.1"
+source = "https://circuitpython.org/board/espressif_esp32s3_lcd_ev_v1.5/"
+
+[[firmware.proof]]
+name = "circuitpython"
+seconds = 8
+console = ["Board ID:espressif_esp32s3_lcd_ev_v1.5", "Hello World!"]
+notes = "CircuitPython's own drivers (displayio, FourWire) and pin map: the RGB panel through esp_lcd's bounce buffers, the DMA restarted at VSYNC; the panel's set-up bit-banged through the TCA9554."
+
+[[firmware]]
+name = "CircuitPython 11.0.1 (espressif_esp32s3_lcd_ev)"
+kind = "circuitpython"
+devices = ["esp32-s3-lcd-ev-board-v1.4"]
+format = "merged-bin"
+url = "https://downloads.circuitpython.org/bin/espressif_esp32s3_lcd_ev/en_US/adafruit-circuitpython-espressif_esp32s3_lcd_ev-en_US-11.0.1.bin"
+sha256 = "87e15c8973b52509167034a5645977b3dad5b72c450a6e72ff6e4ef902d99f26"
+size = 2087280
+version = "11.0.1"
+source = "https://circuitpython.org/board/espressif_esp32s3_lcd_ev/"
+
+[[firmware.proof]]
+name = "circuitpython"
+seconds = 8
+console = ["Board ID:espressif_esp32s3_lcd_ev", "Hello World!"]
+notes = "CircuitPython's own drivers (displayio, FourWire) and pin map: the same RGB panel on the older pin map."

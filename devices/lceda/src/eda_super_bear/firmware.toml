@@ -20,3 +20,29 @@ script = """
 """
 screen = false
 console = ["Wi-Fi Configuration Mode", "wifi_configuring -> audio_testing"]
+
+[[firmware]]
+name = "ESP-Claw v0.2.0 (eda_super_bear)"
+kind = "esp-claw"
+format = "app-bin"
+offset = 0x20000
+url = "https://v0-2-0.versions.esp-claw.com/firmware/master/eda_super_bear/Serial%20JTAG/edge_agent.bin"
+file = "esp-claw-edge_agent.bin"
+sha256 = "0e08f622acb45983e86bd4dd777b77b07d6d79dceaf48277a2b46d2716ccfbef"
+size = 3566496
+version = "0.2.0"
+source = "https://github.com/espressif/esp-claw"
+parts = [
+    { offset = 0x0, url = "https://v0-2-0.versions.esp-claw.com/firmware/master/eda_super_bear/Serial%20JTAG/bootloader/bootloader.bin", file = "esp-claw-bootloader.bin", sha256 = "860a06afc950ea0c212ba03473f535cfb72c8778c0524f2023c8c7a45cfa7178" },
+    { offset = 0x9000, url = "https://v0-2-0.versions.esp-claw.com/firmware/master/eda_super_bear/Serial%20JTAG/partition_table/partition-table.bin", file = "esp-claw-partition-table.bin", sha256 = "46a6c00b7e1e00a9880e2c0dc458da5f1c33fe62d13ae838dfb8f944fa431024" },
+    { offset = 0x10000, url = "https://v0-2-0.versions.esp-claw.com/firmware/master/eda_super_bear/Serial%20JTAG/ota_data_initial.bin", file = "esp-claw-ota_data_initial.bin", sha256 = "7d2c7ac4888bfd75cd5f56e8d61f69595121183afc81556c876732fd3782c62f" },
+    { offset = 0xa20000, url = "https://v0-2-0.versions.esp-claw.com/firmware/master/eda_super_bear/Serial%20JTAG/system.bin", file = "esp-claw-system.bin", sha256 = "da832071e1ce58cce12958dce4882fef515ec89fa5bf12db217310ad1732590e" },
+    { offset = 0xcaa000, url = "https://v0-2-0.versions.esp-claw.com/firmware/master/eda_super_bear/Serial%20JTAG/storage.bin", file = "esp-claw-storage.bin", sha256 = "06b59382393e92c8cb2c9f097a71f9aa9ec8dfb89587f11f04537371d7da2582" },
+]
+
+[[firmware.proof]]
+name = "esp-claw"
+seconds = 10
+screen = false
+console = ["App Claw runtime started", "URL=http://192.168.4.1/"]
+notes = "ESP-Claw's agent on esp_board_manager's own description of the board: the I2S audio without a display; its access point and provisioning page come up."

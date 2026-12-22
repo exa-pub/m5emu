@@ -15,34 +15,42 @@
 [[app]]
 path = "esp_driver_gptimer/test_apps/gptimer"
 targets = ["esp32", "esp32s3", "esp32c3", "esp32c5", "esp32c6", "esp32p4", "esp32s31"]
+subset = ["nightly"]
 
 [[app]]
 path = "esp_driver_ledc/test_apps/ledc"
 targets = ["esp32", "esp32s3", "esp32c3", "esp32c5", "esp32c6", "esp32p4", "esp32s31"]
+subset = ["nightly"]
 
 [[app]]
 path = "esp_driver_mcpwm/test_apps/mcpwm"
 targets = ["esp32", "esp32s3", "esp32c5", "esp32c6", "esp32p4", "esp32s31"]
+subset = ["nightly"]
 
 [[app]]
 path = "esp_driver_pcnt/test_apps/pulse_cnt"
 targets = ["esp32", "esp32s3", "esp32c5", "esp32c6", "esp32p4", "esp32s31"]
+subset = ["nightly"]
 
 [[app]]
 path = "esp_driver_rmt/test_apps/rmt"
 targets = ["esp32", "esp32s3", "esp32c3", "esp32c5", "esp32c6", "esp32p4", "esp32s31"]
+subset = ["nightly"]
 
 [[app]]
 path = "esp_driver_i2s/test_apps/i2s"
 targets = ["esp32", "esp32s3", "esp32c3", "esp32c5", "esp32c6", "esp32p4", "esp32s31"]
+subset = ["nightly"]
 
 [[app]]
 path = "esp_driver_i2c/test_apps/i2c_test_apps"
 targets = ["esp32", "esp32s3", "esp32c3", "esp32c5", "esp32c6", "esp32p4", "esp32s31"]
+subset = ["nightly"]
 
 [[app]]
 path = "esp_driver_spi/test_apps/master"
 targets = ["esp32", "esp32s3", "esp32c3", "esp32c5", "esp32c6", "esp32p4", "esp32s31"]
+subset = ["nightly"]
 
 [[app]]
 path = "esp_driver_spi/test_apps/slave"
@@ -63,7 +71,12 @@ answers = [["select to test 'uart' or 'lp_uart' port", "uart"]]
 
 [[app]]
 path = "esp_driver_uart/test_apps/uart_vfs"
-targets = ["esp32", "esp32s3", "esp32c3", "esp32c5", "esp32c6", "esp32p4"]
+targets = ["esp32", "esp32c3", "esp32c5", "esp32c6", "esp32p4"]
+
+[[app]]
+path = "esp_driver_uart/test_apps/uart_vfs"
+targets = ["esp32s3"]
+sdkconfig = ["CONFIG_SPIRAM_MODE_OCT=y"]
 
 [[app]]
 path = "esp_driver_uart/test_apps/uhci"
@@ -72,6 +85,7 @@ targets = ["esp32s3", "esp32c3", "esp32c5", "esp32c6", "esp32p4"]
 [[app]]
 path = "esp_driver_gpio/test_apps/gpio"
 targets = ["esp32", "esp32s3", "esp32c3", "esp32c5", "esp32c6", "esp32p4", "esp32s31"]
+subset = ["nightly"]
 
 [[app]]
 path = "esp_driver_gpio/test_apps/gpio_extensions"
@@ -80,10 +94,12 @@ targets = ["esp32", "esp32s3", "esp32c3", "esp32c5", "esp32c6", "esp32p4"]
 [[app]]
 path = "esp_driver_sdm/test_apps/sigma_delta"
 targets = ["esp32", "esp32s3", "esp32c3", "esp32c5", "esp32c6", "esp32p4"]
+subset = ["nightly"]
 
 [[app]]
 path = "esp_driver_dac/test_apps/dac"
 targets = ["esp32"]
+subset = ["nightly"]
 
 [[app]]
 path = "driver/test_apps/dac_test_apps/legacy_dac_driver"
@@ -149,11 +165,13 @@ targets = ["esp32", "esp32s3", "esp32c3", "esp32c5", "esp32c6", "esp32p4"]
 [[app]]
 path = "esp_driver_sdmmc/test_apps/sdmmc"
 targets = ["esp32", "esp32p4", "esp32s31"]
+subset = ["nightly"]
 
 [[app]]
 path = "esp_driver_sdmmc/test_apps/sdmmc"
 targets = ["esp32s3"]
 board = "sdmmc"
+subset = ["nightly"]
 
 [[app]]
 path = "esp_driver_sdspi/test_apps/sdspi"
@@ -161,8 +179,16 @@ targets = ["esp32c3", "esp32c5", "esp32p4"]
 
 [[app]]
 path = "esp_driver_sdspi/test_apps/sdspi"
-targets = ["esp32", "esp32s3"]
+targets = ["esp32"]
 board = "sdspi"
+subset = ["nightly"]
+
+[[app]]
+path = "esp_driver_sdspi/test_apps/sdspi"
+targets = ["esp32s3"]
+board = "sdspi"
+sdkconfig = ["CONFIG_ESP_CONSOLE_UART_DEFAULT=y"]
+subset = ["nightly"]
 
 [[app]]
 path = "esp_driver_parlio/test_apps/parlio"
@@ -199,14 +225,17 @@ targets = ["esp32p4"]
 [[app]]
 path = "esp_lcd/test_apps/i80_lcd"
 targets = ["esp32", "esp32s3", "esp32p4"]
+subset = ["nightly"]
 
 [[app]]
 path = "esp_lcd/test_apps/rgb_lcd"
 targets = ["esp32s3", "esp32p4", "esp32s31"]
+subset = ["nightly"]
 
 [[app]]
 path = "esp_lcd/test_apps/spi_lcd"
 targets = ["esp32", "esp32s3", "esp32c3", "esp32c5", "esp32c6", "esp32p4"]
+subset = ["nightly"]
 
 [[app]]
 path = "esp_lcd/test_apps/mipi_dsi_lcd"
@@ -219,6 +248,7 @@ targets = ["esp32p4", "esp32c5"]
 [[app]]
 path = "esp_hw_support/test_apps/dma"
 targets = ["esp32", "esp32s3", "esp32c3", "esp32c5", "esp32c6", "esp32p4"]
+subset = ["nightly"]
 
 [[app]]
 path = "esp_hw_support/test_apps/dma2d"
@@ -231,6 +261,7 @@ targets = ["esp32", "esp32s3", "esp32c3", "esp32c5", "esp32c6", "esp32p4", "esp3
 [[app]]
 path = "esp_hw_support/test_apps/rtc_clk"
 targets = ["esp32", "esp32s3", "esp32c3", "esp32c5", "esp32c6", "esp32p4"]
+subset = ["nightly"]
 
 [[app]]
 path = "esp_hw_support/test_apps/rtc_8md256"
@@ -243,16 +274,19 @@ targets = ["esp32c5", "esp32c6", "esp32p4"]
 [[app]]
 path = "esp_adc/test_apps/adc"
 targets = ["esp32", "esp32s3", "esp32c3", "esp32c5", "esp32c6", "esp32p4", "esp32s31"]
+subset = ["nightly"]
 
 [[app]]
 path = "freertos/test_apps/freertos"
 targets = ["esp32", "esp32s3", "esp32c3", "esp32c5", "esp32c6", "esp32p4", "esp32s31"]
 config = "default"
+subset = ["nightly"]
 
 [[app]]
 path = "esp_system/test_apps/esp_system_unity_tests"
 targets = ["esp32", "esp32s3", "esp32c3", "esp32c5", "esp32c6", "esp32p4", "esp32s31"]
 config = "default"
+subset = ["nightly"]
 
 [[app]]
 path = "esp_timer/test_apps"
@@ -293,6 +327,7 @@ config = "default"
 path = "hal/test_apps/crypto"
 targets = ["esp32", "esp32s3", "esp32c3", "esp32c5", "esp32c6", "esp32p4"]
 fixture = true
+subset = ["nightly"]
 
 [[app]]
 path = "esp_security/test_apps/crypto_drivers"

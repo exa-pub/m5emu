@@ -50,7 +50,6 @@ Vietnam fork's `ostb-xiaozhi-3st`) with no image; upstream xiaozhi v2.6.0 has no
 
 ## Known discrepancies
 
-- The glass's mounting is what the fork's swap and mirrors imply.
 - The touch panel's mounting is a guess (the firmware only counts touches).
 - The charger is not modelled.
 - The box's size and the places on it are estimates (no drawing or photo with dimensions).
@@ -106,7 +105,6 @@ Lines (asserted when the source is high, or a rail is on, unless marked):
 Guesses marked in the data:
 
 - the echo reference: no schematic is published
-- the glass's mounting is what xiaozhi's swap and mirrors imply
 - the touch panel is taken to be mounted as the glass is shown (the firmware only counts touches)
 
 ## Correctness
@@ -115,4 +113,4 @@ Guesses marked in the data:
 
 - E4: 1 proof on 1 of 1 device ([firmware.toml](firmware.toml)), 1 with console checks, 1 with a golden (recorded here); they reached 4 of 5 modelled parts, not ns4150b ([coverage](../../../../docs/coverage.json)).
 - E3: no unit tests.
-- E1: 3 guesses marked in the code.
+- E1: 2 guesses marked in the code.

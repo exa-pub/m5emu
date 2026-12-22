@@ -43,9 +43,12 @@ key = [{ id = "key1", pin = 11 }, { id = "key2", pin = 12 }]
 input = [{ to = "pm.p0", from = "high" }]
 
 [common.wiring.lines]
-# the LCD and audio supply, switched by G2: on while G2 is not driven low (the LCD comes up
-# before firmware touches the PM1 in M5GFX's detection)
-supply = { from = "pm.p2", pull = "up", guess = "the LCD and audio supply is on while the M5PM1's G2 is not driven low" }
+# the LCD and audio supply (3V3_L3B): G2 is the EN of the load switch AW35122 (U5), whose own
+# pull-down keeps it off until firmware drives G2 high, as M5GFX (`sticks3_power_on`) and xiaozhi do:
+# https://m5stack-doc.oss-cn-shenzhen.aliyuncs.com/1207/K150_Stick_S3_PRJ_V0.6_20251111_2025_11_17_16_10_24.pdf
+# https://uploadcdn.oneyac.com/attachments/files/brand_pdf/awinic/AB/19/Awinic-AW35122FDR.pdf
+# https://github.com/m5stack/M5GFX/blob/504242a/src/board_detect/m5/pmic_ops.hpp#L87-L93
+supply = { from = "pm.p2", pull = "down" }
 speaker = { all = ["supply", "pm.p3"] }
 ir = "gpio46"
 

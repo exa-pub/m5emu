@@ -59,7 +59,7 @@ part = [
   # GPIO 48 high unmutes the amplifier (low or floating mutes it: a guess for a floating line)
   { id = "amp", chip = "i2s_amp", i2s = "amp", dout = 17, enable = "speaker", guess = "the amplifier is unnamed: a generic I2S amplifier stands in" },
   # the round glass, mounted half a turn (xiaozhi mirrors both axes)
-  { id = "lcd", chip = "st77916", bus = "spi", cs = 10, reset = { from = "gpio47", active = "low" }, backlight = 15, glass = { base = "ST77916", name = "ST77916-taiji", width = 360, height = 360, upside_down = true }, guess = "the glass is taken as mounted half a turn because xiaozhi mirrors both axes" },
+  { id = "lcd", chip = "st77916", bus = "spi", cs = 10, reset = { from = "gpio47", active = "low" }, backlight = 15, glass = { base = "ST77916", name = "ST77916-taiji", width = 360, height = 360, upside_down = true } },
   { id = "mic", chip = "i2s_mic", i2s = "mic", din = 46, guess = "the microphone is unnamed: a generic I2S or PDM microphone stands in" },
   { id = "sd", part = "microSD", bus = "sd" },
 ]

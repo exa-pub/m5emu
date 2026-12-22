@@ -40,6 +40,8 @@ S31 moved registers inside a block, the model says so at the block. The CPU is d
 - The two LEDCs are the P4's; their clock sources and signals are taken from ESP-IDF's driver
   for the S31 ([ledc_ll.h](https://github.com/espressif/esp-idf/blob/bd705822bf0032c862422c999a8ef7d89bdff617/components/esp_hal_ledc/esp32s31/include/hal/ledc_ll.h#L351-L375)),
   newer than the register headers.
+- The SD/MMC host is the P4's; a card is reached only through the IO MUX pads of its slot
+  ([sdmmc_pins.h](https://github.com/espressif/esp-idf/blob/2ef4b3a9efb42740056f535aa2ff3312f8434c38/components/esp_hal_sd/esp32s31/include/soc/sdmmc_pins.h)).
 - Not modelled: BLE and 802.15.4, the camera (LCD_CAM's CAM side), LCD_CAM's i80 mode, the
   four MCPWMs (their registers moved and their output signals are not contiguous).
 
@@ -53,7 +55,7 @@ Evidence by [level](../../../CONTRIBUTING.md#evidence-levels); risks in
   loaded in a new process (`regress.py --twice same+branch+snapshot`), and with the determinism
   knobs (`--twice env:...`) ([CONTRIBUTING](../../../CONTRIBUTING.md#determinism));
   `crates/m5emu/tests/snapshot.rs` at three points on the Function CoreBoard.
-- E4: 7 proofs ran on it (7 with console checks, 3 with a golden picture). Blocks reached through a model (proofs): 0x20100000 7, 0x20104000 7, 0x2010d000 7, 0x2010f000 7, EFUSE 7, FLASH_SPI0 7, FLASH_SPI1 7, GPIO 7, HP_SYS 7, HP_SYS_CLKRST 7, INTMTX 7, IO_MUX 7, LP_AONCLKRST 7, LP_SYS 7, RTC_TIMER 7, SHA 7, SYSTIMER 7, TIMG0 7, TIMG1 7, TRNG 7, UART0 7, USB_SERIAL_JTAG 7, AHB_DMA 4, I2S0 4, PSRAM_MSPI0 4, PSRAM_MSPI1 4, AES 3, AXI_DMA 3, I2C0 3, RMT 3, RTC_WDT 3, TSENS 3, I2C1 2, ADC 1, LCD_CAM 1, PMU 1, SPI2 1, SPI3 1. Blocks without a model (register RAM): 0x20105000 7, 0x20107000 7, 0x20108000 7, 0x20109000 7, 0x2010f000 7, CNNT_SYS 7, HP_ALIVE_SYS 7, HP_PERI0_PMS 7, HP_PERI1_PMS 7, KEYMNG 7, LP_ANA 7, LP_GPIO 7, LP_PERICLKRST 7, LP_PERI_PMS/LP_TEE/LP_APM 7, TEE/APM 7, PMU 6, IOMUX_MSPI_PIN 4, RTC_WDT 4, TSENS 4, 0x20106000 3. Recorded by `scripts/regress.py --coverage` ([coverage](../../../docs/coverage.json)).
+- E4: 8 proofs ran on it (8 with console checks, 4 with a golden picture). Blocks reached through a model (proofs): 0x20100000 8, 0x20104000 8, 0x2010d000 8, 0x2010f000 8, EFUSE 8, FLASH_SPI0 8, FLASH_SPI1 8, GPIO 8, HP_SYS 8, HP_SYS_CLKRST 8, INTMTX 8, IO_MUX 8, LP_AONCLKRST 8, LP_SYS 8, RTC_TIMER 8, SHA 8, SYSTIMER 8, TIMG0 8, TIMG1 8, TRNG 8, UART0 8, USB_SERIAL_JTAG 8, AHB_DMA 5, I2S0 5, PSRAM_MSPI0 5, PSRAM_MSPI1 5, AXI_DMA 4, I2C0 4, RMT 4, RTC_WDT 4, TSENS 4, AES 3, PMU 3, I2C1 2, LCD_CAM 2, ADC 1, SDMMC 1, SPI2 1, SPI3 1. Blocks without a model (register RAM): 0x20105000 8, 0x20107000 8, 0x20108000 8, 0x20109000 8, 0x2010f000 8, CNNT_SYS 8, HP_ALIVE_SYS 8, HP_PERI0_PMS 8, HP_PERI1_PMS 8, KEYMNG 8, LP_ANA 8, LP_GPIO 8, LP_PERICLKRST 8, LP_PERI_PMS/LP_TEE/LP_APM 8, TEE/APM 8, IOMUX_MSPI_PIN 5, PMU 5, RTC_WDT 4, TSENS 4, 0x20106000 3, CNNT_IO_MUX 1, DMA2D 1. Recorded by `scripts/regress.py --coverage` ([coverage](../../../docs/coverage.json)).
 - E3: 5 tests. The register truth test (`tests/regtruth.rs`): 2696 registers its models handle
   against the esp-pacs SVD with ESP-IDF's access types (`src/regspec.txt`), the differences that
   stay in `tests/regtruth.known`; the RTC and timer-group watchdogs bite.

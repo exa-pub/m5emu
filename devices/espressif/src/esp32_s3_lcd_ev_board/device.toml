@@ -127,7 +127,8 @@ passive = ["MSM381A3729H9BPC microphones"]
 [device.wiring]
 bus = [{ id = "rgb", kind = "rgb" }]
 part = [
-  { id = "touch", chip = "gt1151", bus = "i2c", addresses = [0x14], latched = 0x14, guess = "the strap, not a reset sequence, picks the GT1151's address 0x14" },
+  # ESP-BSP drives the GT1151 at 0x14 with no reset or INT pin, so the strap is the board's
+  { id = "touch", chip = "gt1151", bus = "i2c", addresses = [0x14], latched = 0x14 },
   { id = "lcd", chip = "st7262", bus = "rgb" },
 ]
 

@@ -83,15 +83,13 @@ Lines (asserted when the source is high, or a rail is on, unless marked):
 
 - `led`: gpio19
 
-Guesses marked in the data:
+The state the model shows the board in:
 
 - a charged cell, 3.9 V
-- the LED and the IR emitter light while GPIO19 is high (the docs say only that they share the pin)
 
 ## Correctness
 
 [Evidence](../../../../CONTRIBUTING.md#evidence-levels) counted by `scripts/catalog.py` (chips: their READMEs):
 
-- E4: 3 proofs on 1 of 1 device ([firmware.toml](firmware.toml)), 2 with console checks, 3 with a golden (recorded here); they reached 3 of 4 modelled parts, not spm1423 ([coverage](../../../../docs/coverage.json)).
+- E4: 4 proofs on 1 of 1 device ([firmware.toml](firmware.toml)), 3 with console checks, 4 with a golden (recorded here); they reached 3 of 4 modelled parts, not spm1423 ([coverage](../../../../docs/coverage.json)).
 - E3: no unit tests.
-- E1: 2 guesses marked in the code.

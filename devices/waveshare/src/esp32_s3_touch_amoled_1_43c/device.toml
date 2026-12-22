@@ -47,7 +47,9 @@ key = [{ id = "boot", pin = 0 }]
 codec_en = { from = "gpio18", pull = "up" }
 # the NS4150B plays while the audio LDO is on and its CTRL is high
 speaker = { all = ["codec_en", "gpio46"] }
-led = { from = "gpio5", guess = "the LED lights while GPIO5 is high" }
+# LED1 from 3.3 V through R9 to GPIO5: lit while the pin is low
+# https://github.com/waveshareteam/ESP32-S3-Touch-AMOLED-1.43C/blob/main/hardware/schematic/ESP32-S3-Touch-AMOLED-1.43C-Schematic.pdf
+led = { from = "gpio5", active = "low" }
 
 [[device.wiring.part]]
 id = "codec"

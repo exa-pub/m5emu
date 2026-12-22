@@ -108,3 +108,20 @@ seconds = 34
 qr = "https://home-assistant.io/s3-box-no-wifi"
 console = ["Setting MADCTL for rotation 0, value C8", "setup() finished successfully!"]
 notes = "The panel stays dark for the first 30 s, as on the board: the on_boot draw (priority 600) runs before the display is set up, and ESPHome's component.update skips a component that is not ready (UpdateComponentAction, esphome/core/base_automation.h); the on_boot 30 s retry then draws the No Wi-Fi page with its QR code."
+
+[[firmware]]
+name = "CircuitPython 11.0.1 (espressif_esp32s3_box_3)"
+kind = "circuitpython"
+devices = ["esp32-s3-box-3"]
+format = "merged-bin"
+url = "https://downloads.circuitpython.org/bin/espressif_esp32s3_box_3/en_US/adafruit-circuitpython-espressif_esp32s3_box_3-en_US-11.0.1.bin"
+sha256 = "2bb7022d298cfeab8b36f484af1c000ee1c24d7141a3c3965da721aebb2f12a2"
+size = 2071456
+version = "11.0.1"
+source = "https://circuitpython.org/board/espressif_esp32s3_box_3/"
+
+[[firmware.proof]]
+name = "circuitpython"
+seconds = 8
+log = ["usb host: configured 303a:"]
+notes = "CircuitPython's own drivers (displayio, FourWire) and pin map: the panel's reset, active high, and its colours without inversion."

@@ -131,6 +131,7 @@ Pins with more than one use, by the class of `scripts/pinshare.py` that explains
 | adc | es7210 | i2c | 0x40 | supply pmic.aldo2; echo reference: inputs 3 hear amp |
 | amp | aw88298 | i2c | 0x36 | reset io.p2, active low, pulled down; supply pmic.aldo1 |
 | base | m5ioe1 | i2c | 0x6f |  |
+| monitor | ina226 | i2c | 0x41 | measures pmic.battery |
 | imu | bmi270 | i2c | 0x69 |  |
 | camera | gc0308 | i2c | 0x21 |  |
 | light | ltr553 | i2c | 0x23 |  |
@@ -153,6 +154,6 @@ Guesses marked in the data:
 
 [Evidence](../../../../CONTRIBUTING.md#evidence-levels) counted by `scripts/catalog.py` (chips: their READMEs):
 
-- E4: 3 proofs on 1 of 1 device ([firmware.toml](firmware.toml)), 3 with console checks, 3 with a golden (recorded here); they reached 12 of 15 modelled parts, not bmm150, ina226, sdcard ([coverage](../../../../docs/coverage.json)).
+- E4: 4 proofs on 1 of 1 device ([firmware.toml](firmware.toml)), 4 with console checks, 4 with a golden (recorded here); they reached 14 of 15 modelled parts, not bmm150 ([coverage](../../../../docs/coverage.json)).
 - E3: no unit tests.
 - E1: 1 guess marked in the code.

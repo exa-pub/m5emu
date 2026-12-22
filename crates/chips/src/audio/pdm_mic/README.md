@@ -19,7 +19,7 @@ Modelled in m5emu: [mod.rs](mod.rs).
 
 [Evidence](../../../../../CONTRIBUTING.md#evidence-levels) counted by `scripts/catalog.py` (other bullets are kept):
 
-- E4: 3 proofs reached it (3 with console checks, 1 with a golden picture) on 3 devices, of 5 on devices that carry it ([coverage](../../../../../docs/coverage.json)).
+- E4: 5 proofs reached it (5 with console checks, 1 with a golden picture) on 4 devices, of 7 on devices that carry it ([coverage](../../../../../docs/coverage.json)).
 - E3: 1 unit test here; not reviewed whether their expected values come from the datasheet or from the model.
 - E1: 1 entry under [Known discrepancies](#known-discrepancies).
 

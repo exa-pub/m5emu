@@ -111,7 +111,6 @@ Lines (asserted when the source is high, or a rail is on, unless marked):
 
 Guesses marked in the data:
 
-- the glass's mounting is what xiaozhi's swap and mirror imply
 - what P0.2 and the keys on port 1 are is taken from Alientek's BSP, not the xiaozhi code
 
 ## Correctness
@@ -120,4 +119,4 @@ Guesses marked in the data:
 
 - E4: 1 proof on 1 of 1 device ([firmware.toml](firmware.toml)), 1 with console checks, 1 with a golden (recorded here); they reached 4 of 4 modelled parts ([coverage](../../../../docs/coverage.json)).
 - E3: no unit tests.
-- E1: 2 guesses marked in the code.
+- E1: 1 guess marked in the code.

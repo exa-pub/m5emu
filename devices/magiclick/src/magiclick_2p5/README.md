@@ -56,8 +56,6 @@ the panels are gc9a01 (with a custom init, for the GC9107) and st7789 (for the S
 
 ## Known discrepancies
 
-- The 2.5A's GC9107 glass is taken to start at the first row of its RAM (as xiaozhi's zero
-  offsets imply).
 - The battery divider is inferred from xiaozhi's level table and the cell stays at 4.1 V; the
   board is taken to be on USB and charging.
 - The ML307 and the LIS2DH12 are not modelled; the looks are the 2.4's.
@@ -107,10 +105,9 @@ Pins with more than one use, by the class of `scripts/pinshare.py` that explains
 | lcd (magiclick-2p5) | gc9107 | spi | CS GPIO14 | reset gpio17, active low; backlight gpio13, active low, pulled up |
 | lcd (magiclick-2p5a1) | st7735s | spi | CS GPIO14 | reset gpio17, active low; backlight gpio13, active low, pulled up |
 
-Guesses marked in the data:
+The state the model shows the board in:
 
 - on USB the charger's status output says charging
-- the glass starts at the first row of its RAM, as xiaozhi's zero offsets imply (the AtomS3's starts at row 32)
 
 ## Correctness
 
@@ -118,4 +115,3 @@ Guesses marked in the data:
 
 - E4: 3 proofs on 2 of 2 devices ([firmware.toml](firmware.toml)), 3 with console checks, 3 with a golden (recorded here); they reached 3 of 5 modelled parts, not ml307, ns4150b ([coverage](../../../../docs/coverage.json)).
 - E3: no unit tests.
-- E1: 2 guesses marked in the code.

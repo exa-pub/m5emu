@@ -105,7 +105,6 @@ Lines (asserted when the source is high, or a rail is on, unless marked):
 Guesses marked in the data:
 
 - the amplifier is unnamed: a generic I2S amplifier stands in
-- the glass is taken as mounted half a turn because xiaozhi mirrors both axes
 - the microphone is unnamed: a generic I2S or PDM microphone stands in
 
 ## Correctness
@@ -114,4 +113,4 @@ Guesses marked in the data:
 
 - E4: 2 proofs on 2 of 2 devices ([firmware.toml](firmware.toml)), 2 with console checks, 2 with a golden (recorded here); they reached 2 of 2 modelled parts ([coverage](../../../../docs/coverage.json)).
 - E3: no unit tests.
-- E1: 3 guesses marked in the code.
+- E1: 2 guesses marked in the code.

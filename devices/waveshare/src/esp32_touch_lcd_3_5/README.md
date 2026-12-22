@@ -55,8 +55,7 @@ bridge)
 
 - The glass is taken to be mirrored in X (the factory image draws with MADCTL 48h), as on
   Waveshare's other 3.5" boards.
-- The AXP2101's start-up programming (ALDO1 on) and that the PWR key also reaches GPIO36 are
-  guesses.
+- The AXP2101's start-up programming (ALDO1 on) is a guess.
 - Places along the case's edges are estimates.
 
 ## Wiring
@@ -114,7 +113,6 @@ Lines (asserted when the source is high, or a rail is on, unless marked):
 Guesses marked in the data:
 
 - the AXP2101's start-up programming (ALDO1 on)
-- the PWR key reaches GPIO36 as well as the AXP2101's PWRON
 
 ## Correctness
 
@@ -122,4 +120,4 @@ Guesses marked in the data:
 
 - E4: 2 proofs on 1 of 1 device ([firmware.toml](firmware.toml)), 2 with console checks, 2 with a golden (recorded here); they reached 7 of 8 modelled parts, not ns4150b ([coverage](../../../../docs/coverage.json)).
 - E3: no unit tests.
-- E1: 2 guesses marked in the code.
+- E1: 1 guess marked in the code.

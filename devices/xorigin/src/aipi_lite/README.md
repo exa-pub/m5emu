@@ -96,9 +96,12 @@ Pins with more than one use, by the class of `scripts/pinshare.py` that explains
 
 Guesses marked in the data:
 
-- on USB the charger's status output says charging, so the latch does not switch the board off
 - the amplifier is not named
 - the controller is unresolved (ST7789 in xiaozhi, ST7735 in a community trace): a DCS controller with 128 x 128 of RAM, mounted as the swap and mirror imply
+
+The state the model shows the board in:
+
+- on USB the charger's status output says charging, so the latch does not switch the board off
 
 ## Correctness
 
@@ -106,4 +109,4 @@ Guesses marked in the data:
 
 - E4: 1 proof on 1 of 1 device ([firmware.toml](firmware.toml)), 1 with console checks, 1 with a golden (recorded here); they reached 2 of 2 modelled parts ([coverage](../../../../docs/coverage.json)).
 - E3: no unit tests.
-- E1: 3 guesses marked in the code.
+- E1: 2 guesses marked in the code.

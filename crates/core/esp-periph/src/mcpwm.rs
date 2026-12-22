@@ -15,7 +15,7 @@
 //! Guesses: the order of the other simultaneous events (compare B over A over period over zero);
 //! that a timer loaded by a sync has no event at that count; the carrier's phase after its first pulse; that a prescaled capture sees rising edges
 //! only.
-use crate::{fabric::{Edge, PadDevice, When}, Device, Gpio, RegRam, WriteEffect, APB_HZ};
+use crate::{fabric::{Edge, PadDevice, When, HOLD_PS, MAX_EDGES}, Device, Gpio, RegRam, WriteEffect, APB_HZ};
 use emu_core::ClockDomain;
 
 // events a shadow register can be taken over at, as the UPMETHOD fields have them
@@ -25,17 +25,17 @@ const SYNC: u32 = 4;
 const FREEZE: u32 = 8;
 
 /// A timer: its place on the ring of counts it goes round at source tick `base`.
-#[derive(Clone, Copy, Default, emu_snap::Snap)]
+#[derive(Clone, Copy, Default, PartialEq, emu_snap::Snap)]
 struct Timer { cfg0: u32, running: bool, pos: u32, base: u64 }
 
 /// One path of the dead-time unit: an edge of one kind passes `delay` later than the other.
-#[derive(Clone, Copy, Default, emu_snap::Snap)]
+#[derive(Clone, Copy, Default, PartialEq, emu_snap::Snap)]
 struct Delay { out: bool, due: Option<u64> }
 /// The carrier on one output: the level it chops and its next edge.
-#[derive(Clone, Copy, Default, emu_snap::Snap)]
+#[derive(Clone, Copy, Default, PartialEq, emu_snap::Snap)]
 struct Carrier { input: bool, out: bool, due: Option<u64> }
 
-#[derive(Clone, Copy, Default, emu_snap::Snap)]
+#[derive(Clone, Copy, Default, PartialEq, emu_snap::Snap)]
 struct Operator {
     /// active registers behind the shadows: compare values, actions, continuous force, dead times
     compare: [u32; 2], pending: [bool; 2],
@@ -46,6 +46,16 @@ struct Operator {
     /// the timer counted down when the fault came, and the levels it froze for a toggle
     tripped_down: bool, tripped: [bool; 2],
 }
+
+impl Operator {
+    /// The times of the next edges of the dead-time paths and the carriers.
+    fn dues(&mut self) -> [&mut Option<u64>; 4] {
+        let [a, b] = &mut self.carrier;
+        [&mut self.rising.due, &mut self.falling.due, &mut a.due, &mut b.due]
+    }
+}
+/// `Mcpwm::relative`: timers, operators, interrupt bits, the capture timer's age.
+type Relative = ([Timer; 3], [Operator; 3], u32, u64);
 
 #[derive(emu_snap::Snap)]
 pub struct Mcpwm {
@@ -291,7 +301,7 @@ impl Mcpwm {
                 self.ops[op].out[g] = out[g];
                 let k = op * 2 + g;
                 // (`ago_ps` holds the source tick until `finish_edges`)
-                if self.follow & 1 << k != 0 { self.edges.push(Edge { ago_ps: self.t, out: k as u32, level: out[g] }); }
+                if self.follow & 1 << k != 0 && self.edges.len() < MAX_EDGES { self.edges.push(Edge { ago_ps: self.t, out: k as u32, level: out[g] }); }
             }
         }
     }
@@ -349,7 +359,19 @@ impl Mcpwm {
         let ops = self.ops.iter().flat_map(|o| [o.rising.due, o.falling.due, o.carrier[0].due, o.carrier[1].due]).flatten();
         self.due = (0..3).filter_map(|n| self.next_event(n).map(|e| e.0)).chain(ops).min().unwrap_or(u64::MAX);
     }
+    /// Everything that decides what comes next, times relative to now.
+    fn relative(&self) -> Relative {
+        let since = |at: u64| self.t.wrapping_sub(at);
+        let mut ops = self.ops;
+        for o in &mut ops { for d in o.dues() { *d = d.map(since); } }
+        let timers = [0, 1, 2].map(|n| { let t = self.timers[n]; Timer { base: if t.running { since(t.base) } else { 0 }, ..t } });
+        (timers, ops, self.raw, if self.regs.read(0xe8) & 2 != 0 { since(self.cap_base) } else { 0 })
+    }
     fn advance(&mut self, to: u64) {
+        // the unit left to itself repeats: once it stands as it stood before, whole rounds of it are
+        // passed over (Brent: compare with the state at the 64th, 128th, .. event), so that a long
+        // step of time costs what its rounds do, not its length
+        let (mut events, mut mark, mut kept) = (0u64, 64u64, None::<(u64, Relative)>);
         while self.due <= to {
             self.t = self.due;
             for n in 0..3 { if let Some((at, pos)) = self.next_event(n) { if at <= self.t { self.reach(n, pos, false); } } }
@@ -359,6 +381,22 @@ impl Mcpwm {
                 if [o.rising.due, o.falling.due, o.carrier[0].due, o.carrier[1].due].iter().flatten().any(|&d| d <= self.t) { self.drive(op); }
             }
             self.refresh_due();
+            events += 1;
+            if events < 64 || (self.follow != 0 && self.edges.len() < MAX_EDGES) { continue; }
+            let now = self.relative();
+            match &kept {
+                Some((at, state)) if *state == now => {
+                    let rounds = (to - self.t) / (self.t - at).max(1) * (self.t - at);
+                    self.t += rounds;
+                    for t in &mut self.timers { t.base += rounds; }
+                    for o in &mut self.ops { for d in o.dues() { *d = d.map(|d| d + rounds); } }
+                    if self.regs.read(0xe8) & 2 != 0 { self.cap_base += rounds; }
+                    self.refresh_due();
+                    (mark, kept) = (u64::MAX, None);
+                }
+                _ if events >= mark => { mark = events * 2; kept = Some((self.t, now)); }
+                _ => {}
+            }
         }
         self.t = to;
     }
@@ -570,13 +608,41 @@ impl Device for Mcpwm {
     /// and operators, or a followed output.
     fn next_deadline(&self) -> Option<u64> {
         if self.due == u64::MAX || !self.clock_enabled || (self.follow == 0 && self.regs.read(0x110) & 0x07ff_ffff == 0) { return None; }
-        Some((((self.due - self.t) as u128 * self.tick_hz as u128).saturating_sub(self.remainder as u128)).div_ceil(self.source_hz.max(1) as u128) as u64)
+        let due = (((self.due - self.t) as u128 * self.tick_hz as u128).saturating_sub(self.remainder as u128)).div_ceil(self.source_hz.max(1) as u128) as u64;
+        Some(if self.regs.read(0x110) & 0x07ff_ffff == 0 { due.max(self.tick_hz / 1_000_000 * HOLD_PS / 1_000_000) } else { due })
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    /// A step of a second costs a few rounds, and ends where many short steps do.
+    #[test]
+    fn a_long_step_ends_where_short_ones_do() {
+        let unit = || {
+            let mut m = Mcpwm::new(0, 8);
+            m.clock_enabled = true;
+            for (n, period, mode) in [(0, 9, 1), (1, 6, 3)] {
+                m.write(4 + n * 16, period << 8 | 1);
+                m.write(8 + n * 16, mode << 3 | 2);
+            }
+            m.write(0x38, 1 << 2);
+            m.write(0x40, 3);
+            // toggle at the compare value, dead time on both edges
+            for op in 0..2 { let o = 0x3c + op * 0x38; m.write(o + 0x14, 3 << 4 | 3 << 16); m.write(o + 0x20, 3); m.write(o + 0x24, 2); m.write(o + 0x1c, 1 << 12); }
+            m
+        };
+        let (mut long, mut short) = (unit(), unit());
+        let ticks = 3_000_017;
+        long.tick(ticks);
+        for _ in 0..ticks / 100 { short.tick(100); }
+        short.tick(ticks % 100);
+        assert_eq!((long.t, long.raw, long.due), (short.t, short.raw, short.due));
+        assert!(long.relative() == short.relative());
+        let start = std::time::Instant::now();
+        long.tick(80_000_000);
+        assert!(start.elapsed().as_millis() < 100);
+    }
     #[test]
     fn mcpwm_latches_compare_at_timer_boundary_and_routes_generator() {
         let mut pwm = Mcpwm::new(160, 9);

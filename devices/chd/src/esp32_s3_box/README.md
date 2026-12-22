@@ -116,10 +116,13 @@ Lines (asserted when the source is high, or a rail is on, unless marked):
 
 Guesses marked in the data:
 
-- on USB the charger says charging (low)
 - the amplifier is not named: taken as an NS4150B-like enable
 - the echo reference: no schematic is published
 - the touch controller is the FT5x06 the image tries first
+
+The state the model shows the board in:
+
+- on USB the charger says charging (low)
 
 ## Correctness
 
@@ -127,4 +130,4 @@ Guesses marked in the data:
 
 - E4: 2 proofs on 2 of 2 devices ([firmware.toml](firmware.toml)), 2 with console checks, 2 with a golden (recorded here); they reached 5 of 6 modelled parts, not ns4150b ([coverage](../../../../docs/coverage.json)).
 - E3: no unit tests.
-- E1: 4 guesses marked in the code.
+- E1: 3 guesses marked in the code.

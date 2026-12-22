@@ -76,7 +76,7 @@ summary = "Classic ESP32 dev board on a carrier: 1.44\" ST7735 128x128, I2S micr
 # GPIO 4 lights the 1.44" panel while low (xiaozhi's DISPLAY_BACKLIGHT_OUTPUT_INVERT)
 [device.wiring]
 part = [{ id = "lcd", backlight = { from = "gpio4", active = "low", pull = "up" } }]
-input = [{ to = "gpio36", from = "high", guess = "on USB, its charger's status output saying charging" }]
+input = [{ to = "gpio36", from = "high", assumed = "on USB, its charger's status output saying charging" }]
 
 [device.look]
 width = 50.0

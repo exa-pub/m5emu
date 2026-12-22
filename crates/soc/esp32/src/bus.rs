@@ -509,7 +509,7 @@ impl SocBus {
         }
         // GPIO output writes are frequent and move an interrupt line only through an armed input
         if (0x3FF4_4004..=0x3FF4_4018).contains(&a) {
-            self.irq_dirty |= self.periph.fabric.active() || (old_input ^ self.periph.gpio.g.input) & self.periph.gpio.g.int_ena_pins != 0;
+            self.irq_dirty |= self.periph.fabric.watched() || (old_input ^ self.periph.gpio.g.input) & self.periph.gpio.g.int_ena_pins != 0;
         } else {
             self.irq_dirty = true;
         }

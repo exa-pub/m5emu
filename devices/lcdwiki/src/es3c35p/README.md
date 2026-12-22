@@ -117,14 +117,9 @@ Pins with more than one use, by the class of `scripts/pinshare.py` that explains
 | touch | st77922 | i2c | 0x55 | reset gpio48, active low |
 | lcd | st77922 | qspi | CS GPIO10 | backlight GPIO41 |
 
-Guesses marked in the data:
-
-- the SC8002B has no model: taken to pass the codec's output unchanged while out of shutdown
-
 ## Correctness
 
 [Evidence](../../../../CONTRIBUTING.md#evidence-levels) counted by `scripts/catalog.py` (chips: their READMEs):
 
 - E4: 2 proofs on 1 of 1 device ([firmware.toml](firmware.toml)), 2 with console checks, 2 with a golden (recorded here); they reached 2 of 2 modelled parts ([coverage](../../../../docs/coverage.json)).
 - E3: no unit tests.
-- E1: 1 guess marked in the code.

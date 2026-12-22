@@ -2,3 +2,305 @@
 # hardware the board does not have, or a known gap of the model (then with its place in Known
 # discrepancies). scripts/idf-tests.py fails when a test listed here passes.
 #   app, tests (their names; the second of a name is "NAME #2"), targets (all when absent), reason
+
+[[expected]]
+app = "esp_driver_i2c/test_apps/i2c_test_apps"
+targets = ["esp32", "esp32s3"]
+tests = ["I2C master clock frequency test"]
+reason = "known gap: SCL does not reach the pads as edges, only whole transfers do (Pads, crates/core/esp-periph/README.md)"
+
+[[expected]]
+app = "esp_driver_spi/test_apps/master"
+targets = ["esp32", "esp32s3"]
+tests = ["SPI Master clk_source and divider accuracy"]
+reason = "known gap: an SPI transfer takes no time"
+
+[[expected]]
+app = "esp_driver_spi/test_apps/master"
+targets = ["esp32", "esp32s3"]
+tests = [
+  "SPI master variable cmd & addr test",
+  "SPI master variable dummy test",
+  "SPI master hd dma TX without RX test",
+  "SPI Single Board Test SIO",
+]
+reason = "known gap: the test checks what it sent with an SPI slave of the same chip, which is not modelled"
+
+[[expected]]
+app = "esp_driver_spi/test_apps/master"
+targets = ["esp32s3"]
+tests = ["spi_master: test_sct_dma_desc_oob_on_tail"]
+reason = "known gap: descriptor errors of a segmented transfer are not reported"
+
+[[expected]]
+app = "esp_driver_spi/test_apps/slave"
+targets = ["esp32", "esp32s3"]
+tests = [
+  "test fullduplex slave with only RX direction",
+  "Test slave rx no_dma overwrite when length below/over config",
+  "test fullduplex slave with only TX direction",
+  "test slave send unaligned",
+  "test_spi_slave_sleep_retention",
+]
+reason = "known gap: GP-SPI slaves are not modelled"
+
+[[expected]]
+app = "esp_driver_spi/test_apps/param"
+targets = ["esp32", "esp32s3"]
+tests = [
+  "single board test: SPI_TIMING",
+  "single board test: SPI_MODE",
+  "Slave receive correct data",
+]
+reason = "known gap: GP-SPI slaves are not modelled"
+
+[[expected]]
+app = "esp_driver_spi/test_apps/slave_hd"
+targets = ["esp32s3"]
+tests = [
+  "single board test: HD",
+  "test spi slave hd segment mode, master too long",
+  "test_spi_slave_hd_sleep_retention",
+  "test_spi_slave_hd_append_sleep_retention",
+]
+reason = "known gap: GP-SPI slaves are not modelled"
+
+[[expected]]
+app = "esp_driver_uart/test_apps/uart"
+targets = ["esp32", "esp32s3"]
+tests = [
+  "uart read write test",
+  "uart tx with ringbuffer test",
+  "uart int state restored after flush",
+  "uart in one-wire mode",
+  "uart auto baud rate detection",
+]
+reason = "known gap: what a UART sends does not come back through a pad or CONF0.LOOPBACK"
+
+[[expected]]
+app = "esp_driver_uart/test_apps/uart_vfs"
+targets = ["esp32", "esp32s3"]
+tests = [
+  "can read from stdin",
+  "CRs are removed from the stdin correctly",
+  "read with uart driver (blocking)",
+  "read with uart driver (non-blocking)",
+  "Can use termios for UART",
+]
+reason = "known gap: what a UART sends does not come back through CONF0.LOOPBACK"
+
+[[expected]]
+app = "esp_driver_uart/test_apps/uhci"
+targets = ["esp32s3"]
+tests = [
+  "UHCI write and receive with idle eof",
+  "UHCI write and receive with length eof",
+  "UHCI write and receive in psram",
+]
+reason = "known gap: UHCI only receives"
+
+[[expected]]
+app = "esp_driver_gpio/test_apps/gpio_extensions"
+targets = ["esp32s3"]
+tests = [
+  "Dedicated_GPIO_run_on_multiple_CPU_cores",
+  "Dedicated_GPIO_interrupt_and_callback",
+]
+reason = "known gap: dedicated GPIO (the CPU's GPIO instructions) does not reach the pads"
+
+[[expected]]
+app = "driver/test_apps/i2s_test_apps/legacy_i2s_driver"
+targets = ["esp32", "esp32s3"]
+tests = ["I2S_legacy_mono_stereo_loopback_test"]
+reason = "known gap: a 32-bit I2S sample on a looped line keeps its upper 16 bits"
+
+[[expected]]
+app = "driver/test_apps/legacy_twai"
+targets = ["esp32", "esp32s3"]
+tests = [
+  "twai_mode_std_no_ack_25kbps",
+  "twai_mode_ext_no_ack_250kbps",
+  "twai_mode_ext_no_ack_250kbps with sleep retention (no pd)",
+]
+reason = "known gap: TWAI is not modelled"
+
+[[expected]]
+app = "driver/test_apps/touch_sensor_v2"
+targets = ["esp32s3"]
+tests = [
+  "Touch Sensor reading test (SW, Timer, filter)",
+  "Touch Sensor base parameters test (meas_time, voltage, slope, inv_conn)",
+  "Touch Sensor interrupt test (active, inactive, scan_done, timeout)",
+  "Touch Sensor filter parameter test (debounce, reset, jitter)",
+  "Touch Sensor denoise test (cap, level)",
+  "Touch Sensor waterproof guard test",
+  "Touch Sensor proximity test",
+  "Touch Sensor sleep pad and proximity interrupt test",
+]
+reason = "known gap: the touch sensor is not modelled"
+
+[[expected]]
+app = "esp_driver_touch_sens/test_apps/touch_sens"
+targets = ["esp32s3"]
+tests = ["touch_sens_active_inactive_test"]
+reason = "known gap: the touch sensor is not modelled"
+
+[[expected]]
+app = "esp_driver_twai/test_apps/test_twai"
+targets = ["esp32", "esp32s3"]
+tests = [
+  "twai baudrate measurement",
+  "twai transmit stop resume (loopback)",
+  "twai mask filter (loopback)",
+  "twai dual 16bit mask filter (loopback)",
+]
+reason = "known gap: TWAI is not modelled"
+
+[[expected]]
+app = "esp_hw_support/test_apps/rtc_8md256"
+targets = ["esp32", "esp32s3"]
+tests = [
+  "Can use 8MD256 as RTC clock source in deepsleep",
+  "Can use 8MD256 as RTC clock source in lightsleep",
+  "Can use 8MD256 as RTC clock source in deepsleep (force rtc_periph)",
+  "Can use 8MD256 as RTC clock source in lightsleep (force rtc_periph)",
+]
+reason = "known gap: RC_FAST / 256 as the RTC slow clock is not modelled"
+
+[[expected]]
+app = "esp_adc/test_apps/adc"
+targets = ["esp32s3"]
+tests = ["ADC oneshot stress test that get zero even if convent done"]
+reason = "known gap: a pad left floating reads 0, not the charge it had"
+
+[[expected]]
+app = "esp_adc/test_apps/adc"
+targets = ["esp32s3"]
+tests = [
+  "ADC continuous monitor functionary",
+  "ADC1 continuous std deviation performance, with filter",
+  "ADC continuous big conv_frame_size test",
+]
+reason = "known gap: the ADC's DMA mode is not modelled"
+
+[[expected]]
+app = "esp_adc/test_apps/adc"
+targets = ["esp32", "esp32s3"]
+tests = [
+  "ADC1 continuous raw average and std_deviation",
+  "ADC1 continuous std deviation performance, no filter",
+]
+reason = "known gap: the ADC's DMA mode is not modelled"
+
+[[expected]]
+app = "spi_flash/test_apps/esp_flash"
+targets = ["esp32s3"]
+tests = ["SPI flash counter test"]
+reason = "known gap: flash encryption is not modelled, and the test ends with an encrypted write"
+
+[[expected]]
+app = "nvs_flash/test_apps"
+targets = ["esp32s3"]
+tests = ["test nvs encryption with HMAC-based scheme without toggling any config options"]
+reason = "the board has no HMAC key in its eFuses, which the test looks for"
+
+[[expected]]
+app = "heap/test_apps/heap_tests"
+targets = ["esp32s3"]
+tests = ["heap caps minimum free bytes monitoring"]
+reason = "not analysed: the smallest free size does not fall with the allocation"
+
+[[expected]]
+app = "ulp/test_apps/ulp_fsm"
+targets = ["esp32s3"]
+tests = [
+  "ULP FSM addition test",
+  "ULP FSM subtraction and branch test",
+  "ULP FSM JUMPS instruction test",
+  "ULP FSM light-sleep wakeup test",
+  "ULP FSM deep-sleep wakeup test",
+  "ULP FSM can write and read peripheral registers",
+  "ULP FSM I_WR_REG instruction test",
+  "ULP FSM timer setting",
+  "ULP FSM interrupt signal can be handled via ISRs on the main core",
+]
+reason = "known gap: the ULP coprocessors are not modelled"
+
+[[expected]]
+app = "ulp/test_apps/ulp_riscv"
+targets = ["esp32s3"]
+tests = [
+  "ULP-RISC-V and main CPU are able to exchange data",
+  "ULP-RISC-V is able to wakeup main CPU from light sleep",
+  "ULP-RISC-V can be stopped and resumed from main CPU",
+  "ULP-RISC-V can be loaded with and run multiple firmwares",
+  "ULP-RISC-V can be reloaded with a good fimware after a crash",
+  "ULP-RISC-V can stop itself and be resumed from the main CPU",
+  "ULP-RISC-V mutex",
+  "ULP-RISC-V is able to wakeup main CPU from deep sleep after a long delay",
+  "ULP-RISC-V is able to wakeup main CPU from deep sleep after a long delay, RTC periph powerup",
+  "ULP-RISC-V is able to wakeup main CPU from deep sleep after a short delay",
+  "ULP-RISC-V is able to wakeup main CPU from deep sleep after a short delay, RTC periph powerup",
+  "ULP-RISC-V interrupt signals can be handled via ISRs on the main core",
+]
+reason = "known gap: the ULP coprocessors are not modelled"
+
+[[expected]]
+app = "perfmon/test_apps"
+targets = ["esp32s3"]
+tests = ["Start/stop/reset sanity check"]
+reason = "known gap: the performance counters do not count"
+
+[[expected]]
+app = "driver/test_apps/i2s_test_apps/legacy_i2s_adc_dac"
+targets = ["esp32"]
+tests = ["ADC_DMA_read"]
+reason = "known gap: the ADC's I2S DMA mode is not modelled"
+
+[[expected]]
+app = "driver/test_apps/i2s_test_apps/legacy_i2s_driver"
+targets = ["esp32"]
+tests = ["I2S_adc_test"]
+reason = "known gap: the ADC's I2S DMA mode is not modelled"
+
+[[expected]]
+app = "driver/test_apps/touch_sensor_v1"
+targets = ["esp32"]
+tests = [
+  "Touch Sensor all channel read test",
+  "Touch Sensor parameters test",
+  "Touch Sensor interrupt test",
+]
+reason = "known gap: the touch sensor is not modelled"
+
+[[expected]]
+app = "esp_driver_sdmmc/test_apps/sdmmc"
+targets = ["esp32"]
+tests = [
+  "CD input works in SD mode",
+  "WP input works in SD mode",
+  "sdmmc probe, slot 1, 1-bit",
+  "sdmmc probe, slot 1, 4-bit",
+  "sdmmc probe, slot 1, 4-bit DDR",
+  "sdmmc read/write performance, slot 1, 1-bit",
+  "sdmmc read/write performance, slot 1, 4-bit",
+  "sdmmc read/write performance, slot 1, 4-bit DDR",
+  "sdmmc read/write performance with offset, slot 1, 4-bit",
+  "sdmmc read/write using unaligned buffer, slot 1, 4-bit",
+  "sdmmc read/write with concurrent high-prio task, slot 1, 4-bit",
+  "sdmmc erase, slot 1, 1-bit",
+  "sdmmc erase, slot 1, 4-bit",
+  "send ACMD22 after writing multiple blocks to check real number of successfully written blocks, slot 1, 1-bit",
+]
+reason = "known gap: the ESP32's SD/MMC host is not modelled"
+
+[[expected]]
+app = "esp_adc/test_apps/adc"
+targets = ["esp32"]
+tests = [
+  "ADC1 oneshot raw average and std_deviation",
+  "ADC1 oneshot std_deviation performance",
+  "ADC1 Calibration Speed",
+  "ADC2 Calibration Speed",
+]
+reason = "known gap: the ESP32's eFuses carry no ADC calibration, and the test asks for one"

@@ -96,6 +96,9 @@ Lines (asserted when the source is high, or a rail is on, unless marked):
 Guesses marked in the data:
 
 - the CO5300's resolution setting is not in the sources: it is taken to scan 478 x 466
+
+The state the model shows the board in:
+
 - the latch is shown but does not cut the supply
 
 ## Correctness
@@ -104,4 +107,4 @@ Guesses marked in the data:
 
 - E4: 2 proofs on 1 of 1 device ([firmware.toml](firmware.toml)), 2 with console checks, 2 with a golden (recorded here); they reached 3 of 5 modelled parts, not eta6098, ns4150b ([coverage](../../../../docs/coverage.json)).
 - E3: no unit tests.
-- E1: 2 guesses marked in the code.
+- E1: 1 guess marked in the code.

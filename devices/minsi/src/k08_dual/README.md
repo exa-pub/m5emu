@@ -37,8 +37,6 @@ click of BOOT switches it to Wi-Fi.
 ## Known discrepancies
 
 - The ML307R has no model.
-- The glass's orientation (a quarter turn, source lines reversed) is inferred from xiaozhi's
-  swap, mirror and offset settings.
 - The board is taken to be on USB and charging (GPIO 3 high).
 - The battery ADC and the lamp on GPIO 18 (which is also the microphone's data line in the board
   code) are not modelled.
@@ -86,8 +84,10 @@ Guesses marked in the data:
 
 - it answers in the left slot, as xiaozhi configures it
 - it plays the left slot, as xiaozhi configures it
+
+The state the model shows the board in:
+
 - on USB the charger's status output says charging
-- the glass's mounting is inferred from xiaozhi's settings, not from a drawing
 
 ## Correctness
 
@@ -95,4 +95,4 @@ Guesses marked in the data:
 
 - E4: 1 proof on 1 of 1 device ([firmware.toml](firmware.toml)), 1 with console checks, 1 with a golden (recorded here); they reached 2 of 4 modelled parts, not inmp441, ml307 ([coverage](../../../../docs/coverage.json)).
 - E3: no unit tests.
-- E1: 4 guesses marked in the code.
+- E1: 2 guesses marked in the code.

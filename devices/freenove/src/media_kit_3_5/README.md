@@ -121,7 +121,6 @@ Guesses marked in the data:
 
 - the LVGL image detects an OV2640, OV3660, OV5640 or GC2145; an OV2640 is modelled, as on the 1.14" kit
 - the PCM510x as a generic I2S part
-- the source lines run against the columns, as behind Waveshare's and LCDWIKI's 3.5" ST7796 glasses: without that both of Freenove's images show mirrored text
 
 ## Correctness
 
@@ -129,4 +128,4 @@ Guesses marked in the data:
 
 - E4: 2 proofs on 1 of 1 device ([firmware.toml](firmware.toml)), 2 with console checks, 2 with a golden (recorded here); they reached 4 of 5 modelled parts, not sk6812 ([coverage](../../../../docs/coverage.json)).
 - E3: no unit tests.
-- E1: 3 guesses marked in the code.
+- E1: 2 guesses marked in the code.

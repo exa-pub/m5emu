@@ -390,16 +390,21 @@ impl<S: Soc> Machine<S> {
             if let Err(err) = self.bus.load_bytes(at, &sec.data) { eprintln!("[emu] rom image of {name} @ {at:#x}: {err}"); }
             if dbg { eprintln!("[emu] rom: {name} image ({:#x} bytes) at {at:#x}", sec.data.len()); }
         }
-        // the span of the ROM's own variables (from its lowest `.data*` section to the end of the
-        // highest), as the ROM leaves it at boot: a reset puts it back. Some of them sit beyond
-        // the sizes their sections declare (`coexist_funcs`, which ESP-IDF fills only while it
-        // reads NULL, lies past the empty `.data.interface.rom_coexist`).
-        let ram = e.sections.iter().filter(|s| s.name.starts_with(".data") && s.addr != 0 && self.bus.read8_unpriced(s.addr).is_ok());
-        let (lo, hi) = ram.fold((u32::MAX, 0u32), |(lo, hi), s| (lo.min(s.addr), hi.max(s.addr + (s.data.len() as u32).max(4))));
-        if lo < hi && hi - lo <= 0x4_0000 {
+        // the ROM's own variables, as the ROM leaves them at boot: a reset puts them back. Some of
+        // them sit beyond the sizes their sections declare (`coexist_funcs`, which ESP-IDF fills
+        // only while it reads NULL, lies past the empty `.data.interface.rom_coexist`), so `.data*`
+        // sections near each other are one span with what is between them. Far apart, as the
+        // ESP32's, the RAM between them is the application's and outlives a reset
+        // (`__NOINIT_ATTR`; ESP-IDF's test "reset reason ESP_RST_SW after restart").
+        const NEAR: u32 = 0x1000;
+        let mut ram: Vec<(u32, u32)> = e.sections.iter().filter(|s| s.name.starts_with(".data") && s.addr != 0 && self.bus.read8_unpriced(s.addr).is_ok())
+            .map(|s| (s.addr, s.addr + (s.data.len() as u32).max(4))).collect();
+        ram.sort_unstable();
+        ram.dedup_by(|next, last| { let near = next.0 <= last.1 + NEAR; if near { last.1 = last.1.max(next.1); } near });
+        for (lo, hi) in ram {
             let bytes: Vec<u8> = (lo..hi).map(|a| self.bus.read8_unpriced(a).unwrap_or(0)).collect();
             if dbg { eprintln!("[emu] rom: its RAM variables {lo:#x}..{hi:#x} are restored at every reset"); }
-            self.rom_ram_init = vec![(lo, bytes)];
+            self.rom_ram_init.push((lo, bytes));
         }
         self.symbols.extend(e.symbols);
         Ok(())

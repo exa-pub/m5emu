@@ -75,6 +75,14 @@ impl Gpio {
     fn note_out(&mut self, (old_out, old_enable): (u64, u64)) {
         let (out, enable) = self.driven();
         let vis = out & enable; let oldvis = old_out & old_enable;
+        if crate::audit::coverage() {
+            let mut on = enable & self.pin_mask() & ((out ^ old_out) | !old_enable);
+            while on != 0 {
+                let p = on.trailing_zeros() as u8;
+                crate::audit::note_pins(self.pins, |n| *n.driven.entry(p).or_default() |= if out & (1 << p) != 0 { 2 } else { 1 });
+                on &= on - 1;
+            }
+        }
         let mut diff = (vis ^ oldvis) & self.pin_mask();
         while diff != 0 {
             let p = diff.trailing_zeros() as u8;
@@ -324,6 +332,13 @@ impl Gpio {
             _ => self.ram.fallback_read(off),
         }
     }
+    /// GPIO_FUNCn_OUT_SEL: the peripheral signal the pin puts out (a chip's register layout may
+    /// reach pins here that `write` does not decode).
+    pub fn set_out_sel(&mut self, pin: u8, v: u32) {
+        let Some(sel) = self.func_out_sel.get_mut(pin as usize) else { return };
+        *sel = v;
+        if crate::audit::coverage() { crate::audit::note_pins(self.pins, |p| { p.outputs.insert((pin, v & 0x1ff)); }); }
+    }
     pub fn write(&mut self, off: u32, v: u32) {
         let (old, old_enable) = (self.out, self.enable);
         let before = self.driven();
@@ -347,8 +362,14 @@ impl Gpio {
             0x54 => self.status |= (v as u64) << 32,
             0x58 => self.status &= !((v as u64) << 32),
             0x74..=0x134 => self.set_pin_config(((off - 0x74) / 4) as u8, v),
-            0x154..=0x550 => self.func_in_sel[((off - 0x154) / 4) as usize] = v,
-            0x554..=0x614 => self.func_out_sel[((off - 0x554) / 4) as usize] = v,
+            0x154..=0x550 => {
+                self.func_in_sel[((off - 0x154) / 4) as usize] = v;
+                if crate::audit::coverage() && v & self.input_select != 0 {
+                    let pin = (v & (self.input_select / 2 - 1)) as u8;
+                    if pin < self.pins { crate::audit::note_pins(self.pins, |p| { p.inputs.insert((pin, (off - 0x154) / 4)); }); }
+                }
+            }
+            0x554..=0x614 => self.set_out_sel(((off - 0x554) / 4) as u8, v),
             _ => self.ram.fallback_write(off, v),
         }
         // enable changes also change what's visible on pins

@@ -22,7 +22,7 @@ variant).
 
 [Evidence](../../../../../CONTRIBUTING.md#evidence-levels) counted by `scripts/catalog.py` (other bullets are kept):
 
-- E4: 7 proofs reached it (7 with console checks, 7 with a golden picture) on 2 devices, of 7 on devices that carry it ([coverage](../../../../../docs/coverage.json)).
+- E4: 8 proofs reached it (8 with console checks, 8 with a golden picture) on 2 devices, of 8 on devices that carry it ([coverage](../../../../../docs/coverage.json)).
 - E3: 4 unit tests of the shared model ([tca9554](../tca9554)); none for this variant.
 - E3 (robustness): `tests/fuzz.rs` sends the shared model ([tca9554](../tca9554)) any I2C transaction without a panic.
 - E2: the facts under *For the model* cite pinned drivers or datasheets.

@@ -46,7 +46,7 @@ part = [
   # mirror of X need to show the picture upright
   { id = "lcd", chip = "st7789", bus = "spi", cs = 15, dc = 7, reset = { from = "gpio18", active = "low" }, backlight = 3, glass = { base = "NV3023", name = "TFT-128x128-AiPi", width = 128, height = 128, swap_xy = true, rows_reversed = true, bgr_glass = true }, guess = "the controller is unresolved (ST7789 in xiaozhi, ST7735 in a community trace): a DCS controller with 128 x 128 of RAM, mounted as the swap and mirror imply" },
 ]
-input = [{ to = "gpio8", from = "high", guess = "on USB the charger's status output says charging, so the latch does not switch the board off" }]
+input = [{ to = "gpio8", from = "high", assumed = "on USB the charger's status output says charging, so the latch does not switch the board off" }]
 key = [{ id = "talk", pin = 42 }, { id = "power", pin = 1 }]
 strip = [{ id = "led", pin = 46, leds = 1 }]
 

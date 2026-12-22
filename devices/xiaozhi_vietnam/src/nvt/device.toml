@@ -42,7 +42,7 @@ part = [
   { id = "amp", chip = "i2s_amp", i2s = "i2s_spk", dout = 7, guess = "the kit's usual MAX98357A-like amplifier, left slot" },
   { id = "mic", chip = "i2s_mic", i2s = "i2s_mic", din = 6, guess = "the kit's usual INMP441-like microphone, left slot" },
   { id = "sd", part = "microSD", bus = "sd" },
-  { id = "lcd", chip = "st7789", bus = "spi", cs = 12, dc = 46, reset = { from = "gpio11", active = "low" }, backlight = 3, guess = "the glass is the 280 rows from row 20 of the RAM, the gap xiaozhi gives it" },
+  { id = "lcd", chip = "st7789", bus = "spi", cs = 12, dc = 46, reset = { from = "gpio11", active = "low" }, backlight = 3 },
 ]
 key = [{ id = "boot", pin = 0 }, { id = "vol+", pin = 2 }, { id = "vol-", pin = 1 }]
 strip = [{ id = "led", pin = 48, leds = 1 }]

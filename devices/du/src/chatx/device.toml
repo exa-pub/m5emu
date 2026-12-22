@@ -35,7 +35,7 @@ bus = [
 ]
 key = [{ id = "boot", pin = 0 }]
 strip = [{ id = "led", pin = 48, leds = 1 }]
-input = [{ to = "gpio6", from = "high", guess = "the board is taken to be on USB and charging, so the latch does not switch it off" }]
+input = [{ to = "gpio6", from = "high", assumed = "the board is taken to be on USB and charging, so the latch does not switch it off" }]
 
 [[device.wiring.part]]
 id = "amp"

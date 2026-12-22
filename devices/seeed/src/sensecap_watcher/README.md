@@ -56,9 +56,8 @@ NS4150 pinout. The BSP also defines an ES7243 (0x13) as an alternative ADC.
 
 ## Known discrepancies
 
-- Guesses: the card detect reads low with a card in; the charging, standby and VBUS lines read
-  high; the wheel's button reads low while pressed; which way A leads when turned clockwise; the
-  cell's divider reads whatever P1.7 does (its switch is not modelled).
+- Guesses: which way A leads when turned clockwise; the cell's divider reads whatever P1.7 does
+  (its switch is not modelled). The board is shown on the battery: VBUS_IN_DET high.
 - The schematic (SenseCAP_Watcher_v1.0_SCH, "Nor Flash", 16MB/32MB) does not name the flash; the
   model answers with a Winbond 32 MB part's JEDEC ID (EF4019), which one board's esptool read-out
   reported ([device.toml](device.toml)): other batches may carry another part.
@@ -127,12 +126,13 @@ Lines (asserted when the source is high, or a rail is on, unless marked):
 
 Guesses marked in the data:
 
-- the VBUS line reads high
-- the card detect reads low with a card in
-- the charging line reads high
-- the standby line reads high
-- the wheel's button reads low while pressed
 - which way A leads when turned clockwise
+
+The state the model shows the board in:
+
+- on the battery: VBUS_IN_DET, which VBUS pulls low (Q20), reads high
+- on the battery: the charger's CHRG reads high
+- on the battery: the charger's STDBY reads high
 
 ## Correctness
 
@@ -140,4 +140,4 @@ Guesses marked in the data:
 
 - E4: 3 proofs on 1 of 1 device ([firmware.toml](firmware.toml)), 3 with console checks, 3 with a golden (recorded here); they reached 8 of 9 modelled parts, not ns4150b ([coverage](../../../../docs/coverage.json)).
 - E3: no unit tests.
-- E1: 6 guesses marked in the code.
+- E1: 1 guess marked in the code.

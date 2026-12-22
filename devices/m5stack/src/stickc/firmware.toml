@@ -124,3 +124,37 @@ device = "stickc"
 name = "uiflow1"
 seconds = 10
 notes = "UIFlow1's Wi-Fi set-up page."
+
+[[firmware]]
+name = "CircuitPython 11.0.1 (m5stack_stick_c)"
+kind = "circuitpython"
+devices = ["stickc"]
+format = "merged-bin"
+url = "https://downloads.circuitpython.org/bin/m5stack_stick_c/en_US/adafruit-circuitpython-m5stack_stick_c-en_US-11.0.1.bin"
+sha256 = "c7ec6b1c7a8bb7fb04b1d98f087ca2856b286867954ed0c99a9b0f607b0fe4b1"
+size = 1801904
+version = "11.0.1"
+source = "https://circuitpython.org/board/m5stack_stick_c/"
+
+[[firmware.proof]]
+name = "circuitpython"
+seconds = 8
+console = ["Board ID:m5stack_stick_c", "Hello World!"]
+notes = "CircuitPython's own drivers (displayio, FourWire) and pin map: the ST7735S with its rails on the AXP192."
+
+[[firmware]]
+name = "CircuitPython 11.0.1 (m5stack_stick_c_plus)"
+kind = "circuitpython"
+devices = ["stickc-plus"]
+format = "merged-bin"
+url = "https://downloads.circuitpython.org/bin/m5stack_stick_c_plus/en_US/adafruit-circuitpython-m5stack_stick_c_plus-en_US-11.0.1.bin"
+sha256 = "46fa7d83348b1179edbfa461087f567e5a6e41c99821c846ac97546da78addf5"
+size = 1801952
+version = "11.0.1"
+source = "https://circuitpython.org/board/m5stack_stick_c_plus/"
+
+[[firmware.proof]]
+name = "circuitpython"
+seconds = 8
+console = ["Board ID:m5stack_stick_c_plus", "Hello World!"]
+notes = "CircuitPython's own drivers (displayio, FourWire) and pin map: the ST7789V2 with its rails on the AXP192."

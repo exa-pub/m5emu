@@ -34,9 +34,16 @@ and code comments cite them; a risk that is closed leaves the list.
 - **R20** A complaint is explained by its message, so one about a part this board does not have (an
   I2C address that does not acknowledge, a card that times out) hides the same message about a
   part wired wrongly; `python3 scripts/complaints.py --class environment` lists them.
+- **R21** The wiring of about 85 devices is confirmed only by the project whose firmware proves them
+  (xiaozhi's board files) and of a few by nothing but one source: `scripts/wiring_sources.py`
+  counts 85 % of the wired SoC pins confirmed, 37 % by two sources.
 - **R30** A board's glass (colour order, inversion, mounting) is described from what its firmware
   sets, and goldens are recorded here: firmware with a wrong setting of its own, or a glass only one
   firmware was seen on, cannot be told from a wrong description. The MIPI-DSI controllers' scan bits
   are not applied ([chips](../crates/chips/README.md#known-discrepancies)).
 - **R31** Chips the [driver oracle](../tests/driver-oracle/README.md) does not cover rest on proofs that
   touch a few registers and on tests that replay a driver.
+- **R32** ESP-IDF's on-target tests (`scripts/idf-tests.py`) cover one chip at a time: those for two
+  boards are not run, nor is the radio tested. What fails is in `scripts/idf-tests/expected.toml`;
+  on the ESP32 and S3, TWAI, touch, the ULPs, SPI slaves and the ADC's DMA have no model, and an SPI
+  transfer takes no time.
