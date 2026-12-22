@@ -45,3 +45,7 @@ and code comments cite them; a risk that is closed leaves the list.
   are not applied ([chips](../crates/chips/README.md#known-discrepancies)).
 - **R31** Chips the [driver oracle](../tests/driver-oracle/README.md) does not cover rest on proofs that
   touch a few registers and on tests that replay a driver.
+- **R32** ESP-IDF's on-target tests (`scripts/idf-tests.py`) cover one chip at a time: those for two
+  boards are not run, nor is the radio tested. What fails is in `scripts/idf-tests/expected.toml`;
+  on the ESP32 and S3, TWAI, touch, the ULPs, SPI slaves and the ADC's DMA have no model, and an SPI
+  transfer takes no time.
