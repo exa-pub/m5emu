@@ -15865,7 +15865,7 @@
      ],
      "absent": [],
      "golden": "tests/golden/corep4x/xiaozhi.png",
-     "notes": "Wi-Fi configuration mode on the ST7102, without the C6's image (M5Stack publishes none; the proof `coprocessor` runs with a built one). A tap in the middle reaches the board's own tap handler (`OnTap` in xiaozhi's m5stack_corep4x.cc). I2S0 plays at the board's 24 kHz (`AUDIO_OUTPUT_SAMPLE_RATE`) through the ES8311 and the AW8737A, and the host hears it."
+     "notes": "Wi-Fi configuration mode on the ST7102, without the C6's image (M5Stack publishes none; the proof `coprocessor` runs with a built one). A tap beside the face, whose box takes its own, reaches the board's tap handler (`OnTap` in xiaozhi's m5stack_corep4x.cc). I2S0 plays at the board's 24 kHz (`AUDIO_OUTPUT_SAMPLE_RATE`) through the ES8311 and the AW8737A, and the host hears it."
     },
     {
      "device": "corep4x",
