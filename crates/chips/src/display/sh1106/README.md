@@ -24,7 +24,7 @@ Guesses of the model:
 
 [Evidence](../../../../../CONTRIBUTING.md#evidence-levels) counted by `scripts/catalog.py` (other bullets are kept):
 
-- E4: 2 proofs reached it (1 with console checks, 2 with a golden picture) on 2 devices, of 2 on devices that carry it ([coverage](../../../../../docs/coverage.json)).
+- E4: 2 proofs reached it (2 with console checks, 2 with a golden picture) on 2 devices, of 2 on devices that carry it ([coverage](../../../../../docs/coverage.json)).
 - E3: 5 unit tests of the shared model ([ssd1306](../ssd1306)); none for this variant.
 - E3 (robustness): `tests/fuzz.rs` sends the shared model ([ssd1306](../ssd1306)) any I2C transaction without a panic.
 - E2: the facts under *For the model* cite pinned drivers or datasheets.

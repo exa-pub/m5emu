@@ -194,7 +194,7 @@ impl esp_soc::SocBus for SocBus {
         p.gpio.strap = old.gpio.strap;
         p.misc.log_unknown = old.misc.log_unknown;
         p.spi0.jedec = old.spi0.jedec; p.spi1.jedec = old.spi1.jedec;   // the flash chip is not reset: its ID keeps the --flash-mb capacity
-        p.spi1.psram_mode = old.spi1.psram_mode;                        // nor is the PSRAM die
+        p.spi1.psram_mode = old.spi1.psram_mode; p.spi1.psram_mr = old.spi1.psram_mr;   // nor is the PSRAM die
         p.rtc.ram = old.rtc.ram; p.rtc.slow_ticks = old.rtc.slow_ticks;
         p.rtc.ram.write(0x38, cause | (cause << 6));
         // the watchdog (`p.rtc.wdt`) is the new one: disarmed by the reset; the ROM re-arms it
@@ -257,7 +257,12 @@ impl esp_soc::SocBus for SocBus {
         let cap = bytes.trailing_zeros() as u8; self.periph.spi1.jedec[2] = cap; self.periph.spi0.jedec[2] = cap;
         self.rebuild_page_table();
     }
-    fn set_psram_size(&mut self, bytes: usize) -> Result<(), String> { self.psram = vec![0; bytes]; self.rebuild_page_table(); Ok(()) }
+    fn set_psram_size(&mut self, bytes: usize) -> Result<(), String> {
+        self.psram = vec![0; bytes];
+        self.periph.spi1.psram_mr = if bytes >= 16 << 20 { esp_periph::spi_mem::MR_OCTAL_1V8 } else { esp_periph::spi_mem::MR_OCTAL_3V };
+        self.rebuild_page_table();
+        Ok(())
+    }
     fn set_psram_mode(&mut self, mode: esp_periph::PsramMode) { self.periph.spi1.psram_mode = mode; }
     fn set_strap(&mut self, v: u32) { self.periph.gpio.strap = v; }
     fn set_reset_cause(&mut self, c: u32) { self.periph.rtc.ram.write(0x38, c | (c << 6)); }

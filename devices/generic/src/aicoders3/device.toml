@@ -59,7 +59,8 @@ after = "codec"
 enable = "speaker"
 
 # the 240 x 296 glass: the first 296 rows of the ST7789V's 240 x 320 RAM; true colours without
-# INVON, which the configuration leaves off (`invert_colors: false`)
+# INVON, which the configuration leaves off (`invert_colors: false`), and in BGR order, which
+# ESPHome's driver sets (MADCTL 48h)
 [[device.wiring.part]]
 id = "lcd"
 chip = "st7789"

@@ -52,6 +52,8 @@ notes = "phone-style UI demo; bootloader at 0x0, 16 MB flash"
 device = "rymcu-bigsmart"
 name = "brookesia"
 seconds = 10
+console = ["GT911: TouchPad_ID:0x39,0x31,0x31", "Adev_Codec: Open codec device OK"]
+qr = "inverted: WIFI:T:nopass;S:ESP-AP-3502;P:;;"
 notes = "The set-up page with the QR code for its soft AP."
 
 [[firmware]]

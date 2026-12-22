@@ -1905,3 +1905,4 @@
 5012d9fc ro-written fallback EFUSE.APB2OTP_BLK10_W10 bits=ffffffff got=ffffffff  # not read by any proof (census.json of scripts/census.py)
 5012da00 ro-written fallback EFUSE.APB2OTP_BLK10_W11 bits=ffffffff got=ffffffff  # not read by any proof (census.json of scripts/census.py)
 5012da08 reserved-written fallback EFUSE.APB2OTP_EN bits=fffffffe got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
+5012f000 ro-written in-model LP_TSENS.CTRL bits=00000168 got=00fff768  # writing all ones sets TSENS_POWER_UP, and the powered sensor shows READY and its reading

@@ -24,7 +24,7 @@ Modelled in m5emu: [mod.rs](mod.rs), with the GXHTC3 as a variant.
 
 [Evidence](../../../../../CONTRIBUTING.md#evidence-levels) counted by `scripts/catalog.py` (other bullets are kept):
 
-- E4: 12 proofs reached it (4 with console checks, 12 with a golden picture) on 9 devices, of 24 on devices that carry it ([coverage](../../../../../docs/coverage.json)).
+- E4: 12 proofs reached it (12 with console checks, 12 with a golden picture) on 9 devices, of 24 on devices that carry it ([coverage](../../../../../docs/coverage.json)).
 - E3: 3 unit tests here; not reviewed whether their expected values come from the datasheet or from the model.
 - E3 (robustness): `tests/fuzz.rs` sends it any I2C transaction without a panic.
 - E2: the facts under *For the model* cite pinned drivers or datasheets.

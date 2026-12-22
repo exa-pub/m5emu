@@ -45,8 +45,9 @@ part = [
   { id = "mute", hook = "mute" },
   { id = "amp", chip = "ns4150b", part = "ns4150", after = "codec", enable = "speaker" },
   # the glass is mounted half a turn from the controller's scan: esp-bsp mirrors both axes
-  # (esp-box-3.c L613, xiaozhi `DISPLAY_MIRROR_X/Y true`) to show the picture upright
-  { id = "lcd", chip = "ili9342c", bus = "spi", cs = 5, dc = 4, reset = "lcd_reset", backlight = "backlight", glass = { base = "ILI9342C", name = "ILI9342C", width = 320, height = 240, upside_down = true } },
+  # (esp-box-3.c L613, xiaozhi `DISPLAY_MIRROR_X/Y true`) to show the picture upright;
+  # true colours without INVON: none of its firmware sends one, esp-bsp and ESPHome included
+  { id = "lcd", chip = "ili9342c", bus = "spi", cs = 5, dc = 4, reset = "lcd_reset", backlight = "backlight", glass = { base = "ILI9342C", name = "ILI9342C", width = 320, height = 240, upside_down = true, ips = false } },
 ]
 key = [
   { id = "boot", pin = 0 },

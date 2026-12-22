@@ -23,7 +23,7 @@ Bosch Sensortec IMU / motion, I2C, I2C address 0x68 (0x69 with SDO high).
 
 [Evidence](../../../../../CONTRIBUTING.md#evidence-levels) counted by `scripts/catalog.py` (other bullets are kept):
 
-- E4: 43 proofs reached it (28 with console checks, 35 with a golden picture) on 18 devices, of 59 on devices that carry it ([coverage](../../../../../docs/coverage.json)).
+- E4: 43 proofs reached it (37 with console checks, 35 with a golden picture) on 18 devices, of 59 on devices that carry it ([coverage](../../../../../docs/coverage.json)).
 - E3: 4 unit tests here; not reviewed whether their expected values come from the datasheet or from the model.
 - E3 (robustness): `tests/fuzz.rs` sends it any I2C transaction without a panic.
 - E2: the facts under *For the model* cite pinned drivers or datasheets.

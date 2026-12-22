@@ -14,6 +14,7 @@ notes = "v2.1 build in default_bin/esp32-s3-eye/v2.1"
 [[firmware.proof]]
 name = "esp-who"
 seconds = 10
+console = ["camera: Detected OV2640 camera"]
 
 [[firmware]]
 name = "ESP-WHO default firmware v0.2.0 (EN, board v2.1)"
@@ -28,4 +29,5 @@ size = 7745536
 device = "esp32-s3-eye"
 name = "factory"
 seconds = 12
+console = ["camera: Detected OV2640 camera"]
 notes = "The camera's picture (the model's test pattern) on the LCD."

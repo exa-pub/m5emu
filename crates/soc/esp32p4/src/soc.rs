@@ -180,10 +180,6 @@ impl esp_soc::SocBus for SocBus {
         self.memory_resized();
         // PSRAM_CAP [15:13]: 0 none, 1 32 MB, 2 64 MB, 3 16 MB (`EFUSE_PSRAM_CAP`; a guess for the sizes)
         let cap = match bytes >> 20 { 0 => 0, 1..=16 => 3, 17..=32 => 1, _ => 2 };
-        // the AP HEX PSRAM reports its density in MR2 bits 2:0 (1 32 Mbit, 3 64, 5 128, 7 256;
-        // the decoding of ESP-IDF's hex_psram driver)
-        let density = match bytes >> 20 { 0..=4 => 1, 5..=8 => 3, 9..=16 => 5, _ => 7 };
-        for mspi in [&mut self.periph.psram0, &mut self.periph.psram1] { mspi.0.psram_mr[2] = (mspi.0.psram_mr[2] & !7) | density; }
         let w = self.periph.efuse.read(0x4c);
         self.periph.efuse.write(0x4c, (w & !(7 << 13)) | cap << 13);
         Ok(())

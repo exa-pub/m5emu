@@ -15,6 +15,7 @@ notes = "flash 16 MB (image header)"
 [[firmware.proof]]
 name = "factory"
 seconds = 10
+console = ["GT911: TouchPad_ID:0x39,0x31,0x31", "QMI8658: QMI8658 initialized successfully", "Adev_Codec: Open codec device OK"]
 
 [[firmware]]
 name = "xiaozhi v2.6.0 s3-touch-lcd-4b"
@@ -29,3 +30,4 @@ notes = "image inside: merged-binary.bin (merged, flash 16 MB)"
 [[firmware.proof]]
 name = "xiaozhi"
 seconds = 15
+console = ["GT911: TouchPad_ID:0x39,0x31,0x31", "BoxAudioCodec: BoxAudioDevice initialized", "WifiConfigurationAp: Access Point started with SSID Xiaozhi-3502", "WaveshareEsp32s3TouchLCD4b: Touch panel initialized successfully"]

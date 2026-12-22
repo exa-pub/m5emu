@@ -26,5 +26,5 @@ docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp -v "$WORK:/w" "espressif
   cd build && esptool.py --chip $TARGET merge_bin -o /w/merged.bin @flash_args >/dev/null"
 cp "$WORK/merged.bin" "$OUT_ABS"
 # the application's ELF beside it (its symbols, for `--elf`), named after the image
-cp "$WORK"/src/build/*.elf "${OUT_ABS%.bin}.elf" 2>/dev/null || true
+cp "$WORK"/src/build/*.elf "${OUT_ABS%.bin}.elf"
 echo "built $OUT_ABS"

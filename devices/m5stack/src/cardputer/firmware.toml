@@ -16,6 +16,7 @@ notes = "M5Burner catalogue (https://m5burner-api.m5stack.com/api/firmware)"
 [[firmware.proof]]
 name = "userdemo"
 seconds = 9
+console = ["[Autodetect] board_M5Cardputer"]
 script = """
 5.0 board {"t":"key","name":"space","down":true}
 5.1 board {"t":"key","name":"space","down":false}
@@ -63,6 +64,7 @@ notes = "image: merged-binary.bin (7616373 bytes, sha256 57aeb12133f1a415..., me
 [[firmware.proof]]
 name = "xiaozhi"
 seconds = 15
+console = ["WifiConfigurationAp: Access Point started with SSID Xiaozhi-3502", "StateMachine: State: starting -> wifi_configuring"]
 
 [[firmware]]
 name = "xiaozhi v2.6.0 (m5stack-cardputer-adv)"
@@ -97,6 +99,7 @@ notes = "Variant cardputer. M5Burner catalogue (https://m5burner-api.m5stack.com
 [[firmware.proof]]
 name = "uiflow2"
 seconds = 10
+qr = "https://uiflow2.m5stack.com/"
 
 [[firmware]]
 name = "UIFlow2.0 Cardputer-Adv v2.5.5"
@@ -114,4 +117,5 @@ notes = "M5Burner UIFlow2.0 Cardputer-Adv"
 device = "cardputer-adv"
 name = "uiflow2"
 seconds = 10
+qr = "https://uiflow2.m5stack.com/"
 notes = "UIFlow2's start page."

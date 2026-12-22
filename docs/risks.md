@@ -29,6 +29,9 @@ and code comments cite them; a risk that is closed leaves the list.
   fails on silicon ([emu-core](../crates/core/emu-core/README.md#known-discrepancies)).
 - **R19** The NAT's TCP drops partial overlaps whole and its retransmission never backs off
   ([world](../crates/world/README.md#known-discrepancies)).
+- **R20** A complaint is explained by its message, so one about a part this board does not have (an
+  I2C address that does not acknowledge, a card that times out) hides the same message about a
+  part wired wrongly; `python3 scripts/complaints.py --class environment` lists them.
 - **R30** A board's glass (colour order, inversion, mounting) is described from what its firmware
   sets, and goldens are recorded here: firmware with a wrong setting of its own, or a glass only one
   firmware was seen on, cannot be told from a wrong description. The MIPI-DSI controllers' scan bits

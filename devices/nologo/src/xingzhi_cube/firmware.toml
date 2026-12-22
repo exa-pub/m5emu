@@ -32,6 +32,7 @@ notes = "zip holds merged-binary.bin (9603233 B, sha256 d927e08e8d3e57fde83d50ea
 [[firmware.proof]]
 name = "xiaozhi"
 seconds = 15
+console = ["WifiConfigurationAp: Access Point started with SSID Xiaozhi-3502", "StateMachine: State: starting -> wifi_configuring"]
 
 [[firmware]]
 name = "xiaozhi v2.6.0 nologo-xingzhi-cube-0.96oled-ml307"
@@ -64,6 +65,7 @@ notes = "zip holds merged-binary.bin (8949709 B, sha256 d0a7744770d27d90247c7e45
 [[firmware.proof]]
 name = "xiaozhi"
 seconds = 15
+console = ["WifiConfigurationAp: Access Point started with SSID Xiaozhi-3502", "StateMachine: State: starting -> wifi_configuring"]
 
 [[firmware]]
 name = "xiaozhi v2.6.0 nologo-xingzhi-cube-1.54tft-ml307"
@@ -96,6 +98,7 @@ notes = "zip holds merged-binary.bin (10164289 B, sha256 ba582a984e5ce0d5fb7fd81
 [[firmware.proof]]
 name = "xiaozhi"
 seconds = 15
+console = ["WifiConfigurationAp: Access Point started with SSID Xiaozhi-3502", "StateMachine: State: starting -> wifi_configuring"]
 
 [[firmware]]
 name = "TienHuyIoT Vietnam fork cube 1.54 v2.0.5.06"
@@ -113,4 +116,5 @@ notes = "Variant 1.54tft-wifi. community xiaozhi fork with music/radio; bootload
 device = "xingzhi-cube-1.54tft"
 name = "xiaozhi-vietnam"
 seconds = 10
+console = ["WifiConfigurationAp: Access Point started with SSID TienHuyIoT-3502", "Application: STATE: configuring"]
 notes = "Wi-Fi setup screen of the Vietnamese build."
