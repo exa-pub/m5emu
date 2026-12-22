@@ -1013,6 +1013,15 @@ impl SocBus {
     pub fn refresh_tick_budget(&mut self) {
         let cap = if self.periph.sleep.asleep { ASLEEP_TICK_DEFER } else if self.cadence_active() { MAX_TICK_DEFER } else { QUIET_TICK_DEFER };
         let mut budget = self.periph.cycles_until_timer().clamp(1, cap);
+        if self.periph.sleep.asleep {
+            // everything but the RTC domain and the board stands still, what was due included
+            if let Some(deadline) = self.board.next_deadline() {
+                let until = u64::from(self.tick_pending).saturating_add(deadline.saturating_sub(self.cycles)).clamp(1, u64::from(cap));
+                budget = budget.min(until as u32);
+            }
+            self.tick_budget = budget;
+            return;
+        }
         for (deadline, _) in self.spi_scheduled.iter().flatten() {
             let until = u64::from(self.tick_pending).saturating_add(deadline.saturating_sub(self.cycles));
             budget = budget.min(until.clamp(1, u64::from(MAX_TICK_DEFER)) as u32);

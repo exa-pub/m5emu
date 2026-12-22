@@ -34,7 +34,8 @@ its LX6 configuration. The devices built on it are in the [catalog](../../../doc
   DAC depends, put no serial frames on the data pin, so the board's I2S parts get nothing there;
   the I2S-to-DAC path itself is not modelled, only its rate.
 - Not modelled: TWAI, the touch sensor, the SD/MMC host, SPI slaves, the ADC's DMA mode. An SPI
-  transfer takes no time.
+  transfer takes no time. SRAM1's second address range (0x400A_0000, its words in reverse) is
+  memory of its own.
 - I2S receive from a TDM source (an ES7210 in TDM): the slots fill 32-bit words two at a time, the
   earlier in the upper half, right channel first in memory — derived from the ESP32-Korvo's
   firmware, not from the TRM.
