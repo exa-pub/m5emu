@@ -11,9 +11,15 @@ reason = "known gap: SCL does not reach the pads as edges, only whole transfers 
 
 [[expected]]
 app = "esp_driver_spi/test_apps/master"
-targets = ["esp32", "esp32s3"]
+targets = ["esp32"]
 tests = ["SPI Master clk_source and divider accuracy"]
 reason = "known gap: an SPI transfer takes no time"
+
+[[expected]]
+app = "esp_driver_spi/test_apps/master"
+targets = ["esp32s3"]
+tests = ["SPI Master clk_source and divider accuracy"]
+reason = "known gap: a transfer is timed from the 80 MHz source, whichever is selected"
 
 [[expected]]
 app = "esp_driver_spi/test_apps/master"
