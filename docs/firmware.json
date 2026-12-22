@@ -2,12 +2,12 @@
  "schema": 1,
  "generated_by": "python3 scripts/catalog.py",
  "summary": {
-  "images": 507,
+  "images": 510,
   "devices": 252,
   "families": 182,
   "boards_documented": 1,
   "status": {
-   "proven": 477,
+   "proven": 480,
    "partial": 0,
    "firmware-bug": 29,
    "not-run": 1,
@@ -23,24 +23,24 @@
     "not-emulated": 0
    },
    "esp32c3": {
-    "images": 14,
-    "proven": 12,
+    "images": 15,
+    "proven": 13,
     "partial": 0,
     "firmware-bug": 2,
     "not-run": 0,
     "not-emulated": 0
    },
    "esp32c5": {
-    "images": 15,
-    "proven": 15,
+    "images": 16,
+    "proven": 16,
     "partial": 0,
     "firmware-bug": 0,
     "not-run": 0,
     "not-emulated": 0
    },
    "esp32c6": {
-    "images": 40,
-    "proven": 40,
+    "images": 41,
+    "proven": 41,
     "partial": 0,
     "firmware-bug": 0,
     "not-run": 0,
@@ -89,8 +89,8 @@
     "not-emulated": 0
    },
    "demo": {
-    "images": 56,
-    "proven": 55,
+    "images": 59,
+    "proven": 58,
     "partial": 0,
     "firmware-bug": 0,
     "not-run": 1,
@@ -6713,7 +6713,8 @@
      "id": "esp32-s31-function-coreboard-1",
      "status": "proven",
      "proofs": [
-      "station"
+      "station",
+      "station-doze"
      ]
     }
    ],
@@ -6734,6 +6735,25 @@
      "absent": [],
      "golden": null,
      "notes": "The station scans, authenticates, associates and completes the WPA2 handshake with the world's access point, and gets its address by DHCP: transmit completion through the S31's own transmit-state and result registers."
+    },
+    {
+     "device": "esp32-s31-function-coreboard-1",
+     "name": "station-doze",
+     "role": "main",
+     "seconds": 10,
+     "checks": [
+      "wifi"
+     ],
+     "console": [
+      "wifi station: got ip:10.0.2.15",
+      "wifi:pm start, type: 1"
+     ],
+     "log": [
+      "12 pings sent, 12 answered"
+     ],
+     "absent": [],
+     "golden": null,
+     "notes": "The associated station dozes between beacons (ESP-IDF's default modem sleep): the MAC's TBTT interrupt wakes it, the beacon's TIM tells it that the access point holds a ping for it, and it answers every one, after about a beacon interval."
     }
    ]
   },
@@ -11445,11 +11465,69 @@
       "upload: connected to the sink"
      ],
      "log": [
-      "the station's data frames by rate (Mbit/s): 26.0: "
+      "the station's data frames by rate (Mbit/s): 52.0: "
      ],
      "absent": [],
      "golden": null,
-     "notes": "60 m from the access point the station sends at the rate its library writes into the queue's PLCP1 word (26.0 Mbit/s and the steps its rate control takes), not at the link's rate."
+     "notes": "60 m from the access point the station sends at the rate its library writes into the queue's PLCP1 word (52.0, 39.0 and 26.0 Mbit/s, the steps its rate control takes), not at the link's rate."
+    }
+   ]
+  },
+  {
+   "id": "kevin/kevin_c3/idf-roaming-esp32c3.bin",
+   "vendor": "kevin",
+   "family": "kevin_c3",
+   "name": "ESP-IDF v5.5 wifi/roaming/roaming_11kvr (built)",
+   "kind": "demo",
+   "version": "5.5",
+   "chips": [
+    "esp32c3"
+   ],
+   "format": "merged-bin",
+   "offset": 0,
+   "file": "idf-roaming-esp32c3.bin",
+   "url": null,
+   "build": "scripts/idf-example/build.sh v5.5 wifi/roaming/roaming_11kvr esp32c3 CONFIG_EXAMPLE_WIFI_SSID=\"M5EMU\" CONFIG_EXAMPLE_WIFI_PASSWORD=\"m5emu-wifi\" CONFIG_ESP_WIFI_11R_SUPPORT=y CONFIG_ESPTOOLPY_FLASHSIZE_4MB=y",
+   "source": "ESP-IDF v5.5's examples/wifi/roaming/roaming_11kvr, as the Docker image espressif/idf:v5.5 ships it",
+   "origin": "built by scripts/idf-example/build.sh",
+   "page": null,
+   "sha256": null,
+   "size": null,
+   "parts": [],
+   "members": [],
+   "notes": "needs docker",
+   "status": "proven",
+   "status_notes": null,
+   "status_link": null,
+   "devices": [
+    {
+     "id": "kevin-c3",
+     "status": "proven",
+     "proofs": [
+      "roam"
+     ]
+    }
+   ],
+   "proofs": [
+    {
+     "device": "kevin-c3",
+     "name": "roam",
+     "role": "main",
+     "seconds": 14,
+     "checks": [
+      "wifi"
+     ],
+     "console": [
+      "security: WPA2-PSK-FT",
+      "RMM neighbor report bssid=02:53:49:4d:00:02",
+      "bssid = 02:53:49:4d:00:02"
+     ],
+     "log": [
+      "6 pings sent, 6 answered"
+     ],
+     "absent": [],
+     "golden": null,
+     "notes": "Espressif's supplicant and the access points agree on 802.11r's keys (FT-PSK), 802.11k's neighbour report and 802.11v's transition request: asked by the first access point, the station moves to the second without a four-way handshake, takes its new group key, and answers every ping before and after while it dozes."
     }
    ]
   },
@@ -16593,7 +16671,7 @@
       "UPLOADED True"
      ],
      "log": [
-      "data frames by rate (Mbit/s): 19.5: 11, 13.0: 204, 6.0: 31"
+      "data frames by rate (Mbit/s): 19.5: 11, 13.0: 204, 6.0: 32"
      ],
      "absent": [],
      "golden": null,
@@ -16629,11 +16707,11 @@
       "BEFORE True AFTER True"
      ],
      "log": [
-      "data at 21.6 Mbit/s"
+      "data at 28.8 Mbit/s"
      ],
      "absent": [],
      "golden": null,
-     "notes": "A download from the world's source, the device moved at once from 2 to 90 m 1.3 s in: the access point's Minstrel-HT (as Linux v6.12 runs it, behind ath9k's status rules) walks down from 72.2 Mbit/s on the source's retransmissions and the transfer resumes 1.9 s after the jump, at 21.6 Mbit/s (MCS 2, short GI) as at 90 m from the start."
+     "notes": "A download from the world's source, the device moved at once from 2 to 90 m 1.3 s in: the access point's Minstrel-HT (as Linux v6.12 runs it, behind ath9k's status rules) walks down from 72.2 Mbit/s on the source's retransmissions, whose timer doubles each time as a Linux server's does, so the transfer resumes only 6.5 s after the jump, at up to 28.8 Mbit/s (MCS 3, short GI)."
     },
     {
      "device": "core2-v1.3",
@@ -24224,6 +24302,63 @@
    ]
   },
   {
+   "id": "waveshare/esp32_c5_touch_lcd_1_69/idf-wifi-station-c5.bin",
+   "vendor": "waveshare",
+   "family": "esp32_c5_touch_lcd_1_69",
+   "name": "ESP-IDF v5.5 wifi/getting_started/station (built)",
+   "kind": "demo",
+   "version": "5.5",
+   "chips": [
+    "esp32c5"
+   ],
+   "format": "merged-bin",
+   "offset": 0,
+   "file": "idf-wifi-station-c5.bin",
+   "url": null,
+   "build": "scripts/idf-example/build.sh v5.5 wifi/getting_started/station esp32c5 CONFIG_ESP_WIFI_SSID=\"M5EMU\" CONFIG_ESP_WIFI_PASSWORD=\"m5emu-wifi\" CONFIG_ESPTOOLPY_FLASHSIZE_4MB=y",
+   "source": "ESP-IDF v5.5's examples/wifi/getting_started/station, as the Docker image espressif/idf:v5.5 ships it",
+   "origin": "built by scripts/idf-example/build.sh",
+   "page": null,
+   "sha256": null,
+   "size": null,
+   "parts": [],
+   "members": [],
+   "notes": "needs docker",
+   "status": "proven",
+   "status_notes": null,
+   "status_link": null,
+   "devices": [
+    {
+     "id": "esp32-c5-touch-lcd-1.69",
+     "status": "proven",
+     "proofs": [
+      "station-doze"
+     ]
+    }
+   ],
+   "proofs": [
+    {
+     "device": "esp32-c5-touch-lcd-1.69",
+     "name": "station-doze",
+     "role": "main",
+     "seconds": 10,
+     "checks": [
+      "wifi"
+     ],
+     "console": [
+      "wifi station: got ip:10.0.2.15",
+      "wifi:pm start, type: 1"
+     ],
+     "log": [
+      "12 pings sent, 12 answered"
+     ],
+     "absent": [],
+     "golden": null,
+     "notes": "The associated station dozes between beacons (ESP-IDF's default modem sleep): the MAC's TBTT interrupt wakes it, the beacon's TIM tells it that the access point holds a ping for it, and it answers every one, after about a beacon interval."
+    }
+   ]
+  },
+  {
    "id": "waveshare/esp32_c5_touch_lcd_2_8/ESP32-C5-Touch-LCD-2.8_FactoryOnly_20261024.bin",
    "vendor": "waveshare",
    "family": "esp32_c5_touch_lcd_2_8",
@@ -25026,6 +25161,63 @@
      "absent": [],
      "golden": null,
      "notes": "The same upload through the default openwrt-ath9k access point, which is 802.11n only: the C6 associates in HT20 and sends at HT MCS 7 with the short guard interval (72.2 Mbit/s)."
+    }
+   ]
+  },
+  {
+   "id": "waveshare/esp32_c6_lcd_1_69/idf-wifi-station-c6.bin",
+   "vendor": "waveshare",
+   "family": "esp32_c6_lcd_1_69",
+   "name": "ESP-IDF v5.5 wifi/getting_started/station (built)",
+   "kind": "demo",
+   "version": "5.5",
+   "chips": [
+    "esp32c6"
+   ],
+   "format": "merged-bin",
+   "offset": 0,
+   "file": "idf-wifi-station-c6.bin",
+   "url": null,
+   "build": "scripts/idf-example/build.sh v5.5 wifi/getting_started/station esp32c6 CONFIG_ESP_WIFI_SSID=\"M5EMU\" CONFIG_ESP_WIFI_PASSWORD=\"m5emu-wifi\" CONFIG_ESPTOOLPY_FLASHSIZE_4MB=y",
+   "source": "ESP-IDF v5.5's examples/wifi/getting_started/station, as the Docker image espressif/idf:v5.5 ships it",
+   "origin": "built by scripts/idf-example/build.sh",
+   "page": null,
+   "sha256": null,
+   "size": null,
+   "parts": [],
+   "members": [],
+   "notes": "needs docker",
+   "status": "proven",
+   "status_notes": null,
+   "status_link": null,
+   "devices": [
+    {
+     "id": "esp32-c6-lcd-1.69",
+     "status": "proven",
+     "proofs": [
+      "station-doze"
+     ]
+    }
+   ],
+   "proofs": [
+    {
+     "device": "esp32-c6-lcd-1.69",
+     "name": "station-doze",
+     "role": "main",
+     "seconds": 10,
+     "checks": [
+      "wifi"
+     ],
+     "console": [
+      "wifi station: got ip:10.0.2.15",
+      "wifi:pm start, type: 1"
+     ],
+     "log": [
+      "12 pings sent, 12 answered"
+     ],
+     "absent": [],
+     "golden": null,
+     "notes": "The associated station dozes between beacons (ESP-IDF's default modem sleep): the MAC's TBTT interrupt wakes it, the beacon's TIM tells it that the access point holds a ping for it, and it answers every one, after about a beacon interval."
     }
    ]
   },

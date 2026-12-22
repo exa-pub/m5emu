@@ -22,14 +22,14 @@ What an image does in the emulator, on a device:
 
 ## Summary
 
-507 images for 252 devices in 182 families and for 1 boards documented but not emulated yet: 477 proven, 0 partial, 29 firmware bug, 1 not run, 0 not emulated.
+510 images for 252 devices in 182 families and for 1 boards documented but not emulated yet: 480 proven, 0 partial, 29 firmware bug, 1 not run, 0 not emulated.
 
 | SoC | Images | Proven | Partial | Firmware bug | Not run | Not emulated |
 | --- | --- | --- | --- | --- | --- | --- |
 | esp32 | 56 | 55 |  | 1 |  |  |
-| esp32c3 | 14 | 12 |  | 2 |  |  |
-| esp32c5 | 15 | 15 |  |  |  |  |
-| esp32c6 | 40 | 40 |  |  |  |  |
+| esp32c3 | 15 | 13 |  | 2 |  |  |
+| esp32c5 | 16 | 16 |  |  |  |  |
+| esp32c6 | 41 | 41 |  |  |  |  |
 | esp32p4 | 53 | 37 |  | 16 |  |  |
 | esp32s3 | 321 | 310 |  | 10 | 1 |  |
 | esp32s31 | 8 | 8 |  |  |  |  |
@@ -38,7 +38,7 @@ What an image does in the emulator, on a device:
 | --- | --- | --- | --- | --- | --- | --- |
 | [circuitpython](#circuitpython) | 14 | 14 |  |  |  |  |
 | [coprocessor](#coprocessor) | 13 | 13 |  |  |  |  |
-| [demo](#demo) | 56 | 55 |  |  | 1 |  |
+| [demo](#demo) | 59 | 58 |  |  | 1 |  |
 | [esp-claw](#esp-claw) | 12 | 12 |  |  |  |  |
 | [esphome](#esphome) | 24 | 23 |  | 1 |  |  |
 | [factory](#factory) | 117 | 117 |  |  |  |  |
@@ -102,12 +102,15 @@ Every image of a kind, by SoC; the family links to the image's details below.
 | esp32 | Atom Voice BT Audio v1.0.0 | 1.0.0 | [m5stack/atom_echo](#m5stackatom_echo) | `atom-echo` | **proven** |
 | esp32c3 | ESP-IDF v5.5 bluetooth/nimble/bleprph (built) | 5.5 | [espressif/esp_hi](#espressifesp_hi) | `esp-hi` | **proven** |
 | esp32c3 | ESP-IDF v5.5 TCP upload (built) | 5.5 | [kevin/kevin_c3](#kevinkevin_c3) | `kevin-c3` | **proven** |
+| esp32c3 | ESP-IDF v5.5 wifi/roaming/roaming_11kvr (built) | 5.5 | [kevin/kevin_c3](#kevinkevin_c3) | `kevin-c3` | **proven** |
 | esp32c5 | ESP-IDF v5.5 NimBLE observer (built) | 5.5 | [waveshare/esp32_c5_touch_lcd_1_69](#waveshareesp32_c5_touch_lcd_1_69) | `esp32-c5-touch-lcd-1.69` | **proven** |
 | esp32c5 | ESP-IDF v5.5 TCP upload (built) | 5.5 | [waveshare/esp32_c5_touch_lcd_1_69](#waveshareesp32_c5_touch_lcd_1_69) | `esp32-c5-touch-lcd-1.69` | **proven** |
 | esp32c5 | ESP-IDF v5.5 bluetooth/nimble/bleprph (built) | 5.5 | [waveshare/esp32_c5_touch_lcd_1_69](#waveshareesp32_c5_touch_lcd_1_69) | `esp32-c5-touch-lcd-1.69` | **proven** |
+| esp32c5 | ESP-IDF v5.5 wifi/getting_started/station (built) | 5.5 | [waveshare/esp32_c5_touch_lcd_1_69](#waveshareesp32_c5_touch_lcd_1_69) | `esp32-c5-touch-lcd-1.69` | **proven** |
 | esp32c6 | ESP-IDF v5.5 NimBLE observer (built) | 5.5 | [waveshare/esp32_c6_lcd_1_69](#waveshareesp32_c6_lcd_1_69) | `esp32-c6-lcd-1.69` | **proven** |
 | esp32c6 | ESP-IDF v5.5 TCP upload (built) | 5.5 | [waveshare/esp32_c6_lcd_1_69](#waveshareesp32_c6_lcd_1_69) | `esp32-c6-lcd-1.69` | **proven** |
 | esp32c6 | ESP-IDF v5.5 bluetooth/nimble/bleprph (built) | 5.5 | [waveshare/esp32_c6_lcd_1_69](#waveshareesp32_c6_lcd_1_69) | `esp32-c6-lcd-1.69` | **proven** |
+| esp32c6 | ESP-IDF v5.5 wifi/getting_started/station (built) | 5.5 | [waveshare/esp32_c6_lcd_1_69](#waveshareesp32_c6_lcd_1_69) | `esp32-c6-lcd-1.69` | **proven** |
 | esp32c6 | 02_qmi8658_example |  | [waveshare/esp32_c6_touch_lcd_1_54](#waveshareesp32_c6_touch_lcd_1_54) | `esp32-c6-touch-lcd-1.54`, `esp32-c6-lcd-1.54` | **proven** |
 | esp32c6 | 05_esp-brookesia |  | [waveshare/esp32_c6_touch_lcd_1_54](#waveshareesp32_c6_touch_lcd_1_54) | `esp32-c6-touch-lcd-1.54`, `esp32-c6-lcd-1.54` | **proven** |
 | esp32p4 | Brookesia chatbot (P4) |  | [espressif/esp32_p4_function_ev_board](#espressifesp32_p4_function_ev_board) | `esp32-p4-function-ev-board`, `esp32-p4x-function-ev-board` | **proven** |
@@ -939,7 +942,7 @@ Espressif ESP32-S31-Function-CoreBoard-1: [firmware.toml](../devices/espressif/s
 | Firmware | Kind | Version | Chip | Format | Size | SHA-256 | Source | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | [xiaozhi v2.6.0 (espressif-esp32-s31-function-coreboard-1)](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_espressif-esp32-s31-function-coreboard-1.zip) | xiaozhi | 2.6.0 | esp32s31 | zip | 1.6 MB | `0b55cfae7721…` | [GitHub 78/xiaozhi-esp32 release v2.6.0](https://github.com/78/xiaozhi-esp32/releases/tag/v2.6.0) | **proven**: `xiaozhi` audio, wifi-setup, 4 s |
-| ESP-IDF v6.1 wifi/getting_started/station (built) | demo | 6.1 | esp32s31 | merged-bin |  |  | built by [scripts/idf-example/build.sh](../scripts/idf-example/build.sh) `v6.1 wifi/getting_started/station esp32s31 CONFIG_ESP_WIFI_SSID="M5EMU" CONFIG_ESP_WIFI_PASSWORD="qwertyui" CONFIG_ESPTOOLPY_FLASHSIZE_16MB=y`: ESP-IDF v6.1's examples/wifi/getting_started/station, as the Docker image espressif/idf:v6.1 ships it | **proven**: `station` wifi, 3 s |
+| ESP-IDF v6.1 wifi/getting_started/station (built) | demo | 6.1 | esp32s31 | merged-bin |  |  | built by [scripts/idf-example/build.sh](../scripts/idf-example/build.sh) `v6.1 wifi/getting_started/station esp32s31 CONFIG_ESP_WIFI_SSID="M5EMU" CONFIG_ESP_WIFI_PASSWORD="qwertyui" CONFIG_ESPTOOLPY_FLASHSIZE_16MB=y`: ESP-IDF v6.1's examples/wifi/getting_started/station, as the Docker image espressif/idf:v6.1 ships it | **proven**: `station` wifi, 3 s; `station-doze` wifi, 10 s |
 | ESP-IDF v6.1 wifi/getting_started/station, 2 MB flash (built) | demo | 6.1 | esp32s31 | merged-bin |  |  | built by [scripts/idf-example/build.sh](../scripts/idf-example/build.sh) `v6.1 wifi/getting_started/station esp32s31 CONFIG_ESP_WIFI_SSID="M5EMU" CONFIG_ESP_WIFI_PASSWORD="qwertyui"`: ESP-IDF v6.1's examples/wifi/getting_started/station, as the Docker image espressif/idf:v6.1 ships it | **proven**: `station-32k-pages` wifi, 3 s |
 | ESP-IDF v6.1 TCP upload (built) | demo | 6.1 | esp32s31 | merged-bin |  |  | built by [scripts/idf-example/build.sh](../scripts/idf-example/build.sh) `v6.1 scripts/idf-example/tcp_upload esp32s31 CONFIG_ESPTOOLPY_FLASHSIZE_16MB=y`: scripts/idf-example/tcp_upload of this repository, built with the Docker image espressif/idf:v6.1 | **proven**: `uplink` console, 8 s |
 
@@ -1389,6 +1392,7 @@ Kevin C3: [firmware.toml](../devices/kevin/src/kevin_c3/firmware.toml), [README]
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | [xiaozhi v2.6.0 kevin-c3](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_kevin-c3.zip) | xiaozhi | 2.6.0 | esp32c3 | zip | 1.3 MB | `744a1b305546…` | [GitHub 78/xiaozhi-esp32 release v2.6.0](https://github.com/78/xiaozhi-esp32/releases/tag/v2.6.0) | **proven**: `xiaozhi` keys, audio, wifi-setup, 8 s |
 | ESP-IDF v5.5 TCP upload (built) | demo | 5.5 | esp32c3 | merged-bin |  |  | built by [scripts/idf-example/build.sh](../scripts/idf-example/build.sh) `v5.5 scripts/idf-example/tcp_upload esp32c3`: scripts/idf-example/tcp_upload of this repository, built with the Docker image espressif/idf:v5.5 | **proven**: `uplink` console, 8 s |
+| ESP-IDF v5.5 wifi/roaming/roaming_11kvr (built) | demo | 5.5 | esp32c3 | merged-bin |  |  | built by [scripts/idf-example/build.sh](../scripts/idf-example/build.sh) `v5.5 wifi/roaming/roaming_11kvr esp32c3 CONFIG_EXAMPLE_WIFI_SSID="M5EMU" CONFIG_EXAMPLE_WIFI_PASSWORD="m5emu-wifi" CONFIG_ESP_WIFI_11R_SUPPORT=y CONFIG_ESPTOOLPY_FLASHSIZE_4MB=y`: ESP-IDF v5.5's examples/wifi/roaming/roaming_11kvr, as the Docker image espressif/idf:v5.5 ships it | **proven**: `roam` wifi, 14 s |
 
 #### kevin/sp_dev
 
@@ -2495,6 +2499,7 @@ Waveshare ESP32-C5-Touch-LCD-1.69: [firmware.toml](../devices/waveshare/src/esp3
 | ESP-IDF v5.5 bluetooth/nimble/bleprph (built) | demo | 5.5 | esp32c5 | merged-bin |  |  | built by [scripts/idf-example/build.sh](../scripts/idf-example/build.sh) `v5.5 bluetooth/nimble/bleprph esp32c5`: ESP-IDF v5.5's examples/bluetooth/nimble/bleprph, as the Docker image espressif/idf:v5.5 ships it (the build keeps the ELF beside the image) | **proven**: `bleprph` ble, 6 s; `bleprph-own` ble, 6 s |
 | ESP-IDF v5.5 NimBLE observer (built) | demo | 5.5 | esp32c5 | merged-bin |  |  | built by [scripts/idf-example/build.sh](../scripts/idf-example/build.sh) `v5.5 scripts/idf-example/ble_scan esp32c5`: scripts/idf-example/ble_scan of this repository, built with the Docker image espressif/idf:v5.5 (the build keeps the ELF beside the image) | **proven**: `ble-scan` ble, 6 s; `ble-scan-own` ble, 6 s |
 | ESP-IDF v5.5 TCP upload (built) | demo | 5.5 | esp32c5 | merged-bin |  |  | built by [scripts/idf-example/build.sh](../scripts/idf-example/build.sh) `v5.5 scripts/idf-example/tcp_upload esp32c5`: scripts/idf-example/tcp_upload of this repository, built with the Docker image espressif/idf:v5.5 (the build keeps the ELF beside the image) | **proven**: `uplink-he` wifi, 6 s; `uplink-5ghz` wifi, 7 s |
+| ESP-IDF v5.5 wifi/getting_started/station (built) | demo | 5.5 | esp32c5 | merged-bin |  |  | built by [scripts/idf-example/build.sh](../scripts/idf-example/build.sh) `v5.5 wifi/getting_started/station esp32c5 CONFIG_ESP_WIFI_SSID="M5EMU" CONFIG_ESP_WIFI_PASSWORD="m5emu-wifi" CONFIG_ESPTOOLPY_FLASHSIZE_4MB=y`: ESP-IDF v5.5's examples/wifi/getting_started/station, as the Docker image espressif/idf:v5.5 ships it | **proven**: `station-doze` wifi, 10 s |
 
 #### waveshare/esp32_c5_touch_lcd_2_8
 
@@ -2553,6 +2558,7 @@ Waveshare ESP32-C6-LCD-1.69: [firmware.toml](../devices/waveshare/src/esp32_c6_l
 | ESP-IDF v5.5 bluetooth/nimble/bleprph (built) | demo | 5.5 | esp32c6 | merged-bin |  |  | built by [scripts/idf-example/build.sh](../scripts/idf-example/build.sh) `v5.5 bluetooth/nimble/bleprph esp32c6`: ESP-IDF v5.5's examples/bluetooth/nimble/bleprph, as the Docker image espressif/idf:v5.5 ships it (the build keeps the ELF beside the image) | **proven**: `bleprph` ble, 6 s; `bleprph-own` ble, 6 s |
 | ESP-IDF v5.5 NimBLE observer (built) | demo | 5.5 | esp32c6 | merged-bin |  |  | built by [scripts/idf-example/build.sh](../scripts/idf-example/build.sh) `v5.5 scripts/idf-example/ble_scan esp32c6`: scripts/idf-example/ble_scan of this repository, built with the Docker image espressif/idf:v5.5 (the build keeps the ELF beside the image) | **proven**: `ble-scan` ble, 6 s; `ble-scan-own` ble, 6 s |
 | ESP-IDF v5.5 TCP upload (built) | demo | 5.5 | esp32c6 | merged-bin |  |  | built by [scripts/idf-example/build.sh](../scripts/idf-example/build.sh) `v5.5 scripts/idf-example/tcp_upload esp32c6`: scripts/idf-example/tcp_upload of this repository, built with the Docker image espressif/idf:v5.5 (the build keeps the ELF beside the image) | **proven**: `uplink-he` wifi, 6 s; `uplink-ht` wifi-setup, 6 s |
+| ESP-IDF v5.5 wifi/getting_started/station (built) | demo | 5.5 | esp32c6 | merged-bin |  |  | built by [scripts/idf-example/build.sh](../scripts/idf-example/build.sh) `v5.5 wifi/getting_started/station esp32c6 CONFIG_ESP_WIFI_SSID="M5EMU" CONFIG_ESP_WIFI_PASSWORD="m5emu-wifi" CONFIG_ESPTOOLPY_FLASHSIZE_4MB=y`: ESP-IDF v5.5's examples/wifi/getting_started/station, as the Docker image espressif/idf:v5.5 ships it | **proven**: `station-doze` wifi, 10 s |
 
 #### waveshare/esp32_c6_touch_amoled_1_32
 
