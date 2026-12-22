@@ -441,7 +441,7 @@ class IdfTests(unittest.TestCase):
     def test_the_lists_name_what_exists(self):
         listed = idf_tests.tomllib.loads((idf_tests.DATA / "apps.toml").read_text())["app"]
         paths = [a["path"] for a in listed]
-        self.assertEqual(len(paths), len(set((a["path"], a.get("config"), a.get("board")) for a in listed)))
+        self.assertEqual(len(paths), len(set((a["path"], a.get("config"), a.get("board"), tuple(a.get("sdkconfig", []))) for a in listed)))
         for e in idf_tests.tomllib.loads((idf_tests.DATA / "expected.toml").read_text()).get("expected", []):
             self.assertIn(e["app"], paths)
             self.assertTrue(e["tests"] and e["reason"])

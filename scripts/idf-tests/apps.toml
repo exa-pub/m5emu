@@ -63,7 +63,12 @@ answers = [["select to test 'uart' or 'lp_uart' port", "uart"]]
 
 [[app]]
 path = "esp_driver_uart/test_apps/uart_vfs"
-targets = ["esp32", "esp32s3", "esp32c3", "esp32c5", "esp32c6", "esp32p4"]
+targets = ["esp32", "esp32c3", "esp32c5", "esp32c6", "esp32p4"]
+
+[[app]]
+path = "esp_driver_uart/test_apps/uart_vfs"
+targets = ["esp32s3"]
+sdkconfig = ["CONFIG_SPIRAM_MODE_OCT=y"]
 
 [[app]]
 path = "esp_driver_uart/test_apps/uhci"
@@ -161,8 +166,14 @@ targets = ["esp32c3", "esp32c5", "esp32p4"]
 
 [[app]]
 path = "esp_driver_sdspi/test_apps/sdspi"
-targets = ["esp32", "esp32s3"]
+targets = ["esp32"]
 board = "sdspi"
+
+[[app]]
+path = "esp_driver_sdspi/test_apps/sdspi"
+targets = ["esp32s3"]
+board = "sdspi"
+sdkconfig = ["CONFIG_ESP_CONSOLE_UART_DEFAULT=y"]
 
 [[app]]
 path = "esp_driver_parlio/test_apps/parlio"

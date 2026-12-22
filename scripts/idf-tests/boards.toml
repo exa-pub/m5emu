@@ -78,6 +78,8 @@ chip = { soc = "esp32s3", package = "ESP32-S3", module = "ESP32-S3-MINI-1-N8", f
 [device.wiring]
 bus = [{ id = "spi", kind = "spi", sclk = 2, mosi = 4, miso = 5 }]
 part = [{ id = "sd", chip = "sdcard", bus = "spi", cs = 8 }]
+# the card detect switch, closed
+input = [{ to = "gpio21", from = "low" }]
 
 [[device]]
 id = "esp32s3-sdmmc"
