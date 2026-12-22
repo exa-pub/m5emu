@@ -36,6 +36,8 @@ pub struct Tt21100 {
     /// the report waiting to be read, if any
     pending: Option<Vec<u8>>,
     /// the bytes read in the current transaction
+    /// the report as the read under way found it
+    reading: Vec<u8>,
     pos: usize,
     /// bytes written in the current transaction
     written: Vec<u8>,
@@ -52,7 +54,7 @@ impl Default for Tt21100 { fn default() -> Self { Self::new() } }
 
 impl Tt21100 {
     pub fn new() -> Self {
-        Tt21100 { fingers: Fingers::default(), pending: None, pos: 0, written: Vec::new(), irq: Irq::default(), next_scan: 0, counter: 0, in_reset: false, power_save: false, keys: 0 }
+        Tt21100 { fingers: Fingers::default(), pending: None, reading: Vec::new(), pos: 0, written: Vec::new(), irq: Irq::default(), next_scan: 0, counter: 0, in_reset: false, power_save: false, keys: 0 }
     }
     fn make_report(&mut self) {
         if self.power_save { return; }
@@ -106,17 +108,17 @@ impl Tt21100 {
 }
 
 impl I2cDevice for Tt21100 {
-    fn start(&mut self, read: bool) -> bool { self.pos = 0; if !read { self.written.clear(); } !self.in_reset }
+    fn start(&mut self, read: bool) -> bool { self.pos = 0; if read { self.reading = self.current(); } else { self.written.clear(); } !self.in_reset }
     fn write(&mut self, b: u8) -> bool { self.written.push(b); true }
     fn read(&mut self) -> u8 {
-        let r = self.current();
-        let v = r.get(self.pos).copied().unwrap_or(0);
+        let v = self.reading.get(self.pos).copied().unwrap_or(0);
         self.pos += 1;
         v
     }
     fn stop(&mut self) {
         if let Some(r) = &self.pending {
-            if self.pos >= r.len() { self.pending = None; self.irq.hold = false; }
+            // the report it read, not one made meanwhile
+            if self.pos >= r.len() && *r == self.reading { self.pending = None; self.irq.hold = false; }
         }
         self.pos = 0;
         if self.written.len() >= 4 && self.written[..2] == [0x05, 0x00] {

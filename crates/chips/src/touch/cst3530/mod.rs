@@ -38,9 +38,13 @@ pub struct Cst3530 {
     fingers: Fingers<5>,
     /// the report as the next read gives it: current fingers, or a lift, or nothing
     report: Option<Vec<(usize, u16, u16, u8)>>,
+    /// the host asked for it: only then does its acknowledgment clear it
+    seen: bool,
     cmd: u32,
     nwritten: u8,
-    /// position in the selected block; reads continue across transactions
+    /// the selected block as the command found it, and the position in it; reads continue across
+    /// transactions, and a report made meanwhile does not get into the one being read
+    block: Vec<u8>,
     pos: usize,
     irq: Irq,
     next_scan: u64,
@@ -50,10 +54,11 @@ pub struct Cst3530 {
 
 impl Cst3530 {
     pub fn new(width: u16, height: u16) -> Self {
-        Cst3530 { width, height, fingers: Fingers::default(), report: None, cmd: 0, nwritten: 0, pos: 0, irq: Irq::default(), next_scan: 0, in_reset: false, asleep: false }
+        Cst3530 { width, height, fingers: Fingers::default(), report: None, seen: false, cmd: 0, nwritten: 0, block: Vec::new(), pos: 0, irq: Irq::default(), next_scan: 0, in_reset: false, asleep: false }
     }
     fn snapshot(&mut self) {
         self.report = Some(self.fingers.touches().into_iter().map(|(i, x, y)| (i, x, y, PRESSED)).collect());
+        self.seen = false;
         self.irq.pulse(PULSE_NS);
     }
     fn block(&self) -> Vec<u8> {
@@ -82,8 +87,9 @@ impl Cst3530 {
     fn command(&mut self, c: u32) {
         match c {
             0xd000_02ab => {
-                // clear: a lift is gone, held fingers come back with the next scan
-                self.report = None;
+                // clear: a lift is gone, held fingers come back with the next scan; a report made
+                // since the host read the last one waits for its own reading
+                if self.seen { self.report = None; }
             }
             0xd000_22ab => self.asleep = true,
             _ => {}
@@ -99,6 +105,7 @@ impl Cst3530 {
             let f = self.fingers.f[id];
             recs.push((id, f.x, f.y, 0));
             self.report = Some(recs);
+            self.seen = false;
             self.irq.pulse(PULSE_NS);
         }
     }
@@ -125,10 +132,15 @@ impl I2cDevice for Cst3530 {
         if self.nwritten == 0 { self.cmd = 0; }
         if self.nwritten < 4 { self.cmd = self.cmd << 8 | b as u32; }
         self.nwritten = self.nwritten.saturating_add(1);
-        if self.nwritten == 4 { self.pos = 0; let c = self.cmd; self.command(c); }
+        if self.nwritten == 4 {
+            let c = self.cmd;
+            self.command(c);
+            (self.block, self.pos) = (self.block(), 0);
+            if c == 0xd007_0000 { self.seen = true; }
+        }
         true
     }
-    fn read(&mut self) -> u8 { let v = self.block().get(self.pos).copied().unwrap_or(0); self.pos += 1; v }
+    fn read(&mut self) -> u8 { let v = self.block.get(self.pos).copied().unwrap_or(0); self.pos += 1; v }
 }
 
 impl crate::TouchPanel for Cst3530 {
@@ -179,6 +191,36 @@ mod tests {
         assert_eq!(sensorlib(&mut t).len(), 2, "the next scan");
         t.touch(0, 0, 0, false);
         assert_eq!(sensorlib(&mut t), vec![(2, 0x123, 0x2bc)], "the lifted finger has event 0");
+    }
+
+    /// The finger leaves after the host read the report and before it acknowledged it: the
+    /// acknowledgment is of what it read, and the lift has a pulse of its own.
+    #[test]
+    fn a_lift_between_a_read_and_its_acknowledgment_is_reported() {
+        let mut t = Cst3530::new(1280, 720);
+        t.touch(0, 100, 130, true);
+        assert!(t.int_low());
+        assert_eq!(read(&mut t, &[0xd0, 0x07, 0x00, 0x00], 9).unwrap()[3], 1);
+        t.touch(0, 100, 130, false);
+        write(&mut t, &CLEAR);
+        let mut edges = 0;
+        let mut low = t.int_low();
+        for ms in 1..10 { t.advance(ms * 1_000_000); edges += (t.int_low() && !low) as u32; low = t.int_low(); }
+        assert_eq!(edges, 1, "a falling edge for the lift");
+        let r = read(&mut t, &[0xd0, 0x07, 0x00, 0x00], 9).unwrap();
+        assert_eq!((r[3], r[8] >> 4), (1, 0), "one record, event 0");
+        write(&mut t, &CLEAR);
+        assert_eq!(read(&mut t, &[0xd0, 0x07, 0x00, 0x00], 9).unwrap()[3], 0);
+        // and one that comes in the middle of a read is not in what is read, nor cleared with it
+        t.touch(0, 5, 6, true);
+        read(&mut t, &[0xd0, 0x07, 0x00, 0x00], 9);
+        write(&mut t, &CLEAR);
+        assert!(write(&mut t, &[0xd0, 0x07, 0x00, 0x00]));
+        assert_eq!(read_only(&mut t, 2).unwrap(), [0, 0]);
+        t.touch(0, 5, 6, false);
+        assert_eq!(read_only(&mut t, 7).unwrap(), [0; 7]);
+        write(&mut t, &CLEAR);
+        assert_eq!(read(&mut t, &[0xd0, 0x07, 0x00, 0x00], 9).unwrap()[3], 1);
     }
 
     #[test]

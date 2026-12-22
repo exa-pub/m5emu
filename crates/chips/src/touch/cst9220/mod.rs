@@ -67,6 +67,10 @@ pub struct Hynitron {
     /// the fingers of the last report, for the release record
     shown: Vec<(usize, u16, u16)>,
     report: Report,
+    /// the host has read it: an acknowledgment of the report before it does not clear it
+    seen: bool,
+    /// the report as the read under way found it: one made meanwhile does not get into it
+    latched: Vec<u8>,
     irq: Irq,
     next_scan: u64,
     pub in_reset: bool,
@@ -76,7 +80,7 @@ pub struct Hynitron {
 impl Hynitron {
     pub fn new(variant: Variant, width: u16, height: u16) -> Self {
         Hynitron { variant, width, height, p: Reg16::default(), data: 0, reading: false, mode: 0x09, fingers: Fingers::default(), shown: Vec::new(),
-                   report: Report::Idle, irq: Irq::default(), next_scan: 0, in_reset: false, asleep: false }
+                   report: Report::Idle, seen: false, latched: Vec::new(), irq: Irq::default(), next_scan: 0, in_reset: false, asleep: false }
     }
     fn restart(&mut self) {
         let now = self.irq.now;
@@ -88,6 +92,7 @@ impl Hynitron {
         self.fingers.set(id, x.min(self.width.saturating_sub(1)), y.min(self.height.saturating_sub(1)), down);
         if !self.fingers.changed { return; }
         self.fingers.changed = false;
+        self.seen = false;
         if self.fingers.any() { self.report = Report::Touch; self.shown = self.fingers.touches(); }
         else if self.report == Report::Touch { self.report = Report::Released; }
         self.irq.pulse(PULSE_NS);
@@ -136,7 +141,7 @@ impl Hynitron {
             _ => 0,
         }
     }
-    fn acknowledge(&mut self) { if self.report == Report::Released { self.report = Report::Idle; self.shown.clear(); } }
+    fn acknowledge(&mut self) { if self.report == Report::Released && self.seen { self.report = Report::Idle; self.shown.clear(); } }
     fn command(&mut self, cmd: u16) {
         match cmd {
             0x00ab => self.acknowledge(),     // the CST226SE driver's acknowledge: 0x00 0xAB
@@ -151,6 +156,7 @@ impl I2cDevice for Hynitron {
     fn start(&mut self, read: bool) -> bool {
         if self.in_reset || self.asleep { return false; }
         self.reading = read;
+        if read { self.latched = self.report_bytes(); }
         if !read { self.p.start(false); self.data = 0; }
         true
     }
@@ -168,7 +174,7 @@ impl I2cDevice for Hynitron {
         let r = self.p.next();
         let rep = if one_byte { Some((r >> 8) + (r & 0xff)) } else if (REPORT..REPORT + 0x40).contains(&r) { Some(r - REPORT) } else { None };
         match rep {
-            Some(i) => self.report_bytes().get(i as usize).copied().unwrap_or(0),
+            Some(i) => { if self.latched == self.report_bytes() { self.seen = true; } self.latched.get(i as usize).copied().unwrap_or(0) }
             None => self.info(r),
         }
     }
@@ -261,6 +267,20 @@ mod tests {
         assert!(read(&mut t, &[0xd0, 0x00], 1).is_none());
         t.set_reset(true); t.set_reset(false);
         assert_eq!(rd(&mut t, 0xd204, 4)[3], 0x92);
+    }
+
+    /// The lift comes between the host's read and its acknowledgment: it stays to be read.
+    #[test]
+    fn a_lift_between_a_read_and_its_acknowledgment_is_reported() {
+        let mut t = Hynitron::new(Variant::Cst9217, 466, 466);
+        t.touch(0, 100, 130, true);
+        assert_eq!(read(&mut t, &[0xd0, 0x00], 7).unwrap()[0] & 0x0f, PRESSED);
+        t.touch(0, 100, 130, false);
+        assert!(write(&mut t, &[0xd0, 0x00, ACK]));
+        let r = read(&mut t, &[0xd0, 0x00], 7).unwrap();
+        assert_eq!((r[0] & 0x0f, r[6]), (0, ACK), "the release record");
+        assert!(write(&mut t, &[0xd0, 0x00, ACK]));
+        assert_ne!(read(&mut t, &[0xd0, 0x00], 7).unwrap()[6], ACK, "then nothing");
     }
 
     #[test]
