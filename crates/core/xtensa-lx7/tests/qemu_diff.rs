@@ -8,8 +8,8 @@
 //! Ignored: it needs QEMU (`sh scripts/qemu-oracle.sh setup`, then `M5EMU_QEMU=<dir>`).
 //! `QEMU_DIFF_INSNS` (per core, default 1,000,000), `QEMU_DIFF_CPUS` (`esp32,esp32s3`),
 //! `QEMU_DIFF_JOBS` (QEMU instances, default 4), `QEMU_DIFF_SEED`. Every difference is either
-//! triaged in `triage` below (with its source) or fails the test. How to run it and triage:
-//! crates/core/xtensa-lx7/README.md#qemu-oracle.
+//! triaged in `triage` below or fails the test: a rule matches a mnemonic and a kind and says
+//! whose the difference is (`ours:`, `QEMU:`, `undocumented:`, `harness:`) and its source.
 use emu_core::bus::{tlb_index, FastMem, TlbEntry, TLB_ENTRIES, VPAGE_SHIFT};
 use emu_core::oracle::Qemu;
 use std::collections::BTreeMap;

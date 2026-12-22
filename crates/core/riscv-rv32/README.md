@@ -42,6 +42,8 @@ Evidence by [level](../../../CONTRIBUTING.md#evidence-levels):
   every CSR number. `qemu_fp` adds two million F operations in every rounding mode with the flags.
 - E5: `tests/pie_trm.rs`: 353 PIE instructions (all but the two of PERF) against the TRM's
   [pseudocode](../xtensa-lx7/README.md#pie-from-the-trm), with CFG's rounding and flags.
+- E5 (manual, nightly): `scripts/simd-libs.sh`: esp-nn's and esp-dsp's assembly against their C, on
+  P4 silicon before and after v3.
 - E5: `tests/objdump_diff.rs` against binutils listings of the C3 and C6 ROMs and apps, and
   (manual, nightly) random words, 32-bit and compressed, with the P4's extensions; PIE against
   objdump is manual (`RISCV_PIE`); `tests/jit_parity.rs` runs 20,000 random programs with blocks

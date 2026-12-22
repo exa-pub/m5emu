@@ -16,7 +16,8 @@ checked: [docs/jit.md](../../../docs/jit.md).
   register from before the result (as Espressif's emulator does, which its release notes say
   matches the chip); vector shifts take five bits of SAR. FFT widths outside 3..=10 and the
   undocumented operand of `ee.srcmb` and `ee.srs.accx` stop the machine. GPIO_OUT drives no pin
-  and `ee.get_gpio_in` reads 0.
+  and `ee.get_gpio_in` reads 0; that the GPIO instructions run while CPENABLE has the PIE off is a
+  guess (`pie::exec`).
 - Xtensa FPU: NaN results are QEMU's, a guess that silicon agrees. As in QEMU the steps of a
   division or square root (`div0.s`, `nexp01.s`, `divn.s`, ...) do nothing and `mkdadj.s` and
   `mksadj.s` give the exact result, so intermediate registers are not silicon's. The seeds of
@@ -35,7 +36,6 @@ Espressif's QEMU and binutils (the nightly workflow does the same; `riscv-rv32` 
 
 ```sh
 sh scripts/qemu-oracle.sh test [DIR]    # fetch and check the pinned QEMU, write launchers, run all
-M5EMU_QEMU=DIR QEMU_DIFF_INSNS=100000 cargo test --release -p xtensa-lx7 --test qemu_diff -- --ignored --nocapture
 ```
 
 - `qemu_cases` runs batches of single instructions from random state as one guest program on
@@ -45,8 +45,6 @@ M5EMU_QEMU=DIR QEMU_DIFF_INSNS=100000 cargo test --release -p xtensa-lx7 --test 
   registers after every instruction and the memory at the end; blocks and the JIT must end where
   the interpreter did. `excluded` says what it leaves out and why.
 - `fuzz` of `objdump_diff` lists random words with objdump: both must decode or refuse them alike.
-- Triage: a difference fails the test unless a rule in `triage` matches its mnemonic and kind. A
-  rule says whose it is (`ours:`, `QEMU:`, `undocumented:`, `harness:`) and its source.
 
 ## PIE from the TRM
 
@@ -68,6 +66,8 @@ Evidence by [level](../../../CONTRIBUTING.md#evidence-levels):
   does; `tests/operands.rs` against GNU as;
   `tests/jit_parity.rs` runs 20,000 random programs through the x86-64 JIT and the block
   interpreter, and `tests/jit_edges.rs` the cache's edge cases three ways, each CI run.
+- E5 (manual, nightly): `scripts/simd-libs.sh`: the tests of Espressif's esp-nn and esp-dsp, each
+  kernel's assembly against its C, with tasks that preempt each other, JIT and `--no-jit`.
 - E5 (manual): lockstep of a JIT and an interpreting machine on nine ESP32 and S3 images;
   every ESP32 and S3 proof loaded from a snapshot at a random time ends as the straight run.
 - E4: the ESP32 and S3 proofs.
@@ -76,4 +76,5 @@ Evidence by [level](../../../CONTRIBUTING.md#evidence-levels):
 - E1: the [known discrepancies](#known-discrepancies).
 - Gaps: nothing was compared with silicon. Timer, edge and NMI interrupts, WAITI's wake-up and
   unaligned PIE accesses that fault have no oracle; the AArch64 backend runs only in the arm64 CI
-  job, whose parity test is still x86-only (R2 in [docs/risks.md](../../../docs/risks.md)).
+  job, instruction by instruction (`jit_single`) but in no random program, which `jit_parity`
+  has on x86-64 only (R2 in [docs/risks.md](../../../docs/risks.md)).

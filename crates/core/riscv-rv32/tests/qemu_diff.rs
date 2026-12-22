@@ -11,8 +11,8 @@
 //! Ignored: it needs QEMU (`sh scripts/qemu-oracle.sh setup`, then `M5EMU_QEMU=<dir>`).
 //! `QEMU_DIFF_INSNS` (per core, default 1,000,000), `QEMU_DIFF_CPUS` (`esp32c3,esp32p4,virt`),
 //! `QEMU_DIFF_JOBS` (default 4), `QEMU_DIFF_SEED`. Every difference is triaged in `triage` (with
-//! its source) or fails the test. How to run it and triage:
-//! crates/core/xtensa-lx7/README.md#qemu-oracle.
+//! its source) or fails the test. The rules are as in
+//! crates/core/xtensa-lx7/tests/qemu_diff.rs.
 use emu_core::bus::{FastMem, TlbEntry};
 use emu_core::oracle::Qemu;
 use emu_core::pagemap::PageMap;
