@@ -8,7 +8,8 @@ use board_kit::BOARD_COMMANDS;
 use esp_soc::{protocol, web::WebServer, Machine};
 use world::SplitMix64;
 
-fn rounds() -> u64 { std::env::var("M5EMU_HOSTILE_ROUNDS").ok().and_then(|v| v.parse().ok()).unwrap_or(1500) }
+fn env(name: &str) -> Option<u64> { std::env::var(name).ok()?.parse().ok() }
+fn rounds() -> u64 { env("M5EMU_HOSTILE_ROUNDS").unwrap_or(1500) }
 fn below(r: &mut SplitMix64, n: u64) -> u64 { r.next_u64() % n.max(1) }
 fn pick<'a, T: ?Sized>(r: &mut SplitMix64, of: &[&'a T]) -> &'a T { of[below(r, of.len() as u64) as usize] }
 
