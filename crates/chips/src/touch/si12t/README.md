@@ -21,7 +21,7 @@ head. Modelled in [mod.rs](mod.rs).
 
 [Evidence](../../../../../CONTRIBUTING.md#evidence-levels) counted by `scripts/catalog.py` (other bullets are kept):
 
-- E4: none: 3 proofs on devices that carry it, and none reached it ([coverage](../../../../../docs/coverage.json)).
+- E4: 1 proof reached it (1 with console checks, 1 with a golden picture) on 1 device, of 3 on devices that carry it ([coverage](../../../../../docs/coverage.json)).
 - E3: 1 unit test here; not reviewed whether their expected values come from the datasheet or from the model.
 - E3 (robustness): `tests/fuzz.rs` sends it any I2C transaction without a panic.
 - E2: the facts under *For the model* cite pinned drivers or datasheets.

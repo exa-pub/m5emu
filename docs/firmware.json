@@ -9008,7 +9008,9 @@
       "screen",
       "keys"
      ],
-     "console": [],
+     "console": [
+      "SD_MMC Card Type: SDHC"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/freenove-media-kit-3.5/lvgl.png",
@@ -11619,9 +11621,13 @@
      "role": "main",
      "seconds": 10,
      "checks": [
-      "screen"
+      "screen",
+      "console"
      ],
-     "console": [],
+     "console": [
+      "CST816D initialization successfully",
+      "MP34DT05TR initialization successfully"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/t-cameraplus-s3-v1.2/factory.png",
@@ -11899,9 +11905,13 @@
      "role": "main",
      "seconds": 10,
      "checks": [
-      "screen"
+      "screen",
+      "console"
      ],
-     "console": [],
+     "console": [
+      "CST816D initialization successfully",
+      "Microphone initialization successfully"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/t-circle-s3-v1.1/factory.png",
@@ -12805,9 +12815,14 @@
      "role": "main",
      "seconds": 10,
      "checks": [
-      "screen"
+      "screen",
+      "console"
      ],
-     "console": [],
+     "console": [
+      "SY6970 initialization successfully",
+      "CST226SE initialization successfully",
+      "PCF85063 initialization successfully"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/t-display-s3-pro-mvsrlora/factory.png",
@@ -13530,9 +13545,12 @@
      "role": "main",
      "seconds": 10,
      "checks": [
-      "screen"
+      "screen",
+      "console"
      ],
-     "console": [],
+     "console": [
+      "WiFi initialized"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/atoms3/uiflow2.png",
@@ -13637,9 +13655,13 @@
      "role": "main",
      "seconds": 8,
      "checks": [
-      "screen"
+      "screen",
+      "console"
      ],
-     "console": [],
+     "console": [
+      "bmi270 init ok",
+      "bmm150 init ok"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/atoms3r/userdemo.png",
@@ -13689,9 +13711,12 @@
      "role": "main",
      "seconds": 10,
      "checks": [
-      "screen"
+      "screen",
+      "console"
      ],
-     "console": [],
+     "console": [
+      "WiFi initialized"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/atoms3r/uiflow2.png",
@@ -14051,9 +14076,12 @@
      "role": "main",
      "seconds": 8,
      "checks": [
-      "screen"
+      "screen",
+      "console"
      ],
-     "console": [],
+     "console": [
+      "bmi270 init ok"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/atoms3r-echo-base/userdemo.png",
@@ -14216,9 +14244,12 @@
      "role": "main",
      "seconds": 10,
      "checks": [
-      "screen"
+      "screen",
+      "console"
      ],
-     "console": [],
+     "console": [
+      "bmi270 init ok"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/atoms3r-echo-pyramid/user-demo.png",
@@ -14584,9 +14615,12 @@
      "role": "main",
      "seconds": 15,
      "checks": [
-      "screen"
+      "screen",
+      "console"
      ],
-     "console": [],
+     "console": [
+      "1 networks found"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/core-basic/factory.png",
@@ -14598,9 +14632,12 @@
      "role": "main",
      "seconds": 15,
      "checks": [
-      "screen"
+      "screen",
+      "console"
      ],
-     "console": [],
+     "console": [
+      "1 networks found"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/core-gray/factory.png",
@@ -14918,7 +14955,9 @@
       "screen",
       "keys"
      ],
-     "console": [],
+     "console": [
+      "[Autodetect] board_M5Cardputer"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/cardputer/userdemo.png",
@@ -15519,9 +15558,14 @@
      "role": "main",
      "seconds": 8,
      "checks": [
-      "screen"
+      "screen",
+      "console"
      ],
-     "console": [],
+     "console": [
+      "touch: FT6336 ready",
+      "Addr:0x34 - Name:Axp",
+      "Addr:0x68 - Name:IMU6886"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/core2-v1.0/factory.png",
@@ -15799,7 +15843,7 @@
      "device": "corep4x",
      "name": "xiaozhi",
      "role": "main",
-     "seconds": 8,
+     "seconds": 11,
      "checks": [
       "screen",
       "touch",
@@ -15998,9 +16042,13 @@
      "role": "main",
      "seconds": 10,
      "checks": [
-      "screen"
+      "screen",
+      "console"
      ],
-     "console": [],
+     "console": [
+      "[Autodetect] board_M5StackCoreS3",
+      "[FT5x06] CIPHER:0x64"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/cores3/userdemo.png",
@@ -16488,7 +16536,9 @@
       "screen",
       "keys"
      ],
-     "console": [],
+     "console": [
+      "WiFi initialized"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/dial/uiflow2.png",
@@ -16927,9 +16977,12 @@
      "role": "main",
      "seconds": 10,
      "checks": [
-      "screen"
+      "screen",
+      "console"
      ],
-     "console": [],
+     "console": [
+      "WiFi initialized"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/stickc-plus/uiflow2-release.png",
@@ -16979,9 +17032,12 @@
      "role": "main",
      "seconds": 10,
      "checks": [
-      "screen"
+      "screen",
+      "console"
      ],
-     "console": [],
+     "console": [
+      "WiFi initialized"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/stickc/uiflow2-release.png",
@@ -17166,9 +17222,12 @@
      "role": "main",
      "seconds": 10,
      "checks": [
-      "screen"
+      "screen",
+      "console"
      ],
-     "console": [],
+     "console": [
+      "WiFi initialized"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/stickc-plus/uiflow2.png",
@@ -17270,9 +17329,12 @@
      "role": "main",
      "seconds": 8,
      "checks": [
-      "screen"
+      "screen",
+      "console"
      ],
-     "console": [],
+     "console": [
+      "mic init ok"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/stickc-plus2/userdemo.png",
@@ -17322,9 +17384,12 @@
      "role": "main",
      "seconds": 10,
      "checks": [
-      "screen"
+      "screen",
+      "console"
      ],
-     "console": [],
+     "console": [
+      "WiFi initialized"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/stickc-plus2/uiflow2.png",
@@ -17426,9 +17491,12 @@
      "role": "main",
      "seconds": 8,
      "checks": [
-      "screen"
+      "screen",
+      "console"
      ],
-     "console": [],
+     "console": [
+      "INTERCOM_READY 4D3501 channel 6"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/sticks3/walkie-talkie.png",
@@ -17536,9 +17604,12 @@
      "role": "main",
      "seconds": 10,
      "checks": [
-      "screen"
+      "screen",
+      "console"
      ],
-     "console": [],
+     "console": [
+      "WiFi initialized"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/sticks3/uiflow2.png",
@@ -17817,9 +17888,12 @@
      "role": "main",
      "seconds": 10,
      "checks": [
-      "screen"
+      "screen",
+      "console"
      ],
-     "console": [],
+     "console": [
+      "WiFi initialized"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/stopwatch/uiflow2.png",
@@ -18539,31 +18613,35 @@
    "devices": [
     {
      "id": "magiclick-2p5",
-     "status": "proven",
-     "proofs": [
-      "circuitpython"
-     ]
+     "status": "not-run",
+     "proofs": []
     },
     {
      "id": "magiclick-2p5a1",
-     "status": "not-run",
-     "proofs": []
+     "status": "proven",
+     "proofs": [
+      "tinyuf2"
+     ]
     }
    ],
    "proofs": [
     {
-     "device": "magiclick-2p5",
-     "name": "circuitpython",
+     "device": "magiclick-2p5a1",
+     "name": "tinyuf2",
      "role": "main",
      "seconds": 10,
      "checks": [
-      "screen"
+      "screen",
+      "console"
      ],
-     "console": [],
+     "console": [
+      "App invalid",
+      "Start DFU mode"
+     ],
      "log": [],
      "absent": [],
-     "golden": "tests/golden/magiclick-2p5/circuitpython.png",
-     "notes": "CircuitPython's start screen."
+     "golden": "tests/golden/magiclick-2p5a1/tinyuf2.png",
+     "notes": "TinyUF2's drag-and-drop screen, upright and in the colours of its palette (`src/screen.c`: green title, blue middle, orange foot). It drives an inverted BGR glass with an offset (`magiclick_s3_n4r2/board.h`, `lcd.c`), as the 2.5A1's ST7735 is; the 2.5A's GC9107 is neither."
     }
    ]
   },
@@ -20008,9 +20086,12 @@
      "role": "main",
      "seconds": 8,
      "checks": [
-      "screen"
+      "screen",
+      "console"
      ],
-     "console": [],
+     "console": [
+      "Found device at address 0x3C"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/mangacast/factory.png",
@@ -20193,9 +20274,13 @@
      "role": "main",
      "seconds": 8,
      "checks": [
-      "screen"
+      "screen",
+      "audio"
      ],
-     "console": [],
+     "console": [
+      "setup() finished successfully!",
+      "ESP Audio Stack ready"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/muse-radio/factory.png",
@@ -20690,12 +20775,14 @@
       "board: init display                result=ok",
       "board: init imu                    result=ok",
       "board: init complete",
-      "boot: app view init done"
+      "boot: app view init done",
+      "boot: all services init done",
+      "boot: UI ready"
      ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/reterminal-sticky/factory.png",
-     "notes": "The factory finds an SSD1677 (no 07h answer to 70h), the GT911, the BQ27220, the PCF8563, the SHT40 and the LSM6DS3TR-C and the SD card, refreshes the e-paper with its start screen and starts its app view."
+     "notes": "The factory finds an SSD1677 (no 07h answer to 70h), the GT911, the BQ27220, the PCF8563, the SHT40 and the LSM6DS3TR-C and the SD card, starts its app view and its services, BLE with modem sleep among them, and asks for a language on the e-paper."
     }
    ]
   },
@@ -26472,9 +26559,13 @@
      "role": "main",
      "seconds": 8,
      "checks": [
-      "screen"
+      "screen",
+      "audio"
      ],
-     "console": [],
+     "console": [
+      "CST816S: IC id: 180",
+      "Adev_Codec: Open codec device OK"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-s3-cam-lcd-1.83/factory.png",
@@ -26524,9 +26615,13 @@
      "role": "main",
      "seconds": 8,
      "checks": [
-      "screen"
+      "screen",
+      "audio"
      ],
-     "console": [],
+     "console": [
+      "CST816S: IC id: 180",
+      "Adev_Codec: Open codec device OK"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-s3-cam-lcd-2/factory.png",
@@ -26576,9 +26671,12 @@
      "role": "main",
      "seconds": 8,
      "checks": [
-      "screen"
+      "screen",
+      "audio"
      ],
-     "console": [],
+     "console": [
+      "Adev_Codec: Open codec device OK"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-s3-cam-lcd-2.8/factory.png",
@@ -26628,9 +26726,12 @@
      "role": "main",
      "seconds": 8,
      "checks": [
-      "screen"
+      "screen",
+      "audio"
      ],
-     "console": [],
+     "console": [
+      "Adev_Codec: Open codec device OK"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-s3-cam-lcd-3.5/factory.png",
@@ -27143,9 +27244,13 @@
      "role": "main",
      "seconds": 8,
      "checks": [
-      "screen"
+      "screen",
+      "audio"
      ],
-     "console": [],
+     "console": [
+      "axp2101: Init PMU SUCCESS!",
+      "Adev_Codec: Open codec device OK"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-s3-epaper-3.97/factory.png",
@@ -28675,9 +28780,14 @@
      "seconds": 8,
      "checks": [
       "screen",
-      "touch"
+      "touch",
+      "audio"
      ],
-     "console": [],
+     "console": [
+      "CST816S: IC id: 183",
+      "PCF85063A: PCF85063A initialized successfully",
+      "Adev_Codec: Open codec device OK"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-s3-touch-amoled-1.8-v2/factory.png",
@@ -29092,9 +29202,12 @@
      "role": "main",
      "seconds": 10,
      "checks": [
-      "screen"
+      "screen",
+      "console"
      ],
-     "console": [],
+     "console": [
+      "App/Speech: Ready"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-s3-touch-lcd-1.46/factory.png",
@@ -30623,9 +30736,14 @@
      "role": "main",
      "seconds": 8,
      "checks": [
-      "screen"
+      "screen",
+      "audio"
      ],
-     "console": [],
+     "console": [
+      "GT911: TouchPad_ID:0x39,0x31,0x31",
+      "PCF85063A: PCF85063A initialized successfully",
+      "Adev_Codec: Open codec device OK"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-s3-touch-lcd-4.3c/factory.png",

@@ -21,7 +21,7 @@ Awinic smart amplifier, I2C + I2S, I2C address 0x36 ([M5Unified.inl](https://git
 
 [Evidence](../../../../../CONTRIBUTING.md#evidence-levels) counted by `scripts/catalog.py` (other bullets are kept):
 
-- E4: 7 proofs reached it (5 with console checks, 7 with a golden picture) on 3 devices, of 12 on devices that carry it ([coverage](../../../../../docs/coverage.json)).
+- E4: 7 proofs reached it (6 with console checks, 7 with a golden picture) on 3 devices, of 12 on devices that carry it ([coverage](../../../../../docs/coverage.json)).
 - E3: 1 unit test here; not reviewed whether their expected values come from the datasheet or from the model.
 - E3 (robustness): `tests/fuzz.rs` sends it any I2C transaction without a panic.
 - E2: the facts under *For the model* cite pinned drivers or datasheets.
