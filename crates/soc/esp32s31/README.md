@@ -40,8 +40,9 @@ S31 moved registers inside a block, the model says so at the block. The CPU is d
   newer than the register headers.
 - The SD/MMC host is the P4's; a card is reached only through the IO MUX pads of its slot
   ([sdmmc_pins.h](https://github.com/espressif/esp-idf/blob/2ef4b3a9efb42740056f535aa2ff3312f8434c38/components/esp_hal_sd/esp32s31/include/soc/sdmmc_pins.h)).
-- ESP-IDF's tests fail on: a pad held through deep sleep, the RTC watchdog's interrupt stages, the
-  UART's XON/XOFF, SPI receives of less than a byte.
+- ESP-IDF's tests fail on: a pad held through deep sleep, deep sleep after a panic (the interrupt
+  watchdog ends it), the RTC watchdog's interrupt stages, the UART's XON/XOFF, SPI receives of less
+  than a byte.
 - Not modelled: SPI slaves, GPIO_INTR1..3, BLE and 802.15.4, the camera (LCD_CAM's CAM side),
   LCD_CAM's i80 mode, the four MCPWMs (their registers moved and their output signals are not contiguous).
 

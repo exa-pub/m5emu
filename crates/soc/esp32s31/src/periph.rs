@@ -18,7 +18,7 @@ use esp_periph::{fabric::{Clocks, Fabric, Part}, pcnt::Pcnt};
 use esp_periph::mac_time::MacTimeBlock;
 use esp_periph::{device_set, mmio, Device, DeviceSet, Dispatch, Misc, RegRam, WriteEffect, NO_SOURCE};
 use esp_periph::{Aes, Rsa, Sha, Efuse, Gpio, GpSpi, Ledc, LedcLayout, Rng, SpiMem, Systimer, TimerGroup, Uart, UartLayout, UsbSerialJtag};
-use esp_periph::{RST_POWERON, RST_SW_SYS};
+use esp_periph::{RST_POWERON, RST_SW_CPU, RST_SW_SYS};
 use esp32c5::periph::{Clic, SpiMemC5};
 
 /// The model counts in cycles of a 320 MHz CPU clock (`Kconfig.cpu`: 240 or 320 MHz; ESP-IDF's
@@ -190,6 +190,9 @@ impl Device for LpAon {
         match off {
             o if (RTC_TIMER..=RTC_TIMER + 0x44).contains(&o) && self.alarms.write(o - RTC_TIMER, v, self.slow_ticks) => {}
             0x0008 if v & 2 != 0 => { self.reset_cause = RST_SW_SYS; self.sw_reset = true; self.ram_mut(off).write(off, v & !2); }
+            // HPCORE0_RESET_CTRL.HPCORE0_SW_RESET: how `esp_restart` and a panic end. Core 0's restarts
+            // the chip here, peripherals included; core 1's does nothing, as it is stalled by then.
+            0x103c if v & 1 << 20 != 0 => { if !self.sw_reset { self.reset_cause = RST_SW_CPU; self.sw_reset = true; } self.ram_mut(off).write(off, v & !(1 << 20)); }
             o if o == RTC_TIMER + 0x10 => { if v & (1 << 27) != 0 { self.time_latch = self.slow_ticks; } self.ram_mut(off).write(off, v); }
             o if (RTC_WDT..=RTC_WDT + 0x18).contains(&o) => { self.wdt.write(o - RTC_WDT, v); }
             o if o == RTC_WDT + 0x30 => if v & (1 << 31) != 0 { self.wdt.int_raw = false; },   // LP_WDT_INT_CLR
@@ -998,6 +1001,14 @@ impl Peripherals {
 #[cfg(test)]
 mod tests {
     use super::*;
+    /// `cpu_utility_ll_reset_cpu`, the last act of `esp_restart` and of a panic.
+    #[test]
+    fn a_software_reset_of_core_0_restarts_the_chip_with_its_own_cause() {
+        let mut lp = LpAon::new();
+        lp.write(0x103c, 1 << 20);
+        assert_eq!((lp.sw_reset, lp.reset_cause), (true, RST_SW_CPU));
+        assert_eq!(lp.read(0x103c) & 1 << 20, 0, "the bit is a strobe");
+    }
     /// What `gpio_ll_get_intr_status` and `gpio_ll_clear_intr_status` of ESP-IDF v6.1 use.
     #[test]
     fn a_gpio_interrupt_reports_its_pin_and_is_cleared() {

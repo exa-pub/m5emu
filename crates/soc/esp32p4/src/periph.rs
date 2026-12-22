@@ -16,7 +16,7 @@ use emu_core::{ClockDomain, ClockTree};
 use esp_periph::{fabric::{Clocks, Fabric, Part}, pcnt::Pcnt};
 use esp_periph::{device_set, mmio, Device, DeviceSet, Dispatch, Misc, RegRam, WriteEffect, NO_SOURCE};
 use esp_periph::{Aes, Rsa, Sha, Efuse, Gpio, GpSpi, Ledc, LedcLayout, Mcpwm, Rng, SpiMem, Systimer, TimerGroup, Uart, UartLayout, UsbSerialJtag};
-use esp_periph::{RST_POWERON, RST_SW_SYS};
+use esp_periph::{RST_POWERON, RST_SW_CPU, RST_SW_SYS};
 use esp32c5::periph::{Clic, SpiMemC5};
 
 /// The model counts in cycles of the 360 MHz CPU clock of silicon before v3 (`Kconfig.cpu`).
@@ -211,6 +211,9 @@ impl Device for LpAon {
         match off {
             o if (0x2000..=0x2044).contains(&o) && self.alarms.write(o - 0x2000, v, self.slow_ticks) => {}
             0x0008 if v & 2 != 0 => { self.reset_cause = RST_SW_SYS; self.sw_reset = true; self.ram_mut(off).write(off, v & !2); }
+            // HPCPU_RESET_CTRL0.HPCORE0_SW_RESET: how `esp_restart` and a panic end. Core 0's restarts
+            // the chip here, peripherals included; core 1's does nothing, as it is stalled by then.
+            0x1014 if v & 1 << 13 != 0 => { if !self.sw_reset { self.reset_cause = RST_SW_CPU; self.sw_reset = true; } self.ram_mut(off).write(off, v & !(1 << 13)); }
             0x2010 => { if v & (1 << 28) != 0 { self.time_latch = self.slow_ticks; } self.ram_mut(off).write(off, v); }
             0x0008 | 0x0164 | 0x1010 => self.ram_mut(off).write(off, v),
             0x6000..=0x6018 => { self.wdt.write(off - 0x6000, v); }
@@ -895,6 +898,14 @@ impl Peripherals {
 #[cfg(test)]
 mod tests {
     use super::*;
+    /// `cpu_utility_ll_reset_cpu`, the last act of `esp_restart` and of a panic.
+    #[test]
+    fn a_software_reset_of_core_0_restarts_the_chip_with_its_own_cause() {
+        let mut lp = LpAon::new();
+        lp.write(0x1014, 1 << 13);
+        assert_eq!((lp.sw_reset, lp.reset_cause), (true, RST_SW_CPU));
+        assert_eq!(lp.read(0x1014) & 1 << 13, 0, "the bit is a strobe");
+    }
     /// `adc_oneshot_read` on ADC2 channel 3 (GPIO 52): EN_PAD and START in MEAS2_CTRL2, then DONE
     /// and DATA; a host-set raw code comes back as it is, START low drops DONE.
     #[test]
