@@ -47,8 +47,10 @@ and code comments cite them; a risk that is closed leaves the list, and its numb
   touch a few registers and on tests that replay a driver.
 - **R32** ESP-IDF's on-target tests (`scripts/idf-tests.py`) cover one chip at a time: those for two
   boards are not run, nor is the radio tested. What fails is in `scripts/idf-tests/expected.toml`;
-  on the ESP32 and S3, TWAI, touch, the ULPs, SPI slaves and the ADC's DMA have no model, and an SPI
-  transfer takes no time.
+  on the ESP32 and S3, TWAI, touch, the ULPs, SPI slaves and the ADC's DMA have no model.
+- **R37** An SPI transfer takes no time except by DMA on the S3, so a driver sees it end too early:
+  firmware with a race of its own may hang or crash here and not on a chip. The factory firmware of
+  the ESP32-S3-Touch-AMOLED-1.32 hangs with the default timing; a real board's is not known to.
 - **R33** A complaint is explained by its message, so one about a part this board does not have (an
   I2C address that does not acknowledge, a card that times out) hides the same message about a
   part wired wrongly; `python3 scripts/complaints.py --class environment` lists them.

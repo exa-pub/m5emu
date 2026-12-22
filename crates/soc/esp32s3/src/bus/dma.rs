@@ -103,7 +103,7 @@ impl SocBus {
         match self.spi_dma_completion(host) {
             Ok(Some(completion)) => {
                 if self.spi2_timing {
-                    // Rough wire-time floor, assuming the normal 80 MHz SPI source.
+                    // The time on the wire, from an 80 MHz source (README, Known discrepancies).
                     // Payload is snapshotted at submission; no progressive SRAM reads yet.
                     let cycles = self.periph.gpspi(host).wire_source_cycles() * (crate::periph::CPU_HZ / 80_000_000);
                     self.spi_scheduled[spi_host_index(host)] = Some((self.cycles.saturating_add(cycles), completion));
