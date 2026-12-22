@@ -172,7 +172,8 @@ look = { width = 78.0, height = 132.0, pixels = [720, 1280], touch = [720, 1280]
 
 [device.wiring]
 # high = lit (no `output_invert`): https://github.com/waveshareteam/Waveshare-ESP32-components/blob/f4968653c836e58f2487278ef16748ab205c9ba7/bsp/esp32_p4_wifi6_touch_lcd_5/esp32_p4_wifi6_touch_lcd_5.c#L329-L337
-part = [{ id = "lcd", chip = "hx8394", panel = "HX8394", backlight = 26 }]
+# reset on GPIO 27, high = in reset (`reset_active_high`): https://github.com/78/xiaozhi-esp32/blob/2aadcead61dca64a8b8d18e8831cb45d7593c2f6/main/boards/waveshare/esp32-p4-wifi6-touch-lcd/esp32-p4-wifi6-touch-lcd.cc#L255-L264
+part = [{ id = "lcd", chip = "hx8394", panel = "HX8394", reset = { from = "gpio27", active = "high" }, backlight = 26 }]
 
 [[device]]
 id = "esp32-p4-wifi6-touch-lcd-7b"

@@ -6599,7 +6599,7 @@
      "device": "esp32-p4x-function-ev-board",
      "name": "xiaozhi",
      "role": "main",
-     "seconds": 0.45,
+     "seconds": 0.53,
      "checks": [
       "console"
      ],
@@ -16671,7 +16671,7 @@
       "UPLOADED True"
      ],
      "log": [
-      "data frames by rate (Mbit/s): 19.5: 11, 13.0: 20"
+      " 13.0: 20"
      ],
      "absent": [],
      "golden": null,
@@ -17258,7 +17258,7 @@
      "device": "corep4x",
      "name": "xiaozhi",
      "role": "main",
-     "seconds": 11,
+     "seconds": 11.5,
      "checks": [
       "screen",
       "touch",
@@ -26905,7 +26905,7 @@
      "name": "wifi",
      "role": "coprocessor",
      "firmware": "ESP32-P4-WIFI6-Touch-LCD-3.4C_FactoryOnly_20261106",
-     "seconds": 32,
+     "seconds": 36,
      "checks": [
       "screen",
       "touch",
@@ -27256,7 +27256,7 @@
      "device": "esp32-p4-wifi6-touch-lcd-3.4c",
      "name": "wifi",
      "role": "main",
-     "seconds": 32,
+     "seconds": 36,
      "checks": [
       "screen",
       "touch",
@@ -28122,7 +28122,7 @@
      "device": "esp32-p4-wifi6-touch-lcd-7b",
      "name": "xiaozhi",
      "role": "main",
-     "seconds": 0.5,
+     "seconds": 0.585,
      "checks": [
       "console"
      ],
