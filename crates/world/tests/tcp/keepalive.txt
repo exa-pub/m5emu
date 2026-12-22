@@ -1,0 +1,11 @@
+# Linux 6.8.0-155-generic (scripts/net-oracle/tcp.py keepalive)
+2.0 > S seq=0 win=5760 mss=1440
+2.1 < SA seq=0 ack=1 len=0
+22.2 > A seq=1 ack=1 win=5760
+42.3 > A seq=1 ack=1 win=5760 len=10
+42.4 < A seq=1 ack=11 len=0
+142.5 > A seq=10 ack=1 win=5760
+142.5 < A seq=1 ack=11 len=0
+162.6 > A seq=10 ack=1 win=5760 len=1
+162.7 < A seq=1 ack=11 len=0
+262.7 end

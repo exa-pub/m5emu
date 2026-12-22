@@ -1,0 +1,12 @@
+# Linux 6.8.0-155-generic (scripts/net-oracle/tcp.py no-connection)
+0.1 app gone
+0.1 > S seq=0 win=5760
+0.2 < RA seq=0 ack=1 len=0
+20.3 > A seq=5 ack=77 win=5760 len=10
+20.3 < R seq=77 ack=0 len=0
+40.4 > F seq=5 win=5760 len=10
+40.5 < RA seq=0 ack=16 len=0
+60.6 > R seq=5 win=5760
+80.7 > SA seq=5 ack=9 win=5760
+80.7 < R seq=9 ack=0 len=0
+100.8 end

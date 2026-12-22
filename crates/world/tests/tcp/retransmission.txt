@@ -1,0 +1,20 @@
+# Linux 6.8.0-155-generic (scripts/net-oracle/tcp.py retransmission)
+0.2 > S seq=0 win=5760 mss=1440
+0.2 < SA seq=0 ack=1 len=0
+20.3 > A seq=1 ack=1 win=5760
+40.4 app send 3000
+40.5 < A seq=1 ack=1 len=1440
+40.5 < A seq=1441 ack=1 len=1440
+40.5 < A seq=2881 ack=1 len=120
+267.3 < A seq=1 ack=1 len=1440
+714.3 < A seq=1 ack=1 len=1440
+1611.3 < A seq=1 ack=1 len=1440
+3402.3 < A seq=1 ack=1 len=1440
+6987.3 < A seq=1 ack=1 len=1440
+7040.6 > A seq=1 ack=1441 win=5760
+7040.7 < A seq=1441 ack=1 len=1440
+7040.7 < A seq=2881 ack=1 len=120
+10040.8 > A seq=1 ack=3001 win=5760
+10340.9 app send 10
+10340.9 < A seq=3001 ack=1 len=10
+11041.0 end
