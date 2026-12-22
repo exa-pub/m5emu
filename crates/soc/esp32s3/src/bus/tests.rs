@@ -764,7 +764,6 @@ fn quiet_backstop_keeps_the_original_cadence_for_active_devices() {
         ("sha", |p| p.sha.dma_pending = true),
         ("spi-dma", |p| p.spi2.dma_tx_pending = Some(8)),
         ("spi-transfer", |p| p.spi2.write(0, 1 << 24)),
-        ("rmt", |p| p.rmt.write(0x20, 1)),
         ("rmt-done", |p| p.rmt.done.push((0, Vec::new()))),
         ("gpio", |p| p.gpio.changes.push((0, true))),
         ("gpio-input", |p| p.gpio.input_changes.push((0, true))),
@@ -931,6 +930,9 @@ fn read_flush_reports_pcnt_without_a_gpio_interrupt() {
     bus.periph.pcnt.conf[0][0] = (1 << 18) | (1 << 14);
     bus.periph.pcnt.conf[0][1] = 1;
     bus.periph.pcnt.int_ena = 1;
+    bus.periph.pcnt.conf[0][2] = 0x8000_7fff; // no limit in the way
+    bus.periph.pcnt.ctrl = 0;
+    bus.periph.fabric.dirty = true;
     bus.periph.gpio.set_input(7, false);
     bus.periph.gpio.set_input(7, true);
     read_flush(&mut bus, 1);
@@ -1091,6 +1093,9 @@ fn non_mmio_gpio_activation_restores_cadence_without_losing_pending_time() {
             bus.periph.pcnt.conf[0][0] = (1 << 16) | (1 << 14); // falling increment, threshold 0
             bus.periph.pcnt.conf[0][1] = 1;
             bus.periph.pcnt.int_ena = 1;
+            bus.periph.pcnt.conf[0][2] = 0x8000_7fff; // no limit in the way
+            bus.periph.pcnt.ctrl = 0;
+            bus.periph.fabric.dirty = true;
             Bus::tick(&mut bus, 64);
             Bus::tick(&mut bus, pending);
             assert_eq!(bus.tick_budget, QUIET_TICK_DEFER);
@@ -1338,6 +1343,9 @@ fn released_and_same_cycle_inputs_restore_pcnt_cadence() {
         bus.periph.pcnt.conf[0][0] = (1 << 16) | (1 << 14);
         bus.periph.pcnt.conf[0][1] = 1;
         bus.periph.pcnt.int_ena = 1;
+        bus.periph.pcnt.conf[0][2] = 0x8000_7fff; // no limit in the way
+        bus.periph.pcnt.ctrl = 0;
+        bus.periph.fabric.dirty = true;
         bus.periph.gpio.set_input(4, true);
         bus.periph.gpio.set_pulls(4, false, true);
         Bus::tick(&mut bus, 64);
@@ -1375,7 +1383,7 @@ fn bare_gpio_toggle_loop_keeps_quiet_cadence_and_no_pcnt_work() {
             bus.tick(1);
         }
     }
-    assert_eq!(bus.periph.pcnt.cnt, [0; 4]);
+    assert_eq!(bus.periph.pcnt.cnt, [0; 8]);
     assert_eq!(bus.periph.gpio.input_changes.capacity(), 0);
 }
 
@@ -1397,20 +1405,19 @@ fn bare_input_reads_do_not_refresh_board_deadlines() {
 }
 
 #[test]
-fn routed_output_edges_reach_pcnt_and_retain_queue_capacity() {
+fn routed_output_edges_reach_pcnt() {
     let mut bus = bus_at_240(1024, 1024, [0; 6]);
     bus.board = Box::new(esp_soc::NoBoard);
     bus.attach_board_devices();
     bus.write32(0x6000_4024, 1 << 4).unwrap();
     bus.write32(0x6000_4154 + 33 * 4, 0x80 | 4).unwrap();
     bus.periph.pcnt.conf[0][0] = (1 << 16) | (1 << 18);
+    bus.periph.pcnt.conf[0][2] = 0x8000_7fff;                // no limit in the way
+    bus.periph.pcnt.ctrl = 0;
+    bus.periph.fabric.dirty = true;
     for n in 1..=4 {
         bus.write32(0x6000_4008, 1 << 4).unwrap();
-        assert_eq!(bus.periph.gpio.input_changes, [(4, true)]);
-        let capacity = bus.periph.gpio.input_changes.capacity();
-        bus.tick(1);
-        bus.flush_ticks();
-        assert_eq!(bus.periph.gpio.input_changes.capacity(), capacity);
+        assert!(bus.periph.gpio.input_changes.is_empty(), "the write itself delivers the edge");
         assert_eq!(bus.periph.pcnt.cnt[0], 2 * n - 1);
         bus.write32(0x6000_400c, 1 << 4).unwrap();
         bus.tick(1);

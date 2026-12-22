@@ -433,7 +433,7 @@ class IdfTests(unittest.TestCase):
         line = "./components/t/main/test_t.c:41:timer (a) stops:"
         verdict = lambda text, case=self.CASE: idf_tests.verdict(text, case)[0]
         self.assertEqual(verdict(line + "PASS\r\n"), "PASS")
-        self.assertEqual(idf_tests.verdict(line + "FAIL: Expected 1 Was 2\r\n" + line + "PASS\r\n", self.CASE), ("FAIL", "Expected 1 Was 2"))
+        self.assertEqual(idf_tests.verdict(line + "FAIL: Expected 1 Was 2\r\n" + line + "PASS\r\n", self.CASE), ("FAIL", "line 41: Expected 1 Was 2"))
         self.assertEqual(verdict("./t.c:1:another:PASS\r\n"), "TIMEOUT")
         self.assertEqual(verdict("abort() was called at PC 0x400\r\n" + idf_tests.PROMPT), "CRASH")
         staged = dict(self.CASE, stages=2)
@@ -443,7 +443,7 @@ class IdfTests(unittest.TestCase):
     def test_the_lists_name_what_exists(self):
         listed = idf_tests.tomllib.loads((idf_tests.DATA / "apps.toml").read_text())["app"]
         paths = [a["path"] for a in listed]
-        self.assertEqual(len(paths), len(set((a["path"], a.get("config")) for a in listed)))
+        self.assertEqual(len(paths), len(set((a["path"], a.get("config"), a.get("board")) for a in listed)))
         for e in idf_tests.tomllib.loads((idf_tests.DATA / "expected.toml").read_text()).get("expected", []):
             self.assertIn(e["app"], paths)
             self.assertTrue(e["tests"] and e["reason"])

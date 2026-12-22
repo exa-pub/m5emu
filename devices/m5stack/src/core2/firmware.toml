@@ -38,7 +38,7 @@ script = """
 11.5 serial b=bytes(1460); t=time.ticks_ms(); s = socket.socket(); s.connect(('10.0.2.101', 5001)); exec("for i in range(200):\\n s.write(b)"); s.close(); print('UPLOADED', time.ticks_diff(time.ticks_ms(), t) < 2000)
 """
 console = ["CONNECTED True 10.0.2.15", "UPLOADED True"]
-log = ["data frames by rate (Mbit/s): 19.5: 11, 13.0: 204, 6.0: 33"]
+log = ["data frames by rate (Mbit/s): 19.5: 11, 13.0: 204, 6.0: 31"]
 screen = false
 notes = "The station sends at the rate its library writes into the slot's PLCP1 word: 90 m from the access point it sends at 13 Mbit/s (MCS 1), at 2 m at 72.2 (MCS 7), and a 292 kB upload to the world's sink completes."
 

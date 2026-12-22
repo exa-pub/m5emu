@@ -226,3 +226,8 @@ why = "Remarks on Tactility's start time and stack sizes, its codec without an a
 class = "gap"
 match = ["^W MSPI Timing: tuning fail, best point is fallen back to index 2"]
 why = "A quad PSRAM at 120 MHz (StackChan with Tactility) reads well at every sampling point: only octal PSRAM and quad flash have a data eye (crates/core/esp-periph/src/mspi_eye.rs, whose test covers the flash's own tuning)."
+
+[[complaint]]
+class = "silicon"
+match = ["^wifi: ignore duplicate Wi-Fi AP start event"]
+why = "The Tab5's factory image: its ESP-Hosted co-processor announces the soft AP's start twice, for the driver's event and again for its own (`slave_wifi_std: softap started`), and the host drops the second."

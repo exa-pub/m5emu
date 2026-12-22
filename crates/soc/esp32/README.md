@@ -24,13 +24,17 @@ its LX6 configuration. The devices built on it are in the [catalog](../../../doc
 - Analog bus (ANA, the ROM's `rom_i2c_*`): registers keep what is written; unwritten ones read
   0, on host 1 FFh (what the block answered before); the APLL ends its calibration at once and its
   frequency follows the coefficients with a 40 MHz crystal, whether or not it is powered.
+- A reset of the CPU alone keeps only the GPIOs, LEDC and MCPWM running, not every peripheral.
+- The CRC the RTC controller takes over RTC FAST memory before a deep sleep is taken to be CRC-32.
 - I2S: the transmit DMA takes a FIFO's worth (256 bytes) when the transmitter starts, so a
   descriptor's OUT_EOF leads its last frame on the line by that much; when the DMA fetches is not
   documented.
 - I2S transmit: the first sample of a frame in memory is taken as the left channel, whatever
   TX_MSB_RIGHT and TX_RIGHT_FIRST say (a guess). PDM transmit and LCD mode, on which the built-in
   DAC depends, put no serial frames on the data pin, so the board's I2S parts get nothing there;
-  the I2S-to-DAC path itself is not modelled.
+  the I2S-to-DAC path itself is not modelled, only its rate.
+- Not modelled: TWAI, the touch sensor, the SD/MMC host, SPI slaves, the ADC's DMA mode. An SPI
+  transfer takes no time.
 - I2S receive from a TDM source (an ES7210 in TDM): the slots fill 32-bit words two at a time, the
   earlier in the upper half, right channel first in memory — derived from the ESP32-Korvo's
   firmware, not from the TRM.

@@ -1895,7 +1895,7 @@ M5Stack CoreS3: [firmware.toml](../devices/m5stack/src/cores3/firmware.toml), [R
 | [UIFlow2.0 v2.5.5](https://m5burner-cdn.m5stack.com/firmware/6a13089432603b10caf1a2f555e24944.bin) | uiflow2 | 2.5.5 | esp32s3 | merged-bin | 15.4 MB | `60441fe0dc16…` | M5Burner | **proven**: `coex` serial, ble, 21 s |
 | ESP-IDF v5.5 WiFi + BLE scan (built) | demo | 5.5 | esp32s3 | merged-bin |  |  | built by [scripts/idf-example/build.sh](../scripts/idf-example/build.sh) `v5.5 scripts/idf-example/coex_scan esp32s3`: scripts/idf-example/coex_scan of this repository, built with the Docker image espressif/idf:v5.5 | **proven**: `coex-idf` ble, 7 s |
 | ESP-IDF v5.5 bluetooth/nimble/bleprph (built) | demo | 5.5 | esp32s3 | merged-bin |  |  | built by [scripts/idf-example/build.sh](../scripts/idf-example/build.sh) `v5.5 bluetooth/nimble/bleprph esp32s3`: ESP-IDF v5.5's examples/bluetooth/nimble/bleprph, as the Docker image espressif/idf:v5.5 ships it | **proven**: `bleprph` ble, 6 s |
-| ESP-IDF v5.5 bluetooth/nimble/blecent (built) | demo | 5.5 | esp32s3 | merged-bin |  |  | built by [scripts/idf-example/build.sh](../scripts/idf-example/build.sh) `v5.5 bluetooth/nimble/blecent esp32s3`: ESP-IDF v5.5's examples/bluetooth/nimble/blecent, as the Docker image espressif/idf:v5.5 ships it | **proven**: `blecent` ble, 3 s |
+| ESP-IDF v5.5 bluetooth/nimble/blecent (built) | demo | 5.5 | esp32s3 | merged-bin |  |  | built by [scripts/idf-example/build.sh](../scripts/idf-example/build.sh) `v5.5 bluetooth/nimble/blecent esp32s3`: ESP-IDF v5.5's examples/bluetooth/nimble/blecent, as the Docker image espressif/idf:v5.5 ships it | **proven**: `blecent` ble, 4 s |
 
 ##### `cores3-se` M5Stack CoreS3 SE (esp32s3)
 

@@ -1,8 +1,13 @@
-//! Low-speed LEDC channels shared by S3, C3, C6 and P4. Register layout follows the
-//! ESP-IDF 5.5 `soc/ledc_reg.h` and `hal/ledc_ll.h` for each target.
-//! Static duty updates are modeled, and the gamma fades of the C5, C6 and P4 (see `LedcLayout`);
-//! the S3's and C3's fades are not modeled.
-use crate::{Device, Gpio, RegRam, WriteEffect, APB_HZ};
+//! A group of LEDC channels and their four timers, for every chip that has one (the classic ESP32
+//! has two, `esp32::ledc`). Register layout follows the ESP-IDF 5.5 `soc/ledc_reg.h` and
+//! `hal/ledc_ll.h` for each target.
+//!
+//! A duty written takes effect at the overflow of the channel's timer after DUTY_START (and, but
+//! for the ESP32's high-speed channels, PARA_UP). Fades: on the ESP32, S3 and C3 the duty then
+//! steps by DUTY_SCALE every DUTY_CYCLE overflows, DUTY_NUM times, and DUTY_CHNG_END follows the
+//! last step; the C5, C6 and P4 have gamma fades (see `LedcLayout`). The output is high from the count HPOINT on for the duty's whole counts; its four
+//! fraction bits, which the chip spreads over 16 periods, only count in `output`.
+use crate::{fabric::{Edge, PadDevice}, Device, Gpio, RegRam, WriteEffect, APB_HZ};
 use emu_core::ClockDomain;
 
 /// `C6`, `C5` (six channels) and `P4` (eight): 20-bit timers, 25-bit duty, and each channel's
@@ -16,7 +21,14 @@ use emu_core::ClockDomain;
 /// reads the duty back and expects the target, `ledc.c` `ledc_fade_isr`). A guess: the start
 /// duty is loaded at the first overflow after DUTY_START, the steps count from there.
 #[derive(Clone, Copy, emu_snap::Snap)]
-pub enum LedcLayout { S3, C3, C6, C5, P4 }
+pub enum LedcLayout { S3, C3, C6, C5, P4,
+    /// a group of the classic ESP32, high-speed or low-speed, its timers moved to 0xa0
+    Esp32 { high_speed: bool } }
+
+/// A stepped fade in progress: overflows counted towards the next step and steps left, the start
+/// duty not yet loaded while `loaded` is false.
+#[derive(Clone, Copy, Default, Debug, emu_snap::Snap)]
+struct Steps { loaded: bool, count: u32, left: u32 }
 
 /// A channel's gamma fade in progress: its range, the steps left in it, the periods counted
 /// towards the next step, and whether the start duty is loaded.
@@ -29,8 +41,11 @@ pub struct Ledc {
     regs: RegRam,
     duty: [u32; 8],
     pending: [bool; 8],
-    unsupported_fade: [bool; 8],
-    fade: [Option<Fade>; 8],
+        fade: [Option<Fade>; 8],
+    steps: [Option<Steps>; 8],
+    /// outputs whose edges are reported, and those the next deadline names, edges at a time
+    followed: u8, every: u32,
+    edges: Vec<Edge>,
     /// the C6's gamma RAM, which only the window reaches
     gamma_ram: [[u32; 16]; 6],
     // Phase units cancel the divider's factor of 256, so even C6's maximum period fits u64.
@@ -53,9 +68,11 @@ pub struct Ledc {
 impl Ledc {
     pub fn new(layout: LedcLayout) -> Self {
         Self { layout, regs: RegRam::new(), duty: [0; 8], pending: [false; 8],
-            unsupported_fade: [false; 8], fade: [None; 8], gamma_ram: [[0; 16]; 6], phase: [0; 4], active: 0, timer_params: [0; 4], raw: 0, ena: 0, external_clock_hz: 0, clock_enabled: true, tick_hz: APB_HZ, latched: 0,
+         fade: [None; 8], steps: [None; 8], gamma_ram: [[0; 16]; 6], followed: 0, every: 1, edges: Vec::new(), phase: [0; 4], active: 0, timer_params: [0; 4], raw: 0, ena: 0, external_clock_hz: 0, clock_enabled: true, tick_hz: APB_HZ, latched: 0,
             // LEDC_LS_SIG_OUT_PAD_OUT0_IDX (`gpio_sig_map.h`): 126 on the P4
-            signal_base: match layout { LedcLayout::S3 => 73, LedcLayout::C3 => 45, LedcLayout::C6 | LedcLayout::C5 => 0, LedcLayout::P4 => 126 } }
+            signal_base: match layout { LedcLayout::S3 => 73, LedcLayout::C3 => 45, LedcLayout::C6 | LedcLayout::C5 => 0, LedcLayout::P4 => 126,
+                // LEDC_HS_SIG_OUT0_IDX, LEDC_LS_SIG_OUT0_IDX
+                LedcLayout::Esp32 { high_speed } => if high_speed { 71 } else { 79 } } }
     }
     /// The same block whose channel 0 is matrix signal `base`: a chip with another signal map or
     /// a second instance.
@@ -64,20 +81,74 @@ impl Ledc {
     /// the next overflow of a running timer while an interrupt is enabled or a duty waits for
     /// its overflow (`raw` bits are sticky and read through the registers otherwise).
     pub fn apb_ticks_until_event(&self) -> Option<u64> {
-        let hz = self.source_hz();
-        if hz == 0 || self.active == 0 || (self.ena == 0 && !self.pending.iter().any(|&p| p) && !self.fade.iter().any(Option::is_some)) { return None; }
+        if self.active == 0 { return None; }
+        let fading = |ch: usize| self.fade[ch].is_some() || self.steps[ch].is_some();
+        if self.ena == 0 && self.followed == 0 && !(0..8).any(|ch| self.pending[ch] || fading(ch)) { return None; }
         (0..4).filter_map(|n| {
             let (period, divider) = self.timer(n)?;
-            let modulus = (self.tick_hz / 256) * divider * period;
-            Some(modulus.saturating_sub(self.phase[n]).div_ceil(hz))
+            let hz = self.source_hz(n);
+            if hz == 0 { return None; }
+            let count = (self.tick_hz / 256) * divider;
+            let modulus = count * period;
+            let on = |ch: usize| self.regs.read(ch as u32 * 0x14) & 3 == n as u32;
+            let overflow = self.ena != 0 || (0..8).any(|ch| (self.pending[ch] || fading(ch)) && on(ch));
+            let mut until = if overflow { modulus.saturating_sub(self.phase[n]) } else { u64::MAX };
+            for ch in 0..self.channels() {
+                if self.followed & 1 << ch == 0 || !on(ch) { continue; }
+                let here = self.phase[n] / count;
+                let (rise, fall) = self.window(ch, period);
+                if rise == fall { continue; }
+                // two edges a period: skip the periods whose edges nobody has to act on
+                let to = [rise % period, fall % period].into_iter().map(|c| if c > here { c } else { c + period }).min().unwrap_or(period);
+                until = until.min((to * count - self.phase[n]).saturating_add((self.every as u64 - 1) / 2 * modulus));
+            }
+            (until != u64::MAX).then(|| until.div_ceil(hz))
         }).min()
     }
-    fn channels(&self) -> usize { if matches!(self.layout, LedcLayout::S3 | LedcLayout::P4) { 8 } else { 6 } }
+    /// The counts channel `ch` rises and falls at in a period of `period` counts: equal when it
+    /// stays low, 0 and `period` when it stays high.
+    fn window(&self, ch: usize, period: u64) -> (u64, u64) {
+        let duty = (self.duty[ch] >> 4) as u64;
+        let rise = (self.regs.read(ch as u32 * 0x14 + 4) as u64).min(period);
+        if duty >= period { (0, period) } else { (rise, (rise + duty).min(period)) }
+    }
+    /// The level of channel `ch` with its timer at count `count`.
+    fn level_at(&self, ch: usize, count: u64, period: u64) -> bool { let (rise, fall) = self.window(ch, period); (rise..fall).contains(&count) }
+    /// `periods` overflows of channel `ch`'s timer during its stepped fade.
+    fn step_periods(&mut self, ch: usize, mut periods: u64) {
+        let off = ch as u32 * 0x14;
+        let conf = self.regs.read(off + 12);
+        let (up, num, cycle, scale) = (conf & 1 << 30 != 0, conf >> 20 & 0x3ff, (conf >> 10 & 0x3ff).max(1), conf & 0x3ff);
+        let Some(mut s) = self.steps[ch] else { return };
+        if !s.loaded { s = Steps { loaded: true, count: 0, left: num }; self.duty[ch] = self.regs.read(off + 8); self.latched += 1; periods -= 1; }
+        let steps = ((s.count as u64 + periods) / cycle as u64).min(s.left as u64);
+        s.count = if steps == s.left as u64 { 0 } else { ((s.count as u64 + periods) % cycle as u64) as u32 };
+        let delta = (scale << 4) as i64 * steps as i64;
+        let full = if self.shift() == 1 { 0x1ff_ffff } else { 0x7_ffff };
+        self.duty[ch] = (self.duty[ch] as i64 + if up { delta } else { -delta }).clamp(0, full) as u32;
+        if steps > 0 { self.latched += 1; }
+        s.left -= steps as u32;
+        self.steps[ch] = Some(s);
+        if s.left == 0 {
+            self.steps[ch] = None;
+            self.regs.write(off + 12, conf & !(1 << 31));
+            self.raw |= 1 << (self.channel_int() + ch);
+        }
+    }
+    /// The bit of channel 0's DUTY_CHNG_END in the interrupt registers.
+    fn channel_int(&self) -> usize { 4 }
+    fn channels(&self) -> usize { if matches!(self.layout, LedcLayout::S3 | LedcLayout::P4 | LedcLayout::Esp32 { .. }) { 8 } else { 6 } }
     /// The layouts with gamma fades, 20-bit timers and their source clock outside the block.
     fn gamma(&self) -> bool { matches!(self.layout, LedcLayout::C6 | LedcLayout::C5 | LedcLayout::P4) }
-    fn shift(&self) -> u32 { u32::from(self.gamma()) }
-    fn source_hz(&self) -> u64 {
+    fn shift(&self) -> u32 { u32::from(self.gamma() || matches!(self.layout, LedcLayout::Esp32 { .. })) }
+    /// The clock of timer `n` before its divider.
+    fn source_hz(&self, n: usize) -> u64 {
         if !self.clock_enabled { return 0; }
+        // TICK_SEL: the slow (or APB) clock or the 1 MHz REF_TICK; LEDC_CONF picks the slow clock,
+        // APB or RC_FAST (ESP32 TRM, LEDC_HSTIMERx_CONF, LEDC_LSTIMERx_CONF, LEDC_CONF)
+        if let LedcLayout::Esp32 { high_speed } = self.layout {
+            return if self.regs.read(0xa0 + n as u32 * 8) & 1 << 25 == 0 { 1_000_000 } else if high_speed || self.regs.read(0xf0) & 1 != 0 { APB_HZ } else { 8_500_000 };
+        }
         if self.gamma() { return self.external_clock_hz; }
         match self.regs.read(0xd0) & 3 { 1 => APB_HZ, 2 => 17_500_000, 3 => 40_000_000, _ => 0 }
     }
@@ -140,19 +211,30 @@ impl Ledc {
             self.fade[ch] = Some(f);
         }
     }
+    /// What output `ch` carries: its frequency and the fraction of the period it is high; at 0 Hz
+    /// (the output off, or its timer standing still) the fraction is its level.
+    pub fn signal(&self, ch: usize) -> (f64, f64) {
+        let conf = self.regs.read(ch as u32 * 0x14);
+        let n = (conf & 3) as usize;
+        match self.timer(n) {
+            Some((period, divider)) if conf & 4 != 0 && self.source_hz(n) != 0 =>
+                (self.source_hz(n) as f64 * 256.0 / divider as f64 / period as f64, (self.duty[ch] as f64 / (period * 16) as f64).min(1.0)),
+            _ => (0.0, u8::from(self.level(ch as u32)) as f64),
+        }
+    }
     /// The physical high-time fraction, including matrix inversion, normalized to 65535.
     /// No pulse edges are synthesized; callers observe channel configuration separately.
     pub fn output(&self, gpio: &Gpio, pin: u8) -> Option<(f64, u32)> {
         let matrix = *gpio.func_out_sel.get(pin as usize)?;
         if gpio.enable & (1u64 << pin) == 0 { return None; }
         // the S3's, the C5's and the P4's OUT_SEL have 9 bits, the inversion above them
-        let bits = if matches!(self.layout, LedcLayout::S3 | LedcLayout::C5 | LedcLayout::P4) { 9 } else { 8 };
+        let bits = if matches!(self.layout, LedcLayout::S3 | LedcLayout::C5 | LedcLayout::P4 | LedcLayout::Esp32 { .. }) { 9 } else { 8 };
         let channel = (matrix & ((1 << bits) - 1)).checked_sub(self.signal_base)? as usize;
-        if channel >= self.channels() || self.unsupported_fade[channel] { return None; }
+        if channel >= self.channels() { return None; }
         let conf = self.regs.read(channel as u32 * 0x14);
         if conf & 4 == 0 { return None; }
         let (period, divider) = self.timer((conf & 3) as usize)?;
-        let hz = self.source_hz();
+        let hz = self.source_hz((conf & 3) as usize);
         if hz == 0 { return None; }
         let full = period * 16;
         let high = (self.duty[channel] as u64).min(full);
@@ -160,6 +242,22 @@ impl Ledc {
         if matrix & (1 << bits) != 0 { duty = 65535 - duty; }
         Some((hz as f64 * 256.0 / divider as f64 / period as f64, duty))
     }
+}
+
+impl PadDevice for Ledc {
+    fn level(&self, out: u32) -> bool {
+        let ch = out as usize;
+        let conf = self.regs.read(out * 0x14);
+        // SIG_OUT_EN off: IDLE_LV; a stopped timer stands at its count
+        if conf & 4 == 0 { return conf & 8 != 0; }
+        let n = (conf & 3) as usize;
+        self.timer_settings(n).is_some_and(|(period, divider)| self.level_at(ch, self.phase[n] / (self.tick_hz / 256 * divider), period))
+    }
+    fn follow(&mut self, out: u32, every: Option<u32>) {
+        self.followed = self.followed & !(1 << out) | u8::from(every.is_some()) << out;
+        if let Some(every) = every { self.every = if self.followed.count_ones() == 1 { every } else { self.every.min(every) }; }
+    }
+    fn edges(&mut self) -> Option<&mut Vec<Edge>> { Some(&mut self.edges) }
 }
 
 impl Device for Ledc {
@@ -190,12 +288,14 @@ impl Device for Ledc {
                             self.fade[n] = (ranges != 0).then(|| Fade { range: 0, left: self.range(n, 0).3, count: 0, loaded: false });
                             self.pending[n] = ranges == 0;
                         } else if value & (1 << 4) != 0 && self.regs.read(off + 12) & (1 << 31) != 0 {
-                            let fade = self.regs.read(off + 12) & 0x3ff;
-                            self.unsupported_fade[n] = fade != 0;
-                            self.pending[n] = fade == 0;
+                            self.start(n);
                         }
                     }
-                    _ => self.regs.fallback_write(off, value),
+                    _ => {
+                        self.regs.write(off, value);
+                        // the ESP32's high-speed channels take their registers without PARA_UP
+                        if value & (1 << 31) != 0 && matches!(self.layout, LedcLayout::Esp32 { high_speed: true }) { self.start(n); }
+                    }
                 }
             }
             0x100..=0x15f if matches!(self.layout, LedcLayout::C6) => {
@@ -206,23 +306,29 @@ impl Device for Ledc {
             }
             _ if (0xa0..=0xb8).contains(&off) && off.is_multiple_of(8) => {
                 self.regs.write(off, value & !(1 << (25 + self.shift())));
-                if value & (1 << (25 + self.shift())) != 0 { self.timer_params[((off - 0xa0) / 8) as usize] = value; }
+                if value & (1 << (25 + self.shift())) != 0 || matches!(self.layout, LedcLayout::Esp32 { high_speed: true }) { self.timer_params[((off - 0xa0) / 8) as usize] = value; }
                 if value & (1 << (23 + self.shift())) != 0 { self.phase[((off - 0xa0) / 8) as usize] = 0; }
                 let n = ((off - 0xa0) / 8) as usize;
                 self.active = (self.active & !(1 << n)) | (u8::from(self.timer(n).is_some()) << n);
             }
+            0xf0 if matches!(self.layout, LedcLayout::Esp32 { .. }) => self.regs.write(off, value),
             _ => self.regs.fallback_write(off, value),
         }
         WriteEffect::NONE
     }
     fn irq_sources(&self) -> u64 { u64::from(self.raw & self.ena != 0) }
-    fn clock(&self) -> Option<ClockDomain> { if self.active != 0 && self.source_hz() != 0 { Some(ClockDomain::Apb) } else { None } }
+    fn has_deadline(&self) -> bool { true }
+    fn next_deadline(&self) -> Option<u64> { self.apb_ticks_until_event() }
+    fn clock(&self) -> Option<ClockDomain> { if (0..4).any(|n| self.active & 1 << n != 0 && self.source_hz(n) != 0) { Some(ClockDomain::Apb) } else { None } }
     fn tick(&mut self, ticks: u64) {
-        let hz = self.source_hz();
-        if hz == 0 { return; }
         for n in 0..4 {
+            let hz = self.source_hz(n);
+            if hz == 0 { continue; }
             let Some((period, divider)) = self.timer(n) else { continue; };
-            let modulus = (self.tick_hz / 256) * divider * period;
+            let count = (self.tick_hz / 256) * divider;
+            let modulus = count * period;
+            let on = |l: &Self, ch: usize| l.regs.read(ch as u32 * 0x14) & 3 == n as u32;
+            if (0..self.channels()).any(|ch| self.followed & 1 << ch != 0 && on(self, ch)) { self.tick_edges(n, ticks as u128 * hz as u128, hz, count, period); continue; }
             let (phase, wraps) = match ticks.checked_mul(hz).and_then(|delta| self.phase[n].checked_add(delta)) {
                 Some(total) => (if total < modulus { total } else { total % modulus }, total / modulus),
                 None => {
@@ -231,23 +337,70 @@ impl Device for Ledc {
                 }
             };
             self.phase[n] = phase;
-            if wraps == 0 { continue; }
-            self.raw |= 1 << n;
-            for ch in 0..self.channels() {
-                if self.fade[ch].is_some() && self.regs.read(ch as u32 * 0x14) & 3 == n as u32 { self.fade_periods(ch, wraps); }
-            }
-            for ch in 0..self.channels() {
-                let off = ch as u32 * 0x14;
-                if self.pending[ch] && self.regs.read(off) & 3 == n as u32 {
-                    self.duty[ch] = self.regs.read(off + 8);
-                    self.pending[ch] = false;
-                    self.latched += 1;
-                    let conf = self.regs.read(off + 12);
-                    self.regs.write(off + 12, conf & !(1 << 31));
-                    self.raw |= 1 << (4 + ch);
-                }
+            if wraps != 0 { self.overflow(n, wraps); }
+        }
+    }
+}
+
+impl Ledc {
+    /// A duty update or fade of channel `n` was started: it begins at the next overflow.
+    fn start(&mut self, n: usize) {
+        let conf = self.regs.read(n as u32 * 0x14 + 12);
+        self.steps[n] = (conf & 0x3ff != 0 && conf >> 20 & 0x3ff != 0).then(Steps::default);
+        self.pending[n] = self.steps[n].is_none();
+    }
+    /// Timer `n` overflowed `wraps` times.
+    fn overflow(&mut self, n: usize, wraps: u64) {
+        self.raw |= 1 << n;
+        for ch in 0..self.channels() {
+            let off = ch as u32 * 0x14;
+            if self.regs.read(off) & 3 != n as u32 { continue; }
+            if self.fade[ch].is_some() { self.fade_periods(ch, wraps); }
+            if self.steps[ch].is_some() { self.step_periods(ch, wraps); }
+            if self.pending[ch] {
+                self.duty[ch] = self.regs.read(off + 8);
+                self.pending[ch] = false;
+                self.latched += 1;
+                let conf = self.regs.read(off + 12);
+                self.regs.write(off + 12, conf & !(1 << 31));
+                self.raw |= 1 << (self.channel_int() + ch);
             }
         }
+    }
+    /// Advance timer `n` by `left` phase units one period at a time, reporting the edges of the
+    /// followed channels on it.
+    fn tick_edges(&mut self, n: usize, mut left: u128, hz: u64, count: u64, period: u64) {
+        let modulus = count * period;
+        // a phase unit is 1 / (hz * tick_hz) seconds
+        let per_second = hz as u128 * self.tick_hz as u128;
+        while left > 0 {
+            let from = self.phase[n];
+            let to = from + ((modulus - from) as u128).min(left) as u64;
+            for ch in 0..self.channels() {
+                if self.followed & 1 << ch == 0 || self.regs.read(ch as u32 * 0x14) & 7 != 4 | n as u32 { continue; }
+                let (rise, fall) = self.window(ch, period);
+                if rise == fall { continue; }
+                for (at, level) in [(rise * count, true), (fall * count, false)] {
+                    // the overflow itself belongs to the next period
+                    if at > from && at <= to && at < modulus {
+                        let ago = (left - (at - from) as u128) * 1_000_000_000_000 / per_second;
+                        self.edges.push(Edge { ago_ps: ago as u64, out: ch as u32, level });
+                    }
+                }
+            }
+            left -= (to - from) as u128;
+            self.phase[n] = to;
+            if to < modulus { break; }
+            let before: [bool; 8] = std::array::from_fn(|ch| self.followed & 1 << ch != 0 && self.level_at(ch, period - 1, period));
+            self.phase[n] = 0;
+            self.overflow(n, 1);
+            for (ch, &was) in before.iter().enumerate().take(self.channels()) {
+                if self.followed & 1 << ch == 0 || self.regs.read(ch as u32 * 0x14) & 7 != 4 | n as u32 { continue; }
+                let level = self.level_at(ch, 0, period);
+                if level != was { self.edges.push(Edge { ago_ps: (left * 1_000_000_000_000 / per_second) as u64, out: ch as u32, level }); }
+            }
+        }
+        self.edges.sort_by_key(|e| std::cmp::Reverse(e.ago_ps));
     }
 }
 
@@ -373,21 +526,42 @@ mod tests {
         assert_eq!((ledc.read(16) >> 4, ledc.irq_sources()), (7, 1));
     }
 
+    /// ESP-IDF's `ledc_set_fade` and `ledc_fade_start` on the S3: the start duty, CONF1 with the
+    /// direction, 50 steps of 10 every 2 overflows, DUTY_START, then PARA_UP.
     #[test]
-    fn unsupported_fade_does_not_claim_successful_duty_or_completion() {
-        let mut ledc = Ledc::new(LedcLayout::C3);
+    fn a_stepped_fade_reaches_its_target_and_interrupts() {
+        let mut ledc = Ledc::new(LedcLayout::S3);
         ledc.write(0xd0, 1);
-        ledc.write(0xa0, 8 | (256 << 4) | (1 << 25));
-        ledc.write(8, 128 << 4);
-        ledc.write(12, (1 << 31) | (4 << 20) | 1);
+        ledc.write(0xa0, 13 | (256 << 4) | (1 << 25));
+        ledc.write(0xc8, 1 << 4);
+        ledc.write(8, 100 << 4);
+        ledc.write(12, 1 << 31 | 1 << 30 | 50 << 20 | 2 << 10 | 10);
         ledc.write(0, 4 | (1 << 4));
-        ledc.tick(80000);
-        let mut gpio = Gpio::new();
-        gpio.enable = 1;
-        gpio.func_out_sel[0] = 45;
-        assert!(ledc.output(&gpio, 0).is_none());
-        assert_eq!(ledc.read(0xc0) & (1 << 4), 0);
-        assert_ne!(ledc.read(12) & (1 << 31), 0);
+        ledc.tick(8192);
+        assert_eq!(ledc.read(16) >> 4, 100);
+        ledc.tick(8192 * 50);
+        assert_eq!((ledc.read(16) >> 4, ledc.irq_sources()), (100 + 10 * 25, 0));
+        ledc.tick(8192 * 50);
+        assert_eq!((ledc.read(16) >> 4, ledc.irq_sources(), ledc.read(12) >> 31), (600, 1, 0));
     }
 
+    #[test]
+    fn a_followed_channel_reports_its_edges_at_their_times() {
+        let mut ledc = Ledc::new(LedcLayout::S3);
+        ledc.write(0xd0, 1);
+        ledc.write(0xa0, 8 | (256 << 4) | (1 << 25));          // 256 APB ticks a period
+        ledc.write(4, 10);
+        ledc.write(8, 64 << 4);
+        ledc.write(12, 1 << 31);
+        ledc.write(0, 4 | (1 << 4));
+        ledc.follow(0, Some(1));
+        ledc.tick(256);                                        // the duty is taken over
+        assert!(ledc.edges.is_empty() && !ledc.level(0));
+        assert_eq!(ledc.next_deadline(), Some(10));
+        ledc.tick(256 + 10);
+        let tick_ps = 12_500;
+        let e = |ago: u64, level| Edge { ago_ps: ago * tick_ps, out: 0, level };
+        assert_eq!(ledc.edges, [e(256, true), e(192, false), e(0, true)]);
+        assert!(ledc.level(0));
+    }
 }
