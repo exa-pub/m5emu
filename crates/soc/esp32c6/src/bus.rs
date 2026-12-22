@@ -407,7 +407,7 @@ impl SocBus {
             // The packet is an 8-byte hardware header (word 0 bits 13:0 the frame's length) and the frame.
             const TX_HEADER: usize = 8;
             let packet = self.sram_bytes(pkt, ((dw0 >> 14) & 0x3fff) as usize).unwrap_or_default();
-            let len = packet.get(..4).map_or(0, |w| (u32::from_le_bytes(w.try_into().unwrap()) & 0x3fff) as usize);
+            let len = packet.get(..4).map_or(0, |w| ((u32::from_le_bytes(w.try_into().unwrap()) & 0x3fff) as usize).saturating_sub(4));   // the FCS, which the MAC writes, is counted
             let frame = packet.get(TX_HEADER..TX_HEADER + len).unwrap_or_default().to_vec();
             if frame.is_empty() && !packet.is_empty() { eprintln!("[wifi] TX queue {}: a {}-byte packet whose header says {} bytes of frame; not sent", queue, packet.len(), len); }
             if self.periph.wifi_mac.log || self.debug.has("wifi-frames") { eprintln!("[wifi] TX queue {} desc {:#010x} {}", queue, desc, world::wifi::describe(&frame)); }

@@ -427,7 +427,9 @@ impl SocBus {
         let pending = std::mem::take(&mut self.periph.wifi.tx_pending);
         for (slot, desc) in pending {
             let dw0 = self.sram32(desc); let pkt = self.sram32(desc.wrapping_add(4));
-            let len = ((dw0 >> 12) & 0xfff) as usize;
+            // the length counts the FCS, as the slot's PLCP LENGTH does (its field reads the same): the
+            // MAC writes it, memory holds whatever was there
+            let len = (((dw0 >> 12) & 0xfff) as usize).saturating_sub(4);
             let frame = self.sram_bytes(pkt, len).unwrap_or_default().to_vec();
             if self.periph.wifi.log || self.debug.has("wifi-frames") { eprintln!("[wifi] TX slot {} desc {:#010x} pkt {:#010x} {}", slot, desc, pkt, world::wifi::describe(&frame)); }
             let now_us = self.now_us();

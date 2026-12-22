@@ -59,7 +59,7 @@ impl SocBus {
             let (dw0, pkt) = (self.peek32(desc), self.peek32(desc.wrapping_add(4)));
             const TX_HEADER: usize = 8;
             let packet = self.peek_bytes(pkt, ((dw0 >> 14) & 0x3fff) as usize).unwrap_or_default();
-            let len = packet.get(..4).map_or(0, |w| (u32::from_le_bytes(w.try_into().unwrap()) & 0x3fff) as usize);
+            let len = packet.get(..4).map_or(0, |w| ((u32::from_le_bytes(w.try_into().unwrap()) & 0x3fff) as usize).saturating_sub(4));   // the FCS, which the MAC writes, is counted
             let mut frame = packet.get(TX_HEADER..TX_HEADER + len).unwrap_or_default().to_vec();
             // MAC version 3 inserts the HT Control field of a +HTC frame itself
             world::wifi::insert_ht_control(&mut frame);

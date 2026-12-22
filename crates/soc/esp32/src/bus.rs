@@ -817,7 +817,9 @@ impl SocBus {
     fn wifi_tx_step(&mut self) {
         for (slot, desc) in std::mem::take(&mut self.periph.wifi.tx_pending) {
             let (dw0, pkt) = (self.word(desc), self.word(desc.wrapping_add(4)));
-            let frame = self.guest_read(pkt, ((dw0 >> 12) & 0xfff) as usize);
+            // the length counts the FCS, as the slot's PLCP LENGTH does (its field reads the same): the
+            // MAC writes it, memory holds whatever was there
+            let frame = self.guest_read(pkt, (((dw0 >> 12) & 0xfff) as usize).saturating_sub(4));
             if self.periph.wifi.log || self.debug.has("wifi-frames") { eprintln!("[wifi] TX slot {} desc {:#010x} pkt {:#010x} {}", slot, desc, pkt, world::wifi::describe(&frame)); }
             let now_us = self.now_us();
             // the rate the library chose: the slot's PLCP1 word (`mac_tx_set_plcp1`, 0x3FF7_4258 - 0x3C × slot)

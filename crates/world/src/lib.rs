@@ -6,6 +6,7 @@
 //! what is due on the air, says how much of its receive ring is free, reports what it took,
 //! and hands over what the station sends. The rest of this crate is behind that seam.
 //!
+//! - [`capture`]: the air and the wire as a pcapng file (`--pcap`).
 //! - [`clock`]: seed, random streams, epoch.
 //! - [`air`]: the seam a SoC's MAC adapter talks to.
 //! - [`wifi`]: 802.11 frames, the access point, the station's link to it.
@@ -19,6 +20,7 @@ pub mod air;
 pub mod ambient;
 pub mod ble;
 pub mod bt;
+pub mod capture;
 pub mod clock;
 pub mod net;
 pub mod radio;

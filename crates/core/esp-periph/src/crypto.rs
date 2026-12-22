@@ -281,6 +281,37 @@ pub fn aes128_cmac(key: &[u8; 16], data: &[u8]) -> [u8; 16] {
     x
 }
 
+/// AES-CCM encryption (NIST SP 800-38C, RFC 3610): the ciphertext followed by a MIC of `mic` bytes
+/// (4-16, even). The length field takes the octets the nonce leaves: 2 for a 13-byte nonce, as
+/// 802.11's CCMP and BLE use it.
+pub fn aes_ccm_encrypt(key: &[u8], nonce: &[u8], aad: &[u8], plain: &[u8], mic: usize) -> Vec<u8> {
+    let q = 15 - nonce.len();
+    let block = |first: u8, count: usize| {
+        let mut b = [0u8; 16];
+        b[0] = first;
+        b[1..1 + nonce.len()].copy_from_slice(nonce);
+        for (i, v) in b[1 + nonce.len()..].iter_mut().rev().enumerate().take(8) { *v = (count as u64 >> (8 * i)) as u8; }
+        b
+    };
+    let flags = if aad.is_empty() { 0 } else { 0x40 } | (((mic - 2) / 2) as u8) << 3 | (q - 1) as u8;
+    let mut x = aes_block(key, &block(flags, plain.len()), false);
+    // the additional data with its length (under 0xff00 octets), then the plaintext, each padded
+    let mut head = Vec::with_capacity(aad.len() + 2);
+    if !aad.is_empty() { head.extend_from_slice(&(aad.len() as u16).to_be_bytes()); head.extend_from_slice(aad); }
+    for chunk in head.chunks(16).chain(plain.chunks(16)) {
+        for (a, b) in x.iter_mut().zip(chunk) { *a ^= b; }
+        x = aes_block(key, &x, false);
+    }
+    let mut out = Vec::with_capacity(plain.len() + mic);
+    for (i, chunk) in plain.chunks(16).enumerate() {
+        let s = aes_block(key, &block((q - 1) as u8, i + 1), false);
+        out.extend(chunk.iter().zip(s).map(|(p, k)| p ^ k));
+    }
+    let s0 = aes_block(key, &block((q - 1) as u8, 0), false);
+    out.extend(x.iter().zip(s0).take(mic).map(|(t, k)| t ^ k));
+    out
+}
+
 /// AES key wrap (RFC 3394) — how the GTK travels inside message 3 of the handshake.
 pub fn aes_key_wrap(kek: &[u8; 16], plain: &[u8]) -> Vec<u8> {
     let n = plain.len() / 8;
@@ -323,6 +354,15 @@ mod tests {
         assert_eq!(aes128_cmac(&key, &msg[..16])[..], hex("070a16b46b4d4144f79bdd9dd04a287c")[..]);
         assert_eq!(aes128_cmac(&key, &msg[..40])[..], hex("dfa66747de9ae63030ca32611497c827")[..]);
         assert_eq!(aes128_cmac(&key, &msg)[..], hex("51f0bebf7e3b9d92fc49741779363cfe")[..]);
+    }
+    #[test] fn aes_ccm_rfc3610_packet_vectors() {
+        // RFC 3610 section 8: packet vectors #1 (an 8-byte MIC) and #7 (10 bytes)
+        let key = hex("c0c1c2c3c4c5c6c7c8c9cacbcccdcecf");
+        let plain: Vec<u8> = (8..=0x1e).collect();
+        assert_eq!(aes_ccm_encrypt(&key, &hex("00000003020100a0a1a2a3a4a5"), &hex("0001020304050607"), &plain, 8),
+                   hex("588c979a61c663d2f066d0c2c0f989806d5f6b61dac38417e8d12cfdf926e0"));
+        assert_eq!(aes_ccm_encrypt(&key, &hex("00000009080706a0a1a2a3a4a5"), &hex("0001020304050607"), &plain, 10),
+                   hex("0135d1b2c95f41d5d1d4fec185d166b8094e999dfed96c048c56602c97acbb7490"));
     }
     #[test] fn sha1_known_answers() {
         assert_eq!(sha1(b"abc")[..], hex("a9993e364706816aba3e25717850c26c9cd0d89d")[..]);
