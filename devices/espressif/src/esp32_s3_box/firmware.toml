@@ -47,6 +47,7 @@ notes = "image: merged-binary.bin (10164289 bytes, sha256 e19bad08784c6c3d..., m
 device = "esp32-s3-box"
 name = "xiaozhi"
 seconds = 10
+scroll = true
 console = ["StateMachine: State: starting -> wifi_configuring"]
 notes = "Wi-Fi setup screen."
 

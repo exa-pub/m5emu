@@ -40,5 +40,6 @@ parts = [
 [[firmware.proof]]
 name = "esp-claw"
 seconds = 10
+scroll = true
 console = ["App Claw runtime started", "URL=http://192.168.4.1/"]
 notes = "ESP-Claw's agent on esp_board_manager's own description of the board: the ILI9341 and its backlight on the XL9535, the ES7243E; its access point and provisioning page come up."

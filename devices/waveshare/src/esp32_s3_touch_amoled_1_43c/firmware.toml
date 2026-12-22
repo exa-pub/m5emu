@@ -61,6 +61,7 @@ notes = "flash 8 MB (image header)"
 device = "esp32-s3-touch-amoled-1.43c"
 name = "xiaozhi-2.2.6"
 seconds = 10
+scroll = true
 console = ["BoxAudioCodec: BoxAudioDevice initialized", "WifiConfigurationAp: Access Point started with SSID Xiaozhi-3502", "StateMachine: State: starting -> wifi_configuring"]
 notes = "Wi-Fi setup screen of Waveshare's build."
 

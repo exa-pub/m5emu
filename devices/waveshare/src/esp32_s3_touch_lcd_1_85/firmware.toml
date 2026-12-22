@@ -81,6 +81,7 @@ notes = "flash 16 MB (image header)"
 device = "esp32-s3-touch-lcd-1.85c"
 name = "xiaozhi-2.2.6"
 seconds = 10
+scroll = true
 console = ["BoxAudioCodec: BoxAudioDevice initialized", "WifiConfigurationAp: Access Point started with SSID Xiaozhi-3502", "StateMachine: State: starting -> wifi_configuring"]
 notes = "Wi-Fi setup screen of Waveshare's build."
 
@@ -100,6 +101,7 @@ status_notes = "on the 1.85B it finds no IO expander (\"Invalid handle\") and re
 device = "esp32-s3-touch-lcd-1.85c"
 name = "xiaozhi-1.85"
 seconds = 10
+scroll = true
 console = ["StateMachine: State: starting -> wifi_configuring"]
 notes = "Wi-Fi setup screen of the build for the 1.85 (C wiring)."
 
@@ -107,6 +109,7 @@ notes = "Wi-Fi setup screen of the build for the 1.85 (C wiring)."
 device = "esp32-s3-touch-lcd-1.85"
 name = "xiaozhi"
 seconds = 10
+scroll = true
 console = ["StateMachine: State: starting -> wifi_configuring"]
 notes = "Wi-Fi setup screen on the board the build is for; its prompt plays through the PCM5101A."
 
