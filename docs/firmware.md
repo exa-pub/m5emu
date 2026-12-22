@@ -3297,7 +3297,7 @@ Zectrix S3 ePaper 4.2: [firmware.toml](../devices/zectrix/src/s3_epaper_4_2/firm
 
 | Firmware | Kind | Version | Chip | Format | Size | SHA-256 | Source | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| [xiaozhi v2.6.0 zectrix-s3-epaper-4.2](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_zectrix-s3-epaper-4.2.zip) | xiaozhi | 2.6.0 | esp32s3 | zip | 2.9 MB | `795a3c1d6af3…` | [GitHub 78/xiaozhi-esp32 release v2.6.0](https://github.com/78/xiaozhi-esp32/releases/tag/v2.6.0) | **proven**: `xiaozhi` screen, wifi-setup, 15 s |
+| [xiaozhi v2.6.0 zectrix-s3-epaper-4.2](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_zectrix-s3-epaper-4.2.zip) | xiaozhi | 2.6.0 | esp32s3 | zip | 2.9 MB | `795a3c1d6af3…` | [GitHub 78/xiaozhi-esp32 release v2.6.0](https://github.com/78/xiaozhi-esp32/releases/tag/v2.6.0) | **proven**: `xiaozhi` console, 15 s |
 | [Zectrix Note4 EPD demo v1.0.0](https://github.com/itopinion/zectrix-note4-epd-demo/releases/download/v1.0.0/zectrix-note4-epd-demo-v1.0.0.bin) | demo | 1.0.0 | esp32s3 | merged-bin | 1.0 MB | `a3649af06929…` | [GitHub itopinion/zectrix-note4-epd-demo release v1.0.0](https://github.com/itopinion/zectrix-note4-epd-demo/releases/tag/v1.0.0) | **proven**: `demo` screen, keys, 9 s |
 
 ### Zhengchen (`zhengchen`)

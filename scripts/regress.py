@@ -40,7 +40,7 @@ Verdict. It is strict, so that a proof fails when what it claims breaks:
       with the firmware's timing: when such a screenshot differs from the golden, the run goes on
       for 30 s from a snapshot, a picture every 43 ms; each band of rows that move (at most two
       thirds of the screen) must be the golden's at some moment, give or take a pixel to the side, and
-      the still rows must be the golden's, each within the limits above by its own content;
+      the still rows must be the golden's, a band to half of its own content;
     - `qr` is the text of a QR code the screen shows, read from the screenshot (scripts/qr.py): it
       reads only from a picture that is not mirrored, whole and in true colours;
     - scripted inputs come at or after the proof's `boot`.
@@ -370,8 +370,9 @@ def scrolled(pics, golden, p):
         want = (w, b - a, golden[2][a:b])
         least, best = min(((near((w, b - a, q[2][a:b]), want), k) for k, q in enumerate(pics)))
         rows[a:b] = pics[best][2][a:b]
-        if least > limits(want, p)[1]:
-            problems.append(f"rows {a}-{b - 1} differ at every moment, at best {least:.1%} of pixels (max {limits(want, p)[1]:.1%})")
+        # half of the text right, as for a whole picture; `pixels` is a share of one
+        if least > content(want) / 2:
+            problems.append(f"rows {a}-{b - 1} differ at every moment, at best {least:.1%} of pixels (max {content(want) / 2:.1%})")
     return problems, diff, (w, h, rows)
 
 

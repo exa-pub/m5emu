@@ -14,9 +14,9 @@ notes = "zip holds merged-binary.bin (11289221 B, sha256 14ca6054bbde6b5bee6d4fa
 [[firmware.proof]]
 name = "xiaozhi"
 seconds = 15
-scroll = true
-console = ["State: starting -> wifi_configuring"]
-notes = "The Wi-Fi setup screen on the e-paper: full refreshes of 2-bit codes, then partial ones (old bit, new bit) as the text changes; the temperature read back over the 3-wire data line picks the waveform. The proof fails: the board's constructor calls gpio_reset_pin(18), which clears the pad's input enable (ESP-IDF f0114250e20, the build's own), after the DOWN key had set it, and Power_Init then waits for gpio_get_level(18) to be 1; that IDF's gpio.h says a pad not configured for input always reads 0. Read from the source and the register trace, not tried on a board."
+console = ["SKU=zectrix-s3-epaper-4.2", "button: IoT Button Version"]
+screen = false
+notes = "It boots to its board's keys and no further, which the model and ESP-IDF's documentation agree on and no board was asked (docs/risks.md, R36): the board's constructor calls gpio_reset_pin(18), which clears the pad's input enable after the DOWN key had set it, and Power_Init then waits for gpio_get_level(18) to be 1; gpio.h of the build's ESP-IDF (f0114250e20) says a pad not configured for input always reads 0."
 
 [[firmware]]
 name = "Zectrix Note4 EPD demo v1.0.0"

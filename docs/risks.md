@@ -57,3 +57,9 @@ and code comments cite them; a risk that is closed leaves the list, and its numb
   hardware, but how long the emulated flash keeps interrupts off is not measured.
 - **R35** Memory protection (the RISC-V chips' PMP and PMA) is not modelled: a firmware that a fault
   would stop runs on.
+- **R36** Does GPIO_IN read 0 on an S3 pad with FUN_IE off? ESP-IDF's `gpio.h` says so and the model
+  does it on every chip, but then the release of xiaozhi for the Zectrix Note 4 hangs on every unit at
+  start-up. One of ESP-IDF's on-target tests fails without it here (`GPIO_mode_test`), yet would also
+  pass on a chip whose floating pad reads low, so it does not decide; users read 0 from
+  [output-only pads of an S2 and a C3](https://github.com/espressif/arduino-esp32/issues/5552).
+  A reading on any S3 settles it: `gpio_reset_pin(18)`, then `gpio_get_level(18)`.
