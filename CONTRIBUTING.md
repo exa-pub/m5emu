@@ -67,7 +67,7 @@ Every crate, SoC, chip and device family README has a `## Correctness` section: 
 level that applies, naming what proves it.
 
 - **E5** a differential test against an independent oracle (binutils, QEMU, a vendor's driver, the
-  interpreter, the uninterrupted run, a capture from hardware).
+  interpreter, the uninterrupted run, ESP-IDF's tests, a capture).
 - **E4** firmware proofs with console checks or a golden picture.
 - **E3** unit tests; say whether their expected values come from a source or from the model.
 - **E2** behaviour cited to a pinned source (datasheet, TRM, vendor driver), untested.

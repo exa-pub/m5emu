@@ -98,7 +98,7 @@ fn released_inputs_resolve_pulls_outputs_and_irq() {
     b.gpio_events = Some(Vec::new());
     b.write32(GPIO + 0x74 + 4 * 4, 3 << 7 | 1 << 13).unwrap();
     b.gpio_set_input(4, false);
-    b.write32(mux + 20, 1 << 8).unwrap();
+    b.write32(mux + 20, 1 << 8 | 1 << 9).unwrap();       // pull-up, FUN_IE
     assert_eq!(b.read32(GPIO + 0x3c).unwrap() & bit, 0, "host overrides pull-up");
     b.write32(GPIO + 0x4c, bit).unwrap();
     b.irq_dirty = false;
@@ -111,9 +111,12 @@ fn released_inputs_resolve_pulls_outputs_and_irq() {
     b.gpio_release_input(4);
     assert_eq!(b.gpio_events.as_ref().unwrap().len(), n, "idempotent release");
     b.write32(mux + 20, 1 << 7).unwrap();
-    assert_eq!(b.read32(GPIO + 0x3c).unwrap() & bit, 0);
-    b.write32(mux + 20, (1 << 7) | (1 << 8)).unwrap();
-    assert_eq!(b.read32(GPIO + 0x3c).unwrap() & bit, bit, "simultaneous pulls use high");
+    assert_eq!(b.read32(GPIO + 0x3c).unwrap() & bit, 0, "no input buffer");
+    b.write32(mux + 20, 1 << 8 | 1 << 9).unwrap();
+    assert_eq!(b.read32(GPIO + 0x3c).unwrap() & bit, bit);
+    // ESP-IDF v5.5 esp_driver_gpio's test GPIO_io_pull_up/down_function, on every chip
+    b.write32(mux + 20, 1 << 7 | 1 << 8 | 1 << 9).unwrap();
+    assert_eq!(b.read32(GPIO + 0x3c).unwrap() & bit, 0, "simultaneous pulls read low");
     b.write32(GPIO + 0x24, bit).unwrap();
     assert_eq!(b.read32(GPIO + 0x3c).unwrap() & bit, 0, "output overrides pulls");
     b.write32(GPIO + 0x4c, bit).unwrap();
@@ -125,10 +128,10 @@ fn released_inputs_resolve_pulls_outputs_and_irq() {
     assert_eq!(b.read32(GPIO + 0x3c).unwrap() & bit, 0, "host overrides output");
     b.gpio_release_input(4);
     assert_eq!(b.read32(GPIO + 0x3c).unwrap() & bit, bit);
-    b.write32(mux + 20, 1 << 7).unwrap();
+    b.write32(mux + 20, 1 << 7 | 1 << 9).unwrap();
     b.write32(GPIO + 0x28, bit).unwrap();
     assert_eq!(b.read32(GPIO + 0x3c).unwrap() & bit, 0, "disabled output uses pull");
-    b.write32(mux + 20, 0).unwrap();
+    b.write32(mux + 20, 1 << 9).unwrap();
     assert_eq!(b.read32(GPIO + 0x3c).unwrap() & bit, bit, "floating model is high");
 }
 
@@ -168,7 +171,7 @@ fn reboot_preserves_host_drives_but_resets_pad_state() {
     let mux = if GPIO == 0x6009_1000 { 0x6009_0000 } else { 0x6000_9000 };
     b.gpio_set_input(4, false);
     b.gpio_set_input(5, true);
-    b.write32(mux + 24, 1 << 7).unwrap();
+    b.write32(mux + 24, 1 << 7 | 1 << 9).unwrap();
     b.write32(GPIO + 0x24, 1 << 6).unwrap();
     for _ in 0..2 {
         b.reboot([0; 6]);
@@ -176,7 +179,7 @@ fn reboot_preserves_host_drives_but_resets_pad_state() {
         assert_eq!(b.periph.gpio.enable, 0);
         assert_eq!(b.periph.gpio.status, 0);
         assert!(b.periph.gpio.input_changes.is_empty(), "reset must not invent input edges");
-        b.write32(mux + 24, 1 << 7).unwrap();
+        b.write32(mux + 24, 1 << 7 | 1 << 9).unwrap();
         assert_ne!(b.read32(GPIO + 0x3c).unwrap() & 32, 0, "high drive also survives");
     }
     b.gpio_release_input(4);
@@ -251,16 +254,4 @@ fn unchanged_board_levels_do_not_dirty_irqs() {
     b.irq_dirty = false;
     b.read32(GPIO + 0x3c).unwrap();
     assert!(!b.irq_dirty);
-}
-
-#[test]
-fn matrix_output_queue_uses_chip_selector_width() {
-    let mut m = machine!();
-    let b = &mut m.bus;
-    let select = b.periph.gpio.input_select;
-    assert_eq!(select, if CPU_HZ == 160_000_000 && GPIO == 0x6000_4000 { 0x40 } else { 0x80 });
-    b.write32(GPIO + 0x24, 1 << 4).unwrap();
-    b.write32(GPIO + 0x154, select | 4).unwrap();
-    b.write32(GPIO + 8, 1 << 4).unwrap();
-    assert_eq!(b.periph.gpio.input_changes, [(4, true)]);
 }

@@ -421,6 +421,15 @@ pub struct I2sClock {
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct I2sSide { pub pdm: bool, pub slave: bool, pub loopback: bool, pub rate: u32, pub bck_hz: u32 }
 
+impl I2sSide {
+    /// The frequencies of the bit clock and the word select this side puts on the pads: none
+    /// while it is stopped or a slave; in PDM the word select carries the PDM clock.
+    pub fn clocks_hz(&self, running: bool) -> (f64, f64) {
+        if !running || self.slave { return (0.0, 0.0); }
+        (self.bck_hz as f64, if self.pdm { self.bck_hz } else { self.rate } as f64)
+    }
+}
+
 /// What the board needs to know besides the data of an I2S transfer
 /// (`esp_soc::board::BoardModel::i2s_pins`): the side that moves it (`unit`, `tx`, its setup) and every pin that carries an I2S clock now.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]

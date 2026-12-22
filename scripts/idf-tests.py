@@ -96,7 +96,8 @@ def build(app, args):
 
 
 def emulator(args, image, app):
-    cmd = [str(args.bin), "--device", f"{DATA / 'boards.toml'}:{args.target}", "--no-web", "--fast", "--no-internet", "--console", "uart0", "--seed", "1", "--epoch", "1700000000"]
+    board = args.target + (f"-{app['board']}" if app.get("board") else "")
+    cmd = [str(args.bin), "--device", f"{DATA / 'boards.toml'}:{board}", "--no-web", "--fast", "--no-internet", "--console", "uart0", "--seed", "1", "--epoch", "1700000000"]
     return cmd + app.get("options", []) + args.emu_arg + [str(image)]
 
 
@@ -149,13 +150,13 @@ def script_of(case, app, t0, timeout):
 def verdict(text, case):
     """What Unity said about the case, with its message; `text` is what followed the prompt."""
     text = ANSI.sub("", text)
-    line = re.compile(r"^.*?:\d+:" + re.escape(case["name"]) + r":(PASS|FAIL|IGNORE)(?::? ?(.*?))?\r?$", re.M)
+    line = re.compile(r"^.*?:(?P<line>\d+):" + re.escape(case["name"]) + r":(PASS|FAIL|IGNORE)(?::? ?(.*?))?\r?$", re.M)
     last = None
     for last in line.finditer(text): pass
-    failure = next((m for m in line.finditer(text) if m[1] == "FAIL"), None)
-    if failure: return "FAIL", failure[2] or ""
+    failure = next((m for m in line.finditer(text) if m[2] == "FAIL"), None)
+    if failure: return "FAIL", f"line {failure[1]}: {failure[3] or str()}"
     panic = re.search(r"(Guru Meditation Error.*|abort\(\) was called.*|assert failed.*|.*_esp_error_check.*|Interrupt wdt timeout.*|.*Stack canary.*)", text)
-    if last and last[1] in ("PASS", "IGNORE"): return last[1], last[2] or ""
+    if last and last[2] in ("PASS", "IGNORE"): return last[2], last[3] or ""
     if text.count(PROMPT) > (case["stages"] - 1 if case["stages"] else 0): return "CRASH", panic[1].strip() if panic else "the chip reset"
     return "TIMEOUT", panic[1].strip() if panic else ""
 
