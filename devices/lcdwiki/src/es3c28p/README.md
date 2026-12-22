@@ -72,7 +72,7 @@ Other parts: WS2812B (IO42); microSD slot (SDIO 4-bit)
 
 ## Known discrepancies
 
-- The microSD slot (SDIO) and the battery's charge are not modelled (the cell stays at 4.1 V).
+- The battery's charge is not modelled (the cell stays at 4.1 V).
 - The places of the keys and ports along the edges are estimates.
 - Unverified: the speaker's spec and the amplifier's maker (the spec page names FM8002E).
 
