@@ -64,7 +64,7 @@ notes = "An upload to the world's sink while the device walks from 2 to 100 m at
 [[firmware.proof]]
 device = "core2-v1.3"
 name = "downlink-jump"
-seconds = 40
+seconds = 21
 script = """
 0.0 world device at 2,0
 6.0 key \\x03
@@ -72,13 +72,13 @@ script = """
 7.0 serial sta = network.WLAN(network.STA_IF); sta.active(True); sta.connect('M5EMU', 'm5emu-wifi')
 11.0 serial print('CONNECTED', sta.isconnected(), sta.ifconfig()[0])
 11.2 serial b=bytearray(1460); s=socket.socket(); s.connect(('10.0.2.100', 5001)); T=time.ticks_ms; D=time.ticks_diff
-11.7 serial t0=T(); n=0; m=0; exec("while D(T(), t0) < 13000:\\n x=s.readinto(b)\\n n+=x\\n if D(T(), t0) > 4000: m+=x"); print('BEFORE', n - m > 1000000, 'AFTER', m > 30000)
+11.7 serial t0=T(); n=0; m=0; exec("while D(T(), t0) < 8000:\\n x=s.readinto(b)\\n n+=x\\n if D(T(), t0) > 4000: m+=x"); print('BEFORE', n - m > 1000000, 'AFTER', m > 30000)
 13.0 world device at 90,0
 """
 console = ["CONNECTED True 10.0.2.15", "BEFORE True AFTER True"]
 log = ["data at 28.8 Mbit/s"]
 screen = false
-notes = "A download from the world's source, the device moved at once from 2 to 90 m 1.3 s in: the access point's Minstrel-HT (as Linux v6.12 runs it, behind ath9k's status rules) walks down from 72.2 Mbit/s on the source's retransmissions, whose timer doubles each time as a Linux server's does, so the transfer resumes only some 6 to 10 s after the jump, at up to 28.8 Mbit/s (MCS 3, short GI)."
+notes = "A download from the world's source, the device moved at once from 2 to 90 m 1.3 s in: the access point's Minstrel-HT (as Linux v6.12 runs it, behind ath9k's status rules) walks down from 72.2 Mbit/s on the source's retransmissions, whose timer doubles each time as a Linux server's does, so the transfer resumes only 6.5 s after the jump, at up to 28.8 Mbit/s (MCS 3, short GI)."
 
 [[firmware.proof]]
 device = "core2-v1.3"
