@@ -692,7 +692,7 @@ impl Peripherals {
     pub fn new(mac: [u8; 6]) -> Self {
         Peripherals {
             usb: UsbSerialJtag::new(CPU_HZ), usb_otg: UsbOtg::new(), uart: [Uart::new(UartLayout::S3), Uart::new(UartLayout::S3), Uart::new(UartLayout::S3)], systimer: Systimer::new(),
-            timg: [TimerGroup::new(), TimerGroup::new()], intmatrix: IntMatrix::new(), gpio: Gpio::new(), ledc: Ledc::new(LedcLayout::S3), mcpwm: [Mcpwm::new(160, 9), Mcpwm::new(166, 9)], ble_lc: Default::default(), uhci_rx: UhciRx::default(), rtc: RtcCntl::new(),
+            timg: [TimerGroup::new(), TimerGroup::new()], intmatrix: IntMatrix::new(), gpio: Gpio::new().with_quiet_signals(106, 109), ledc: Ledc::new(LedcLayout::S3), mcpwm: [Mcpwm::new(160, 9), Mcpwm::new(166, 9)], ble_lc: Default::default(), uhci_rx: UhciRx::default(), rtc: RtcCntl::new(),
             efuse: Efuse::new(mac), system: {
                 // every peripheral clocked (SystemRegs::new: PERIP_CLK_EN0/1 all ones) and so out of
                 // reset too (PERIP_RST_EN0/1 0), not at the SVD's reset values (RST_EN1 0x1fe holds

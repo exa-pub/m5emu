@@ -42,6 +42,9 @@ pub struct Gpio {
     pub constant_one: u32,
     /// pads a peripheral signal drives (`fabric`), and the levels it puts on them
     signal_pads: u64, signal_levels: u64,
+    /// the output signals (first, last) whose peripheral keeps its output enable off
+    /// (`with_quiet_signals`), and the pads that select one with OEN_SEL 0: nothing drives them
+    quiet: (u32, u32), quiet_pads: u64,
     /// pads whose input buffer is on (FUN_IE); the others read 0
     input_enable: u64,
     /// pads the RTC domain has (`rtc_io`), and what it does with them
@@ -63,7 +66,11 @@ impl PadDrive {
 impl Gpio {
     pub fn new() -> Self { Self::with_pins(49) }
     /// A matrix of `pins` pads (at most `MAX_PINS`).
-    pub fn with_pins(pins: u8) -> Self { let pins = pins.min(MAX_PINS as u8); Gpio { pins, out: 0, enable: 0, input: Self::mask_of(pins), status: 0, pin: [0; MAX_PINS], func_in_sel: [0x3c; 256], func_out_sel: [0x100; MAX_PINS], ram: RegRam::new(), changes: Vec::new(), strap: 0x0f, input_changes: Vec::new(), pull_up: 0, pull_down: 0, board_pull_up: 0, board_pull_down: 0, open_drain: 0, external_mask: 0, external_levels: 0, int_ena_pins: 0, irq_ena: 0, irq_low: 0, irq_high: 0, recorded: 0, input_select: 0x80, output_mask: 0x1ff, constant_one: 0x38, signal_pads: 0, signal_levels: 0, input_enable: u64::MAX, rtc_pads: 0, rtc: PadDrive::default(), held_pads: 0, held: PadDrive::default() } }
+    pub fn with_pins(pins: u8) -> Self { let pins = pins.min(MAX_PINS as u8); Gpio { pins, out: 0, enable: 0, input: Self::mask_of(pins), status: 0, pin: [0; MAX_PINS], func_in_sel: [0x3c; 256], func_out_sel: [0x100; MAX_PINS], ram: RegRam::new(), changes: Vec::new(), strap: 0x0f, input_changes: Vec::new(), pull_up: 0, pull_down: 0, board_pull_up: 0, board_pull_down: 0, open_drain: 0, external_mask: 0, external_levels: 0, int_ena_pins: 0, irq_ena: 0, irq_low: 0, irq_high: 0, recorded: 0, input_select: 0x80, output_mask: 0x1ff, constant_one: 0x38, signal_pads: 0, signal_levels: 0, quiet: (u32::MAX, 0), quiet_pads: 0, input_enable: u64::MAX, rtc_pads: 0, rtc: PadDrive::default(), held_pads: 0, held: PadDrive::default() } }
+    /// The output signals `first..=last` leave their pad alone although GPIO_ENABLE is set: with
+    /// OEN_SEL 0 the enable is the peripheral's, and these only drive in a mode whose levels no
+    /// model puts on the pads.
+    pub fn with_quiet_signals(mut self, first: u32, last: u32) -> Self { self.quiet = (first, last); self }
     /// Report every pin whose driven level changed: `out & enable` before against after. Both
     /// words matter — a driver that toggles the output *enable* to produce a level (IDF 5.5's
     /// esp_lcd releases the D/C line after each colour transfer and re-enables it before the
@@ -93,8 +100,9 @@ impl Gpio {
     /// Levels and enables of the pads software drives as plain outputs, from the GPIO registers,
     /// the RTC domain's or a hold.
     pub fn driven(&self) -> (u64, u64) {
-        if self.rtc_pads | self.held_pads == 0 { return (self.out, self.enable); }
-        let d = PadDrive { out: self.out, driving: self.enable, ..Default::default() }.take(self.rtc_pads, self.rtc).take(self.held_pads, self.held);
+        let enable = self.enable & !self.quiet_pads;
+        if self.rtc_pads | self.held_pads == 0 { return (self.out, enable); }
+        let d = PadDrive { out: self.out, driving: enable, ..Default::default() }.take(self.rtc_pads, self.rtc).take(self.held_pads, self.held);
         (d.out, d.driving)
     }
     /// The logic behind every pad, holds included.
@@ -214,7 +222,7 @@ impl Gpio {
     /// enable signal from peripheral; 1: force the output enable signal to be sourced from
     /// GPIO_ENABLE_REG", ESP32-S3 TRM, GPIO_FUNCn_OUT_SEL_CFG_REG).
     fn output_enabled(&self) -> u64 {
-        let mut on = self.enable;
+        let mut on = self.enable & !self.quiet_pads;
         let mut pads = self.signal_pads;
         while pads != 0 {
             let pin = pads.trailing_zeros();
@@ -342,6 +350,14 @@ impl Gpio {
     pub fn set_out_sel(&mut self, pin: u8, v: u32) {
         let Some(sel) = self.func_out_sel.get_mut(pin as usize) else { return };
         *sel = v;
+        let (signal, enables) = (v & self.output_mask, (self.output_mask + 1) * 6);
+        let quiet = (self.quiet.0..=self.quiet.1).contains(&signal) && v & enables == 0;
+        if quiet != (self.quiet_pads & 1 << pin != 0) {
+            let before = self.driven();
+            self.quiet_pads ^= 1 << pin;
+            self.note_out(before);
+            self.resolve(1 << pin);
+        }
         if crate::audit::coverage() { crate::audit::note_pins(self.pins, |p| { p.outputs.insert((pin, v & 0x1ff)); }); }
     }
     pub fn write(&mut self, off: u32, v: u32) {
@@ -393,6 +409,24 @@ impl Device for Gpio {
 #[cfg(test)]
 mod wide_tests {
     use super::*;
+    /// A pad given to a signal whose peripheral does not enable its output stays an input,
+    /// whatever GPIO_ENABLE and GPIO_OUT say; OEN_SEL gives the enable back to GPIO_ENABLE.
+    #[test]
+    fn a_signal_that_is_not_enabled_leaves_its_pad_to_the_outside() {
+        let mut g = Gpio::new().with_quiet_signals(106, 109);
+        g.write(0x24, 1);
+        assert!(!g.level(0), "GPIO_OUT is 0");
+        g.write(0x554, 109);
+        assert!(g.level(0), "released to the pull");
+        assert_eq!(g.driven().1 & 1, 0);
+        g.set_input(0, false);
+        assert!(!g.level(0));
+        g.release_input(0);
+        g.write(0x554, 109 | 1 << 10);
+        assert!(!g.level(0));
+        g.write(0x554, 105);
+        assert!(!g.level(0));
+    }
     #[test]
     fn a_matrix_of_62_pads_drives_and_reads_the_pins_above_48() {
         let mut g = Gpio::with_pins(62);

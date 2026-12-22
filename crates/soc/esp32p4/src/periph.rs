@@ -336,7 +336,7 @@ impl Device for LpAdc {
 pub struct P4Gpio { pub g: Gpio, ram: esp_periph::RegRam }
 impl P4Gpio {
     pub const PINS: u8 = 55;
-    pub fn new() -> Self { let mut g = Gpio::with_pins(Self::PINS); g.constant_one = 0x3f; P4Gpio { g, ram: esp_periph::RegRam::new() } }
+    pub fn new() -> Self { let mut g = Gpio::with_pins(Self::PINS).with_quiet_signals(58, 61); g.constant_one = 0x3f; P4Gpio { g, ram: esp_periph::RegRam::new() } }
     pub fn read(&mut self, off: u32) -> u32 {
         match off {
             0x60 => self.g.read(0x68),
