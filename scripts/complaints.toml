@@ -107,7 +107,7 @@ why = "The Tab5 has this sensor and we do not model it (devices/m5stack/src/tab5
 
 [[complaint]]
 class = "environment"
-match = ["^(camera|Esp32Camera|EspVideo|esp_video_init|sccb|sccb_i2c|Camera|app_video|Chd-Esp32s3-Box-Board|bsp_\\w+): .*([Cc]am(era)?|sensor|video|transmit|SCCB|addr phase)", "^(ov\\d+|sc\\d+\\w*|bf3901|gc\\w+): .*([Gg]et sensor ID|read pid_h|sensor_id|Mismatch)", "Camera init(:| failed)", "^e?t sensor ID failed", "init failed with error 0x105", "^EspMosaico: read left expansion EEPROM"]
+match = ["^(camera|Esp32Camera|EspVideo|esp_video_init|sccb|sccb_i2c|Camera|app_video|Chd-Esp32s3-Box-Board|bsp_\\w+): .*([Cc]am(era)?|sensor|video|transmit|SCCB|addr phase)", "^(ov\\d+|sc\\d+\\w*|bf3901|gc\\w+): .*([Gg]et sensor ID|read pid_h|sensor_id|Mismatch)", "Camera init(:| failed)", "^[Gg]?e?t sensor ID failed", "init failed with error 0x105", "^EspMosaico: read left expansion EEPROM"]
 why = "The firmware probes every camera it knows in turn, and the board is modelled with one of them or none. https://github.com/espressif/esp-gmf/pull/48, https://github.com/espressif/arduino-esp32/issues/13140"
 
 [[complaint]]
