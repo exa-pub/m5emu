@@ -90,7 +90,9 @@ case $cmd in
         setup
         export M5EMU_QEMU="$DIR"
         cargo test --release -p xtensa-lx7 --test qemu_diff -- --ignored --nocapture
+        cargo test --release -p xtensa-lx7 --test qemu_cases match_qemu -- --ignored --nocapture
         cargo test --release -p riscv-rv32 --test qemu_diff -- --ignored --nocapture
+        cargo test --release -p riscv-rv32 --test qemu_fp -- --ignored --nocapture
         cargo test --release -p xtensa-lx7 --test objdump_diff fuzz -- --ignored --nocapture
         cargo test --release -p riscv-rv32 --test objdump_diff fuzz -- --ignored --nocapture
         ;;

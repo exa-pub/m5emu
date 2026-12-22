@@ -220,3 +220,28 @@ fn rsr_ps_does_not_split_block_before_interrupt_enable() {
         assert_eq!((c.pc, c.epc), (oracle.pc, oracle.epc));
     }
 }
+
+/// Each user register raises for the coprocessor whose save area holds it (`XCHAL_CP0_SA_LIST` and
+/// `XCHAL_CP3_SA_LIST` of ESP-IDF v5.5, components/xtensa/esp32s3/include/xtensa/config/tie.h), or
+/// for none. FreeRTOS relies on it: a task whose first use of the PIE is WUR.SAR_BYTE would
+/// otherwise write another task's register and then lose the value to its own saved state.
+#[test]
+fn user_registers_raise_for_their_coprocessor() {
+    let owner = |ur: u32| match ur { 0..=11 | 13..=18 => Some(3), 232 | 233 => Some(0), _ => None };
+    for ur in (0..=18u32).chain(231..=233) {
+        // rur a3, ur and wur a3, ur
+        for word in [0xe3_0000 | 3 << 12 | ur << 4, 0xf3_0000 | ur << 8 | 3 << 4] {
+            for (enabled, mode) in [0u32, 1, 8, 9].into_iter().flat_map(|e| [Mode::Step, Mode::Blocks, Mode::Jit].map(|m| (e, m))) {
+                let mut cpu = Cpu::new(0);
+                let mut ram = FlatRam::new(BASE, 64 * 1024);
+                cpu.pc = BASE; cpu.ps = 0; cpu.vecbase = VECBASE; cpu.cpenable = enabled; cpu.sar_byte = 5;
+                cpu.set_ar(3, 9);
+                ram.mem[..4].copy_from_slice(&word.to_le_bytes());
+                let traps: Vec<Trap> = run(&mut cpu, &mut ram, mode, 1, true).into_iter().map(|t| t.1).collect();
+                let want: Vec<Trap> = owner(ur).filter(|cp| enabled & 1 << cp == 0).map(|cp| Trap::Exception(exc::COPROCESSOR0_DISABLED + cp)).into_iter().collect();
+                assert_eq!(traps, want, "{word:06x}, user register {ur}, CPENABLE {enabled}, {mode:?}");
+                if !want.is_empty() { assert_eq!((cpu.sar_byte, cpu.get_ar(3)), (5, 9), "{word:06x} changed nothing"); }
+            }
+        }
+    }
+}

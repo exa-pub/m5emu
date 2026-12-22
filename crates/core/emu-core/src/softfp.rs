@@ -1,4 +1,6 @@
-//! RV32F arithmetic on the host's IEEE 754 single precision.
+//! Single-precision arithmetic with every IEEE rounding mode and the exception flags, on the
+//! host's IEEE 754 arithmetic: what the RISC-V cores' F extension does, and what the Xtensa
+//! cores' FPU builds on (its NaN results differ: `xtensa_lx7::fp`).
 //!
 //! Results are what the RISC-V F extension specifies (Unprivileged ISA 20191213 ch. 11): NaN
 //! results are the canonical NaN (0x7fc00000), min/max return the non-NaN operand and order -0
@@ -52,14 +54,30 @@ fn finish_resid(r: f32, err: f64, resid: f64, exact: f64, rm: u32, inputs: &[u32
         // ties away from zero: only an exact half-way case differs from ties to even
         4 if err != 0.0 && !sticky && r.is_finite() && {
             let ulp = (step(r, r >= 0.0) as f64 - r as f64).abs();
-            err.abs() * 2.0 == ulp && (err > 0.0) == (r > 0.0)
+            err.abs() * 2.0 == ulp && (err > 0.0) == (exact > 0.0)
         } => step(r, err > 0.0),
         _ => r,
     };
     if err != 0.0 || overflow { flags |= NX; }
-    if overflow || r.is_infinite() && exact.is_finite() || (r.abs() == f32::MAX && exact.abs() > f32::MAX as f64) { flags |= OF | NX; }
+    if overflows(exact, resid, rm) { flags |= OF | NX; }
     if flags & NX != 0 && tiny_after_rounding(exact, resid, rm) { flags |= UF; }
     (r.to_bits(), flags)
+}
+
+/// Whether `exact + resid`, rounded to 24 bits in mode `rm` as if the exponent had no upper bound,
+/// is above the largest finite value: IEEE 754-2008 § 7.4 (a value just above it that rounds
+/// back to it does not overflow; found against QEMU).
+fn overflows(exact: f64, resid: f64, rm: u32) -> bool {
+    let a = exact.abs();
+    let max = f32::MAX as f64;
+    if !(a.is_finite() && a >= max) { return false; }
+    let dir = if resid == 0.0 { 0 } else if (resid < 0.0) == (exact < 0.0) { 1 } else { -1 };
+    // at the least magnitude that overflows, or just below it
+    let reaches = |least: f64| a > least || a == least && dir >= 0;
+    let neg = exact < 0.0;
+    if rm == 1 || rm == 2 && !neg || rm == 3 && neg { reaches(2.0 * (1u128 << 127) as f64) }
+    else if rm == 2 || rm == 3 { a > max || dir > 0 }
+    else { reaches(max + (1u128 << 103) as f64) }
 }
 
 /// Whether `exact + resid` (`resid` far below `exact`'s last bit), rounded to 24 bits in mode
@@ -96,7 +114,8 @@ fn sum_err(x: f64, y: f64, r: f32) -> (f64, f64, f64) {
 pub fn add(a: u32, b: u32, rm: u32) -> (u32, u32) {
     let (x, y) = (f32::from_bits(a), f32::from_bits(b));
     let r = x + y;
-    let (err, exact, resid) = sum_err(x as f64, y as f64, r);
+    // a sum with an infinity is exact (the TwoSum of one has NaNs)
+    let (err, exact, resid) = if x.is_infinite() || y.is_infinite() { (0.0, r as f64, 0.0) } else { sum_err(x as f64, y as f64, r) };
     let r = zero_sum(r, err, x as f64, y as f64, rm);
     finish_resid(r, err, resid, exact, rm, &[a, b])
 }
@@ -130,7 +149,8 @@ pub fn sqrt(a: u32, rm: u32) -> (u32, u32) {
     let x = f32::from_bits(a);
     let r = x.sqrt();
     let err = if r.is_finite() && r > 0.0 { (-(r as f64)).mul_add(r as f64, x as f64) } else { 0.0 };
-    finish(r, err, (x as f64).sqrt(), rm, &[a])
+    // (`err` is the remainder, whose sign counts; a square root is never half-way between two floats)
+    finish_resid(r, err, err, (x as f64).sqrt(), rm, &[a])
 }
 /// `rs1 × rs2 + rs3` with one rounding, negated as the four fused forms say.
 pub fn fma(a: u32, b: u32, c: u32, negate_product: bool, negate_addend: bool, rm: u32) -> (u32, u32) {
@@ -171,7 +191,7 @@ pub fn compare(a: u32, b: u32, op: Compare) -> (u32, u32) {
     let r = match op { Compare::Eq => x == y, Compare::Lt => x < y, Compare::Le => x <= y };
     (r as u32, flags)
 }
-#[derive(Clone, Copy, emu_snap::Snap)]
+#[derive(Clone, Copy)]
 pub enum Compare { Eq, Lt, Le }
 
 /// Round a finite value to an integer-valued float in rounding mode `rm` (0 RNE, 1 RTZ, 2 RDN,
@@ -186,8 +206,10 @@ fn round(x: f64, rm: u32) -> f64 {
 
 /// fcvt.w.s / fcvt.wu.s: saturating, NaN to the largest value, NV when out of range, NX when
 /// the value was not an integer.
-pub fn to_int(a: u32, rm: u32, signed: bool) -> (u32, u32) {
-    let x = f32::from_bits(a) as f64;
+pub fn to_int(a: u32, rm: u32, signed: bool) -> (u32, u32) { wide_to_int(f32::from_bits(a) as f64, rm, signed) }
+
+/// `to_int` of a value in double precision.
+pub fn wide_to_int(x: f64, rm: u32, signed: bool) -> (u32, u32) {
     let (lo, hi) = if signed { (i32::MIN as f64, i32::MAX as f64) } else { (0.0, u32::MAX as f64) };
     if x.is_nan() { return (if signed { i32::MAX as u32 } else { u32::MAX }, NV); }
     let r = round(x, rm);
@@ -247,6 +269,25 @@ mod tests {
         assert_eq!(from_int(-3i32 as u32, true, 0).0, f(-3.0));
     }
 
+    /// Found against QEMU (`xtensa-lx7/tests/qemu_cases.rs`): the infinity stays one and is exact.
+    /// Found against QEMU (`riscv-rv32/tests/qemu_fp.rs`), rounding ties away from zero.
+    #[test]
+    fn ties_away_from_zero() {
+        assert_eq!(div(0x2b80_8000, 0x7680_8000, 4), (1, UF | NX), "2^-150, half the least subnormal");
+        assert_eq!(div(0xab80_8000, 0x7680_8000, 4), (0x8000_0001, UF | NX));
+        assert_eq!(div(0x2b80_8000, 0x7680_8000, 0), (0, UF | NX), "to even it is zero");
+        assert_eq!(sqrt(0x3e80_0001, 4), (0x3f00_0000, NX), "a remainder that looks like half a unit");
+    }
+
+    #[test]
+    fn sums_with_infinity_are_exact() {
+        for rm in 0..5 {
+            assert_eq!(add(f(f32::INFINITY), f(1.0), rm), (f(f32::INFINITY), 0));
+            assert_eq!(sub(2, f(f32::NEG_INFINITY), rm), (f(f32::INFINITY), 0));
+            assert_eq!(fma(f(f32::INFINITY), f(-2.0), f(1.0), false, false, rm), (f(f32::NEG_INFINITY), 0));
+        }
+    }
+
     #[test]
     fn directed_rounding_and_flags() {
         let third = |rm| f32::from_bits(div(f(1.0), f(3.0), rm).0);
@@ -265,6 +306,10 @@ mod tests {
         assert_eq!(div(0x176d_82de, 0x6fd5_2fcc, 3).0, 1, "and the smallest subnormal rounding up");
         assert_eq!(mul(f(f32::MAX), f(2.0), 1), (f(f32::MAX), OF | NX), "overflow toward zero stays finite");
         assert_eq!(mul(f(f32::MAX), f(2.0), 0), (f(f32::INFINITY), OF | NX));
+        // -(MAX + 4.8e25) rounded up is -MAX and no overflow; rounded down it is (QEMU's flags)
+        assert_eq!(fma(0xcb0b_05d8, 0x5e92_63a3, 0x7f7f_ffff, false, true, 3), (0xff7f_ffff, NX));
+        assert_eq!(fma(0xcb0b_05d8, 0x5e92_63a3, 0x7f7f_ffff, false, true, 2), (0xff80_0000, OF | NX));
+        assert_eq!(fma(0xcb0b_05d8, 0x5e92_63a3, 0x7f7f_ffff, false, true, 0), (0xff7f_ffff, NX));
         assert_eq!(from_int(0x0100_0001, true, 3).0, f(16777218.0));
         assert_eq!(mul(f(f32::MIN_POSITIVE), f(0.3), 0).1, UF | NX, "tiny and inexact");
         assert_eq!(mul(f(f32::MIN_POSITIVE), f(0.75), 0).1, 0, "tiny but exact: no underflow");

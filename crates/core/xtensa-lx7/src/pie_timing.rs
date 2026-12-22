@@ -72,7 +72,12 @@ pub fn effects(p: &PieInsn, o: &Ops) -> QEffects {
         Kind::Ams(_) => { e.reads = bits(&[Qx, Qy, Qm, Qz, Qz1]); e.writes = bits(&[Qz, Qz1, Qu]); e.delayed = bits(&[Qu]); }
         Kind::Xq { store: false } => { e.reads = bits(&[Qs, Qu]); e.writes = bits(&[Qu]); }
         Kind::Xq { store: true } => e.reads = bits(&[Qs, Qv]),
-        Kind::Ldqa { .. } | Kind::LdAccx | Kind::StAccx | Kind::LdQacc { .. }
+        Kind::CmulPairs { ld, st } => {
+            e.reads = bits(&[Qx, Qy, Qz]) | if st { bits(&[Qv]) } else { 0 };
+            e.writes = bits(&[Qz]) | if ld { bits(&[Qu]) } else { 0 };
+        }
+        Kind::SrcqSt => e.reads = bits(&[Qs0, Qs1]),
+        Kind::GpioOut(_) | Kind::GpioIn | Kind::Ldqa { .. } | Kind::LdAccx | Kind::StAccx | Kind::LdQacc { .. }
         | Kind::StQacc { .. } | Kind::LdUa | Kind::StUa | Kind::Ldf { .. }
         | Kind::Stf { .. } | Kind::ZeroQacc | Kind::ZeroAccx | Kind::SrsAccx | Kind::Unimpl => {}
     }
