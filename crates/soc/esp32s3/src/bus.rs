@@ -696,7 +696,9 @@ impl SocBus {
         let pending = std::mem::take(&mut self.periph.wifi.tx_pending);
         for (slot, desc) in pending {
             let dw0 = self.read32_unpriced(desc).unwrap_or(0); let pkt = self.read32_unpriced(desc + 4).unwrap_or(0);
-            let len = ((dw0 >> 12) & 0xfff) as usize;
+            // the length counts the FCS, as the slot's PLCP LENGTH does (its field reads the same): the
+            // MAC writes it, memory holds whatever was there
+            let len = (((dw0 >> 12) & 0xfff) as usize).saturating_sub(4);
             let mut frame = Vec::with_capacity(len);
             for i in 0..len { frame.push(self.read8_unpriced(pkt + i as u32).unwrap_or(0)); }
             if self.periph.wifi.log || self.debug.has("wifi-frames") { eprintln!("[wifi] TX slot {} desc {:#010x} pkt {:#010x} {}", slot, desc, pkt, world::wifi::describe(&frame)); }
@@ -1083,7 +1085,9 @@ impl SocBus {
         if self.periph.usb_otg.frames_due > 0 { self.usb_frames(); }
         if self.periph.ble_lc.enabled() {
             // the link controller reads its event and control structures from exchange memory
+            let asserted = esp_periph::Device::irq_sources(&self.periph.ble_lc);
             self.periph.ble_lc.service(&mut self.sram, &mut self.periph.wifi.air);
+            self.irq_dirty |= esp_periph::Device::irq_sources(&self.periph.ble_lc) != asserted;
             esp_periph::Dispatch::refresh_optional(&mut self.periph, 0x31);
             let cycles = esp_soc::SocBus::cycles(self);
             self.ble.air_host_step(&mut self.periph.wifi.air, cycles, crate::periph::CPU_HZ);

@@ -9,12 +9,12 @@
 //!
 //! From the S3 on (`Rwdt::new_boot`), stage 0 lasts twice its configured value times
 //! 2^EFUSE_WDT_DELAY_SEL (0 on every chip here): "implicit multiplier applied to stage 0 timeout",
-//! which `lpwdt_ll_config_stage` and `rwdt_ll_config_stage` divide by; and FLASHBOOT_MOD_EN (CONFIG0
-//! bit 12, set at reset) runs the watchdog without EN: stage 0 alone, a system reset when it has no
+//! which `lpwdt_ll_config_stage` and `rwdt_ll_config_stage` divide by. On every chip FLASHBOOT_MOD_EN
+//! (CONFIG0 bit 12, on the ESP32 bit 10, set at reset) runs the watchdog without EN: stage 0 alone, a system reset when it has no
 //! action, until the bootloader clears it (the reset it does was seen by ESP-IDF's on-target test
 //! `do_rtc_wdt`, `esp_system/test_apps`).
 //!
-//! Not modelled: the flash-boot mode of the ESP32, the reset pulse lengths, the stage-4 pause (`PAUSE_EN` on the S31)
+//! Not modelled: the reset pulse lengths, the stage-4 pause (`PAUSE_EN` on the S31)
 //! and the super watchdog (SWD).
 use crate::rtc_cntl::{RST_RTCWDT_CPU, RST_RTCWDT_RTC, RST_RTCWDT_SYS};
 
@@ -31,26 +31,27 @@ pub struct Rwdt {
     stage: usize,
     /// a stage with the interrupt action timed out (the chip's INT_RAW bit)
     pub int_raw: bool,
-    /// it has the flash-boot mode and the doubled stage 0
-    boot: bool,
+    /// CONFIG0's FLASHBOOT_MOD_EN (0: the watchdog of the tests has none), and whether stage 0 is doubled
+    boot: u32, doubled: bool,
 }
-const FLASHBOOT_MOD_EN: u32 = 1 << 12;
 
 impl Rwdt {
     /// A watchdog with the chip's reset values of CONFIG0..4 and WPROTECT.
-    pub fn new(config: [u32; 5], wprotect: u32) -> Self { Rwdt { config, wprotect, count: 0, stage: 0, int_raw: false, boot: false } }
+    pub fn new(config: [u32; 5], wprotect: u32) -> Self { Rwdt { config, wprotect, count: 0, stage: 0, int_raw: false, boot: 0, doubled: false } }
     /// The watchdog of the S3 and later chips.
-    pub fn new_boot(config: [u32; 5], wprotect: u32) -> Self { Rwdt { boot: true, ..Self::new(config, wprotect) } }
+    pub fn new_boot(config: [u32; 5], wprotect: u32) -> Self { Rwdt { boot: 1 << 12, doubled: true, ..Self::new(config, wprotect) } }
+    /// The ESP32's watchdog.
+    pub fn new_esp32(config: [u32; 5], wprotect: u32) -> Self { Rwdt { boot: 1 << 10, ..Self::new(config, wprotect) } }
     /// Leave the flash-boot mode, as the bootloader does before it starts the application.
-    pub fn booted(&mut self) { if self.boot { self.config[0] &= !FLASHBOOT_MOD_EN; } }
+    pub fn booted(&mut self) { self.config[0] &= !self.boot; }
     fn unlocked(&self) -> bool { self.wprotect == WDT_KEY }
-    fn flash_boot(&self) -> bool { self.boot && self.config[0] & (FLASHBOOT_MOD_EN | 1 << 31) == FLASHBOOT_MOD_EN }
+    fn flash_boot(&self) -> bool { self.boot != 0 && self.config[0] & (self.boot | 1 << 31) == self.boot }
     fn enabled(&self) -> bool { self.config[0] & (1 << 31) != 0 || self.flash_boot() }
     fn action(&self, stage: usize) -> u32 {
         let a = (self.config[0] >> (28 - 3 * stage as u32)) & 7;
         match (self.flash_boot(), stage) { (false, _) => a, (true, 0) => if a == 0 { 4 } else { a }, _ => 0 }
     }
-    fn timeout(&self, stage: usize) -> u64 { u64::from(self.config[1 + stage]) << (self.boot && stage == 0) as u32 }
+    fn timeout(&self, stage: usize) -> u64 { u64::from(self.config[1 + stage]) << (self.doubled && stage == 0) as u32 }
 
     /// The register at `rel` (from CONFIG0), if it is one of the watchdog's.
     pub fn read(&self, rel: u32) -> Option<u32> {
@@ -186,7 +187,7 @@ mod tests {
     fn the_flash_boot_mode_runs_stage_zero_for_twice_its_value() {
         let mut w = Rwdt::new_boot([0, 0, 0, 0, 0], WDT_KEY);
         w.write(0x04, 15_000 >> 1);
-        w.write(0x00, 3 << 28 | FLASHBOOT_MOD_EN);
+        w.write(0x00, 3 << 28 | 1 << 12);
         assert_eq!(w.ticks_until(), Some(15_000));
         assert_eq!(w.tick(14_999), None);
         assert_eq!(w.tick(1), Some(RST_RTCWDT_SYS));

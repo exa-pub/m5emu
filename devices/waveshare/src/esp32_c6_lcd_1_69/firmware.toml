@@ -146,3 +146,27 @@ script = """
 console = ["phy mode HT20, channel 6, access point 11ax 0", "upload: connected to the sink"]
 log = ["the station's data frames by rate (Mbit/s): 72.2: "]
 notes = "The same upload through the default openwrt-ath9k access point, which is 802.11n only: the C6 associates in HT20 and sends at HT MCS 7 with the short guard interval (72.2 Mbit/s)."
+
+# ESP-IDF's own station: no published firmware for the board joins a network by itself and stays
+# idle, as a station that dozes must.
+[[firmware]]
+name = "ESP-IDF v5.5 wifi/getting_started/station (built)"
+kind = "demo"
+format = "merged-bin"
+file = "idf-wifi-station-c6.bin"
+build = "scripts/idf-example/build.sh v5.5 wifi/getting_started/station esp32c6 CONFIG_ESP_WIFI_SSID=\"M5EMU\" CONFIG_ESP_WIFI_PASSWORD=\"m5emu-wifi\" CONFIG_ESPTOOLPY_FLASHSIZE_4MB=y"
+source = "ESP-IDF v5.5's examples/wifi/getting_started/station, as the Docker image espressif/idf:v5.5 ships it"
+notes = "needs docker"
+
+[[firmware.proof]]
+device = "esp32-c6-lcd-1.69"
+name = "station-doze"
+seconds = 10
+screen = false
+script = """
+3.0 world net ping every 500
+9.0 world net ping off
+"""
+console = ["wifi station: got ip:10.0.2.15", "wifi:pm start, type: 1"]
+log = ["12 pings sent, 12 answered"]
+notes = "The associated station dozes between beacons (ESP-IDF's default modem sleep): the MAC's TBTT interrupt wakes it, the beacon's TIM tells it that the access point holds a ping for it, and it answers every one, after about a beacon interval."

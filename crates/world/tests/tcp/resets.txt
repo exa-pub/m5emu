@@ -1,0 +1,11 @@
+# Linux 6.8.0-155-generic (scripts/net-oracle/tcp.py resets)
+0.2 > S seq=0 win=5760 mss=1440
+0.2 < SA seq=0 ack=1 len=0
+20.3 > A seq=1 ack=1 win=5760
+40.4 > R seq=100 win=5760
+40.5 < A seq=1 ack=1 len=0
+60.6 > R seq=4294900000 win=5760
+80.7 > R seq=1 win=5760
+100.9 > A seq=1 ack=1 win=5760 len=5
+101.0 < R seq=1 ack=0 len=0
+121.0 end

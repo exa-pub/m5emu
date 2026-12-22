@@ -30,4 +30,11 @@ notes = "image inside: merged-binary.bin (merged, flash 16 MB)"
 [[firmware.proof]]
 name = "xiaozhi"
 seconds = 15
+screen = false
+notes = "The first start saves the Wi-Fi calibration to flash; the RGB driver's bounce-buffer interrupts wait meanwhile, and one lost leaves the picture 20 lines up for good (esp_lcd_panel_rgb.c without RESTART_IN_VSYNC), here as on a board: `screen` looks before it."
 console = ["GT911: TouchPad_ID:0x39,0x31,0x31", "BoxAudioCodec: BoxAudioDevice initialized", "WifiConfigurationAp: Access Point started with SSID Xiaozhi-3502", "WaveshareEsp32s3TouchLCD4b: Touch panel initialized successfully"]
+
+[[firmware.proof]]
+name = "screen"
+seconds = 3.4
+console = ["WaveshareEsp32s3TouchLCD4b: Touch panel initialized successfully"]

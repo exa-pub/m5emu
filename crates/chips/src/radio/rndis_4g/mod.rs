@@ -530,7 +530,9 @@ mod tests {
         bootp.extend_from_slice(&[53, 1, 1, 255]);
         let mut udp = vec![0, 68, 0, 67]; udp.extend(((8 + bootp.len()) as u16).to_be_bytes()); udp.extend([0, 0]); udp.extend(&bootp);
         let mut ip = vec![0x45, 0, 0, 0, 0, 0, 0, 0, 64, 17, 0, 0, 0, 0, 0, 0, 255, 255, 255, 255];
-        let total = (20 + udp.len()) as u16; ip[2..4].copy_from_slice(&total.to_be_bytes()); ip.extend(&udp);
+        let total = (20 + udp.len()) as u16; ip[2..4].copy_from_slice(&total.to_be_bytes());
+        let sum = ip.chunks(2).map(|w| u32::from(w[0]) << 8 | u32::from(w[1])).sum::<u32>();
+        let check = !((sum & 0xffff) + (sum >> 16)) as u16; ip[10..12].copy_from_slice(&check.to_be_bytes()); ip.extend(&udp);
         let mut eth = vec![0xff; 6]; eth.extend(HOST_MAC); eth.extend([8, 0]); eth.extend(ip);
         let mut m = le(&[MSG_PACKET, (PACKET_HEADER + eth.len()) as u32, 36, eth.len() as u32, 0, 0, 0, 0, 0, 0, 0]);
         m.extend(&eth);

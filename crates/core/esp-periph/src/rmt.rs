@@ -114,6 +114,17 @@ pub struct RmtTxCh {
     fifo: VecDeque<u32>, lap: Vec<u32>, armed: bool,
 }
 impl RmtTxCh {
+    /// (high, low) times of the carrier (CARRIER_EN), its ticks those of the unit's clock.
+    fn carrier_times(&self, clock: f64) -> Option<(u64, u64)> {
+        let time = |ticks: u32| ((f64::from(ticks) + 1.0) * clock) as u64;
+        (self.conf0 & (1 << 21) != 0).then(|| (time(self.carrier >> 16), time(self.carrier & 0xffff))).filter(|&(h, l)| h > 0 && l > 0)
+    }
+    /// The idle level (IDLE_OUT_LV 5) from `at` on, with the carrier unless CARRIER_EFF_EN (20)
+    /// keeps that to the data.
+    fn idle(&self, at: u64, clock: f64) -> (u64, bool, Option<(u64, u64)>) {
+        let level = self.conf0 & (1 << 5) != 0;
+        (at, level, self.carrier_times(clock).filter(|_| self.conf0 & (1 << 20) == 0 && level == (self.conf0 & (1 << 22) != 0)))
+    }
     /// The output's next change up to `now`: from the plan, or the carrier's.
     fn next_level(&mut self, now: u64) -> Option<(u64, bool)> {
         next_level(&mut self.plan, &mut self.chop, &mut self.chop_level, &mut self.level, now)
@@ -138,6 +149,13 @@ pub fn next_level(plan: &mut VecDeque<(u64, bool, Option<(u64, u64)>)>, chop: &m
         *chop = carrier.map(|(on, off)| (at + on, on, off));
         *chop_level = to;
         if to != *level { *level = to; return Some((at, to)); }
+    }
+}
+/// Pass over the whole carrier cycles up to `now` of an output whose edges nobody asks for.
+pub fn skip_carrier(plan: &VecDeque<(u64, bool, Option<(u64, u64)>)>, chop: &mut Option<(u64, u64, u64)>, now: u64) {
+    if let Some((at, on, off)) = chop {
+        let end = plan.front().map_or(now, |p| p.0.min(now));
+        *at += end.saturating_sub(*at) / (*on + *off) * (*on + *off);
     }
 }
 #[derive(emu_snap::Snap)]
@@ -237,6 +255,7 @@ impl Rmt {
             0x0..=0xc => { let n = ((off) / 4) as usize; let c = &mut self.ch[n]; if c.wr < RMT_MEM_WORDS { self.mem[n * RMT_MEM_WORDS + c.wr] = v; c.wr += 1; } }
             0x20..=0x2c => {
                 let n = ((off - 0x20) / 4) as usize;
+                let clock = self.clock_cycles();
                 let c = &mut self.ch[n];
                 c.conf0 = v & !(1 << 7);   // TX_STOP is a command, not state: a read-modify-write after a stop must not stop the next start
                 if v & (1 << 2) != 0 { c.wr = 0; }                          // APB_MEM_RST
@@ -244,7 +263,7 @@ impl Rmt {
                 if v & (1 << 1) != 0 { c.rd = 0; c.mem_empty = false; c.end_pending = false; }      // MEM_RD_RST
                 // TX_STOP, and the idle level (IDLE_OUT_EN 6, IDLE_OUT_LV 5) while nothing is sent
                 if v & (1 << 7) != 0 { c.running = false; c.armed = false; c.plan.clear(); c.chop = None; }
-                if !c.running && v & (1 << 6) != 0 { let level = v & (1 << 5) != 0; if c.plan.is_empty() && c.level != level { c.plan.push_back((self.now, level, None)); } }
+                if !c.running && v & (1 << 6) != 0 { let level = v & (1 << 5) != 0; if c.plan.is_empty() && c.level != level { let idle = c.idle(self.now, clock); c.plan.push_back(idle); } }
                 self.running = (self.running & !(1 << n)) | ((c.running as u8) << n);
                 if v & (1 << 0) != 0 {                                      // TX_START
                     // with TX_SIM_EN (4) the channels it selects (3:0) start together, once the last is told to
@@ -284,8 +303,7 @@ impl Rmt {
             if !c.running { continue; }
             c.acc_cycles += cycles as i64;
             let cycles_per_tick = ((clock * match c.conf0 >> 8 & 0xff { 0 => 256.0, d => f64::from(d) }).round() as i64).max(1);
-            // (high, low) times of the carrier, in ticks of the unit's clock
-            let carrier = (c.conf0 & (1 << 21) != 0).then(|| (((f64::from(c.carrier >> 16) + 1.0) * clock) as u64, ((f64::from(c.carrier & 0xffff) + 1.0) * clock) as u64)).filter(|&(h, l)| h > 0 && l > 0);
+            let carrier = c.carrier_times(clock);
             let mem_words = (((c.conf0 >> 16) & 0xf).max(1) as usize) * RMT_MEM_WORDS;
             let base = n * RMT_MEM_WORDS;
             let mut guard = 0;
@@ -312,7 +330,7 @@ impl Rmt {
                         continue;
                     }
                     c.running = false;
-                    if c.conf0 & (1 << 6) != 0 { c.plan.push_back((self.now - c.acc_cycles as u64, c.conf0 & (1 << 5) != 0, None)); }
+                    if c.conf0 & (1 << 6) != 0 { let idle = c.idle(self.now - c.acc_cycles as u64, clock); c.plan.push_back(idle); }
                     self.int_raw |= 1 << n;
                     self.tx_count += 1;
                     self.done.push((n, std::mem::take(&mut c.bits)));
@@ -357,6 +375,7 @@ impl Rmt {
             if !c.running { self.running &= !(1 << n); }
         }
         for n in 0..4 {
+            if self.followed & 1 << n == 0 { let c = &mut self.ch[n]; skip_carrier(&c.plan, &mut c.chop, self.now); }
             while let Some((at, level)) = self.ch[n].next_level(self.now) {
                 if self.followed & 1 << n != 0 && self.edges.len() < crate::fabric::MAX_EDGES { self.edges.push(Edge { ago_ps: ((self.now - at) as u128 * 1_000_000_000_000 / self.cpu_hz as u128) as u64, out: n as u32, level }); }
             }

@@ -9,6 +9,7 @@
 use crate::radio::Ieee802154;
 use crate::wifi::{ModemBb, WifiMac};
 use emu_core::{ClockDomain, ClockTree};
+use esp_periph::mac_time::MacTimeBlock;
 use esp_periph::regi2c::AnalogRegs;
 use esp_periph::{device_set, mmio, Device, DeviceSet, Dispatch, Misc, RegRam, WriteEffect, NO_SOURCE};
 use esp_periph::{Aes, Efuse, Gdma, Gpio, GpSpi, Ledc, LedcLayout, Mcpwm, Rsa, Sha, SpiMem, Systimer, TimerGroup, Uart, UartLayout, UsbSerialJtag};
@@ -417,6 +418,8 @@ pub struct Peripherals {
     pub modem_bb: ModemBb,
     /// the 802.11 MAC, as far as the WiFi library has asked for it (`wifi.rs`)
     pub wifi_mac: WifiMac,
+    /// the MAC's TSF, TBTT and TSF timers
+    pub wifi_time: MacTimeBlock,
     /// the SDIO slave: the far end of a host's SD slot when the chip is a co-processor
     pub sdio: esp_periph::sdio_slave::SdioSlave,
     /// the BLE controller's block cipher (0x600A9400, `ble_sec.rs`)
@@ -486,6 +489,7 @@ device_set! { Peripherals; inline always; clock: (clock) CPU_HZ, [(ClockDomain::
     0xa1 "BLE_BB" optional (ble_bb) => [src::BT_MAC];
     0xa3 "IEEE802154" (radio) => [src::ZB_MAC];
     0xa4 "WIFI_MAC" (wifi_mac) => [src::WIFI_MAC];
+    0xad "WIFI_TIME" (wifi_time) => [src::WIFI_PWR];
     0xa9 "BLE_SEC" (ble_sec) delta -0x400 @ 0x400..=0x4ff => [];
     0xae "MODEM_LP_TIMER" (modem_lp_timer) @ 0x000..=0x7ff => [];
     0xaf "I2C_ANA_MST" (ana_mst) delta -0x800 @ 0x800..=0xfff => [];
@@ -527,7 +531,7 @@ impl Peripherals {
             spi0: SpiMemC6({ let mut s = SpiMem::new(false); s.has_psram = false; s }),
             spi1: SpiMemC6({ let mut s = SpiMem::new(true); s.has_psram = false; s }),   // no PSRAM on the C6
             sha: Sha::new(), aes: Aes::new(), rsa: Rsa::new(), ecc: esp_periph::ecc::Ecc::new(esp_periph::ecc::ECC_C6),
-            rmt: RmtC6::new(CPU_HZ), gdma: GdmaC6::new(), spi2: GpSpi::new(), radio: Ieee802154::new(), modem_bb: ModemBb::new(), wifi_mac: WifiMac::new(), sdio: esp_periph::sdio_slave::SdioSlave::new(esp_periph::sdio_slave::link()), ble_sec: crate::ble_sec::BleSec::new(), modem_lp_timer: crate::modem_lp_timer::ModemLpTimer::new(CPU_HZ / 10 / 100_000, crate::modem_lp_timer::ARM_C6), ble_bb: crate::ble_bb::BleBb::new(CPU_HZ / 10 / 1_000_000),
+            rmt: RmtC6::new(CPU_HZ), gdma: GdmaC6::new(), spi2: GpSpi::new(), radio: Ieee802154::new(), modem_bb: ModemBb::new(), wifi_mac: WifiMac::new(), wifi_time: MacTimeBlock::new(&esp_periph::mac_time::C6, CPU_HZ), sdio: esp_periph::sdio_slave::SdioSlave::new(esp_periph::sdio_slave::link()), ble_sec: crate::ble_sec::BleSec::new(), modem_lp_timer: crate::modem_lp_timer::ModemLpTimer::new(CPU_HZ / 10 / 100_000, crate::modem_lp_timer::ARM_C6), ble_bb: crate::ble_bb::BleBb::new(CPU_HZ / 10 / 1_000_000),
             intmtx: IntMatrix::new(), intc: Intc::new(), cache: Cache::new(), lpsys: LpSys::new(), pmu: esp_periph::pmu::Pmu::new(esp_periph::pmu::PMU_C6), pau: esp_periph::regdma::Pau::new(esp_periph::regdma::PAU_C6), pmu_events: 0, pcr: Pcr::new(), ana_mst: AnaMst::new(), assist_debug: AssistDebug::new(),
             rng: Rng::new(), cpu_sub: RegRam::new(),
             misc: Misc::new(), spi_exec: false, clock: Self::new_clock(),

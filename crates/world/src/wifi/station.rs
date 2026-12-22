@@ -6,6 +6,7 @@ use super::rate::{mediatek_rate_set, rate_set, Agbs, Minstrel, RateCtl, Stage, S
 use std::collections::VecDeque;
 use super::{data_to_eth, is_beacon, AirFrame, ApConfig, VirtualAp};
 use crate::air::{Air, Phy, Ppdu, PpduId, RxMeta, RxView, TxOutcome, TxVector};
+use crate::capture::{self, Direction, WifiFrame};
 use crate::clock::SplitMix64;
 use crate::radio::{wall_loss, Interferer, Medium, PathLoss, Pos, Source, SourceKind, Track, Wall};
 use crate::net::{nat::Nat, VirtualNet};
@@ -201,7 +202,9 @@ const STA_TRIES: u32 = 7;
 
 /// A PPDU of the access point's, from the moment it is chosen until its end.
 #[derive(Clone, Debug, emu_snap::Snap)]
-struct OnAir { id: PpduId, mpdus: Vec<Vec<u8>>, kind: Kind, phy: Phy, end_us: u64, from: usize }
+struct OnAir { id: PpduId, mpdus: Vec<Vec<u8>>, kind: Kind, phy: Phy, start_us: u64, end_us: u64, from: usize,
+               /// the RTS/CTS before it, at this rate
+               rts: Option<Phy> }
 
 /// Counts of what happened on the air.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, emu_snap::Snap)]
@@ -376,10 +379,14 @@ impl Station {
             self.stats.aqm_drops += 1;
         }
     }
-    /// Whether anything waits to go on the air now (not counting beacons).
-    fn backlog(&self) -> bool {
-        self.retry.is_some() || self.bar.is_some() || !self.txq.is_empty() || !self.eth_rx.is_empty() || self.ap.as_ref().is_some_and(|ap| !ap.queue.is_empty())
-            || self.others.iter().any(|ap| !ap.queue.is_empty())
+    /// When the first of what waits to go on the air may go (0: now), beacons not counted. What is
+    /// held for a dozing station waits for its PS-Poll, a frame that says it is awake, or a DTIM
+    /// beacon: until one comes it is no reason to look at the air again.
+    fn backlog(&self) -> Option<u64> {
+        if self.retry.is_some() || self.bar.is_some() || !self.eth_rx.is_empty() || !self.txq.is_empty() && (!self.sta_ps || self.ps_polls > 0) { return Some(0); }
+        let held = |f: &[u8]| self.sta_ps && f.len() >= 24 && f[0] & 0x0c == 0x08 && if f[4] & 1 != 0 { !self.group_release } else { self.ps_polls == 0 };
+        let serving = self.ap.iter().flat_map(|ap| &ap.queue).filter(|a| !held(&a.frame));
+        serving.chain(self.others.iter().flat_map(|ap| &ap.queue)).map(|a| a.at_us).min()
     }
     /// What the network sent goes to the access point: QoS data for the station into its queue
     /// (and, the first time, an ADDBA request for an HT station), the rest as single frames. In
@@ -468,6 +475,7 @@ impl Station {
         if self.on_air.is_some() || now_us < self.medium_free_us { return; }
         if rx.paced && rx.free_descriptors == 0 && now_us.wrapping_sub(self.last_rx_us) < RX_STALL_US { return; }
         self.ingest(now_us);
+        if (self.sta_ps || !self.txq.is_empty() || self.bar.is_some() || self.series.is_some()) && self.ap.as_ref().is_some_and(|ap| ap.state != super::StaState::Associated) { self.forget_data(); }
         let mut from = 0;
         // a try at a fallback entry of the series goes behind an RTS/CTS exchange where the profile
         // says so
@@ -546,19 +554,32 @@ impl Station {
             rts = self.rts(n, 0);
             (self.txq.iter().take(n).map(|m| m.frame.clone()).collect(), Kind::Queue { n, rate }, phy)
         } else { return };
+        // the Retry bit of what goes again (9.2.4.1.6), and the Duration of the response (9.2.5.2)
+        let mut mpdus = mpdus;
+        let duration = match &kind { Kind::Single { unicast: false, .. } => 0, _ if mpdus.len() > 1 || matches!(kind, Kind::Bar { .. }) => block_ack_us(phy), _ => ack_us(phy) } as u16;
+        for (i, m) in mpdus.iter_mut().enumerate() {
+            let again = match &kind {
+                Kind::Single { tries, .. } => *tries > 0,
+                Kind::Queue { .. } => self.txq[i].tries > 0 || self.series.as_ref().is_some_and(|s| s.sent > 0),
+                Kind::Bar { .. } => self.bar_tries > 0,
+            };
+            if again { m[1] |= 0x08; }
+            m[2..4].copy_from_slice(&duration.to_le_bytes());
+        }
         let len = if mpdus.len() > 1 { ampdu_length(mpdus.iter().map(|m| m.len() + 4)) } else { mpdus[0].len() + 4 };
         let start = now_us.max(self.medium_free_us + aifs_us(self.profile().aifsn) + Self::backoff_us(&mut self.ap_backoff, self.cw));
         let start = start.max(self.busy_until(start));
         // the RTS, SIFS, the station's CTS at the same rate (the ESP32 answers one while its ring
         // is full, MicroStation's capture), SIFS
         let rts_us = rts.map_or(0, |r| airtime_us(r, RTS_BYTES) + super::phy::SIFS_US + airtime_us(r, ACK_BYTES) + super::phy::SIFS_US);
-        let end_us = start + rts_us + airtime_us(phy, len);
+        let start_us = start + rts_us;
+        let end_us = start_us + airtime_us(phy, len);
         let unicast = !matches!(kind, Kind::Single { unicast: false, .. });
         // the medium carries the PPDU and the station's ACK or BlockAck
-        self.medium_free_us = end_us + if !unicast { 0 } else if mpdus.len() > 1 { block_ack_us(phy) } else { ack_us(phy) };
+        self.medium_free_us = end_us + if !unicast { 0 } else if mpdus.len() > 1 || matches!(kind, Kind::Bar { .. }) { block_ack_us(phy) } else { ack_us(phy) };
         if mpdus.len() > 1 { self.stats.ampdus += 1; self.stats.ampdu_mpdus += mpdus.len() as u64; }
         self.next_id += 1;
-        self.on_air = Some(OnAir { id: self.next_id, mpdus, kind, phy, end_us, from });
+        self.on_air = Some(OnAir { id: self.next_id, mpdus, kind, phy, start_us, end_us, from, rts });
     }
 
     /// What the station's MAC took of the PPDU: an ACK or a (partial) BlockAck when it took
@@ -735,6 +756,12 @@ impl Station {
         (0..self.ap_count()).filter(|&i| i != of).filter_map(|i| self.ap_ref(i))
             .filter(|ap| ap.enabled && ap.cfg.ssid == me.cfg.ssid).map(|ap| ap.neighbor_element(preference.then_some(255))).collect()
     }
+    /// The station left its access point or came to another: what waited for it is gone, and it
+    /// starts awake.
+    fn forget_data(&mut self) {
+        self.txq.clear(); self.retry = None; self.bar = None; self.bar_tries = 0; self.bar_pending = None; self.series = None; self.rc = None;
+        self.sta_ps = false; self.ps_polls = 0;
+    }
     fn deliver_to_ap(&mut self, i: usize, frame: &[u8], end: u64) -> Option<Vec<u8>> {
         // an 802.11k Neighbor Report Request (Radio Measurement action 4) to an access point that
         // offers neighbour reports: the response lists the other access points of its SSID
@@ -747,11 +774,11 @@ impl Station {
         if i > 0 && self.others[i - 1].state == super::StaState::Associated {
             let new = self.others.remove(i - 1);
             if let Some(mut old) = self.ap.replace(new) {
-                old.state = super::StaState::Idle; old.ba = super::BaState::None; old.wpa.state = super::WpaState::Idle; old.eapol_retry_at = None;
+                old.forget_station();
                 self.others.push(old);
             }
             // the data path starts again with the new access point
-            self.txq.clear(); self.retry = None; self.bar = None; self.bar_tries = 0; self.bar_pending = None; self.series = None; self.rc = None;
+            self.forget_data();
             if self.log_air { eprintln!("[air] {end} us: associated with {}", self.ap.as_ref().map_or("?", |ap| ap.name.as_str())); }
             return None;
         }
@@ -774,7 +801,7 @@ impl Station {
     /// - `pathloss tgax` or `pathloss logdist N`;
     /// - `medium off`: back to the fixed link;
     /// - `ap NAME [ssid=S] [psk=P] [chan=N] [profile=P] [at X,Y]`: another access point (the
-    ///   serving one is AP1), `ap NAME off|on`, `ap NAME deauth [reason=N]`, `ap NAME btm TARGET [disassoc=N]`, `move ap NAME to X,Y`;
+    ///   serving one is AP1), `ap NAME off|on`, `ap NAME deauth [reason=N]`, `ap NAME rekey`, `ap NAME btm TARGET [disassoc=N]`, `move ap NAME to X,Y`;
     /// - `net captive on|off`: a captive portal in front of the network.
     ///
     /// The first command makes the medium: the access point at the origin, the device 2 m east.
@@ -863,6 +890,11 @@ impl Station {
                 let ap = self.ap_named(name).ok_or_else(|| format!("no access point {name}"))?;
                 ap.deauth(reason, now_us);
                 Ok(format!("{name} deauthenticates the station, reason {reason}"))
+            }
+            ["ap", name, "rekey"] => {
+                let ap = self.ap_named(name).ok_or_else(|| format!("no access point {name}"))?;
+                ap.rekey_group(now_us)?;
+                Ok(format!("{name} gives the station a new group key"))
             }
             ["ap", name, args @ ..] if *name != "at" => {
                 // `ap NAME [ssid=S] [psk=P] [chan=N] [profile=P] [at X,Y]`: a new access point, or
@@ -1059,6 +1091,77 @@ impl Station {
     }
 }
 
+/// The frames of the captured air (`capture`): those the access point and the station send, and
+/// the control frames the model knows only as outcomes and airtime.
+impl Station {
+    fn air_info(at_us: u64, dir: Direction, phy: Phy, channel: u8, rssi_dbm: i8, noise_dbm: i8) -> WifiFrame { WifiFrame { at_us, dir, phy, channel, rssi_dbm, noise_dbm, ampdu: None } }
+    /// The RSSI and noise of the link to access point `i` at `at_us`.
+    fn link_level(&self, i: usize, channel: u8, at_us: u64) -> (i8, i8) {
+        let Some(ap) = self.ap_ref(i) else { return (0, NOISE_FLOOR_DBM) };
+        match &self.medium {
+            Some(m) => (m.rssi_on_dbm(&ap.at, channel, at_us).round().clamp(-127.0, 0.0) as i8, m.noise_dbm(channel, at_us).round().clamp(-127.0, 0.0) as i8),
+            None => (ap.cfg.rssi_dbm, NOISE_FLOOR_DBM),
+        }
+    }
+    /// An ACK or a CTS to `ra` (IEEE 802.11-2020 9.3.1.3, 9.3.1.4).
+    fn response(kind: u8, ra: &[u8]) -> Vec<u8> { let mut f = vec![kind, 0, 0, 0]; f.extend_from_slice(ra); f }
+    /// A PPDU of the access point's, the RTS and the station's CTS before it.
+    fn capture_ppdu(&self, p: &OnAir, channel: u8, rssi: i8, noise: i8) {
+        let Some(ap) = self.ap_ref(p.from) else { return };
+        if let (Some(r), Some(ra)) = (p.rts, p.mpdus[0].get(4..10)) {
+            let cts_us = p.start_us - super::phy::SIFS_US - airtime_us(r, ACK_BYTES);
+            let mut rts = Self::response(0xb4, ra);
+            rts.extend_from_slice(&ap.cfg.bssid);
+            capture::wifi(Self::air_info(cts_us - super::phy::SIFS_US - airtime_us(r, RTS_BYTES), Direction::ToDevice, r, channel, rssi, noise), &rts, None);
+            capture::wifi(Self::air_info(cts_us, Direction::FromDevice, r, channel, rssi, noise), &Self::response(0xc4, &ap.cfg.bssid), None);
+        }
+        for (i, m) in p.mpdus.iter().enumerate() {
+            let ampdu = (p.mpdus.len() > 1).then_some((p.id as u32, i + 1 == p.mpdus.len()));
+            capture::wifi(WifiFrame { ampdu, ..Self::air_info(p.start_us, Direction::ToDevice, p.phy, channel, rssi, noise) }, m, ap.air_key(m));
+        }
+    }
+    /// The station's ACK or BlockAck a SIFS after the PPDU, before the queue forgets it.
+    fn capture_response(&self, kind: &Kind, accepted: u64, end_us: u64, phy: Phy) {
+        let from = if matches!(kind, Kind::Single { .. }) { self.retry_from } else { 0 };
+        let Some(ap) = self.ap_ref(from).filter(|_| accepted != 0) else { return };
+        let block_ack = |ssn: u16, bitmap: u64| {
+            let mut f = Self::response(0x94, &ap.cfg.bssid);
+            f.extend_from_slice(&ap.sta);
+            f.extend_from_slice(&0x0004u16.to_le_bytes());                     // compressed bitmap, TID 0
+            f.extend_from_slice(&(ssn << 4).to_le_bytes());
+            f.extend_from_slice(&bitmap.to_le_bytes());
+            f
+        };
+        let f = match kind {
+            Kind::Single { unicast: false, .. } => return,
+            Kind::Bar { ssn } => block_ack(*ssn, 0),
+            Kind::Queue { n, .. } if *n > 1 => {
+                let seqs: Vec<u16> = self.txq.iter().take(*n).filter_map(|m| m.seq).collect();
+                let Some(&first) = seqs.first() else { return };
+                let bitmap = seqs.iter().enumerate().filter(|(i, _)| accepted & (1 << i) != 0).fold(0u64, |b, (_, s)| b | 1u64.checked_shl((s.wrapping_sub(first) & 0xfff) as u32).unwrap_or(0));
+                block_ack(first, bitmap)
+            }
+            _ => Self::response(0xd4, &ap.cfg.bssid),
+        };
+        let channel = ap.cfg.channel;
+        let (rssi, noise) = self.link_level(from, channel, end_us);
+        capture::wifi(Self::air_info(end_us + super::phy::SIFS_US, Direction::FromDevice, super::phy::response_phy(phy), channel, rssi, noise), &f, None);
+    }
+    /// A try of the station's, and the access point's ACK when it got it.
+    #[allow(clippy::too_many_arguments)]
+    fn capture_station_frame(&self, frame: &[u8], phy: Phy, channel: u8, start_us: u64, end_us: u64, target: Option<usize>, acked: bool) {
+        let (rssi, noise) = self.link_level(target.unwrap_or(0), channel, end_us);
+        let key = target.and_then(|i| self.ap_ref(i)).and_then(|ap| ap.wpa.tk.as_ref());
+        let mut frame = frame.to_vec();
+        // the MAC writes the Duration of a unicast frame (a PS-Poll has the AID there)
+        if target.is_some() && frame.len() >= 24 { frame[2..4].copy_from_slice(&(ack_us(phy) as u16).to_le_bytes()); }
+        capture::wifi(Self::air_info(start_us, Direction::FromDevice, phy, channel, rssi, noise), &frame, key);
+        if let (true, Some(ta)) = (acked, frame.get(10..16)) {
+            capture::wifi(Self::air_info(end_us + super::phy::SIFS_US, Direction::ToDevice, super::phy::response_phy(phy), channel, rssi, noise), &Self::response(0xd4, ta), None);
+        }
+    }
+}
+
 impl Air for Station {
     /// The end of the PPDU on the air; else, once the medium is idle, whatever the access point
     /// has queued and the network has sent, and otherwise the next beacon; and the network's next
@@ -1071,7 +1174,10 @@ impl Air for Station {
         };
         let rx = match (&self.on_air, &self.ap) {
             (Some(p), _) => Some(p.end_us),
-            (None, Some(ap)) => Some(self.medium_free_us.max(if self.backlog() { 0 } else { self.others.iter().filter(|o| o.enabled).map(|o| o.next_beacon_us).fold(ap.next_beacon_us, u64::min) })),
+            (None, Some(ap)) => {
+                let timer = self.others.iter().filter(|o| o.enabled).map(VirtualAp::timer_us).fold(ap.timer_us(), u64::min);
+                Some(self.medium_free_us.max(self.backlog().map_or(timer, |t| t.min(timer))))
+            }
             (None, None) => None,
         };
         match (rx, net) { (Some(a), Some(b)) => Some(a.min(b)), (a, b) => a.or(b) }
@@ -1107,6 +1213,7 @@ impl Air for Station {
             self.stats.coex_lost += 1;
             arrived.clear();
         }
+        if capture::on() { self.capture_ppdu(&p, channel, rssi_dbm, noise_dbm); }
         let ampdu = (p.mpdus.len() > 1).then_some((p.mpdus.len() as u8, 0));
         let meta = RxMeta { rssi_dbm, noise_dbm, phy: p.phy, ampdu, channel, secondary: 0, timestamp_us: p.end_us };
         // a single frame that fails goes again first
@@ -1127,10 +1234,12 @@ impl Air for Station {
         let Some((id, kind, end, phy)) = self.delivered.take() else { return };
         if id != ppdu { return; }
         // the adapter's bitmap counts the MPDUs that arrived; back to their places in the PPDU
-        let accepted = std::mem::take(&mut self.arrived).iter().enumerate().filter(|(k, _)| accepted & (1 << k) != 0).fold(0u64, |a, (_, &i)| a | 1 << i);
+        let arrived = std::mem::take(&mut self.arrived);
+        let accepted = arrived.iter().enumerate().filter(|(k, _)| accepted & (1 << k) != 0).fold(0u64, |a, (_, &i)| a | 1 << i);
         // a frame that arrived, or ran out of tries, does not go again
         let max_tries = self.profile().single_tries();
         if let Kind::Single { tries, .. } = kind { if accepted & 1 != 0 || tries + 1 >= max_tries { self.retry = None; } else if let Some(r) = &mut self.retry { r.1 = tries + 1; } }
+        if capture::on() { self.capture_response(&kind, accepted, end, phy); }
         self.settle(kind, accepted, end, phy);
     }
 
@@ -1171,6 +1280,7 @@ impl Air for Station {
             let start = start.max(self.busy_until(start));
             let end = start + airtime_us(phy, frame.len() + 4);
             let ok = target_on && self.medium.as_mut().is_none_or(|m| m.arrives(&track, phy, channel, frame.len() + 4, end)) || !unicast;
+            if capture::on() { self.capture_station_frame(frame, phy, channel, start, end, target, unicast && ok); }
             self.medium_free_us = end + if unicast && ok { ack_us(phy) } else if unicast { super::phy::SIFS_US + SLOT_US + 25 } else { 0 };
             // a MAC whose transmit vector the chip decoded tries once and reports the outcome: its
             // library retries itself (`lmacProcessAckTimeout` -> `lmacProcessShortRetryFail` /
@@ -1258,6 +1368,27 @@ fn nothing_due(l: &Station, t: u64) -> bool { l.next_event_us().is_none_or(|e| t
 fn link_state(l: &Station) -> (u64, usize, (u64, u64, u64), u16, usize, u64, u64, bool) {
     let ap = l.ap().unwrap();
     (ap.next_beacon_us, ap.queue.len(), ap.stats, ap.seq, l.eth_rx.len(), l.last_rx_us, l.medium_free_us, l.on_air.is_some())
+}
+
+/// Data held for a dozing station is no event until the station asks for it, and a station that
+/// comes again finds none of what waited for it before.
+#[test]
+fn held_data_waits_without_events_and_goes_with_the_station() {
+    let mut l = Station::default();
+    l.attach(Some(VirtualAp::new(config(), false)), None);
+    let sta = [2, 3, 4, 5, 6, 7];
+    { let ap = l.ap_mut().unwrap(); ap.state = super::super::StaState::Associated; ap.sta = sta; }
+    l.sta_ps = true;
+    let mut data = vec![0x08, 2, 0, 0]; data.extend_from_slice(&sta); data.resize(60, 0);
+    l.ap_mut().unwrap().queue.push(AirFrame { at_us: 0, frame: data });
+    assert_eq!(l.next_event_us(), Some(100_000), "the next beacon");
+    l.ps_polls = 1;
+    assert_eq!(l.next_event_us(), Some(0));
+    l.ps_polls = 0;
+    let mut auth = vec![0xb0, 0, 0, 0]; auth.extend_from_slice(&config().bssid); auth.extend_from_slice(&sta); auth.extend_from_slice(&config().bssid);
+    auth.extend_from_slice(&[0, 0, 0, 0, 1, 0, 0, 0]);
+    l.station_tx(&auth, TxVector::default(), 1_000);
+    assert_eq!(l.ap().unwrap().queue.iter().map(|a| a.frame[0]).collect::<Vec<_>>(), [0xb0], "only the answer waits");
 }
 
 #[test]
@@ -1425,7 +1556,7 @@ struct Seen { end_us: u64, seqs: Vec<u16>, bar: Option<u16>, accepted: u64 }
 fn run_station(l: &mut Station, hold: (u64, u64), room: u32, until: u64) -> Vec<Seen> {
     let mut seen = Vec::new();
     let mut t = 0;
-    while t < until && (l.backlog() || l.on_air.is_some()) {
+    while t < until && (l.backlog().is_some() || l.on_air.is_some()) {
         let held = (hold.0..hold.1).contains(&t);
         let view = RxView { free_descriptors: if held { 0 } else { room }, free_bytes: 0, paced: false };
         if !nothing_due(l, t) {
@@ -1611,7 +1742,7 @@ fn a_block_ack_req_names_the_window_start() {
 fn rates_seen(l: &mut Station, hold: (u64, u64), until: u64) -> Vec<(u64, u32, bool)> {
     let mut out = Vec::new();
     let mut t = 0;
-    while t < until && (l.backlog() || l.on_air.is_some()) {
+    while t < until && (l.backlog().is_some() || l.on_air.is_some()) {
         let held = (hold.0..hold.1).contains(&t);
         let view = RxView { free_descriptors: if held { 0 } else { 64 }, free_bytes: 0, paced: false };
         if !nothing_due(l, t) {
@@ -1660,7 +1791,7 @@ fn mediatek_falls_per_mpdu_and_gives_the_frames_of_an_a_mpdu_up_one_at_a_time() 
     let hold = 300_000;
     let mut seen = Vec::new();
     let mut t = 0;
-    while t < 2_000_000 && (l.backlog() || l.on_air.is_some()) {
+    while t < 2_000_000 && (l.backlog().is_some() || l.on_air.is_some()) {
         let held = t < hold;
         let view = RxView { free_descriptors: if held { 0 } else { 64 }, free_bytes: 0, paced: false };
         if !nothing_due(&l, t) {
@@ -1804,18 +1935,24 @@ fn an_enterprise_access_point_reports_neighbours_and_asks_for_a_transition() {
 
 impl crate::ble::BleAir for Station {
     fn ble_heard(&mut self, channel: u8, from_us: u64, to_us: u64) -> Vec<crate::ble::Heard> {
-        match &self.medium { Some(m) if !self.ble.peers.is_empty() => self.ble.heard(m, channel, from_us, to_us), _ => Vec::new() }
+        let heard = match &self.medium { Some(m) if !self.ble.peers.is_empty() => self.ble.heard(m, channel, from_us, to_us), _ => Vec::new() };
+        if capture::on() { for h in &heard { self.ble.capture_adv(h); } }
+        heard
     }
     fn ble_scan_request(&mut self, peer: usize, channel: u8, now_us: u64) -> Option<crate::ble::Heard> {
         let m = self.medium.as_mut()?;
-        self.ble.scan_request(m, peer, channel, now_us)
+        let h = self.ble.scan_request(m, peer, channel, now_us);
+        if let (true, Some(h)) = (capture::on(), &h) { self.ble.capture_adv(h); }
+        h
     }
     fn ble_device_tx(&mut self, channel: u8, pdu: &[u8], now_us: u64) { self.ble.device_tx(self.medium.as_mut(), channel, pdu, now_us) }
     fn ble_central_rssi(&mut self, now_us: u64) -> Option<f64> { self.ble.central_rssi(self.medium.as_ref()?, now_us) }
     fn ble_radio(&mut self, from_us: u64, to_us: u64, scan: bool) { self.ble.radio(from_us, to_us, scan) }
     fn ble_granted(&mut self, from_us: u64, to_us: u64) -> bool { self.ble.granted(from_us, to_us) }
     fn ble_adv_response(&mut self, channel: u8, pdu: &[u8], end_us: u64) -> Option<crate::ble::Heard> {
-        self.ble.adv_response(self.medium.as_mut()?, channel, pdu, end_us)
+        let h = self.ble.adv_response(self.medium.as_mut()?, channel, pdu, end_us);
+        if let (true, Some(h)) = (capture::on(), &h) { self.ble.capture_adv(h); }
+        h
     }
     fn ble_conn_rx(&mut self, channel: u8, from_us: u64, to_us: u64) -> Option<crate::ble::Heard> {
         self.ble.conn_rx(self.medium.as_mut()?, channel, from_us, to_us)

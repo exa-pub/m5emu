@@ -13,17 +13,25 @@
 //! - **Walls** are segments with a loss: drywall 3, brick 8, concrete 15 dB, or 5 dB (TGax's
 //!   flat wall); the materials are **guesses** in the range of NISTIR 6055.
 //! - **Noise**: -174 dBm/Hz + 10 log10(20 MHz) + a 7 dB noise figure (**guess**) = -94 dBm, plus
-//!   the interferers on overlapping channels, weakened by how far their channel is (a **guess**
-//!   from the overlap of 20 MHz channels 5 MHz apart and the OFDM spectral mask). An interferer
-//!   at or above -82 dBm (the CCA threshold of IEEE 802.11-2020 17.3.10.6) holds the medium busy.
-//! - **Errors.** The SNR at which a rate reaches 10 % PER for 4096-byte frames is the standard's
-//!   minimum receiver sensitivity (IEEE 802.11-2020 15.4.6.6: DSSS -80 dBm; 16.3.8.2: CCK -76;
-//!   table 17-18: OFDM 6 Mbit/s -82 to 54 Mbit/s -65; table 19-23: HT MCS 0 -82 to MCS 7 -64;
-//!   IEEE 802.11ax-2021 table 27-51, 20 MHz: HE MCS 0-7 as HT, MCS 8 -59, 9 -57, 10 -54, 11 -52) over the
-//!   noise the standard assumes (-101 dBm + 10 dB noise figure + 5 dB implementation margin).
-//!   A frame is lost by its bits: PER(L) = 1 - (1 - BER)^(8L), the BER set to give that 10 % and
-//!   changing two decades per dB around it (**guess** for coded waterfalls).
-//! - **RSSI** = transmit power (20 dBm, **guess** for both ends) - path loss, rounded to dBm.
+//!   the interferers on overlapping channels, weakened by how far their channel is (one to four
+//!   channels away a **guess** from the overlap of 20 MHz channels 5 MHz apart and the OFDM
+//!   spectral mask; from five on 37 dB, from the datasheet's adjacent channel rejection).
+//! - **Contention**: another BSS on the channel holds the medium busy at or above -82 dBm, the
+//!   level a preamble must be heard at; anything else in the channel, whose preamble the receiver
+//!   does not decode, at -62 dBm, 20 dB above (IEEE 802.11-2020 17.3.10.6).
+//! - **Errors.** Each rate has the receive sensitivity Espressif measured: the ESP32-S3's (datasheet
+//!   v2.2, table 6-4), for HE the ESP32-C6's (datasheet v1.6, table 6-4), taken for both ends. It
+//!   is the level where 8 % of 1024-byte (802.11b), 10 % of 1000-byte (802.11a/g) or 10 % of
+//!   4096-byte (HT, HE) frames are lost (the PER limits: ibid. 6.1.2; the lengths: IEEE
+//!   802.11-2020 15.4.8.2, 16.3.8.2, 17.3.10.2, 19.3.19.2), so 7-18 dB better than the standard's
+//!   minimum. Over the -94 dBm noise that is the rate's threshold SNR, negative for DSSS, whose
+//!   spreading gains 10 dB. A frame is lost by its bits: PER(L) = 1 - (1 - BER)^(8L), the BER
+//!   set to give that loss and changing two decades per dB around it (**guess** for coded waterfalls).
+//! - **RSSI** = transmit power (20 dBm at both ends: the ESP32-S3 sends at 18.5 to 21 dBm by rate,
+//!   ibid. table 6-2; an access point's is a **guess**) - path loss, rounded to dBm.
+//!
+//! Datasheets: [ESP32-S3](https://www.espressif.com/sites/default/files/documentation/esp32-s3_datasheet_en.pdf),
+//! [ESP32-C6](https://www.espressif.com/sites/default/files/documentation/esp32-c6_datasheet_en.pdf).
 
 use crate::air::Phy;
 use crate::clock::SplitMix64;
@@ -75,10 +83,12 @@ pub struct Interferer { pub channel: u8, pub power_dbm: f64, pub from_us: u64, p
 
 /// The noise of a 20 MHz receiver with a 7 dB noise figure.
 pub const THERMAL_NOISE_DBM: f64 = -174.0 + 73.0103 + 7.0;
-/// Transmit power of the access point and the station (**guess**: a typical 20 dBm).
+/// Transmit power of the access point and the station (see the module's description).
 pub const TX_POWER_DBM: f64 = 20.0;
-/// The clear channel assessment threshold for a non-802.11 signal: above it the medium is busy.
+/// Clear channel assessment (IEEE 802.11-2020 17.3.10.6): the medium is busy from this level of an
+/// 802.11 signal on the channel, and from `CCA_ED_DBM` of any other.
 pub const CCA_DBM: f64 = -82.0;
+pub const CCA_ED_DBM: f64 = CCA_DBM + 20.0;
 
 #[derive(emu_snap::Snap)]
 pub struct Medium {
@@ -191,24 +201,31 @@ pub fn channel_mhz(channel: u8) -> f64 {
 /// What a 5 GHz channel loses more than 2.4 GHz in the TGax model: 20 log10(f / 2.4 GHz).
 pub fn band_loss_db(channel: u8) -> f64 { if channel > 14 { 20.0 * (channel_mhz(channel) / 2400.0).log10() } else { 0.0 } }
 
-/// The SNR (dB) at which a rate has 10 % PER for 4096-byte PSDUs: the standard's minimum
-/// sensitivity over the noise it assumes (-101 + 10 + 5 = -86 dBm).
-pub fn snr_10pct_db(phy: Phy) -> f64 {
-    let sens = match phy {
-        Phy::Dsss { rate_100kbps, .. } => if rate_100kbps <= 20 { -80.0 } else { -76.0 },
-        Phy::Ofdm { mbps } => match mbps { 6 => -82.0, 9 => -81.0, 12 => -79.0, 18 => -77.0, 24 => -74.0, 36 => -70.0, 48 => -66.0, _ => -65.0 },
-        Phy::Ht { mcs, .. } => [-82.0, -79.0, -77.0, -74.0, -70.0, -66.0, -65.0, -64.0][(mcs & 7) as usize],
-        Phy::He { mcs, .. } => [-82.0, -79.0, -77.0, -74.0, -70.0, -66.0, -65.0, -64.0, -59.0, -57.0, -54.0, -52.0][(mcs as usize).min(11)],
-    };
-    sens + 86.0
+/// The receive sensitivity of a rate, dBm, and what it means: the share of frames lost there and
+/// their length (see the module's description). HE MCS 10 and 11, which no ESP32 receives, follow
+/// the standard's steps from MCS 9 (IEEE 802.11ax-2021 table 27-51).
+pub fn sensitivity(phy: Phy) -> (f64, f64, usize) {
+    match phy {
+        Phy::Dsss { rate_100kbps, .. } => (match rate_100kbps { 10 => -98.4, 20 => -95.4, 55 => -93.0, _ => -88.6 }, 0.08, 1024),
+        Phy::Ofdm { mbps } => (match mbps { 6 => -93.2, 9 => -91.8, 12 => -91.2, 18 => -88.6, 24 => -86.0, 36 => -82.4, 48 => -78.2, _ => -76.5 }, 0.1, 1000),
+        Phy::Ht { mcs, bw40, .. } => {
+            const HT20: [f64; 8] = [-92.6, -91.0, -88.2, -85.0, -81.8, -77.4, -75.8, -74.2];
+            const HT40: [f64; 8] = [-90.0, -88.0, -85.2, -82.0, -79.0, -74.4, -72.8, -71.4];
+            ((if bw40 { HT40 } else { HT20 })[(mcs & 7) as usize], 0.1, 4096)
+        }
+        Phy::He { mcs, .. } => ([-93.8, -91.2, -88.4, -85.6, -82.2, -78.4, -76.6, -74.8, -71.0, -69.0, -66.0, -64.0][(mcs as usize).min(11)], 0.1, 4096),
+    }
 }
+/// The SNR (dB) of a rate's sensitivity over the noise of the medium's receiver.
+pub fn threshold_snr_db(phy: Phy) -> f64 { sensitivity(phy).0 - THERMAL_NOISE_DBM }
 
-/// The bit error rate after decoding at `snr_db`: the one that loses 10 % of 4096-byte frames at
-/// the rate's threshold, falling two decades per dB above it and rising as much below, up to
-/// 1/2 (the slope is a **guess** for coded waterfalls).
+/// The bit error rate after decoding at `snr_db`: the one that loses the sensitivity's share of its
+/// frames at the rate's threshold, falling two decades per dB above it and rising as much below, up
+/// to 1/2 (the slope is a **guess** for coded waterfalls).
 pub fn ber(phy: Phy, snr_db: f64) -> f64 {
-    let at_threshold = -(0.9f64.ln()) / (4096.0 * 8.0);
-    (at_threshold * 10f64.powf(2.0 * (snr_10pct_db(phy) - snr_db))).min(0.5)
+    let (_, per, bytes) = sensitivity(phy);
+    let at_threshold = -(1.0 - per).ln() / (bytes as f64 * 8.0);
+    (at_threshold * 10f64.powf(2.0 * (threshold_snr_db(phy) - snr_db))).min(0.5)
 }
 
 /// The probability that a `bytes`-long MPDU is lost at `snr_db`: 1 - (1 - BER)^bits.
@@ -304,17 +321,21 @@ impl Medium {
     }
     /// How much of an interferer `other` reaches a receiver on `channel`: 20 MHz channels 5 MHz
     /// apart overlap by 75, 50 and 25 % one to three channels away, and four away the spectral
-    /// mask's -20 dBr skirt remains (**guess**).
+    /// mask's -20 dBr skirt remains (**guess**). Five away (25 MHz) the ESP32-S3 stands 16 dB
+    /// (MCS 7) to 31 dB (6 Mbit/s) more than a signal 3 dB above its sensitivity (datasheet table
+    /// 6-6): the interferer is then as strong as the noise, 39 and 35 dB down.
     fn rejection_db(channel: u8, other: u8) -> f64 {
-        match channel.abs_diff(other) { 0 => 0.0, 1 => 1.2, 2 => 3.0, 3 => 6.0, 4 => 20.0, _ => 40.0 }
+        match channel.abs_diff(other) { 0 => 0.0, 1 => 1.2, 2 => 3.0, 3 => 6.0, 4 => 20.0, _ => 37.0 }
     }
     /// Until when an interferer strong enough to trip CCA keeps the medium busy, if one does now.
     pub fn busy_until(&self, channel: u8, now_us: u64) -> Option<u64> {
         let bursts = self.interferers.iter()
-            .filter(|i| (i.from_us..i.until_us).contains(&now_us) && i.power_dbm - Self::rejection_db(channel, i.channel) >= CCA_DBM)
+            .filter(|i| (i.from_us..i.until_us).contains(&now_us) && i.power_dbm - Self::rejection_db(channel, i.channel) >= CCA_ED_DBM)
             .map(|i| i.until_us);
+        // only a BSS on the same channel is heard by its preambles
+        let threshold = |s: &Source| match s.kind { SourceKind::Bss { channel: c, .. } if c == channel => CCA_DBM, _ => CCA_ED_DBM };
         let sources = self.sources.iter()
-            .filter_map(|s| s.on_at(now_us).filter(|_| self.source_power_dbm(s, channel, now_us) >= CCA_DBM)).map(|(_, end)| end);
+            .filter_map(|s| s.on_at(now_us).filter(|_| self.source_power_dbm(s, channel, now_us) >= threshold(s))).map(|(_, end)| end);
         bursts.chain(sources).max()
     }
     pub fn snr_db(&self, ap: &Track, channel: u8, now_us: u64) -> f64 { self.rssi_on_dbm(ap, channel, now_us) - self.noise_dbm(channel, now_us) }
@@ -358,14 +379,21 @@ mod tests {
     }
 
     #[test]
-    fn per_crosses_10_percent_at_the_standards_sensitivity_and_grows_with_length() {
+    fn each_rate_loses_what_the_datasheet_says_at_its_sensitivity() {
         let mcs7 = Phy::Ht { mcs: 7, sgi: false, bw40: false };
-        assert!((per(mcs7, snr_10pct_db(mcs7), 4096) - 0.1).abs() < 1e-4);
-        assert!(per(mcs7, snr_10pct_db(mcs7) + 1.0, 4096) < 0.002);
-        assert!(per(mcs7, snr_10pct_db(mcs7) - 1.0, 4096) > 0.99);
-        assert!(per(mcs7, snr_10pct_db(mcs7) - 3.0, 100) > 0.99, "short frames too, well below the threshold");
-        assert!(per(mcs7, 20.0, 100) < per(mcs7, 20.0, 1500));
-        assert!(snr_10pct_db(Phy::Dsss { rate_100kbps: 10, short_preamble: false }) < snr_10pct_db(mcs7));
+        let dsss = Phy::Dsss { rate_100kbps: 10, short_preamble: false };
+        for (phy, level, bytes, lost) in [(mcs7, -74.2, 4096, 0.1), (Phy::Ofdm { mbps: 6 }, -93.2, 1000, 0.1), (dsss, -98.4, 1024, 0.08)] {
+            assert!((per(phy, level - THERMAL_NOISE_DBM, bytes) - lost).abs() < 1e-6, "{phy:?}");
+        }
+        assert!(per(mcs7, threshold_snr_db(mcs7) + 1.0, 4096) < 0.002);
+        assert!(per(mcs7, threshold_snr_db(mcs7) - 1.0, 4096) > 0.99);
+        assert!(per(mcs7, threshold_snr_db(mcs7) - 3.0, 100) > 0.99, "short frames too, well below the threshold");
+        assert!(per(mcs7, 19.0, 100) < per(mcs7, 19.0, 1500));
+        // every faster rate of a kind needs more
+        for rates in [vec![6u8, 9, 12, 18, 24, 36, 48, 54].into_iter().map(|mbps| Phy::Ofdm { mbps }).collect::<Vec<_>>(),
+                      (0..8).map(|mcs| Phy::Ht { mcs, sgi: false, bw40: false }).collect(), (0..12).map(|mcs| Phy::He { mcs, gi_ns: 800 }).collect()] {
+            assert!(rates.windows(2).all(|w| threshold_snr_db(w[0]) < threshold_snr_db(w[1])));
+        }
     }
 
     #[test]
@@ -377,6 +405,11 @@ mod tests {
         m.interferers.push(Interferer { channel: 6, power_dbm: -60.0, from_us: 1000, until_us: 2000 });
         assert_eq!(m.busy_until(6, 1500), Some(2000));
         assert_eq!(m.busy_until(11, 1500), None, "five channels away");
+        m.interferers[1].power_dbm = -70.0;
+        assert!(m.busy_until(6, 1500).is_none(), "what is no 802.11 signal has to be 20 dB stronger");
+        m.sources.push(Source::new("B", SourceKind::Bss { channel: 6, power_dbm: -70.0, duty: 1.0, burst_us: 1500 }, 0, SplitMix64::new(0)));
+        assert!(m.busy_until(6, 1500).is_some(), "another BSS is heard by its preambles");
+        m.sources.clear();
         assert!(m.noise_dbm(6, 2500) < THERMAL_NOISE_DBM + 0.01, "over");
     }
 

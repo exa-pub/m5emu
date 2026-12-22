@@ -1,0 +1,12 @@
+# Linux 6.8.0-155-generic (scripts/net-oracle/tcp.py starts-over)
+0.2 > S seq=0 win=5760 mss=1440
+0.3 < SA seq=0 ack=1 len=0
+20.3 > A seq=1 ack=1 win=5760
+40.5 > A seq=1 ack=1 win=5760 len=100
+40.5 < A seq=1 ack=101 len=0
+140.6 > S seq=500000 win=5760 mss=1440
+140.6 < A seq=1 ack=101 len=0
+160.7 > R seq=101 win=0
+180.8 > S seq=500000 win=5760 mss=1440
+180.9 < SA seq=0 ack=500001 len=0
+230.9 end

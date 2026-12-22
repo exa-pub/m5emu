@@ -1,0 +1,10 @@
+# Linux 6.8.0-155-generic (scripts/net-oracle/tcp.py data)
+0.1 > S seq=0 win=5760 mss=1440
+0.2 < SA seq=0 ack=1 len=0
+20.3 > A seq=1 ack=1 win=5760
+40.4 > PA seq=1 ack=1 win=5760 len=100
+40.5 < A seq=1 ack=101 len=0
+90.5 app send 200
+90.6 < A seq=1 ack=101 len=200
+110.7 > A seq=101 ack=201 win=5560
+210.8 end

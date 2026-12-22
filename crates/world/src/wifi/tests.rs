@@ -36,6 +36,14 @@ fn eapol_message4() -> Vec<u8> {
     body
 }
 
+/// `body` with its MIC under `kck` (key descriptor version 2).
+fn signed(mut body: Vec<u8>, kck: &[u8]) -> Vec<u8> {
+    body[81..97].fill(0);
+    let mic = esp_periph::crypto::hmac_sha1(kck, &body);
+    body[81..97].copy_from_slice(&mic[..16]);
+    body
+}
+
 fn send_eapol(ap: &mut VirtualAp, body: &[u8]) {
     ap.state = StaState::Associated;
     let mut payload = vec![0xaa, 0xaa, 3, 0, 0, 0, 0x88, 0x8e];
@@ -76,10 +84,11 @@ fn eapol_rejects_truncated_declared_payload_and_key_data() {
 
 #[test]
 fn eapol_allows_bytes_after_declared_payload() {
-    let mut body = eapol_message4();
+    let mut body = signed(eapol_message4(), &[7; 16]);
     body.extend_from_slice(&[0xff; 8]);
     let mut ap = VirtualAp::new(config(), false);
     ap.wpa.state = WpaState::AwaitingMessage4;
+    ap.wpa.kck_kek = Some([7; 32]);
     send_eapol(&mut ap, &body);
     assert_eq!(ap.wpa.state, WpaState::Installed);
 }
@@ -151,6 +160,9 @@ fn wpa_handshake_installs_keys_only_after_message4() {
     assert_eq!(ap.data_from_ds(&ethernet).unwrap()[1] & 0x40, 0);
 
     send_eapol(&mut ap, &eapol_message4());
+    assert_eq!((ap.wpa.state, ap.mic_failures), (WpaState::AwaitingMessage4, 1), "a message 4 without the right MIC");
+    let kck = ap.wpa.kck_kek.unwrap();
+    send_eapol(&mut ap, &signed(eapol_message4(), &kck[..16]));
     assert_eq!(ap.wpa.state, WpaState::Installed);
     let protected = ap.data_from_ds(&ethernet).unwrap();
     assert_eq!(protected[1] & 0x40, 0x40);
@@ -354,4 +366,43 @@ fn an_he_access_point_advertises_he_and_learns_the_stations_he_mcs() {
     let e = ies(&b, 0);
     assert_eq!(e.iter().find(|(id, _)| *id == 1).map(|(_, d)| d.to_vec()), Some(vec![0x8c, 0x12, 0x98, 0x24, 0xb0, 0x48, 0x60, 0x6c]));
     assert!(!e.iter().any(|(id, _)| *id == 3 || *id == 50), "no DS Parameter Set, no extended rates");
+}
+
+/// The group key handshake: message 1 under both keys, again until message 2 comes; then the new key
+/// under the other key ID. A station that never answers is deauthenticated (reason 16).
+#[test]
+fn a_group_rekey_changes_the_key_and_its_id_once_the_station_confirms() {
+    let mut cfg = config();
+    cfg.psk = Some("esp32sim-pass".into());
+    let mut ap = VirtualAp::new(cfg, false);
+    ap.next_beacon_us = u64::MAX;
+    assert!(ap.rekey_group(0).is_err(), "no station yet");
+    (ap.wpa.state, ap.state, ap.sta) = (WpaState::Installed, StaState::Associated, [2, 3, 4, 5, 6, 7]);
+    ap.wpa.kck_kek = Some([7; 32]);
+    let old = ap.wpa.gtk;
+    let group_id = |ap: &mut VirtualAp| ap.data_from_ds(&[0xff; 14]).unwrap()[27] >> 6;
+    assert_eq!(group_id(&mut ap), 1);
+    ap.rekey_group(1_000_000).unwrap();
+    let m1 = ap.step(1_000_000).remove(0).frame;
+    assert_eq!(m1[1] & 0x40, 0x40, "protected");
+    assert_eq!(&m1[40 + 5..40 + 7], &0x1382u16.to_be_bytes(), "group key, ACK, MIC, secure, encrypted key data");
+    assert_eq!(group_id(&mut ap), 1, "the old key until the station has the new one");
+    assert_eq!(ap.step(1_100_000).len(), 1, "message 1 again");
+    let mut m2 = eapol_message4();
+    m2[5..7].copy_from_slice(&0x0302u16.to_be_bytes());
+    send_eapol(&mut ap, &signed(m2, &[7; 16]));
+    assert_eq!(group_id(&mut ap), 2);
+    assert!(ap.wpa.gtk != old && ap.wpa.rekey.is_none());
+    ap.rekey_group(2_000_000).unwrap();
+    for t in (2_000_000..6_000_000).step_by(1_000) { ap.step(t); }
+    assert_eq!(ap.state, StaState::Idle, "deauthenticated");
+}
+
+/// A data frame held for a dozing station (no QoS data: EAPOL, a group frame) leaves the beacons
+/// going, or the station would never hear that it waits.
+#[test]
+fn held_data_does_not_stop_the_beacons() {
+    let mut ap = VirtualAp::new(config(), false);
+    ap.queue.push(AirFrame { at_us: u64::MAX, frame: vec![0x08; 40] });
+    assert_eq!((0..1_000).map(|ms| ap.step(ms * 1_000).len()).sum::<usize>(), 9, "one every 102.4 ms from 100 ms on");
 }

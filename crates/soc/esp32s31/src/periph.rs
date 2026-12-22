@@ -14,6 +14,7 @@
 //! 802.11 MAC (`S31WifiMac`). The trace and bus-monitor blocks read back as written.
 
 use emu_core::{ClockDomain, ClockTree};
+use esp_periph::mac_time::MacTimeBlock;
 use esp_periph::{device_set, mmio, Device, DeviceSet, Dispatch, Misc, RegRam, WriteEffect, NO_SOURCE};
 use esp_periph::{Aes, Rsa, Sha, Efuse, Gpio, GpSpi, Ledc, LedcLayout, Rng, SpiMem, Systimer, TimerGroup, Uart, UartLayout, UsbSerialJtag};
 use esp_periph::{RST_POWERON, RST_SW_SYS};
@@ -48,6 +49,8 @@ pub mod src {
     pub const GPIO: usize = 61;
     /// `ETS_MODEM_WIFI_MAC_INTR_SOURCE`
     pub const WIFI_MAC: usize = 120;
+    /// `ETS_MODEM_WIFI_PWR_INTR_SOURCE`
+    pub const WIFI_PWR: usize = 122;
     /// `CPU_INTR_FROM_CPU_0..3`: the FreeRTOS yield and cross-core calls
     pub const FROM_CPU0: usize = 65;
     pub const COUNT: usize = 169;
@@ -380,22 +383,6 @@ impl Device for S31AhbDma {
     fn irq_sources(&self) -> u64 { Device::irq_sources(&self.dma) }
 }
 
-/// The modem's power block (`MODEM_PWR_BASE` 0x2010_D000, `include/modem/reg_base.h`). The PHY's
-/// `phy_wait_i2c_sdm_stable` (mask ROM, 0x2F82_3E76) reads a free-running counter at +0x800
-/// and gives up waiting for the sigma-delta modulator after 0x270F of its counts; the counter is
-/// taken to count microseconds (a guess: no register documentation for this block). Everything
-/// else reads back as written.
-#[derive(emu_snap::Snap)]
-pub struct ModemPwr { ram: RegRam, ticks: u64 }
-impl Default for ModemPwr { fn default() -> Self { ModemPwr { ram: RegRam::new(), ticks: 0 } } }
-impl Device for ModemPwr {
-    fn read(&mut self, off: u32) -> u32 { if off == 0x800 { (self.ticks / 16) as u32 } else { self.ram.fallback_read(off) } }
-    fn write(&mut self, off: u32, v: u32) -> WriteEffect { self.ram.fallback_write(off, v); WriteEffect::NONE }
-    /// the 16 MHz systimer clock, divided by 16 when read
-    fn clock(&self) -> Option<ClockDomain> { Some(ClockDomain::Systimer) }
-    fn tick(&mut self, ticks: u64) { self.ticks += ticks; }
-}
-
 /// The 802.11 MAC (`DR_REG_WIFI_MAC_BASE` 0x2010_4000): the C6's model (`esp32c6::wifi::WifiMac`)
 /// with the S31's registers from 0xCC0 on one word further than the C6's: the S31's library
 /// (`HAL_MAC_ESP32AX_764`) drives the `hal_init` handshake at +0xDE0 (the C6's +0xDDC) and starts
@@ -566,7 +553,8 @@ pub struct Peripherals {
     /// the modem's front end (MODEM_BASE 0x2010_0000): the C5's calibration handshakes
     /// (`esp32c5::modem`), the same block of the same IP generation
     pub modem: esp32c5::modem::Modem,
-    pub modem_pwr: ModemPwr,
+    /// the MAC's TSF, TBTT and TSF timers
+    pub wifi_time: MacTimeBlock,
     pub wifi_mac: S31WifiMac,
     /// the HP analog I2C master in the modem block (0x2010_F800, `DR_REG_I2C_ANA_MST_BASE`), the
     /// C6's, through which the PHY reaches its RF registers (`phy_chip_i2c_readReg`, 0x2F82_9FFA)
@@ -629,7 +617,9 @@ device_set! { Peripherals; inline always; clock: (clock) CPU_HZ, [(ClockDomain::
     0x385 "I2C0" (i2c) => [src::I2C0];
     0x343 "AHB_DMA" (ahb_dma) => [src::AHB_DMA_OUT0, src::AHB_DMA_OUT0 + 1, src::AHB_DMA_OUT0 + 2, NO_SOURCE, NO_SOURCE, src::AHB_DMA_IN0, src::AHB_DMA_IN0 + 1, src::AHB_DMA_IN0 + 2, NO_SOURCE, NO_SOURCE];
     0x100 "MODEM0" (modem) => [];
-    0x10d "MODEM_PWR" (modem_pwr) => [];
+    // the PHY's `phy_wait_i2c_sdm_stable` (mask ROM, 0x2F82_3E76) counts µs on the free-running
+    // counter at the start of this block too, and gives up on the modulator after 0x270F
+    0x10d "WIFI_TIME" (wifi_time) delta -0x800 @ 0x800..=0xfff => [src::WIFI_PWR];
     0x104 "WIFI_MAC" (wifi_mac) => [src::WIFI_MAC];
     0x10f "I2C_ANA_MST" (i2c_ana_mst) delta -0x800 @ 0x800..=0xfff => [];
     0x387 "I2S0" (i2s[0]) => [src::I2S0];
@@ -692,7 +682,7 @@ impl Peripherals {
             uart: [Uart::new(UartLayout::C6), Uart::new(UartLayout::C6)], usb: UsbSerialJtag::new(CPU_HZ), systimer: Systimer::new(),
             timg: [timer_group(), timer_group()], gpio_s31: S31Gpio::new(), io_mux: RegRam::new(),
             i2c: esp_periph::i2c::I2c::new().with_bus_time(40_000_000), i2c1: esp_periph::i2c::I2c::new().with_bus_time(40_000_000),
-            i2s: [S31I2s::new(), S31I2s::new()], ahb_dma: S31AhbDma::new(), modem: esp32c5::modem::Modem::new(), modem_pwr: ModemPwr::default(), wifi_mac: S31WifiMac::default(), tsens: Default::default(), i2c_ana_mst: Default::default(), efuse: efuse(mac),
+            i2s: [S31I2s::new(), S31I2s::new()], ahb_dma: S31AhbDma::new(), modem: esp32c5::modem::Modem::new(), wifi_time: MacTimeBlock::new(&esp_periph::mac_time::S31, CPU_HZ), wifi_mac: S31WifiMac::default(), tsens: Default::default(), i2c_ana_mst: Default::default(), efuse: efuse(mac),
             flash0: SpiMemC5(SpiMem::new(false)), flash1: SpiMemC5(SpiMem::new(true)),
             psram0: SpiMemC5(SpiMem::new(false)), psram1: SpiMemC5(SpiMem { psram_mr: esp_periph::spi_mem::MR_S31, ..SpiMem::new(true) }),
             spi2: GpSpi::new(), spi3: GpSpi::new(), axi_dma: esp32c5::periph::AxiDma::new(), lcd_cam: S31LcdCam::new(), adc: S31Adc::default(), rmt: esp_periph::Rmt::new(CPU_HZ), sdmmc: esp_periph::sdmmc::Sdmmc::new(), ledc: [Self::ledc(0), Self::ledc(1)], aes: Aes::new(), sha: Sha::new(), rsa: Rsa::new(), ecc: esp_periph::ecc::Ecc::new(esp_periph::ecc::ECC_C5), intmtx: IntMatrix::new(), hp_sys: HpSys::new(), clkrst: ClkRst::new(), lp: LpAon::new(), pmu: esp_periph::pmu::Pmu::new(esp_periph::pmu::PMU_S31), pau: esp_periph::regdma::Pau::new(esp_periph::regdma::PAU_C5), pmu_events: 0, rng: Rng::new(), ana_mst: esp32c6::periph::AnaMst::new(),

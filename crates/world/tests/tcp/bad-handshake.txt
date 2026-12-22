@@ -1,0 +1,8 @@
+# Linux 6.8.0-155-generic (scripts/net-oracle/tcp.py bad-handshake)
+0.1 > S seq=0 win=5760 mss=1440
+0.2 < SA seq=0 ack=1 len=0
+20.3 > A seq=1 ack=5000 win=5760
+21.1 < R seq=5000 ack=0 len=0
+40.4 > A seq=1 ack=1 win=5760 len=10
+40.5 < A seq=1 ack=11 len=0
+90.5 end

@@ -9,7 +9,7 @@
 //! The FIFO access registers are not modelled.
 use emu_core::ClockDomain;
 use esp_periph::fabric::{Edge, PadDevice, When};
-use esp_periph::rmt::{next_level, Receiver, RxConfig, RxEvent};
+use esp_periph::rmt::{next_level, skip_carrier, Receiver, RxConfig, RxEvent};
 use esp_periph::{Device, RegRam, WriteEffect};
 use std::collections::VecDeque;
 
@@ -88,10 +88,12 @@ impl Rmt {
         }
     }
     /// Channel `n` starts a half at `level` at APB tick `at`; the carrier chops the
-    /// halves at its level (CARRIER_EN 28, CARRIER_OUT_LV 29, CARRIER_DUTY in APB ticks).
+    /// halves at its level (CARRIER_EN 28, CARRIER_OUT_LV 29, CARRIER_DUTY in ticks of the channel's
+    /// source clock, before its divider).
     fn plan(&mut self, n: usize, at: u64, level: bool) {
         let (conf0, duty) = (self.conf0(n), self.regs.read(0xb0 + 4 * n as u32));
-        let (on, off) = ((duty >> 16) as u64, (duty & 0xffff) as u64);
+        let source = if self.conf1(n) & CONF1_REF_ALWAYS_ON != 0 { 1 } else { REF_TICK };
+        let (on, off) = ((duty >> 16) as u64 * source, (duty & 0xffff) as u64 * source);
         let chopped = conf0 & 1 << 28 != 0 && level == (conf0 & 1 << 29 != 0) && on != 0 && off != 0;
         self.ch[n].plan.push_back((at, level, chopped.then_some((on, off))));
     }
@@ -123,8 +125,9 @@ impl Rmt {
         else { self.ch[n].running = false; }
         if !self.ch[n].running { self.idle(n, at); }
     }
-    /// The output between transmissions: IDLE_OUT_LV (18) when IDLE_OUT_EN (19), else as it was.
-    fn idle(&mut self, n: usize, at: u64) { let c = self.conf1(n); if c & 1 << 19 != 0 { self.ch[n].plan.push_back((at, c & 1 << 18 != 0, None)); } }
+    /// The output between transmissions: IDLE_OUT_LV (18) when IDLE_OUT_EN (19), else as it was. The
+    /// carrier goes on there too (ESP-IDF's ref_clock_impl_rmt_pcnt.c takes its clock from that).
+    fn idle(&mut self, n: usize, at: u64) { let c = self.conf1(n); if c & 1 << 19 != 0 { self.plan(n, at, c & 1 << 18 != 0); } }
     fn start(&mut self, n: usize) {
         self.ch[n] = Channel { running: true, level: self.ch[n].level, ..Default::default() };
         if !self.load(n, self.now) { self.finish(n, self.now); }
@@ -146,6 +149,7 @@ impl Rmt {
                 if !self.load(n, at) { self.finish(n, at); }
             }
             let c = &mut self.ch[n];
+            if self.followed & 1 << n == 0 { skip_carrier(&c.plan, &mut c.chop, self.now); }
             while let Some((at, level)) = next_level(&mut c.plan, &mut c.chop, &mut c.chop_level, &mut c.level, self.now) {
                 if self.followed & 1 << n != 0 && self.edges.len() < esp_periph::fabric::MAX_EDGES { self.edges.push(Edge { ago_ps: (self.now - at) * 12_500, out: n as u32, level }); }
             }

@@ -15,8 +15,9 @@ in the [catalog](../../../docs/catalog.md).
 - UHCI0 (0x6001_4000), receive side only (`periph::UhciRx`): attached to a UART, it takes what
   the UART receives into a GDMA IN channel and ends a packet once the line has been idle
   ([uhci_struct.h](https://github.com/espressif/esp-idf/blob/03be619ec6197632c9344763bcfb13c700c1e4d9/components/soc/esp32s3/register/soc/uhci_struct.h), [uart_reg.h](https://github.com/espressif/esp-idf/blob/03be619ec6197632c9344763bcfb13c700c1e4d9/components/soc/esp32s3/register/soc/uart_reg.h#L1132-L1143), [gdma_channel.h](https://github.com/espressif/esp-idf/blob/03be619ec6197632c9344763bcfb13c700c1e4d9/components/soc/esp32s3/include/soc/gdma_channel.h)).
-- WiFi MAC timers (block 0x6003_5000, `periph::MacPmTimers`): the TSF, the TBTT interrupt and
-  the TSF timers, on which ESP-IDF's BLE/WiFi coexistence starts its WiFi slices.
+- WiFi MAC timers (block 0x6003_5000, `esp_periph::mac_time`): the TSF, the TBTT interrupt and
+  the TSF timers, by which a dozing station wakes for its beacons and on which ESP-IDF's
+  BLE/WiFi coexistence starts its WiFi slices.
 
 ## Known discrepancies
 
@@ -42,9 +43,6 @@ in the [catalog](../../../docs/catalog.md).
   other's misses. The DCache is taken to have 8 ways, cache maintenance
   (invalidate, write-back) leaves the models' contents alone, and misses do not queue behind each
   other or behind DMA. `--timing ideal` switches it off.
-- WiFi MAC timers, guesses: the TBTT interrupt comes its early time (0x6003_5030 bits 31:16)
-  before the TBTT; one TSF serves every TSF index, and the TSF timers compare with its low 32
-  bits; a timer fires once per arming.
 - LCD_CAM in RGB mode: how far a DMA restart inside a frame shifts it is a guess.
 - BLE on the chip's own controller (the C3's too): the clock counts on through a modem sleep; the scan's channel order, the active-scan
   flag, how long a connection event listens, and a central's choice of PDU and WinOffset are
@@ -63,7 +61,7 @@ Evidence by [level](../../../CONTRIBUTING.md#evidence-levels); risks in
   `crates/m5emu/tests/snapshot.rs` at three points on the SenseCAP Watcher.
 - E5 (manual, nightly): its CPU against Espressif's QEMU, 10^6 instructions (`-cpu esp32s3`,
   and its FPU and PIE case by case), see [xtensa-lx7](../../core/xtensa-lx7/README.md#qemu-oracle).
-- E4: 327 proofs ran on it (312 with console checks, 280 with a golden picture). Blocks reached through a model (proofs): EFUSE 327, EXTMEM 327, GPIO 327, I2C_MST 327, INTERRUPT 327, IO_MUX 327, RTC 327, SHA 327, SPI0 327, SPI1 327, SYSTEM 327, SYSTIMER 327, TIMG0 327, UART0 327, UART1 327, USB_SERIAL_JTAG 327, WDEV 327, TIMG1 324, GDMA 308, FE 232, WIFI_MAC 232, WIFI_MAC2 229, I2S0 223, I2C0 205, LEDC 172, SPI3 135, SPI2 127, I2C1 114, I2S1 94, LCD_CAM 84, RMT 83, SDMMC 44, USB_WRAP 25, 0x60031000 24, USB_OTG 24, AES 10, 0x60042000 1, RSA 1, UART2 1. Blocks without a model (register RAM): APB_CTRL 327, APB_SARADC 327, ASSIST_DEBUG 327, BB 327, FE 327, FE2 327, NRX 327, SENSITIVE 327, BT 232, UHCI0 11. Recorded by `scripts/regress.py --coverage` ([coverage](../../../docs/coverage.json)).
+- E4: 328 proofs ran on it (313 with console checks, 280 with a golden picture). Blocks reached through a model (proofs): EFUSE 328, EXTMEM 328, GPIO 328, I2C_MST 328, INTERRUPT 328, IO_MUX 328, RTC 328, SHA 328, SPI0 328, SPI1 328, SYSTEM 328, SYSTIMER 328, TIMG0 328, UART0 328, UART1 328, USB_SERIAL_JTAG 328, WDEV 328, TIMG1 325, GDMA 309, FE 232, WIFI_MAC 232, WIFI_MAC2 229, I2S0 224, I2C0 206, LEDC 173, SPI3 135, SPI2 127, I2C1 114, I2S1 94, LCD_CAM 85, RMT 83, SDMMC 44, USB_WRAP 25, 0x60031000 24, USB_OTG 24, AES 10, 0x60042000 1, RSA 1, UART2 1. Blocks without a model (register RAM): APB_CTRL 328, APB_SARADC 328, ASSIST_DEBUG 328, BB 328, FE 328, FE2 328, NRX 328, SENSITIVE 328, BT 232, UHCI0 11. Recorded by `scripts/regress.py --coverage` ([coverage](../../../docs/coverage.json)).
 - E3: 207 unit and integration tests: the bus (`src/bus/tests.rs`), GDMA (`dma_tests.rs`,
   registers cited), cache, machine, pins, timers; the register truth test (`tests/regtruth.rs`):
   2436 registers its models handle against the esp-pacs SVD with ESP-IDF's access types

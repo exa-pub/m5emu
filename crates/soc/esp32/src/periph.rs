@@ -264,7 +264,7 @@ impl Default for Rtc { fn default() -> Self { Self::new() } }
 impl Rtc {
     pub fn new() -> Self {
         // RTC_CNTL_WDTCONFIG0..4 and WDTWPROTECT at reset (ESP32 SVD)
-        let wdt = esp_periph::rwdt::Rwdt::new([0x0000_4c80, 0x0001_f400, 0x0001_3880, 0xfff, 0xfff], esp_periph::rwdt::WDT_KEY);
+        let wdt = esp_periph::rwdt::Rwdt::new_esp32([0x0000_4c80, 0x0001_f400, 0x0001_3880, 0xfff, 0xfff], esp_periph::rwdt::WDT_KEY);
         let mut r = Rtc { ram: RegRam::new(), slow_ticks: 0, time_latch: 0, sw_reset: false, reset_cause: RST_POWERON, adc_raw: [None; 40], pads: (0, 0, 0), io: RtcIo::new(&rtc_io::ESP32), sleep: Sleep::default(), io_in: 0, log: false, wdt };
         r.set_reset_state(RST_POWERON);
         // WAKEUP_STATE, DIG_PWC, DIG_ISO as at reset (`regspec.txt`): the pads' global hold is off

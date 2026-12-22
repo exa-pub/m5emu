@@ -31,8 +31,6 @@ and code comments cite them; a risk that is closed leaves the list.
   `esp-periph` for crypto.
 - **R17** Caches are not storage: firmware that forgets cache maintenance around DMA works here and
   fails on silicon ([emu-core](../crates/core/emu-core/README.md#known-discrepancies)).
-- **R19** The NAT's TCP drops partial overlaps whole and its retransmission never backs off
-  ([world](../crates/world/README.md#known-discrepancies)).
 - **R20** A complaint is explained by its message, so one about a part this board does not have (an
   I2C address that does not acknowledge, a card that times out) hides the same message about a
   part wired wrongly; `python3 scripts/complaints.py --class environment` lists them.
@@ -45,3 +43,7 @@ and code comments cite them; a risk that is closed leaves the list.
   are not applied ([chips](../crates/chips/README.md#known-discrepancies)).
 - **R31** Chips the [driver oracle](../tests/driver-oracle/README.md) does not cover rest on proofs that
   touch a few registers and on tests that replay a driver.
+- **R32** ESP-IDF's on-target tests (`scripts/idf-tests.py`) cover one chip at a time: those for two
+  boards are not run, nor is the radio tested. What fails is in `scripts/idf-tests/expected.toml`;
+  on the ESP32 and S3, TWAI, touch, the ULPs, SPI slaves and the ADC's DMA have no model, and an SPI
+  transfer takes no time.

@@ -58,7 +58,7 @@ fn free_text(p: &Path) -> bool {
         "kind" => m.contains("ports") || m.contains("holes"),
         "name" => m.starts_with("family") || m.contains("matrix") || m.contains("glass"),
         // what refers to an id refuses one that is not there; one nothing refers to may be anything
-        last => ["id", "vendor", "docs", "title", "summary", "label", "color", "guess", "part", "module", "package", "aliases", "components", "passive", "pins", "expansion", "palette"].contains(&last),
+        last => ["id", "vendor", "docs", "title", "summary", "label", "color", "guess", "assumed", "part", "module", "package", "aliases", "components", "passive", "pins", "expansion", "palette"].contains(&last),
     }
 }
 

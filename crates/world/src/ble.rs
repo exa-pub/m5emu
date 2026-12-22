@@ -16,10 +16,12 @@
 //! so asking twice or in other windows gives the same answer.
 //!
 //! Errors: the ESP32-S3 datasheet gives -97 dBm sensitivity for 1 Mbit/s (30.8 % PER for 37-byte
-//! payloads, the spec's test condition); over the thermal noise of a 1 MHz receiver with a 7 dB
-//! noise figure (-107 dBm) that is 10 dB SNR. Around it the BER falls two decades per dB, as for
+//! payloads, the spec's test condition) and -93.5 dBm for 2 Mbit/s (v2.2, table 6-13); over the
+//! thermal noise of a 1 MHz receiver with a 7 dB noise figure (-107 dBm) that is 10 and 13.5 dB
+//! SNR. Around it the BER falls two decades per dB, as for
 //! WiFi (**guess**). Transmit powers are a peer's `tx=` (default 0 dBm, **guess** for a beacon).
 
+use crate::capture::{self, BlePdu, Direction};
 use crate::clock::{Clock, SplitMix64};
 use crate::radio::{Medium, Pos, Track};
 use std::collections::VecDeque;
@@ -29,6 +31,8 @@ use link::{HostEvent, Link, Role};
 
 /// The access address of every advertising channel PDU.
 pub const ADV_ACCESS_ADDRESS: u32 = 0x8E89_BED6;
+/// The CRC initialisation value of advertising channel PDUs (Vol 6 Part B 2.3, 3.1.1).
+pub const ADV_CRC_INIT: u32 = 0x55_5555;
 /// Advertising PDU types (Core v5.4 Vol 6 Part B 2.3).
 pub const ADV_IND: u8 = 0;
 pub const ADV_NONCONN_IND: u8 = 2;
@@ -37,8 +41,9 @@ pub const SCAN_RSP: u8 = 4;
 pub const CONNECT_IND: u8 = 5;
 pub const ADV_SCAN_IND: u8 = 6;
 
-/// The SNR at which a 37-byte advertising payload is lost 30.8 % of the time.
+/// The SNR at which a 37-byte advertising payload is lost 30.8 % of the time, on LE 1M and 2M.
 const SNR_THRESHOLD_DB: f64 = 10.0;
+const SNR_THRESHOLD_2M_DB: f64 = 13.5;
 /// The interframe space.
 pub const T_IFS_US: u64 = 150;
 
@@ -62,12 +67,14 @@ pub fn aux_adv_connectable(pdu: &[u8]) -> Option<([u8; 6], &[u8])> {
     Some((pdu[4..10].try_into().ok()?, &pdu[3 + ext..]))
 }
 
-/// The probability that a PDU of `len` bytes (header included) is lost at `snr_db`.
-pub fn per(snr_db: f64, len: usize) -> f64 {
+/// The probability that a PDU of `len` bytes (header included) is lost at `snr_db` on LE 1M.
+pub fn per(snr_db: f64, len: usize) -> f64 { per_phy(snr_db, len, 1) }
+/// The same on PHY `phy` (1: LE 1M, 2: LE 2M).
+pub fn per_phy(snr_db: f64, len: usize, phy: u8) -> f64 {
     let bits = 8.0 * (1 + 4 + len + 3) as f64;
     let ref_bits = 8.0 * (1 + 4 + 2 + 37 + 3) as f64;
     let at_threshold = -(1.0f64 - 0.308).ln() / ref_bits;
-    let ber = (at_threshold * 10f64.powf(2.0 * (SNR_THRESHOLD_DB - snr_db))).min(0.5);
+    let ber = (at_threshold * 10f64.powf(2.0 * (if phy == 2 { SNR_THRESHOLD_2M_DB } else { SNR_THRESHOLD_DB } - snr_db))).min(0.5);
     1.0 - (1.0 - ber).powf(bits)
 }
 
@@ -327,6 +334,15 @@ impl Ble {
         Some(Heard { pdu: rsp, channel, start_us: now_us + T_IFS_US, rssi_dbm: rssi.round().clamp(-127.0, 20.0) as i8, peer })
     }
 
+    /// The PHY of an advertising channel PDU on `channel`: the secondary channels' is the one the
+    /// device's ADV_EXT_IND pointed to.
+    fn adv_phy(&self, channel: u8) -> u8 { if channel < 37 { self.aux_phy.max(1) } else { 1 } }
+    /// An advertising channel PDU the device took in, for the captured air.
+    pub(crate) fn capture_adv(&self, h: &Heard) {
+        capture::ble(BlePdu { at_us: h.start_us, dir: Direction::ToDevice, channel: h.channel, phy: self.adv_phy(h.channel), access_address: ADV_ACCESS_ADDRESS,
+                              crc_init: ADV_CRC_INIT, from_central: None, rssi_dbm: h.rssi_dbm }, &h.pdu);
+    }
+
     /// The device's radio goes to BLE from `from_us` to `to_us`: all of an advertising event,
     /// the coexistence share of a scan window.
     pub fn radio(&mut self, from_us: u64, to_us: u64, scan: bool) {
@@ -367,6 +383,10 @@ impl Ble {
 
     /// The device sent an advertising PDU on `channel` at `now_us`.
     pub fn device_tx(&mut self, medium: Option<&mut Medium>, channel: u8, pdu: &[u8], now_us: u64) {
+        if capture::on() {
+            capture::ble(BlePdu { at_us: now_us, dir: Direction::FromDevice, channel, phy: self.adv_phy(channel), access_address: ADV_ACCESS_ADDRESS,
+                                  crc_init: ADV_CRC_INIT, from_central: None, rssi_dbm: 0 }, pdu);
+        }
         if pdu.first().is_some_and(|h| h & 15 == CONNECT_IND) {
             if let Some(m) = medium { self.device_connects(m, channel, pdu, now_us); }
             return;
@@ -388,9 +408,9 @@ impl Ble {
 
     /// Whether a PDU of `len` bytes between the device and something with `rssi` dBm gets
     /// through on `channel` at `at_us` (the SNR in a 1 MHz channel, a draw from the medium).
-    fn link_ok(medium: &mut Medium, rssi: f64, channel: u8, len: usize, at_us: u64) -> bool {
+    fn link_ok(medium: &mut Medium, rssi: f64, channel: u8, phy: u8, len: usize, at_us: u64) -> bool {
         let snr = rssi - medium.noise_narrow_dbm(channel_mhz(channel), 1.0, at_us);
-        medium.uniform() >= per(snr, len)
+        medium.uniform() >= per_phy(snr, len, phy)
     }
     fn draw(&mut self) -> u64 { self.conn_rng.get_or_insert_with(|| Clock::default().stream(5, "ble-connections")).next_u64() }
 
@@ -406,7 +426,7 @@ impl Ble {
         let phy = if aux { self.aux_phy.max(1) } else { 1 };
         let rssi = self.central_rssi(medium, end_us)?;
         let start = end_us + T_IFS_US;
-        if !self.granted(start, start + airtime_phy_us(36, phy)) || !Self::link_ok(medium, rssi, channel, pdu.len(), end_us) || !Self::link_ok(medium, rssi, channel, 36, start) { return None }
+        if !self.granted(start, start + airtime_phy_us(36, phy)) || !Self::link_ok(medium, rssi, channel, phy, pdu.len(), end_us) || !Self::link_ok(medium, rssi, channel, phy, 36, start) { return None }
         // the link's parameters (Vol 6 Part B 2.3.3.1): a valid random access address, a random
         // CRC initialisation value and hop increment (5-16), all 37 data channels, WinSize 2 and
         // WinOffset 0, a 30 ms interval (**guess**: what phones pick varies, 7.5-50 ms), no
@@ -445,7 +465,7 @@ impl Ble {
         if self.peer_links.iter().any(|(j, _, _)| *j == i) { return }
         let p = &self.peers[i];
         let rssi = Self::rssi_dbm(medium, &p.at, p.tx_dbm, p.shadowing_db, start_us);
-        if !Self::link_ok(medium, rssi, channel, pdu.len(), start_us) { return }
+        if !Self::link_ok(medium, rssi, channel, 1, pdu.len(), start_us) { return }
         let service = match p.kind {
             // the heart-rate sensor: Heart Rate service, Body Sensor Location (1: chest)
             Kind::Sensor => Some((0x180d, 0x2a38, vec![1])),
@@ -464,7 +484,9 @@ impl Ble {
         if let (Some(l), Some(track)) = (&mut self.central_link, central) {
             if let Some((start, ch, pdu)) = l.central_tx(from_us, to_us) {
                 let rssi = Self::rssi_dbm(medium, &track, 0.0, 0.0, start);
-                let heard = ch == channel && self.granted(start, start + airtime_us(pdu.len())) && Self::link_ok(medium, rssi, ch, pdu.len(), start);
+                if capture::on() { l.capture(Direction::ToDevice, ch, &pdu, start, rssi); }
+                let (phy, end) = (l.params.phy, start + l.airtime_us(pdu.len()));
+                let heard = ch == channel && self.granted(start, end) && Self::link_ok(medium, rssi, ch, phy, pdu.len(), start);
                 if heard { return Some(Heard { pdu, channel, start_us: start, rssi_dbm: rssi.round().clamp(-127.0, 20.0) as i8, peer: usize::MAX }) }
             }
         }
@@ -474,7 +496,9 @@ impl Ble {
             if let Some((start, pdu)) = l.peripheral_tx(channel, from_us, to_us) {
                 let p = &self.peers[*i];
                 let (peer, rssi) = (*i, Self::rssi_dbm(medium, &p.at, p.tx_dbm, p.shadowing_db, start));
-                if self.granted(start, start + airtime_us(pdu.len())) && Self::link_ok(medium, rssi, channel, pdu.len(), start) {
+                if capture::on() { l.capture(Direction::ToDevice, channel, &pdu, start, rssi); }
+                let (phy, end) = (l.params.phy, start + l.airtime_us(pdu.len()));
+                if self.granted(start, end) && Self::link_ok(medium, rssi, channel, phy, pdu.len(), start) {
                     return Some(Heard { pdu, channel, start_us: start, rssi_dbm: rssi.round().clamp(-127.0, 20.0) as i8, peer });
                 }
             }
@@ -488,13 +512,15 @@ impl Ble {
         let central = self.central.clone();
         if let (Some(l), Some(track)) = (&mut self.central_link, central) {
             let rssi = Self::rssi_dbm(medium, &track, 0.0, 0.0, start_us);
-            if Self::link_ok(medium, rssi, channel, pdu.len(), start_us) { l.central_rx(channel, pdu, start_us); }
+            if capture::on() { l.capture(Direction::FromDevice, channel, pdu, start_us, rssi); }
+            if Self::link_ok(medium, rssi, channel, l.params.phy, pdu.len(), start_us) { l.central_rx(channel, pdu, start_us); }
         }
         for k in 0..self.peer_links.len() {
             let i = self.peer_links[k].0;
             let p = &self.peers[i];
             let rssi = Self::rssi_dbm(medium, &p.at, p.tx_dbm, p.shadowing_db, start_us);
-            if Self::link_ok(medium, rssi, channel, pdu.len(), start_us) { self.peer_links[k].1.peripheral_rx(channel, pdu, start_us); }
+            if capture::on() { self.peer_links[k].1.capture(Direction::FromDevice, channel, pdu, start_us, rssi); }
+            if Self::link_ok(medium, rssi, channel, self.peer_links[k].1.params.phy, pdu.len(), start_us) { self.peer_links[k].1.peripheral_rx(channel, pdu, start_us); }
         }
         self.serve_peers();
     }

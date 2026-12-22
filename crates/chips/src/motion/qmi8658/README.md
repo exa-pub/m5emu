@@ -31,7 +31,7 @@ handshake).
 
 [Evidence](../../../../../CONTRIBUTING.md#evidence-levels) counted by `scripts/catalog.py` (other bullets are kept):
 
-- E4: 35 proofs reached it (35 with console checks, 33 with a golden picture) on 26 devices, of 94 on devices that carry it ([coverage](../../../../../docs/coverage.json)).
+- E4: 35 proofs reached it (35 with console checks, 33 with a golden picture) on 26 devices, of 97 on devices that carry it ([coverage](../../../../../docs/coverage.json)).
 - E3: 5 unit tests here; not reviewed whether their expected values come from the datasheet or from the model.
 - E3 (robustness): `tests/fuzz.rs` sends it any I2C transaction without a panic.
 - E2: the facts under *For the model* cite pinned drivers or datasheets.

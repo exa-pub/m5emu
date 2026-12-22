@@ -20,6 +20,8 @@ fn ies(f: &[u8], body: usize) -> Vec<(u8, &[u8])> {
     while i + 2 <= f.len() { let (id, l) = (f[i], f[i + 1] as usize); if i + 2 + l > f.len() { break; } v.push((id, &f[i + 2..i + 2 + l])); i += 2 + l; }
     v
 }
+/// Key data is padded for the key wrap to 8 octets, with 0xdd and zeros (IEEE 802.11-2020 12.7.2).
+fn pad_key_data(kd: &mut Vec<u8>) { if kd.len() % 8 != 0 { kd.push(0xdd); kd.resize(kd.len().next_multiple_of(8), 0); } }
 fn mgmt_body_offset(subtype: u16) -> usize { match subtype { 8 | 5 => 24 + 12, 0 => 24 + 4, 1 => 24 + 6, 11 => 24 + 6, _ => 24 } }
 
 /// One-line description of an 802.11 frame (frame control, addresses, SSID for management frames).
@@ -188,6 +190,14 @@ pub struct Wpa {
     pub state: WpaState,
     /// the station chose FT-PSK: keys from the FT hierarchy, EAPOL-Key descriptor version 3
     pub ft: Option<FtKeys>,
+    /// the pairwise temporal key, once derived: the captured air is encrypted under it (`capture`)
+    pub tk: Option<[u8; 16]>,
+    /// the confirmation and encryption keys of the installed handshake
+    pub kck_kek: Option<[u8; 32]>,
+    /// the group key's ID, 1 or 2: a rekey uses the other
+    pub gtk_id: u8,
+    /// a group key handshake under way: the new key, message 1's tries and when it goes again
+    pub rekey: Option<([u8; 16], u32, u64)>,
 }
 
 /// The FT key hierarchy of one station (IEEE 802.11-2020 12.7.1.7; hostapd `wpa_derive_pmk_r0`,
@@ -334,6 +344,8 @@ pub const EAPOL_FIRST_TIMEOUT_US: u64 = 100_000;
 pub const EAPOL_TIMEOUT_US: u64 = 1_000_000;
 pub const EAPOL_TRIES: u32 = 4;
 pub const REASON_4WAY_HANDSHAKE_TIMEOUT: u16 = 15;
+/// Group key handshake timeout.
+pub const REASON_GROUP_KEY_TIMEOUT: u16 = 16;
 /// IEEE 802.11 reason 2, Previous authentication no longer valid: what hostapd disassociates with
 /// when a BSS transition's disassociation timer runs out (sta_info.c `ap_handle_timer`).
 pub const REASON_PREV_AUTH_NOT_VALID: u16 = 2;
@@ -361,7 +373,7 @@ pub const BA_WINDOW_REQUEST: u16 = 64;
 
 impl VirtualAp {
     pub fn new(cfg: ApConfig, log: bool) -> Self {
-        let mut wpa = Wpa::default();
+        let mut wpa = Wpa { gtk_id: 1, ..Default::default() };
         if let Some(psk) = &cfg.psk {
             wpa.pmk.copy_from_slice(&esp_periph::crypto::pbkdf2_sha1(psk.as_bytes(), cfg.ssid.as_bytes(), 4096, 32));
             // deterministic nonces/GTK: the emulator must replay identically run to run
@@ -552,20 +564,30 @@ impl VirtualAp {
         self.btm_disassoc_at = None;
         let mut f = self.hdr(subtype << 4, &sta, &bssid);
         f.extend_from_slice(&reason.to_le_bytes());
+        self.forget_station();
+        self.send(now_us, f);
+    }
+    /// The station is gone: its keys, timers and the data waiting for it (mac80211
+    /// `sta_info_destroy`) go with it.
+    pub(super) fn forget_station(&mut self) {
         self.state = StaState::Idle;
         self.wpa.state = WpaState::Idle;
+        self.wpa.rekey = None;
         self.eapol_retry_at = None;
         self.ba = BaState::None;
-        self.send(now_us, f);
+        self.queue.retain(|a| a.frame[0] & 0x0c == 0);
     }
     fn send(&mut self, at_us: u64, frame: Vec<u8>) {
         if self.log { let d = describe(&frame); if d.contains("auth") || d.contains("assoc") || d.contains("888e") { eprintln!("[wifi] AP -> {}  hex={:02x?}", d, frame); } else { eprintln!("[wifi] AP -> {} (t+{} us)", d, at_us); } }
         self.queue.push(AirFrame { at_us, frame });
     }
-    /// True when `step(now_us)` would return nothing and change nothing: no frame queued and the
-    /// next beacon not yet due. Keep this next to `step`; it must follow every timer `step` has.
-    #[inline]
-    pub fn idle_at(&self, now_us: u64) -> bool { self.queue.is_empty() && now_us < self.next_beacon_us }
+    /// When `step` next has something to do besides sending what is queued: a beacon or one of its
+    /// timers. Keep this next to `step`.
+    pub fn timer_us(&self) -> u64 {
+        if !self.enabled { return self.next_beacon_us; }
+        let eapol = self.eapol_retry_at.filter(|_| self.wpa.state == WpaState::AwaitingMessage2);
+        [eapol, self.wpa.rekey.map(|r| r.2), self.btm_disassoc_at].into_iter().flatten().fold(self.next_beacon_us, u64::min)
+    }
     /// Time-driven behaviour (beacons). Returns frames due at or before `now_us`.
     pub fn step(&mut self, now_us: u64) -> Vec<AirFrame> {
         if !self.enabled { self.queue.clear(); self.next_beacon_us = now_us + self.beacon_interval_us; return Vec::new(); }
@@ -588,7 +610,10 @@ impl VirtualAp {
                 self.deauth(REASON_4WAY_HANDSHAKE_TIMEOUT, now_us);
             }
         }
-        let mgmt_pending = self.queue.iter().any(|a| !is_beacon(&a.frame));
+        if self.wpa.rekey.is_some_and(|(_, _, t)| now_us >= t) { self.group_key_message(now_us); }
+        // a management exchange goes first; data held for a dozing station must not hold up the beacon
+        // whose TIM announces them
+        let mgmt_pending = self.queue.iter().any(|a| a.frame[0] & 0x0c == 0 && !is_beacon(&a.frame));
         if now_us >= self.next_beacon_us && !mgmt_pending {
             self.next_beacon_us += self.beacon_interval_us;
             if self.next_beacon_us <= now_us { self.next_beacon_us = now_us + self.beacon_interval_us; }
@@ -617,6 +642,7 @@ impl VirtualAp {
                 let (alg, seq) = (u16::from_le_bytes([f[24], f[25]]), u16::from_le_bytes([f[26], f[27]]));
                 if self.log { eprintln!("[wifi] station AUTH req alg={} seq={} status={} hex={:02x?}", alg, seq, u16::from_le_bytes([f[28],f[29]]), f); }
                 if alg == 0 && seq == 1 {
+                    self.forget_station();
                     self.sta = a2; self.state = StaState::Authenticated; self.wpa.ft = None;
                     let mut r = self.hdr(11 << 4, &a2, &self.cfg.bssid.clone());
                     r.extend_from_slice(&[0, 0, 2, 0, 0, 0]);                                // open, seq 2, status success
@@ -692,7 +718,7 @@ impl VirtualAp {
                     self.eapol_retry_at = Some(now_us + 30_000 + EAPOL_FIRST_TIMEOUT_US);
                 }
             }
-            (0, 12) | (0, 10) if to_us(&f[4..10]) => { self.state = StaState::Idle; self.ba = BaState::None; self.wpa.state = WpaState::Idle; self.eapol_retry_at = None; }
+            (0, 12) | (0, 10) if to_us(&f[4..10]) => self.forget_station(),
             (0, 13) if to_us(&f[4..10]) && f.len() >= 27 && f[24] == 3 => self.on_block_ack_action(f, now_us),
             // a BSS Transition Management Query (WNM action 6): hostapd answers with a request of the
             // same dialog token, request mode 0, no candidates, validity 1 (wnm_ap.c
@@ -784,11 +810,63 @@ impl VirtualAp {
             body[mic_at..mic_at + 16].copy_from_slice(&m);
         }
         let sta = self.sta; let bssid = self.cfg.bssid;
-        let mut f = self.hdr(0x0208, &sta, &bssid);                      // data, from-DS
+        // once the keys are in place EAPOL travels under them too (12.6.21)
+        let protected = self.wpa.state == WpaState::Installed;
+        let mut f = self.hdr(0x0208 | if protected { 0x4000 } else { 0 }, &sta, &bssid);   // data, from-DS
         f[16..22].copy_from_slice(&bssid);
+        if protected { self.ccmp_header(&mut f, 0); }
         f.extend_from_slice(&[0xaa, 0xaa, 0x03, 0, 0, 0, 0x88, 0x8e]);
         f.extend_from_slice(&body);
+        if protected { f.extend_from_slice(&[0u8; 8]); }                   // MIC space
         f
+    }
+    /// A CCMP header with the next packet number, as the hardware leaves it after decrypting in place.
+    fn ccmp_header(&mut self, f: &mut Vec<u8>, key_id: u8) {
+        self.pn += 1;
+        let pn = self.pn;
+        f.extend_from_slice(&[pn as u8, (pn >> 8) as u8, 0, 0x20 | key_id << 6, (pn >> 16) as u8, (pn >> 24) as u8, (pn >> 32) as u8, (pn >> 40) as u8]);
+    }
+
+    /// Give the station a new group key (IEEE 802.11-2020 12.7.7; hostapd `wpa_group_rekey`, which
+    /// it does every `wpa_group_rekey` seconds, a day by default with CCMP): message 1 under the
+    /// pairwise key, again on the four-way handshake's timers until message 2 comes.
+    pub fn rekey_group(&mut self, now_us: u64) -> Result<(), &'static str> {
+        if self.wpa.state != WpaState::Installed || self.wpa.kck_kek.is_none() { return Err("no station with keys"); }
+        let seed = esp_periph::crypto::sha1(&[&self.wpa.gtk[..], &self.wpa.replay.to_be_bytes(), b"rekey"].concat());
+        let mut gtk = [0u8; 16]; gtk.copy_from_slice(&seed[..16]);
+        self.wpa.rekey = Some((gtk, 0, now_us));
+        self.group_key_message(now_us);
+        Ok(())
+    }
+    fn group_key_message(&mut self, now_us: u64) {
+        // the station left meanwhile
+        if self.state != StaState::Associated { self.wpa.rekey = None; }
+        let (Some((gtk, tries, _)), Some(keys)) = (self.wpa.rekey, self.wpa.kck_kek) else { return };
+        if tries >= EAPOL_TRIES {
+            if self.log { eprintln!("[wifi] group key: no message 2 after {tries} tries of message 1: deauthenticated, reason 16"); }
+            return self.deauth(REASON_GROUP_KEY_TIMEOUT, now_us);
+        }
+        self.wpa.rekey = Some((gtk, tries + 1, now_us + if tries == 0 { EAPOL_FIRST_TIMEOUT_US } else { EAPOL_TIMEOUT_US }));
+        let mut kd = Self::gtk_kde(3 - self.wpa.gtk_id, &gtk);
+        pad_key_data(&mut kd);
+        let mut kek = [0u8; 16]; kek.copy_from_slice(&keys[16..]);
+        self.wpa.replay += 1;
+        let nonce = esp_periph::crypto::sha256(&[&gtk[..], b"GNonce"].concat());
+        // pairwise bit clear: a group key; secure, MIC, ACK, encrypted key data
+        let m = self.eapol(0x1380 | self.key_version(), nonce, &esp_periph::crypto::aes_key_wrap(&kek, &kd), Some(&keys[..16]));
+        self.send(now_us, m);
+    }
+    /// The GTK KDE (12.7.2): key ID and key.
+    fn gtk_kde(id: u8, gtk: &[u8; 16]) -> Vec<u8> {
+        let mut k = vec![0xdd, 22, 0x00, 0x0f, 0xac, 0x01, id, 0x00];
+        k.extend_from_slice(gtk);
+        k
+    }
+    /// Whether the MIC of the station's EAPOL-Key frame `body` verifies under `kck`.
+    fn mic_verifies(&self, kck: &[u8], body: &[u8]) -> bool {
+        let mut zeroed = body.to_vec();
+        zeroed[81..97].fill(0);
+        self.eapol_mic(kck, &zeroed)[..] == body[81..97]
     }
 
     /// Key descriptor version: 2 (HMAC-SHA1 MIC, AES key wrap) for PSK, 3 (AES-128-CMAC) for
@@ -835,10 +913,14 @@ impl VirtualAp {
         self.wpa.anonce = an;
         keys.snonce = snonce;
         keys.ptk = ft_ptk(&keys.pmk_r1, &snonce, &an, &bssid, &sta);
+        self.forget_station();
         self.sta = sta; self.state = StaState::Authenticated;
         let mut body = self.rsn_ie(Some(&pmkr0));
         body.extend_from_slice(&self.mde());
         body.extend_from_slice(&fte(0, Some(&an), Some(&snonce), &bssid, &r0kh, &[]));
+        self.wpa.tk = keys.ptk[32..48].try_into().ok();
+        self.wpa.kck_kek = keys.ptk[..32].try_into().ok();
+        self.wpa.rekey = None;
         self.wpa.ft = Some(keys);
         if self.log { eprintln!("[wifi] FT: authentication from {}, PMKR0Name matches", mac_str(&sta)); }
         status(self, 0, &body);
@@ -870,7 +952,7 @@ impl VirtualAp {
         // the GTK subelement: key info (key ID 1), key length, RSC, the key wrapped with the KEK
         let mut kek = [0u8; 16]; kek.copy_from_slice(&keys.ptk[16..32]);
         let wrapped = esp_periph::crypto::aes_key_wrap(&kek, &self.wpa.gtk);
-        let mut gtk = vec![2, (11 + wrapped.len()) as u8, 1, 0, 16];
+        let mut gtk = vec![2, (11 + wrapped.len()) as u8, self.wpa.gtk_id, 0, 16];
         gtk.extend_from_slice(&[0; 8]); gtk.extend_from_slice(&wrapped);
         let anonce = self.wpa.anonce;
         let rsne_resp = self.rsn_ie(Some(&keys.pmk_r1_name));
@@ -907,23 +989,15 @@ impl VirtualAp {
                 Some(k) => { k.snonce = snonce; let p = ft_ptk(&k.pmk_r1, &snonce, &an, &aa, &spa); k.ptk = p.clone(); p }
                 None => esp_periph::crypto::prf(&self.wpa.pmk, "Pairwise key expansion", &data, 384),
             };
-            // self-check: recompute the station's own MIC over message 2. If this matches, the PMK,
-            // the PTK derivation and the MIC scope are all right and any later failure is elsewhere.
-            {
-                let mut probe = body.to_vec();
-                let mic_at = 81;
-                let mut recv = [0u8; 16]; recv.copy_from_slice(&probe[mic_at..mic_at + 16]);
-                for b in probe[mic_at..mic_at + 16].iter_mut() { *b = 0; }
-                let calc = self.eapol_mic(&ptk[0..16], &probe);
-                if self.log {
-                    eprintln!("[wifi] WPA2 msg2: PTK derived, station MIC {} (recv {:02x?} calc {:02x?})",
-                              if calc[..16] == recv { "VERIFIED" } else { "MISMATCH" }, &recv[..4], &calc[..4]);
-                }
-                // a MIC that does not verify means another passphrase: hostapd drops the message
-                // ("invalid MIC in msg 2/4") and message 1 goes again on its timer
-                if calc[..16] != recv { self.mic_failures += 1; return; }
-            }
+            // a MIC that does not verify means another passphrase: hostapd drops the message
+            // ("invalid MIC in msg 2/4") and message 1 goes again on its timer
+            let ok = self.mic_verifies(&ptk[..16], body);
+            if self.log { eprintln!("[wifi] WPA2 msg2: PTK derived, station MIC {}", if ok { "VERIFIED" } else { "MISMATCH" }); }
+            if !ok { self.mic_failures += 1; return; }
             self.eapol_retry_at = None;
+            self.wpa.tk = ptk[32..48].try_into().ok();
+            self.wpa.kck_kek = ptk[..32].try_into().ok();
+            self.wpa.rekey = None;
 
             // message 3: RSN IE + the group key, wrapped with the KEK
             let mut kd = Vec::new();
@@ -933,8 +1007,7 @@ impl VirtualAp {
                 Some(k) => { kd.extend_from_slice(&self.rsn_ie(Some(&k.pmk_r1_name))); kd.extend_from_slice(&self.mde()); }
                 None => kd.extend_from_slice(RSN_IE),
             }
-            kd.extend_from_slice(&[0xdd, 22, 0x00, 0x0f, 0xac, 0x01, 0x01, 0x00]);   // GTK KDE, key id 1
-            kd.extend_from_slice(&self.wpa.gtk);
+            kd.extend_from_slice(&Self::gtk_kde(self.wpa.gtk_id, &self.wpa.gtk));
             if let Some(k) = &ft {
                 // the association response's FTE, the reassociation deadline (TIE type 1, TU) and the
                 // key lifetime (type 2, s) (hostapd `wpa_send_eapol` message 3 for FT)
@@ -942,7 +1015,7 @@ impl VirtualAp {
                 kd.extend_from_slice(&[56, 5, 1]); kd.extend_from_slice(&FT_REASSOC_DEADLINE_TU.to_le_bytes());
                 kd.extend_from_slice(&[56, 5, 2]); kd.extend_from_slice(&FT_R0_KEY_LIFETIME_S.to_le_bytes());
             }
-            if kd.len() % 8 != 0 { kd.push(0xdd); while kd.len() % 8 != 0 { kd.push(0); } }   // pad: one 0xDD then zeros
+            pad_key_data(&mut kd);
             let mut kek = [0u8; 16]; kek.copy_from_slice(&ptk[16..32]);
             let wrapped = esp_periph::crypto::aes_key_wrap(&kek, &kd);
             self.wpa.replay += 1;
@@ -950,10 +1023,32 @@ impl VirtualAp {
             let m3 = self.eapol(0x13c8 | self.key_version(), anonce, &wrapped, Some(&ptk[..16]));
             self.send(now_us + 2_000, m3);
             self.wpa.state = WpaState::AwaitingMessage4;
-        } else if secure && self.wpa.state == WpaState::AwaitingMessage4 {
+        } else if secure && matches!(self.wpa.state, WpaState::AwaitingMessage4 | WpaState::Installed) {
+            let Some(keys) = self.wpa.kck_kek else { return };
+            if !self.mic_verifies(&keys[..16], body) {
+                self.mic_failures += 1;
+                if self.log { eprintln!("[wifi] EAPOL-Key frame with a wrong MIC dropped"); }
+                return;
+            }
+            if self.wpa.state == WpaState::Installed {
+                // message 2 of the group key handshake (key type 0): the new key is in use from now on
+                if let (0, Some((gtk, _, _))) = (key_info & 0x0008, self.wpa.rekey) {
+                    self.wpa.gtk = gtk;
+                    self.wpa.gtk_id = 3 - self.wpa.gtk_id;
+                    self.wpa.rekey = None;
+                    if self.log { eprintln!("[wifi] group key {} in use", self.wpa.gtk_id); }
+                }
+                return;
+            }
             self.wpa.state = WpaState::Installed;
             if self.log { eprintln!("[wifi] WPA2 four-way handshake complete"); }
         }
+    }
+
+    /// The key a protected frame is encrypted under on the air: the group key for a group address,
+    /// else the pairwise one.
+    pub fn air_key(&self, frame: &[u8]) -> Option<&[u8; 16]> {
+        if frame.len() > 4 && frame[4] & 1 != 0 { Some(&self.wpa.gtk) } else { self.wpa.tk.as_ref() }
     }
 
     /// Wrap an Ethernet frame from the network backend into an 802.11 data frame from the DS.
@@ -978,12 +1073,8 @@ impl VirtualAp {
             f.extend_from_slice(&[0, 0]);                                                        // QoS control: TID 0, normal ack
         }
         if ccmp_hdr {
-            // CCMP header, as the hardware would leave it after decrypting in place
-            self.pn += 1;
-            let pn = self.pn;
-            let keyid = if dst[0] & 1 != 0 { 1 } else { 0 };                                    // group frames use the GTK
-            f.extend_from_slice(&[pn as u8, (pn >> 8) as u8, 0, 0x20 | (keyid << 6),
-                                  (pn >> 16) as u8, (pn >> 24) as u8, (pn >> 32) as u8, (pn >> 40) as u8]);
+            let keyid = if dst[0] & 1 != 0 { self.wpa.gtk_id } else { 0 };                       // group frames use the GTK
+            self.ccmp_header(&mut f, keyid);
         }
         f.extend_from_slice(&[0xaa, 0xaa, 0x03, 0, 0, 0]); f.extend_from_slice(&eth[12..14]);  // LLC/SNAP
         f.extend_from_slice(&eth[14..]);

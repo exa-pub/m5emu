@@ -1,0 +1,15 @@
+# Linux 6.8.0-155-generic (scripts/net-oracle/tcp.py guest-closes)
+0.2 > S seq=0 win=5760 mss=1440
+0.3 < SA seq=0 ack=1 len=0
+20.4 > A seq=1 ack=1 win=5760
+40.5 > PFA seq=1 ack=1 win=5760 len=50
+80.9 < A seq=1 ack=52 len=0
+90.6 app send 100
+90.7 < A seq=1 ack=52 len=100
+110.8 > A seq=52 ack=101 win=5760
+130.9 app close
+131.0 < FA seq=101 ack=52 len=0
+151.1 > A seq=52 ack=102 win=5760
+201.2 > S seq=1000000 win=5760 mss=1440
+201.3 < SA seq=0 ack=1000001 len=0
+251.3 end
