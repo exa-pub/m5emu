@@ -96,7 +96,7 @@ def build(app, args):
 
 
 def emulator(args, image, app):
-    cmd = [str(args.bin), "--device", f"{DATA / 'boards.toml'}:{args.target}", "--no-web", "--fast", "--no-internet", "--seed", "1", "--epoch", "1700000000"]
+    cmd = [str(args.bin), "--device", f"{DATA / 'boards.toml'}:{args.target}", "--no-web", "--fast", "--no-internet", "--console", "uart0", "--seed", "1", "--epoch", "1700000000"]
     return cmd + app.get("options", []) + args.emu_arg + [str(image)]
 
 
@@ -160,17 +160,13 @@ def verdict(text, case):
     return "TIMEOUT", panic[1].strip() if panic else ""
 
 
-def run_app(app, args, expected):
-    out = args.out / args.target / app_name(app)
-    shutil.rmtree(out, ignore_errors=True); out.mkdir(parents=True)
-    image = build(app, args)
-    if image is None: return [{"app": app["path"], "test": "(build)", "result": "BUILD", "message": "", "ok": False, "reason": None}]
-    started = time.time()
+def run_menu(app, args, image, out, left_out):
+    """An app with Unity's menu: a run for each of its cases, or None when it has none."""
     t0, cases = read_menu(args, image, app, out)
     if t0 is None:
         print(f"{app['path']}: no menu, see {out}/menu.out and menu.err")
-        return [{"app": app["path"], "test": "(boot)", "result": "CRASH", "message": "no menu", "ok": False, "reason": None}]
-    left_out, chosen = {}, []
+        return None
+    chosen = []
     for c in cases:
         why = selected(c, app, args)
         if args.test and not re.search(args.test, c["name"]): continue
@@ -189,12 +185,46 @@ def run_app(app, args, expected):
     cmd = emulator(args, image, app)
     with open(out / "trunk.err", "w") as err:
         subprocess.run(cmd[:-1] + ["--branches", str(out / "branches.jsonl"), "--branch-jobs", str(args.jobs), cmd[-1]], stdout=subprocess.DEVNULL, stderr=err)
-    results, seen = [], {}
+    found = []
     for c in chosen:
         base = out / f"{c['index']:03}"
         text = base.with_suffix(".out").read_text(errors="replace") if base.with_suffix(".out").exists() else ""
-        text = text.partition(PROMPT)[2]
-        result, message = verdict(text, c)
+        found.append((c, *verdict(text.partition(PROMPT)[2], c)))
+    return found
+
+
+def run_fixture(app, args, image, out):
+    """An app of Unity's fixture runs all its tests at boot and has no menu."""
+    timeout = app.get("timeout", 60)
+    (out / "run.txt").write_text(f"0.01 waituart0 {timeout} Tests finished\n0.02 stop\n")
+    cmd = emulator(args, image, app)
+    r = subprocess.run(cmd[:-1] + ["--seconds", str(timeout + 1), "--script", str(out / "run.txt"), cmd[-1]], capture_output=True, text=True, errors="replace")
+    (out / "run.out").write_text(r.stdout); (out / "run.err").write_text(r.stderr)
+    text = ANSI.sub("", r.stdout.replace("\r", ""))
+    parts = re.split(r"^(?:IGNORE_)?TEST\((\w+, \w+)\)", text, flags=re.M)
+    found = []
+    for i in range(1, len(parts), 2):
+        name, body = parts[i], parts[i + 1]
+        failure = re.search(r":(\d+)::?FAIL:? ?(.*?)(?:MALLOC_CAP.*)?$", body, re.M)
+        if failure: said = "FAIL", f"line {failure[1]}: {failure[2]}"
+        elif re.search(r"^ PASS$", body, re.M): said = "PASS", ""
+        else: said = ("CRASH" if "rst:0x" in body or "Guru Meditation" in body else "TIMEOUT"), ""
+        found.append(({"index": i // 2 + 1, "name": name}, *said))
+    return found
+
+
+def run_app(app, args, expected):
+    out = args.out / args.target / app_name(app)
+    shutil.rmtree(out, ignore_errors=True); out.mkdir(parents=True)
+    image = build(app, args)
+    if image is None: return [{"app": app["path"], "test": "(build)", "result": "BUILD", "message": "", "ok": False, "reason": None}]
+    started = time.time()
+    left_out = {}
+    found = run_fixture(app, args, image, out) if app.get("fixture") else run_menu(app, args, image, out, left_out)
+    if found is None: return [{"app": app["path"], "test": "(boot)", "result": "CRASH", "message": "no menu", "ok": False, "reason": None}]
+    if not found: return []
+    results, seen = [], {}
+    for c, result, message in found:
         # names repeat within an app: the second is told apart by its number of the name
         seen[c["name"]] = n = seen.get(c["name"], 0) + 1
         name = c["name"] if n == 1 else f"{c['name']} #{n}"
@@ -217,7 +247,7 @@ def main():
     a.add_argument("--subset", help="only apps with this name in their `subset`")
     a.add_argument("--list", action="store_true", help="print the apps' menus and run nothing")
     a.add_argument("--ignored", action="store_true", help="run [ignore] tests too")
-    a.add_argument("--idf", default="v5.5", help="tag of the image espressif/idf (default v5.5)")
+    a.add_argument("--idf", help="tag of the image espressif/idf (default v5.5; v6.1 for the ESP32-S31, which it added)")
     a.add_argument("--cache", type=Path, default=ROOT / "target" / "idf-tests-cache", help="where built apps and ccache's files stay")
     a.add_argument("--rebuild", action="store_true"); a.add_argument("--no-build", action="store_true", help="run only what the cache has")
     a.add_argument("--build-only", action="store_true")
@@ -227,6 +257,7 @@ def main():
     a.add_argument("--out", type=Path, default=ROOT / "target" / "idf-tests")
     a.add_argument("--emu-arg", action="append", default=[], help="another option for m5emu (repeatable)")
     args = a.parse_args()
+    args.idf = args.idf or {"esp32s31": "v6.1"}.get(args.target, "v5.5")
     args.cache = args.cache.resolve(); args.out = args.out.resolve()
     if args.bin is None:
         built = [p for p in (ROOT / "target/fast/m5emu", ROOT / "target/release/m5emu") if p.exists()]
