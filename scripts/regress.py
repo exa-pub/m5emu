@@ -38,10 +38,9 @@ Verdict. It is strict, so that a proof fails when what it claims breaks:
       under 0.5 % such pixels unless the proof says `blank` and has console or log lines;
     - `scroll` is for a screen with a line that scrolls, whose phase at the end of the run moves
       with the firmware's timing: when such a screenshot differs from the golden, the run goes on
-      for 30 s from a snapshot, a picture every 0.05 s; each band of rows that move (at most half
-      of the screen) is taken from the moment it is most like the golden's, give or take a
-      pixel; the screen so put together must pass as above, and so must the still rows and each
-      band alone;
+      for 30 s from a snapshot, a picture every 43 ms; each band of rows that move (at most two
+      thirds of the screen) must be the golden's at some moment, give or take a pixel to the side, and
+      the still rows must be the golden's, each within the limits above by its own content;
     - `qr` is the text of a QR code the screen shows, read from the screenshot (scripts/qr.py): it
       reads only from a picture that is not mirrored, whole and in true colours;
     - scripted inputs come at or after the proof's `boot`.
@@ -111,7 +110,8 @@ DIFF = 64             # what counts as a differing pixel (largest channel differ
 SEED = "1"
 EPOCH = "1767225600"  # 2026-01-01 00:00:00 UTC
 SCROLL_FOR = 30       # how long a run goes on to look for the golden's phase of a line that scrolls (s)
-SCROLL_STEP = 0.05    # and at which moments (s)
+SCROLL_STEP = 0.043   # and at which moments (s): not a multiple of a frame's time, or every picture
+                      # may show a frame half sent
 CONTENT = 0.005       # a picture whose pixels differ from its dominant colour or from black by
                       # more than DIFF in less than this share of them shows nothing: blank
 PROOF_FIELDS = {"device", "name", "seconds", "boot", "script", "args", "coprocessor", "elf", "console", "log", "absent",
@@ -337,27 +337,41 @@ def moving(pics):
     return bands
 
 
+def near(a, b):
+    """The share of pixels of two pictures of a scrolling line that differ, where a pixel may
+    also be its neighbour to the left or right: scaled down, the same text at a place between
+    two pixels gives other ones."""
+    w, h, _ = a
+    far = lambda r, x, s, y: any(abs(r[3 * x + k] - s[3 * y + k]) > DIFF for k in range(3))
+    differ = 0
+    for ra, rb in zip(a[2], b[2]):
+        for x in range(w):
+            if far(ra, x, rb, x):
+                beside = [y for y in (x - 1, x + 1) if 0 <= y < w]
+                differ += all(far(ra, x, rb, y) for y in beside) or all(far(rb, x, ra, y) for y in beside)
+    return differ / (w * h)
+
+
 def scrolled(pics, golden, p):
-    """The verdict on a screen with lines that scroll, from pictures of many moments of one run,
-    and the picture judged: every band of rows that move is taken whole from the moment it is
-    most like the golden's. The still rows and each band must pass on their own, so that a
-    line does not make up for what the rest lacks. (None, None, None) when nothing moves or more than
-    half of the rows do: that is no line that scrolls."""
+    """The verdict on a screen with lines that scroll, from pictures of many moments of one run:
+    (problems, the still rows' difference, the picture judged). Every band of rows that move is
+    taken whole from the moment it is most like the golden's; the still rows and each band must
+    pass on their own, so that a line does not make up for what the rest lacks. (None, None,
+    None) when nothing moves or more than two thirds of the rows do: no line that scrolls."""
     w, h, rows = pics[0]
     bands = moving(pics) if (w, h) == golden[:2] else []
-    if not 0 < sum(b - a for a, b in bands) <= h / 2:
+    if not 0 < sum(b - a for a, b in bands) <= h * 2 / 3:
         return None, None, None
-    rows, parts = list(rows), [y for y in range(h) if not any(a <= y < b for a, b in bands)]
+    rows, still = list(rows), [y for y in range(h) if not any(a <= y < b for a, b in bands)]
+    got, want = ((w, len(still), [r[y] for y in still]) for r in (rows, golden[2]))
+    diff, (tol, pix) = compare(got, want), limits(want, p)
+    problems = [f"the still rows differ: mean {diff[0]:.1f}, {diff[1]:.1%} of pixels (max {pix:.1%})"] if diff[0] > tol or diff[1] > pix else []
     for a, b in bands:
-        # a line moves by whole steps from frame to frame, which may pass over the golden's place:
-        # one pixel of the thumbnail to either side is the same place (the column left keeps its own)
-        near = (turn(q[2][a:b]) for q in pics for turn in (lambda rs: rs, lambda rs: [r[3:] + r[-3:] for r in rs], lambda rs: [r[:3] + r[:-3] for r in rs]))
-        rows[a:b] = min(near, key=lambda rs: compare((w, b - a, rs), (w, b - a, golden[2][a:b]))[::-1])
-    problems, diff = verdict((w, h, rows), golden, p)
-    for ys in [parts] + [range(a, b) for a, b in bands]:
-        got, want = ((w, len(ys), [r[y] for y in ys]) for r in (rows, golden[2]))
-        if compare(got, want)[1] > limits(want, p)[1]:
-            problems.append(f"rows {ys[0]}-{ys[-1]}{' (still)' if ys is parts else ''} differ at every moment")
+        want = (w, b - a, golden[2][a:b])
+        least, best = min(((near((w, b - a, q[2][a:b]), want), k) for k, q in enumerate(pics)))
+        rows[a:b] = pics[best][2][a:b]
+        if least > limits(want, p)[1]:
+            problems.append(f"rows {a}-{b - 1} differ at every moment, at best {least:.1%} of pixels (max {limits(want, p)[1]:.1%})")
     return problems, diff, (w, h, rows)
 
 

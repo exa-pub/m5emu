@@ -265,7 +265,8 @@ impl<const N: usize> UartPads<'_, N> {
         any
     }
 }
-/// Output 0 is TXD, for who counts its edges; input 0 is RXD, for the baud detector. The bytes
+/// Output 0 is TXD, for who counts its edges (only of a pad the GPIO matrix drives: the console's,
+/// a function of the IO MUX, shows none); input 0 is RXD, for the baud detector. The bytes
 /// themselves come through `host_input` and go through `UartPads`.
 impl PadDevice for Uart {
     fn level(&self, _: u32) -> bool { true }
