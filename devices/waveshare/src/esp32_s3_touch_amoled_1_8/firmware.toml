@@ -16,6 +16,7 @@ notes = "Variant V2 (CO5300). flash 16 MB (image header); byte-identical to firm
 [[firmware.proof]]
 name = "factory"
 seconds = 8
+console = ["CST816S: IC id: 183", "PCF85063A: PCF85063A initialized successfully", "Adev_Codec: Open codec device OK"]
 script = """
 6.0 touch 98 100 1
 6.2 touch 98 100 0

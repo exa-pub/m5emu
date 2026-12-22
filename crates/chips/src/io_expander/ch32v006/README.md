@@ -15,7 +15,7 @@ WCH IO expander, I2C.
 
 [Evidence](../../../../../CONTRIBUTING.md#evidence-levels) counted by `scripts/catalog.py` (other bullets are kept):
 
-- E4: 2 proofs reached it (1 with console checks, 2 with a golden picture) on 1 device, of 2 on devices that carry it ([coverage](../../../../../docs/coverage.json)).
+- E4: 2 proofs reached it (2 with console checks, 2 with a golden picture) on 1 device, of 2 on devices that carry it ([coverage](../../../../../docs/coverage.json)).
 - E3: 1 unit test here; not reviewed whether their expected values come from the datasheet or from the model.
 - E3 (robustness): `tests/fuzz.rs` sends the shared model ([ch32v003](../ch32v003)) any I2C transaction without a panic.
 - E2: the facts under *For the model* cite pinned drivers or datasheets.

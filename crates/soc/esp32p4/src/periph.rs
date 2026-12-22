@@ -449,6 +449,8 @@ pub struct Peripherals {
     /// the analog I2C master (`LP_I2C_ANA_MST`, 0x5012_4000): the C6's register layout
     /// (`I2C0_CTRL` at 0, data in bits 23:16, `ANA_CONF0` at 0x18); the PLLs' dividers live behind it
     pub ana_mst: esp32c6::periph::AnaMst,
+    /// the temperature sensor (`LP_TSENSOR`, 0x5012_F000)
+    pub tsens: esp_periph::sar_adc::Tsens,
     pub clic: [Clic; 2],
     /// the SD/MMC host (slot 1 is wired to the Wi-Fi co-processor on most boards)
     pub sdmmc: esp_periph::sdmmc::Sdmmc,
@@ -533,6 +535,7 @@ device_set! { Peripherals; inline always; clock: (clock) CPU_HZ, [(ClockDomain::
     0x116 "LP_WDT" alias (lp) delta 0x6000 => [];
     0x124 "LP_I2C_ANA_MST" (ana_mst) => [];
     0x12d "EFUSE" (efuse) => [];
+    0x12f "LP_TSENSOR" (tsens) => [];
 }
 
 /// LP_GPIO with its reset values where the model reads them: every FUNCn_OUT_SEL_CFG (0xF4 + 4n,
@@ -563,8 +566,8 @@ impl Peripherals {
             lp_i2c: esp_periph::i2c::I2c::new().with_bus_time(17_500_000), lp_gpio: lp_gpio_at_reset(), lp_iomux: RegRam::new(), i2s: [0; 3].map(|_| esp_periph::I2s::moved(CPU_HZ, 0x40, Some(0x48))), ahb_dma: esp32c5::periph::AhbDma::new(), axi_dma: esp32c5::periph::AxiDma::new(),
             efuse: efuse(mac, rev.0, rev.1),
             flash0: SpiMemC5(SpiMem::new(false)), flash1: SpiMemC5(SpiMem::new(true)),
-            psram0: SpiMemC5(SpiMem::new(false)), psram1: SpiMemC5(SpiMem::new(true)),
-            spi2: GpSpi::new(), rmt: P4Rmt(esp_periph::Rmt::new(CPU_HZ)), aes: Aes::new(), sha: Sha::new(), rsa: Rsa::new(), ecc: esp_periph::ecc::Ecc::new(esp_periph::ecc::ECC_P4), intmtx: IntMatrix::new(), hp_sys: HpSys::new(), clkrst: ClkRst::new(), ledc: Self::ledc(), mcpwm: [Self::mcpwm(0), Self::mcpwm(1)], lp: LpAon::new(), pmu: esp_periph::pmu::Pmu::new(esp_periph::pmu::PMU_P4), pau: esp_periph::regdma::Pau::new(esp_periph::regdma::PAU_P4), pmu_events: 0, rng: Rng::new(), ana_mst: esp32c6::periph::AnaMst::new(), sdmmc: esp_periph::sdmmc::Sdmmc::new(), dsi: crate::dsi::Dsi::new(), gdma: crate::dsi::DwGdma::new(CPU_HZ), dma2d: crate::dma2d::Dma2d::new(rev.0 >= 3), ppa: Default::default(), csi: Default::default(), isp: Default::default(), adc: Adc::default(), lp_adc: LpAdc::default(), usb2: esp_periph::Dwc2::new(),
+            psram0: SpiMemC5(SpiMem::new(false)), psram1: SpiMemC5(SpiMem { psram_mr: esp_periph::spi_mem::MR_HEX, ..SpiMem::new(true) }),
+            spi2: GpSpi::new(), rmt: P4Rmt(esp_periph::Rmt::new(CPU_HZ)), aes: Aes::new(), sha: Sha::new(), rsa: Rsa::new(), ecc: esp_periph::ecc::Ecc::new(esp_periph::ecc::ECC_P4), intmtx: IntMatrix::new(), hp_sys: HpSys::new(), clkrst: ClkRst::new(), ledc: Self::ledc(), mcpwm: [Self::mcpwm(0), Self::mcpwm(1)], lp: LpAon::new(), pmu: esp_periph::pmu::Pmu::new(esp_periph::pmu::PMU_P4), pau: esp_periph::regdma::Pau::new(esp_periph::regdma::PAU_P4), pmu_events: 0, rng: Rng::new(), ana_mst: esp32c6::periph::AnaMst::new(), tsens: Default::default(), sdmmc: esp_periph::sdmmc::Sdmmc::new(), dsi: crate::dsi::Dsi::new(), gdma: crate::dsi::DwGdma::new(CPU_HZ), dma2d: crate::dma2d::Dma2d::new(rev.0 >= 3), ppa: Default::default(), csi: Default::default(), isp: Default::default(), adc: Adc::default(), lp_adc: LpAdc::default(), usb2: esp_periph::Dwc2::new(),
             clic: [Clic::new(3), Clic::new(3)], cache: Cache::new(), tcp: RegRam::new(),
             misc: Misc::new(), spi_exec: false, clock: Self::new_clock(), last_status: [0; 5],
         }

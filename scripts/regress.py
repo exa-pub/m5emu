@@ -27,12 +27,17 @@ Verdict. It is strict, so that a proof fails when what it claims breaks:
     - `console` lines are looked for in the guest's console (m5emu's stdout) only; what the
       world or a model observed goes in `log`, matched against the emulator's log without the
       echo of the script, so a console line must not be text the script types;
+    - every complaint of the firmware (a line of level E or W, a crash, a line that says error or
+      failed) is explained in scripts/complaints.toml, by its message (scripts/complaints.py says
+      what counts); an unexplained one is reported, and fails the proof with --strict;
     - the screenshot, scaled to 96 pixels on its longer side, may differ from the golden by a
       mean of `tolerance` per channel (default 8) and in a share `pixels` of its pixels (default
       0.08) by more than 64 in some channel; unless the proof says `blank`, that share is at most
       half the share of the golden's pixels that differ from its dominant colour or from black,
       so a screen of either colour never passes; catalog.py --check refuses a golden with
       under 0.5 % such pixels unless the proof says `blank` and has console or log lines;
+    - `qr` is the text of a QR code the screen shows, read from the screenshot (scripts/qr.py): it
+      reads only from a picture that is not mirrored, whole and in true colours;
     - scripted inputs come at or after the proof's `boot`.
 
 Branches and snapshots. Proofs of the same firmware on the same device (and with the same
@@ -87,6 +92,9 @@ import time
 import tomllib
 import zlib
 
+import complaints
+import qr
+
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 GOLDEN = ROOT / "tests/golden"
 COVERAGE = ROOT / "docs/coverage.json"
@@ -99,7 +107,7 @@ EPOCH = "1767225600"  # 2026-01-01 00:00:00 UTC
 CONTENT = 0.005       # a picture whose pixels differ from its dominant colour or from black by
                       # more than DIFF in less than this share of them shows nothing: blank
 PROOF_FIELDS = {"device", "name", "seconds", "boot", "script", "args", "coprocessor", "elf", "console", "log", "absent",
-                "screen", "blank", "resets", "tolerance", "pixels", "notes"}
+                "screen", "blank", "qr", "resets", "tolerance", "pixels", "notes"}
 # What firmware prints when it crashes (ESP-IDF's panic handler, abort, assert, stack checks):
 # a proof whose firmware crashed fails, whatever else it printed.
 CRASH = re.compile(r"Guru Meditation Error|abort\(\) was called|assert failed: |\*\*\*ERROR\*\*\* A stack overflow|Stack smashing protect failure")
@@ -108,6 +116,8 @@ CRASH = re.compile(r"Guru Meditation Error|abort\(\) was called|assert failed: |
 # stopped, the emulator panicked or crashed.
 FAULT = re.compile(r"^(?:\[emu\] (?:instruction \S+ at .* is not implemented|stopped: |co-processor \S+ stopped: |"
                    r"cannot start the application|the flash holds no firmware)|.*panicked at |m5emu: |m5emu crashed)", re.M)
+# The explained complaints (scripts/complaints.toml).
+KNOWN = complaints.entries()
 # the end-of-run line: emulated seconds, instructions, chip resets
 END = re.compile(r"^\[emu\] ([\d.]+) s emulated, (\d+) instructions, (\d+) resets", re.M)
 
@@ -168,6 +178,8 @@ def check_proofs(fw_path, firmware, devices):
                 errors.append(f"{where}: boot must be a number of seconds before the end")
             elif "boot" in p and script_times(p) and min(script_times(p)) < p["boot"]:
                 errors.append(f"{where}: an input at {min(script_times(p))} s comes before its boot at {p['boot']} s, where it leaves the shared boot")
+            if not isinstance(p.get("qr", ""), str) or ("qr" in p and not p.get("screen", True)):
+                errors.append(f"{where}: qr is the text of a QR code on the proof's screen")
             for key in ("console", "log", "absent", "args"):
                 if not all(isinstance(s, str) for s in p.get(key, [])):
                     errors.append(f"{where}: {key} must be a list of strings")
@@ -432,6 +444,9 @@ def check(p, args, run, code, out, r):
         if r["wall"] > 0:
             r["mips"] = int(m.group(2)) / r["wall"] / 1e6
     problems = []
+    r["complaints"] = complaints.unexplained(guest, KNOWN)
+    if args.strict and r["complaints"]:
+        problems.append(f"{len(r['complaints'])} unexplained complaints: " + ", ".join(repr(c[:100]) for c in r["complaints"][:3]))
     if code != 0:
         problems.append(f"exit {code}")
     if code != "timeout":
@@ -464,6 +479,8 @@ def check(p, args, run, code, out, r):
         golden = GOLDEN / p["device"] / f"{p['name']}.png"
         if not shot.exists():
             problems.append("no screenshot")
+        elif "qr" in p and p["qr"] not in (codes := qr.read(read_png(shot))):
+            problems.append(f"the screen has no QR code {p['qr']!r}" + (f" but {codes}" if codes else ""))
         elif args.update:
             # a run that failed otherwise does not become the expected picture
             if not problems:
@@ -910,7 +927,7 @@ def main():
     ap.add_argument("--out", default=str(ROOT / "target/regress"), help="where screenshots and logs go")
     ap.add_argument("--timeout", type=float, default=900, help="wall seconds a run may take (default 900)")
     ap.add_argument("--update", action="store_true", help="write the goldens of the selected proofs from this run (those that pass otherwise)")
-    ap.add_argument("--strict", action="store_true", help="a proof whose firmware is missing fails")
+    ap.add_argument("--strict", action="store_true", help="a proof whose firmware is missing, or whose firmware complains of something unexplained, fails")
     ap.add_argument("--list", action="store_true", help="list the selected proofs and their firmware, and exit")
     ap.add_argument("--branch", choices=("auto", "always", "never"), default="auto",
                     help="boot a firmware's proofs once and branch them (auto: where it has more than one; always; never)")
@@ -976,6 +993,14 @@ def main():
     # for tools: every result of this run
     (pathlib.Path(args.out) / "results.json").write_text(json.dumps(
         [{k: r[k] for k in ("device", "name", "soc", "status", "why", "wall", "emulated", "resets", "variant")} for r in results], indent=1) + "\n")
+    kinds = {}
+    for r in results:
+        for c in r.get("complaints", []):
+            kinds.setdefault(complaints.alike(c), []).append(f"{r['device']}/{r['name']}")
+    if kinds:
+        print(f"\n{len(kinds)} complaints not explained in {complaints.LIST.relative_to(ROOT)}:")
+        for c, where in sorted(kinds.items(), key=lambda x: -len(x[1])):
+            print(f"  {len(where):4}  {c}  [{where[0]}]")
     print(f"\n{counts['pass']} passed, {counts['FAIL']} failed, {counts['missing']} skipped (firmware missing); "
           f"{time.monotonic() - start:.0f} s wall, {sum(r['wall'] for r in results):.0f} s of runs"
           + ("; goldens updated" if args.update else ""))

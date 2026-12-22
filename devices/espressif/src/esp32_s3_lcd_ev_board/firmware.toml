@@ -15,6 +15,7 @@ notes = "esp-dev-kits launchpad; also 86box_demo, smart_panel, usb_camera_lcd in
 device = "esp32-s3-lcd-ev-board"
 name = "lvgl-demos"
 seconds = 10
+console = ["bsp_probe: Detect sub_board2 with 480x480 LCD (GC9503), Touch (FT5x06)"]
 
 [[firmware.proof]]
 device = "esp32-s3-lcd-ev-board-2"
@@ -37,6 +38,7 @@ notes = "Variant sub-board 3 (480x480). esp-dev-kits launchpad"
 device = "esp32-s3-lcd-ev-board"
 name = "86box"
 seconds = 12
+console = ["bsp_probe: Detect sub_board2 with 480x480 LCD (GC9503), Touch (FT5x06)", "Adev_Codec: Open codec device OK"]
 notes = "The 86-box smart panel's home page."
 
 [[firmware]]
@@ -54,6 +56,7 @@ notes = "image: merged-binary.bin (11374509 bytes, sha256 2a843ac53fb02f2f..., m
 device = "esp32-s3-lcd-ev-board-v1.4"
 name = "xiaozhi"
 seconds = 15
+console = ["BoxAudioCodec: BoxAudioDevice initialized", "WifiConfigurationAp: Access Point started with SSID Xiaozhi-3502", "StateMachine: State: starting -> wifi_configuring"]
 
 [[firmware]]
 name = "xiaozhi v2.6.0 (espressif-esp-s3-lcd-ev-board-1p5)"

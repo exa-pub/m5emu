@@ -15,11 +15,13 @@ notes = "from the esp-box ESP Launchpad config https://espressif.github.io/esp-b
 device = "esp32-s3-box-3"
 name = "factory"
 seconds = 15
+console = ["GT911: TouchPad_ID:0x39,0x31,0x31", "Adev_Codec: Open codec device OK"]
 
 [[firmware.proof]]
 device = "esp32-s3-box-3-tt21100"
 name = "factory"
 seconds = 15
+console = ["Adev_Codec: Open codec device OK"]
 
 [[firmware]]
 name = "Factory test"
@@ -35,6 +37,7 @@ notes = "production test image from the esp-box launchpad config"
 device = "esp32-s3-box-3"
 name = "factory-test"
 seconds = 10
+console = ["GT911: TouchPad_ID:0x39,0x31,0x31"]
 notes = "The factory test's menu (main board, dock, bracket, sensor tests)."
 
 [[firmware]]
@@ -51,6 +54,7 @@ notes = "esp-box launchpad; more demos (mp3, usb_headset, matter_switch) in the 
 device = "esp32-s3-box-3"
 name = "lv-demos"
 seconds = 12
+console = ["GT911: TouchPad_ID:0x39,0x31,0x31"]
 notes = "LVGL's widgets demo."
 
 [[firmware]]
@@ -67,6 +71,7 @@ notes = "esp-brookesia GitHub Pages image"
 device = "esp32-s3-box-3"
 name = "chatbot"
 seconds = 12
+qr = "inverted: WIFI:T:nopass;S:ESP-AP-3502;P:;;"
 console = ["DHCP server started on interface WIFI_AP_DEF"]
 notes = "The ChatGPT demo's set-up page: its soft AP and the QR code to reach it."
 
@@ -84,6 +89,7 @@ notes = "image: merged-binary.bin (10164289 bytes, sha256 942c1b78c2a8d697..., m
 device = "esp32-s3-box-3"
 name = "xiaozhi"
 seconds = 15
+console = ["BoxAudioCodec: BoxAudioDevice initialized", "WifiConfigurationAp: Access Point started with SSID Xiaozhi-3502", "StateMachine: State: starting -> wifi_configuring"]
 
 [[firmware]]
 name = "ESPHome voice assistant"
@@ -99,5 +105,6 @@ notes = "ESPHome wake-word-voice-assistants 26.6.1"
 device = "esp32-s3-box-3"
 name = "esphome"
 seconds = 34
+qr = "https://home-assistant.io/s3-box-no-wifi"
 console = ["Setting MADCTL for rotation 0, value C8", "setup() finished successfully!"]
 notes = "The panel stays dark for the first 30 s, as on the board: the on_boot draw (priority 600) runs before the display is set up, and ESPHome's component.update skips a component that is not ready (UpdateComponentAction, esphome/core/base_automation.h); the on_boot 30 s retry then draws the No Wi-Fi page with its QR code."

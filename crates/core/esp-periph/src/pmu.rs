@@ -7,7 +7,8 @@
 //! waits for the wake-up or reject interrupt in a loop with interrupts off, which has no other effect.
 //! Light sleep loses nothing, whatever power domains it turns off: software that powered down the CPU
 //! or the peripherals finds them as they were instead of restoring them, as after a rejected sleep. A
-//! sleep that powers the HP memory down (deep sleep) ends in a reset with cause DEEPSLEEP.
+//! sleep that powers down the domain ESP-IDF turns off in deep sleep only (HP_AON on the C5 and C6,
+//! the HP memory on the P4, HP_ALIVE on the S31) ends in a reset with cause DEEPSLEEP.
 use crate::{Device, Gpio, RegRam, WriteEffect};
 
 /// LP_CLKRST_RESET_CAUSE after a wake-up from deep sleep (`RESET_REASON_CORE_DEEP_SLEEP`).
@@ -17,8 +18,9 @@ pub const RST_DEEPSLEEP: u32 = 5;
 /// (`pmu_bit_defs.h`).
 #[derive(Clone, Copy, emu_snap::Snap)]
 pub struct PmuLayout {
-    /// PMU_HP_SLEEP_DIG_POWER, and PD_HP_MEM_PD_EN in it
-    pub dig_power: u32, pub mem_pd: u32,
+    /// PMU_HP_SLEEP_DIG_POWER, and the power-down bit in it that only a deep sleep has
+    /// (`PMU_SLEEP_POWER_CONFIG_DEFAULT` in `pmu_param.h` with the flags of `deep_sleep_start`)
+    pub dig_power: u32, pub deep: u32,
     /// PMU_SLP_WAKEUP_CNTL0 (SLEEP_REQ 31), _STATUS0 (WAKEUP_CAUSE), HP_INT_RAW
     pub cntl0: u32, pub status0: u32, pub int_raw: u32,
     /// SLP_REJECT_EN: its register and bit
@@ -27,12 +29,12 @@ pub struct PmuLayout {
     pub stall: u32,
     pub lp_timer: u32, pub gpio: u32, pub ext1: u32, pub uart: [u32; 2], pub wifi: u32,
 }
-pub const PMU_C6: PmuLayout = PmuLayout { dig_power: 0x68, mem_pd: 0xf << 23, cntl0: 0x120, status0: 0x140, int_raw: 0x15c, reject_en: (0x124, 1 << 31), stall: u32::MAX,
+pub const PMU_C6: PmuLayout = PmuLayout { dig_power: 0x68, deep: 1 << 30, cntl0: 0x120, status0: 0x140, int_raw: 0x15c, reject_en: (0x124, 1 << 31), stall: u32::MAX,
     lp_timer: 1 << 4, gpio: 1 << 2, ext1: 1 << 1, uart: [1 << 6, 1 << 7], wifi: 1 << 3 | 1 << 5 };
 pub const PMU_C5: PmuLayout = PmuLayout { cntl0: 0x124, status0: 0x144, int_raw: 0x160, reject_en: (0x128, 1 << 31), ..PMU_C6 };
-pub const PMU_P4: PmuLayout = PmuLayout { dig_power: 0x68, mem_pd: 1 << 23, cntl0: 0x120, status0: 0x144, int_raw: 0x164, reject_en: (0x124, 1 << 31), stall: 0x200,
+pub const PMU_P4: PmuLayout = PmuLayout { dig_power: 0x68, deep: 1 << 23, cntl0: 0x120, status0: 0x144, int_raw: 0x164, reject_en: (0x124, 1 << 31), stall: 0x200,
     lp_timer: 1 << 13, gpio: 1 << 2, ext1: 1 << 12, uart: [1 << 8, 1 << 7], wifi: 0 };
-pub const PMU_S31: PmuLayout = PmuLayout { dig_power: 0x80, mem_pd: 0xf << 23, cntl0: 0x150, status0: 0x170, int_raw: 0x18c, reject_en: (0x150, 1 << 30), stall: 0x1ec,
+pub const PMU_S31: PmuLayout = PmuLayout { dig_power: 0x80, deep: 1 << 21, cntl0: 0x150, status0: 0x170, int_raw: 0x18c, reject_en: (0x150, 1 << 30), stall: 0x1ec,
     wifi: 1 << 22 | 1 << 23, ..PMU_P4 };
 
 const SLEEP_REJECT_INT: u32 = 1 << 30;
@@ -80,7 +82,7 @@ impl Pmu {
         self.asleep = false;
         self.wakeup_cause = woken;
         self.int_raw |= SOC_WAKEUP_INT;
-        self.ram.read(l.dig_power) & l.mem_pd != 0
+        self.ram.read(l.dig_power) & l.deep != 0
     }
 }
 

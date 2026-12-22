@@ -192,3 +192,32 @@ fn fuzz_decoder_matches_objdump() {
     let _ = std::fs::remove_dir_all(&dir);
     assert_eq!(accepted, 0, "decoder accepts what objdump does not");
 }
+
+/// The hardware loops as `riscv32-esp-elf-as` (esp-15.2.0_20251204, `-march=..._xesploop`) encodes
+/// them; the binutils the other tests use have none. Words at their addresses, with the loop, the
+/// register or count, and the address the assembler was given.
+#[test]
+fn hardware_loops_decode_as_assembled() {
+    use riscv_rv32::Op::*;
+    let cases = [
+        (0x00u32, 0x0680002bu32, LpStarti, 0u8, 0u32, 0xd0u32), (0x04, 0x726000ab, LpStarti, 1, 0, 0xe50),
+        (0x08, 0x0640102b, LpEndi, 0, 0, 0xd0), (0x0c, 0x722010ab, LpEndi, 1, 0, 0xe50),
+        (0x10, 0x0005202b, LpCount, 0, 10, 0), (0x14, 0x000fa0ab, LpCount, 1, 31, 0),
+        (0x18, 0x0010302b, LpCounti, 0, 1, 0), (0x1c, 0xfff030ab, LpCounti, 1, 4095, 0),
+        (0x20, 0x0587c02b, LpSetup, 0, 15, 0xd0), (0x24, 0x716e40ab, LpSetup, 1, 28, 0xe50),
+        (0x28, 0x064a522b, LpSetupi, 0, 100, 0xd0), (0x2c, 0xfff656ab, LpSetupi, 1, 4095, 0x1c4), (0x1c8, 0x00795cab, LpSetupi, 1, 7, 0x4ec),
+    ];
+    for (pc, word, op, id, operand, target) in cases {
+        let i = riscv_rv32::decode(pc, word.to_le_bytes());
+        assert_eq!((i.op, i.rd), (op, id), "{word:08x}");
+        match op {
+            LpCount => assert_eq!(u32::from(i.rs1), operand),
+            LpCounti => assert_eq!(i.imm as u32, operand),
+            _ => {
+                assert_eq!(i.imm as u32, target, "{word:08x}");
+                if op == LpSetup { assert_eq!(u32::from(i.rs1), operand); }
+                if op == LpSetupi { assert_eq!(i.raw >> 20, operand); }
+            }
+        }
+    }
+}

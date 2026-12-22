@@ -4,6 +4,7 @@
 #             co-processor pair, with eager device time; the branch and snapshot round trips
 #   oracle    the CPU crates against Espressif's QEMU and their decoders against objdump
 #             (scripts/qemu-oracle.sh, crates/core/xtensa-lx7/README.md)
+#   simd      esp-nn's and esp-dsp's own tests of their vector code (scripts/simd-libs.sh)
 #   drivers   the chip models against their vendors' drivers (tests/driver-oracle/README.md)
 name: Nightly
 
@@ -41,7 +42,7 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: firmware
-          key: nightly-firmware-${{ hashFiles('devices/*/src/*/firmware.toml') }}
+          key: nightly-firmware-${{ hashFiles('devices/*/src/*/firmware.toml', 'scripts/fetch-firmware.sh', 'scripts/*/build.sh') }}
           restore-keys: nightly-firmware-
 
       - name: Firmware
@@ -105,8 +106,38 @@ jobs:
         env:
           QEMU_DIFF_INSNS: "300000"
           QEMU_DIFF_JOBS: "4"
+          QEMU_CASES: "1000000"
+          QEMU_FP_CASES: "10000000"
           DECODER_FUZZ_WORDS: "2000000"
         run: sh scripts/qemu-oracle.sh test "$RUNNER_TEMP/qemu-oracle"
+
+  simd:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        # by the ESP-IDF image each needs: a runner's disk holds one of them
+        apps: ["nn-s3 dsp-s3", "nn-p4 nn-p4v1 dsp-p4"]
+    env:
+      M5EMU_ROM: ${{ github.workspace }}/rom
+      M5EMU: ${{ github.workspace }}/target/release/m5emu
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Rust toolchain
+        run: rustup toolchain install stable --profile minimal && rustup default stable
+
+      - name: Mask ROMs
+        run: sh scripts/fetch-rom.sh rom
+
+      - name: Build
+        run: cargo build --release --locked -p m5emu
+
+      - name: esp-nn and esp-dsp, compiled and interpreted
+        run: sh scripts/simd-libs.sh -o "$RUNNER_TEMP/simd-libs" ${{ matrix.apps }}
 
   drivers:
     runs-on: ubuntu-latest

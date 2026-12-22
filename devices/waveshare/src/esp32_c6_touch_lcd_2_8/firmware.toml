@@ -14,11 +14,13 @@ notes = "flash 16 MB (image header)"
 [[firmware.proof]]
 name = "factory"
 seconds = 10
+console = ["PCF85063A: PCF85063A initialized successfully", "bsp_board: ES8311 ready"]
 notes = "The launcher's first page (Display Test, Settings, AIChats, Touch Test) after the CH32V003 has released the panel's reset and set the backlight."
 
 [[firmware.proof]]
 name = "touch"
 seconds = 11.5
+console = ["PCF85063A: PCF85063A initialized successfully", "bsp_board: ES8311 ready"]
 script = """
 8.0 touch 180 185 1
 8.2 touch 180 185 0

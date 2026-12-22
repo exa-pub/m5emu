@@ -8,8 +8,8 @@
 //! Ignored: it needs QEMU (`sh scripts/qemu-oracle.sh setup`, then `M5EMU_QEMU=<dir>`).
 //! `QEMU_DIFF_INSNS` (per core, default 1,000,000), `QEMU_DIFF_CPUS` (`esp32,esp32s3`),
 //! `QEMU_DIFF_JOBS` (QEMU instances, default 4), `QEMU_DIFF_SEED`. Every difference is either
-//! triaged in `triage` below (with its source) or fails the test. How to run it and triage:
-//! crates/core/xtensa-lx7/README.md#qemu-oracle.
+//! triaged in `triage` below or fails the test: a rule matches a mnemonic and a kind and says
+//! whose the difference is (`ours:`, `QEMU:`, `undocumented:`, `harness:`) and its source.
 use emu_core::bus::{tlb_index, FastMem, TlbEntry, TLB_ENTRIES, VPAGE_SHIFT};
 use emu_core::oracle::Qemu;
 use std::collections::BTreeMap;
@@ -234,14 +234,13 @@ fn excluded(i: &Insn, cfg: Cfg) -> bool {
         // this core does not model them (the reads stay in)
         Witlb | Wdtlb | Iitlb | Idtlb => true,
         Rsr | Wsr | Xsr => SR_SKIP.contains(&(i.imm as u32)),
-        // FCR's rounding modes and FSR's flags are not modelled (README, known discrepancies):
-        // a stream that sets FCR.RM or reads FSR would only show that
+        // the flags are not in the registers compared here, and FCR.RM would outlive the stream in
+        // QEMU's `fp_status`: `qemu_cases.rs` has the rounding modes and FSR
         Wur => matches!(i.imm, 232 | 233) || cfg == Cfg::Esp32s3 && i.imm <= 18,
         Rur => i.imm == 233 || cfg == Cfg::Esp32s3 && i.imm <= 18,
         // On the S3, QEMU's GDB stub reads the FP registers as zero and cannot reach the PIE's Q
-        // registers (no 128-bit TIE registers in target/xtensa/gdbstub.c), and RUR/WUR of the
-        // PIE's user registers abort it: the FPU and the PIE are checked on the ESP32 (FPU) and by
-        // tests/semantics.rs and pie.rs's tests only
+        // registers (no 128-bit TIE registers in target/xtensa/gdbstub.c), and the `sim` machine
+        // has no PIE state (hw/xtensa/esp32s3.c allocates it): `qemu_cases.rs` has both
         Pie => cfg == Cfg::Esp32s3,
         _ if cfg == Cfg::Esp32s3 && touches_fp(i) => true,
         // QEMU aborts on an RFI of a level outside 2..=7 (an assertion in its exception
@@ -426,7 +425,9 @@ fn triage(cfg: Cfg, mnemonic: &str, kind: &str) -> Option<&'static str> {
     }
     match (mnemonic, kind) {
         ("recip0.s" | "rsqrt0.s", k) if k.contains("cause 0") =>
-            Some("QEMU: target/xtensa/translate.c has no recip0.s/rsqrt0.s, so they raise illegal instruction; the cores have them (core-isa.h XCHAL_HAVE_FP_RECIP/RSQRT 1), and like QEMU's div0.s/sqrt0.s this model runs them as no-ops (the exact result comes at mkdadj.s/mksadj.s)"),
+            Some("QEMU: target/xtensa/translate.c has no recip0.s/rsqrt0.s, so they raise illegal instruction; the cores have them (core-isa.h XCHAL_HAVE_FP_RECIP/RSQRT 1)"),
+        ("maddn.s", "differ: f") =>
+            Some("QEMU: MADDN.S is a no-op (target/xtensa/translate.c); libgcc's __recipsf2 and __rsqrtsf2 end in it, so here it is the fused multiply-add rounded to nearest"),
         ("rur.f64r_lo" | "rur.f64r_hi" | "rur.f64s" | "wur.f64r_lo" | "wur.f64r_hi" | "wur.f64s", k) if k.starts_with("differ") =>
             Some("QEMU: translate.c `translate_xur_f64` is a no-op (RUR writes no register, WUR stores nothing); this model keeps the ESP32's DFP accelerator registers as plain state"),
         ("s32c1i", k) if k.contains("cause 3") =>

@@ -17,7 +17,8 @@ flash_mb = 16
 psram_mb = 32
 
 # The system I2C bus (SDA 11, SCL 9; xiaozhi's `boards/m5stack/corep4x/config.h`) carries the
-# M5PM1 power MCU (0x6E), the M5IOE1 expander (0x4F), the CST3530 touch (0x1A, INT on GPIO 1),
+# M5PM1 power MCU (0x6E), the M5IOE1 expander (0x4F), the CST3530 touch (0x58, as xiaozhi's
+# driver component and M5GFX's `Touch_CST3530` address it; INT on GPIO 1),
 # the ES8311 (0x18) and ES7210 (0x40), the RX8130CE (0x32) and the LSM6DS3TR-C (0x6A). The
 # expander switches the panel's power (IO10) and reset (IO11), the touch reset (IO8), the codecs'
 # power (IO1, p0) and the AW8737A (IO3, p2), and dims the backlight with its first PWM channel
@@ -48,7 +49,7 @@ part = [
   # echo reference: the ES8311's DAC_P through R54, R56 2.2k, C68 470 nF, R58 10k / R60 20k,
   # C72 220 nF into AEC_P, R109 (0 Ω), MIC3P (CoreP4X_SCH_20261112 sheet 4 "AEC")
   { id = "adc", chip = "es7210", bus = "i2c", address = 0x40, i2s = "i2s", din = 5, supply = "audio", echo_of = "codec", echo_inputs = [3] },
-  { id = "touch", chip = "cst3530", bus = "i2c", address = 0x1a, int = 1 },
+  { id = "touch", chip = "cst3530", bus = "i2c", address = 0x58, int = 1 },
   { id = "ioe", chip = "m5ioe1", bus = "i2c", address = 0x4f },
   { id = "pm", chip = "m5pm1", bus = "i2c", address = 0x6e },
   { id = "imu", chip = "lsm6ds3tr_c", bus = "i2c", address = 0x6a },

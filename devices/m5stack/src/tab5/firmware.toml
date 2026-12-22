@@ -146,6 +146,7 @@ notes = "M5Burner catalogue (https://m5burner-api.m5stack.com/api/firmware)"
 device = "tab5"
 name = "uiflow2"
 seconds = 20
+qr = "https://uiflow2.m5stack.com/"
 coprocessor = "esp-hosted-c6-2.13.1.bin"
 notes = "UIFlow2's start page (offline, its web IDE QR code, the tools). It waits for the C6's ESP-Hosted link before it draws: without a co-processor the panel stays white. The C6 runs ESP-Hosted 2.13.1 (built); which slave M5Stack flashes is not published."
 

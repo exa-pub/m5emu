@@ -9,6 +9,7 @@
 use crate::radio::Ieee802154;
 use crate::wifi::{ModemBb, WifiMac};
 use emu_core::{ClockDomain, ClockTree};
+use esp_periph::regi2c::AnalogRegs;
 use esp_periph::{device_set, mmio, Device, DeviceSet, Dispatch, Misc, RegRam, WriteEffect, NO_SOURCE};
 use esp_periph::{Aes, Efuse, Gdma, Gpio, GpSpi, Ledc, LedcLayout, Mcpwm, Rsa, Sha, SpiMem, Systimer, TimerGroup, Uart, UartLayout, UsbSerialJtag};
 use esp_periph::{RST_POWERON, RST_SW_CPU, RST_SW_SYS};
@@ -246,23 +247,20 @@ impl Device for SpiMemC6 {
 
 /// The analog I2C master (regi2c): two hosts, each a CTRL word — [7:0] slave block, [15:8]
 /// register, [23:16] data, [24] write, [25] busy — through which the ROM, IDF and the PHY blob
-/// reach the PLL, bias, ADC and RF trim registers. Written values read back per (block,
-/// register), like the S3 model. Two things the blobs poll for must come back set:
-/// `ANA_CONF0.BBPLL_CAL_DONE`, and the RF block's (0x63) status bits — its registers read as
-/// 0xff until written, which is what the PHY's calibration loops wait for.
+/// reach the PLL, bias, ADC and RF trim registers (`esp_periph::regi2c`). Two more things the
+/// blobs poll for must come back set: `ANA_CONF0.BBPLL_CAL_DONE`, and the RF block's (0x63) status
+/// bits — its registers read as 0xff until written, which is what the PHY's calibration loops
+/// wait for.
 #[derive(emu_snap::Snap)]
-pub struct AnaMst { ram: RegRam, pub ana: std::collections::HashMap<u32, u8> }
+pub struct AnaMst { ram: RegRam, regs: AnalogRegs }
 impl Default for AnaMst { fn default() -> Self { Self::new() } }
 impl AnaMst {
-    pub fn new() -> Self { AnaMst { ram: RegRam::new(), ana: Default::default() } }
+    pub fn new() -> Self { AnaMst { ram: RegRam::new(), regs: Default::default() } }
     fn ctrl_read(&self, off: u32) -> u32 {
         let c = self.ram.read(off);
-        if c & (1 << 24) != 0 { return c & !(1 << 25); }
-        let key = c & 0xffff;
         // the RF block (0x63): register 0 is the sigma-delta modulator status the PHY's
         // `wait_i2c_sdm_stable` polls for 0x5b; the other status registers read all-ones
-        let d = *self.ana.get(&key).unwrap_or(match key { 0x0063 => &0x5b, k if k & 0xff == 0x63 => &0xff, _ => &0 }) as u32;
-        (c & !(0xff << 16) & !(1 << 25)) | (d << 16)
+        self.regs.answer(c, match c & 0xffff { 0x0063 => 0x5b, k if k & 0xff == 0x63 => 0xff, _ => 0 })
     }
 }
 impl Device for AnaMst {
@@ -274,7 +272,7 @@ impl Device for AnaMst {
         }
     }
     fn write(&mut self, off: u32, v: u32) -> WriteEffect {
-        if (off == 0x00 || off == 0x04) && v & (1 << 24) != 0 { self.ana.insert(v & 0xffff, (v >> 16) as u8); }
+        if off == 0x00 || off == 0x04 { self.regs.request(v); }
         match off { 0x00 | 0x04 | 0x18 => self.ram.write(off, v), _ => self.ram.fallback_write(off, v) }
         WriteEffect::NONE
     }

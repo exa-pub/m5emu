@@ -668,6 +668,7 @@ impl SocBus {
         }
         if self.periph.spi_exec {
             self.periph.spi_exec = false;
+            self.periph.spi1.missed = self.periph.sampling_missed();
             self.periph.spi1.execute(&mut self.flash, &mut self.psram);
             for (m, off, len) in std::mem::take(&mut self.periph.spi1.dirty) { self.note_written(match m { crate::periph::DirtyMem::Flash => SRC_FLASH, crate::periph::DirtyMem::Psram => SRC_PSRAM }, off, len); }
         }

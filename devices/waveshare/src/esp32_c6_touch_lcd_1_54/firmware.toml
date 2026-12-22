@@ -56,6 +56,7 @@ status_notes = "on the ESP32-C6-LCD-1.54 (no touch panel) the touch set-up fails
 device = "esp32-c6-touch-lcd-1.54"
 name = "brookesia"
 seconds = 10
+console = ["CST816S: IC id: 180", "PCF85063A: PCF85063A initialized successfully", "Adev_Codec: Open codec device OK"]
 notes = "ESP-Brookesia's launcher."
 
 [[firmware]]

@@ -14,6 +14,7 @@ notes = "flash 8 MB (image header)"
 [[firmware.proof]]
 name = "factory"
 seconds = 10
+console = ["Adev_Codec: Open codec device OK"]
 notes = "The information screen (flash, PSRAM, the Wi-Fi and BLE scans)."
 
 [[firmware]]

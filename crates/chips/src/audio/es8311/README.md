@@ -33,7 +33,7 @@ Modelled in m5emu: [mod.rs](mod.rs).
 
 [Evidence](../../../../../CONTRIBUTING.md#evidence-levels) counted by `scripts/catalog.py` (other bullets are kept):
 
-- E4: 247 proofs reached it (167 with console checks, 230 with a golden picture) on 143 devices, of 295 on devices that carry it ([coverage](../../../../../docs/coverage.json)).
+- E4: 247 proofs reached it (246 with console checks, 230 with a golden picture) on 143 devices, of 295 on devices that carry it ([coverage](../../../../../docs/coverage.json)).
 - E3: 5 unit tests here; not reviewed whether their expected values come from the datasheet or from the model.
 - E3 (robustness): `tests/fuzz.rs` sends it any I2C transaction without a panic.
 - E2: the facts under *For the model* cite pinned drivers or datasheets.

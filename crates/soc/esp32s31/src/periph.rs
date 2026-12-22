@@ -387,23 +387,6 @@ impl Device for ModemPwr {
     fn tick(&mut self, ticks: u64) { self.ticks += ticks; }
 }
 
-/// The modem's analog I2C master (0x2010_F800): the C6's model, plus the RF PLL's (I2C block 0x62)
-/// calibration-done flags that the PHY's `phy_wait_rfpll_cal_end` (register 1 bit 7) and
-/// `phy_rfpll_chgp_cal` (register 14 bit 7) poll for up to 100 rounds before reporting
-/// "chgp_cal no done" (mask ROM, 0x2F82_5874 and 0x2F82_5CD4): calibrations finish at once (a
-/// guess, as on the C5/C6, whose PHY handshakes the model answers the same way).
-#[derive(emu_snap::Snap)]
-pub struct S31AnaMst(pub esp32c6::periph::AnaMst);
-impl Default for S31AnaMst { fn default() -> Self { S31AnaMst(esp32c6::periph::AnaMst::new()) } }
-impl Device for S31AnaMst {
-    fn read(&mut self, off: u32) -> u32 {
-        let v = Device::read(&mut self.0, off);
-        // a read (WR bit 24 clear) of block 0x62, register 1 or 14: bit 7 of the data in [23:16]
-        if (off == 0x00 || off == 0x04) && v & 1 << 24 == 0 && matches!(v & 0xffff, 0x0162 | 0x0e62) { v | 0x80 << 16 } else { v }
-    }
-    fn write(&mut self, off: u32, v: u32) -> WriteEffect { Device::write(&mut self.0, off, v) }
-}
-
 /// The 802.11 MAC (`DR_REG_WIFI_MAC_BASE` 0x2010_4000): the C6's model (`esp32c6::wifi::WifiMac`)
 /// with the S31's registers from 0xCC0 on one word further than the C6's: the S31's library
 /// (`HAL_MAC_ESP32AX_764`) drives the `hal_init` handshake at +0xDE0 (the C6's +0xDDC) and starts
@@ -578,7 +561,7 @@ pub struct Peripherals {
     pub wifi_mac: S31WifiMac,
     /// the HP analog I2C master in the modem block (0x2010_F800, `DR_REG_I2C_ANA_MST_BASE`), the
     /// C6's, through which the PHY reaches its RF registers (`phy_chip_i2c_readReg`, 0x2F82_9FFA)
-    pub i2c_ana_mst: S31AnaMst,
+    pub i2c_ana_mst: esp32c6::periph::AnaMst,
     pub efuse: Efuse,
     pub flash0: SpiMemC5,
     pub flash1: SpiMemC5,
@@ -618,6 +601,8 @@ pub struct Peripherals {
     pub rng: Rng,
     /// the analog I2C master (`LP_I2C_ANA_MST`, 0x2081_3000): the C6's register layout
     pub ana_mst: esp32c6::periph::AnaMst,
+    /// the temperature sensor (`TSENS`, 0x2081_8000), the P4's block
+    pub tsens: esp_periph::sar_adc::Tsens,
     pub clic: [Clic; 2],
     pub cache: Cache,
     /// trace, bus monitor, memory monitors (0x2D00_0000..0x2D00_5000)
@@ -673,6 +658,7 @@ device_set! { Peripherals; inline always; clock: (clock) CPU_HZ, [(ClockDomain::
     0x800 "RTC_TIMER" alias (lp) delta 0x10_0000 => [];
     0x801 "RTC_WDT" alias (lp) delta 0x10_1000 => [];
     0x813 "LP_I2C_ANA_MST" (ana_mst) => [];
+    0x818 "TSENS" (tsens) => [];
     0x814 "TRNG" (rng) => [];
     0x815 "ADC" (adc) => [];
     0x715 "EFUSE" (efuse) => [];
@@ -693,9 +679,9 @@ impl Peripherals {
             uart: [Uart::new(UartLayout::C6), Uart::new(UartLayout::C6)], usb: UsbSerialJtag::new(CPU_HZ), systimer: Systimer::new(),
             timg: [timer_group(), timer_group()], gpio_s31: S31Gpio::new(), io_mux: RegRam::new(),
             i2c: esp_periph::i2c::I2c::new().with_bus_time(40_000_000), i2c1: esp_periph::i2c::I2c::new().with_bus_time(40_000_000),
-            i2s: [S31I2s::new(), S31I2s::new()], ahb_dma: S31AhbDma::new(), modem: esp32c5::modem::Modem::new(), modem_pwr: ModemPwr::default(), wifi_mac: S31WifiMac::default(), i2c_ana_mst: S31AnaMst::default(), efuse: efuse(mac),
+            i2s: [S31I2s::new(), S31I2s::new()], ahb_dma: S31AhbDma::new(), modem: esp32c5::modem::Modem::new(), modem_pwr: ModemPwr::default(), wifi_mac: S31WifiMac::default(), tsens: Default::default(), i2c_ana_mst: Default::default(), efuse: efuse(mac),
             flash0: SpiMemC5(SpiMem::new(false)), flash1: SpiMemC5(SpiMem::new(true)),
-            psram0: SpiMemC5(SpiMem::new(false)), psram1: SpiMemC5(SpiMem::new(true)),
+            psram0: SpiMemC5(SpiMem::new(false)), psram1: SpiMemC5(SpiMem { psram_mr: esp_periph::spi_mem::MR_S31, ..SpiMem::new(true) }),
             spi2: GpSpi::new(), spi3: GpSpi::new(), axi_dma: esp32c5::periph::AxiDma::new(), lcd_cam: S31LcdCam::new(), adc: S31Adc::default(), rmt: esp_periph::Rmt::new(CPU_HZ), ledc: [Self::ledc(0), Self::ledc(1)], aes: Aes::new(), sha: Sha::new(), rsa: Rsa::new(), ecc: esp_periph::ecc::Ecc::new(esp_periph::ecc::ECC_C5), intmtx: IntMatrix::new(), hp_sys: HpSys::new(), clkrst: ClkRst::new(), lp: LpAon::new(), pmu: esp_periph::pmu::Pmu::new(esp_periph::pmu::PMU_S31), pau: esp_periph::regdma::Pau::new(esp_periph::regdma::PAU_C5), pmu_events: 0, rng: Rng::new(), ana_mst: esp32c6::periph::AnaMst::new(),
             clic: [Clic::new(3), Clic::new(3)], cache: Cache::new(), debug_blocks: RegRam::new(),
             misc: Misc::new(), spi_exec: false, clock: Self::new_clock(), last_status: [0; 4],

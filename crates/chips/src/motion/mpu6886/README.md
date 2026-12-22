@@ -14,7 +14,7 @@ TDK InvenSense IMU / motion, I2C, I2C address 0x68.
 
 [Evidence](../../../../../CONTRIBUTING.md#evidence-levels) counted by `scripts/catalog.py` (other bullets are kept):
 
-- E4: 22 proofs reached it (5 with console checks, 20 with a golden picture) on 11 devices, of 24 on devices that carry it ([coverage](../../../../../docs/coverage.json)).
+- E4: 22 proofs reached it (14 with console checks, 20 with a golden picture) on 11 devices, of 24 on devices that carry it ([coverage](../../../../../docs/coverage.json)).
 - E3: 1 unit test here; not reviewed whether their expected values come from the datasheet or from the model.
 - E3 (robustness): `tests/fuzz.rs` sends it any I2C transaction without a panic.
 - E2: the facts under *For the model* cite pinned drivers or datasheets.

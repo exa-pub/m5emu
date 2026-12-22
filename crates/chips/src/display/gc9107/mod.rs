@@ -4,7 +4,8 @@
 //! esp32s3_board_data.hpp L711-715). The AtomS3's 128 × 128 glass shows rows 32..159 of the RAM
 //! and needs no inversion (M5GFX esp32s3_board_data.hpp L693-703); its colour filter is BGR: M5GFX
 //! sets MADCTL.BGR for it, and M5Stack's AtomS3 demo then shows its images in their own colours
-//! (M5AtomS3-UserDemo `src/img_res.c`: the cyan "WiFi SCAN" title).
+//! (M5AtomS3-UserDemo `src/img_res.c`: the cyan "WiFi SCAN" title). The 0.85" glass of the MagiClick
+//! is driven in RGB order (xiaozhi's magiclick_c3_v2_board.cc L182).
 use super::PanelSpec;
 
 pub const GC9107: PanelSpec = PanelSpec { ramrd_dummy: 16, ..PanelSpec::dcs("GC9107", 128, 160, [0x00, 0x91, 0x07]) };

@@ -43,4 +43,5 @@ parts = [
 device = "freenove-media-kit-1.14"
 name = "openai"
 seconds = 10
+console = ["wifi:mode : softAP"]
 notes = "The OpenAI demo's set-up page (connect to its \"OpenAI\" soft AP)."

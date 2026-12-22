@@ -15,10 +15,12 @@ notes = "flash 16 MB (image header)"
 [[firmware.proof]]
 name = "factory"
 seconds = 10
+console = ["PCF85063A: PCF85063A initialized successfully", "Adev_Codec: Open codec device OK"]
 
 [[firmware.proof]]
 name = "vibration"
 seconds = 11
+console = ["PCF85063A: PCF85063A initialized successfully", "Adev_Codec: Open codec device OK"]
 script = """
 8.0 touch 305 190 1
 8.15 touch 305 190 0
@@ -42,3 +44,4 @@ notes = "image inside: merged-binary.bin (merged, flash 16 MB)"
 [[firmware.proof]]
 name = "xiaozhi"
 seconds = 15
+console = ["BoxAudioCodec: BoxAudioDevice initialized", "WifiConfigurationAp: Access Point started with SSID Xiaozhi-3502", "WaveshareEsp32s3TouchAMOLED2inch06: Touch panel initialized successfully"]

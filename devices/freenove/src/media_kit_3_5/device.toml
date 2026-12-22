@@ -113,7 +113,8 @@ bus = "spi"
 dc = 45
 reset = { from = "gpio20", active = "low" }
 backlight = 2
-glass = { base = "ST7796", name = "ST7796-FNK0102B", width = 320, height = 480, ips = true }
+glass = { base = "ST7796", name = "ST7796-FNK0102B", width = 320, height = 480, ips = true, cols_reversed = true }
+guess = "the source lines run against the columns, as behind Waveshare's and LCDWIKI's 3.5\" ST7796 glasses: without that both of Freenove's images show mirrored text"
 
 [[device.wiring.part]]
 id = "card"

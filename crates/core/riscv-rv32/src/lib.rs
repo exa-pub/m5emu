@@ -11,7 +11,7 @@ pub mod core;
 pub mod decode;
 pub mod disasm;
 pub mod exec;
-pub mod fpu;
+pub use emu_core::softfp as fpu;
 pub mod jit;
 pub mod pie;
 pub mod state;

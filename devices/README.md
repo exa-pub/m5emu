@@ -62,6 +62,8 @@ describes the verdict.
   application's ELF, for `--elf`).
 - `console`: text the firmware must print (the guest's console only); `log`: text the emulator's
   log must have (what the world or a model observed); `absent`: text neither may have.
+- `qr`: the text of a QR code on the screen, which reads only from a picture that is whole, upright
+  and in true colours (`scripts/qr.py`).
 - `screen = false` where there is no picture to check; `blank = true` when the expected screen
   is one colour (needs console or log lines); `tolerance` (mean difference per channel, default
   8) and `pixels` (share of pixels differing by more than 64, default 0.08).

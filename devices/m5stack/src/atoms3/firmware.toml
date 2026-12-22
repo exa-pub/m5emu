@@ -34,6 +34,7 @@ notes = "M5Burner UIFlow2.0, version v2.5.5-ATOMS3"
 device = "atoms3"
 name = "uiflow2"
 seconds = 10
+console = ["WiFi initialized"]
 notes = "UIFlow2's start page."
 
 [[firmware]]
@@ -73,6 +74,7 @@ notes = "M5Burner, category atoms3"
 [[firmware.proof]]
 name = "userdemo"
 seconds = 8
+console = ["bmi270 init ok", "bmm150 init ok"]
 
 [[firmware]]
 name = "UIFlow2.0 AtomS3R v2.5.5"
@@ -90,4 +92,5 @@ notes = "M5Burner UIFlow2.0 AtomS3R"
 device = "atoms3r"
 name = "uiflow2"
 seconds = 10
+console = ["WiFi initialized"]
 notes = "UIFlow2's start page."
