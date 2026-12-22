@@ -5,6 +5,7 @@
 use emu_core::{ClockDomain, ClockTree};
 use esp_periph::{fabric::{Clocks, Fabric, Part}, pcnt::Pcnt, rtc_io::{self, RtcIo}, sleep::{self, Sleep, Woke}, GpSpi, Ledc, LedcLayout, Mcpwm};
 use esp_periph::{device_set, mmio, Device, DeviceSet, Dispatch, Misc, WriteEffect};
+use esp_periph::mac_time::MacTime;
 pub use esp_periph::{read_desc, reset_cause_name, Aes, DirtyMem, DmaDesc, Efuse, Gdma, GdmaInCh, GdmaOutCh, Gpio, I2s, RegRam, Rmt, RmtTxCh, Rsa, RtcCntl, Sha, SpiMem, SystemRegs, Systimer, Timer, TimerGroup, Uart, UartLayout, UsbSerialJtag,
                     APB_HZ, DMA_ADDR_BASE, GDMA_CHANNELS, GDMA_CH_STRIDE, RMT_MEM_WORDS, RST_POWERON, RST_RTCWDT_CPU, RST_RTCWDT_RTC, RST_RTCWDT_SYS, RST_SW_CPU, RST_SW_SYS, RTC_SLOW_HZ, SYSTIMER_HZ, XTAL_HZ};
 use std::collections::HashMap;
@@ -90,14 +91,10 @@ pub const SRC_WIFI_MAC: usize = 0;
 ///   RX: descriptor ring base at 0x088 (dma_list_item: size:12 length:12 _:6 has_data:1 owner:1, packet, next).
 #[derive(emu_snap::Snap)]
 pub struct WifiMac { pub ram: RegRam, pub ram2: RegRam,
-                     /// block 0x35's registers (its timers), apart from block 0x34's
-                     pub ram3: RegRam, pub log: bool,
-                     /// TSF: 1 MHz counter (offset applied to the CPU cycle clock), latched into WDEV 0x18/0x1c
-                     pub tsf_offset: i64, pub tsf_latched: u64, pub now_cycles: u64,
-                     /// the power-management timers of block 0x35: TBTT and TSF timer interrupts
-                     pub pm: MacPmTimers,
+                     /// block 0x35: the TSF, the TBTT and TSF timer interrupts
+                     pub time: MacTime, pub log: bool, pub now_cycles: u64,
                      /// interrupt events (0xc3c; cleared by writing 0xc40): bit 7 = TX complete, bits 14/24 = RX data (libpp wDev_ProcessFiq)
-                     pub events: u32, pub pwr_events: u32,
+                     pub events: u32,
                      /// per-queue completion bitmap (0xca8 bits 10:0, cleared via 0xca4)
                      pub txq_complete: u32, pub txq_error: u32,
                      pub tx_pending: Vec<(u8, u32)>,
@@ -112,8 +109,8 @@ pub struct WifiMac { pub ram: RegRam, pub ram2: RegRam,
 impl Default for WifiMac { fn default() -> Self { Self::new() } }
 
 impl WifiMac {
-    pub fn new() -> Self { WifiMac { ram: RegRam::new(), ram2: RegRam::new(), ram3: RegRam::new(), log: false, tsf_offset: 0, tsf_latched: 0, now_cycles: 0, pm: MacPmTimers::default(), rx_base: 0, rx_next: 0, rx_last: 0, events: 0, pwr_events: 0, txq_complete: 0, txq_error: 0, tx_pending: Vec::new(), tx_completing: Vec::new(), rx_filled_desc: 0, air: Default::default() } }
-    pub fn irq(&self) -> bool { self.events != 0 || self.pwr_events != 0 }
+    pub fn new() -> Self { WifiMac { ram: RegRam::new(), ram2: RegRam::new(), time: MacTime::new(&esp_periph::mac_time::S3), log: false, now_cycles: 0, rx_base: 0, rx_next: 0, rx_last: 0, events: 0, txq_complete: 0, txq_error: 0, tx_pending: Vec::new(), tx_completing: Vec::new(), rx_filled_desc: 0, air: Default::default() } }
+    pub fn irq(&self) -> bool { self.events != 0 || self.time.irq() }
     /// TX queue n has its PLCP0 register at 0xd08 - 8n (hal_mac_txq_enable: (0x0c0067a1 - n) << 3).
     /// Eleven, as on the C3 (`esp32c3::wifi`): a twelfth would be the state and clear registers
     /// at 0xcb0 and 0xca8, and its PLCP1 and result words would lie outside their block.
@@ -128,14 +125,8 @@ impl WifiMac {
             (0x33, 0x088) => self.rx_base & 0xf_ffff, (0x33, 0x08c) => self.rx_next & 0xf_ffff, (0x33, 0x090) => self.rx_last,
             (0x33, 0xca8) => self.txq_error & 0x7ff,                 // txq state types 0/1 (errors/collisions)
             (0x33, 0xcb0) => self.txq_complete & 0xf,                    // txq state type 2: completed queues
-            (0x35, 0x118) => self.pwr_events,
-            (0x35, 0x000) => self.now_us() as u32,                     // hal_now: the MAC's free-running µs counter
-            (0x35, 0x18) => self.tsf_latched as u32,
-            (0x35, 0x1c) => (self.tsf_latched >> 32) as u32,
-            // TSF load values, TBTT starts and TSF controls, the timers, the interrupt enable: kept and used
-            (0x35, 0x0c..=0x7b | 0x110) => self.ram3.read(off),
+            (0x35, _) => self.time.read(off, self.now_us()),
             (0x34, o) if Self::tx_word(o) => self.ram2.read(off),
-            (0x35, _) => self.ram3.fallback_read(off),
             (0x33, _) => self.ram.fallback_read(off),
             (_, _) => self.ram2.fallback_read(off),
         };
@@ -163,17 +154,7 @@ impl WifiMac {
                 if v & 1 != 0 && self.rx_next == 0 { self.rx_next = self.rx_base; }
                 self.ram.write(off, v & !1);
             }
-            (0x35, 0x11c) => { self.pwr_events &= !v; }
-            (0x35, 0x0c) => {
-                let now = self.now_us() as i64;
-                if v & 0xf != 0 { self.tsf_latched = (now + self.tsf_offset) as u64; }                            // latch (software clears the bit)
-                if v & (0xf << 4) != 0 { let set = (self.ram3.read(0x10) as u64) | ((self.ram3.read(0x14) as u64) << 32); self.tsf_offset = set as i64 - now; }   // load
-                for n in 0..4 { if v & (0x100 << n) != 0 { self.pm.load_tbtt(n, &self.ram3, self.tsf()); } }
-                // the load strobes clear themselves: software ORs into what it reads and never clears them
-                // (`hal_set_sta_tbtt`, `tsf_hal_set_tbtt_start_time`), so a kept bit would load again
-                self.ram3.write(off, v & !0xff0);
-            }
-            (0x35, 0x5c..=0x7b) => { self.ram3.write(off, v); self.pm.timer_fired[((off - 0x5c) / 8) as usize] = false; }
+            (0x35, _) => { let now = self.now_us(); self.time.write(off, v, now); }
             (0x33, 0xca4) => { self.txq_error &= !(v & 0x7ff); }
             (0x33, 0xcac) => { self.txq_complete &= !(v & 0xf); }
             (0x33, o) if Self::txq_of(o).is_some() => {                                   // MAC_TX_PLCP0[queue]
@@ -182,20 +163,11 @@ impl WifiMac {
             }
             (0x33, 0xd14) => self.ram.write(off, v),
             (0x33, _) => self.ram.fallback_write(off, v),
-            (0x35, 0x10 | 0x14 | 0x20..=0x57 | 0x110) => self.ram3.write(off, v),
             (0x34, o) if Self::tx_word(o) => self.ram2.write(off, v),
-            (0x35, _) => self.ram3.fallback_write(off, v),
             (_, _) => self.ram2.fallback_write(off, v),
         }
     }
     pub fn now_us(&self) -> u64 { self.now_cycles / (CPU_HZ / 1_000_000) }
-    /// The station's TSF now.
-    pub fn tsf(&self) -> u64 { (self.now_us() as i64 + self.tsf_offset) as u64 }
-    /// Raise the TBTT and TSF timer interrupts that are due.
-    fn pm_step(&mut self) {
-        let raised = self.pm.due(&self.ram3, self.tsf());
-        self.pwr_events |= raised & self.ram3.read(0x110);
-    }
     /// Hardware finished sending the frame in `queue`; the receiver acknowledged it or not.
     /// The transmission on `queue` is over; `result` is its result word (`world::TxOutcome::result_word`).
     pub fn tx_done(&mut self, queue: u8, result: u32) {
@@ -207,81 +179,6 @@ impl WifiMac {
         // takes whatever bit 24 says (it clears that bit, libpp v5.5 `hal_mac_get_txq_pmd`)
         let r = 0x320 - 76 * queue as u32; let w = self.ram2.read(r) & !(0x1ff << 16 | 0xf << 12);
         self.ram2.write(r, w | result);
-    }
-}
-
-/// The MAC's power-management timers in block 0x35, read off libpp's `tsf_hal_*`, `hal_set_sta_tbtt`,
-/// `hal_get_sta_tsf` and `wDev_ProcessFiq` (ESP-IDF v5.5, esp32s3):
-/// - `0x0c`: bit n latches TSF n into 0x18/0x1c, bit 4 + n loads it from 0x10/0x14, bit 8 + n loads
-///   TBTT n's start from 0x20 (its low 26 bits);
-/// - TSF n's control at 0x28 + 12n (bit 31 TSF on, bit 26 TBTT on), its TBTT interval in TU (bits
-///   15:0) and early time in µs (31:16) at 0x30 + 12n;
-/// - timer n: control at 0x5c + 8n (bit 31 on), target at 0x60 + 8n;
-/// - 0x110 interrupt enable, 0x118 status (`hal_pwr_interrupt_get_event`), 0x11c clear: TBTT n is
-///   bit 4 - n, timer n bit 8 - n (`wDev_ProcessFiq` hands bits 1-4 to `wdev_process_tbtt` and bits
-///   5-8 to `wdev_process_tsf_timer`).
-///
-/// Guesses: the TBTT interrupt comes its early time before the TBTT (the power manager wakes the
-/// radio for the beacon with it); the model keeps one TSF, which every TSF index reads and loads; a
-/// timer compares its target with that TSF's low 32 bits and fires once per arming.
-#[derive(Default, Clone, emu_snap::Snap)]
-pub struct MacPmTimers {
-    /// TSF value of each TBTT's next interrupt (None: no start loaded)
-    tbtt_next: [Option<u64>; 4],
-    /// a timer that fired stays quiet until it is armed again
-    timer_fired: [bool; 4],
-}
-
-impl MacPmTimers {
-    fn interval(ram: &RegRam, n: usize) -> (u64, u64) {
-        let r = ram.read(0x30 + 12 * n as u32);
-        ((r & 0xffff) as u64 * 1024, (r >> 16) as u64)
-    }
-    fn tbtt_on(ram: &RegRam, n: usize) -> bool { ram.read(0x28 + 12 * n as u32) & (1 << 31 | 1 << 26) == 1 << 31 | 1 << 26 }
-    /// TBTT n's start was loaded: its next interrupt is the first TBTT after `tsf` less the early time.
-    fn load_tbtt(&mut self, n: usize, ram: &RegRam, tsf: u64) {
-        let (interval, early) = Self::interval(ram, n);
-        if interval == 0 { self.tbtt_next[n] = None; return; }
-        // the register holds the start's low 26 bits: take the start nearest to the TSF
-        const SPAN: i64 = 1 << 26;
-        let mut start = ((tsf as i64) & !(SPAN - 1)) | (ram.read(0x20) as i64 & (SPAN - 1));
-        if start - tsf as i64 > SPAN / 2 { start -= SPAN; } else if (tsf as i64) - start > SPAN / 2 { start += SPAN; }
-        let first = start - early as i64;
-        let next = if first > tsf as i64 { first } else { first + ((tsf as i64 - first) / interval as i64 + 1) * interval as i64 };
-        self.tbtt_next[n] = Some(next.max(0) as u64);
-    }
-    /// The interrupts due at `tsf` (status bits), advancing what fired.
-    fn due(&mut self, ram: &RegRam, tsf: u64) -> u32 {
-        let mut bits = 0;
-        for n in 0..4 {
-            if let Some(t) = self.tbtt_next[n] {
-                if t <= tsf {
-                    let (interval, _) = Self::interval(ram, n);
-                    if interval == 0 { self.tbtt_next[n] = None; continue; }
-                    self.tbtt_next[n] = Some(t + ((tsf - t) / interval + 1) * interval);
-                    if Self::tbtt_on(ram, n) { bits |= 0x10 >> n; }
-                }
-            }
-            if !self.timer_fired[n] && ram.read(0x5c + 8 * n as u32) & (1 << 31) != 0
-                && (tsf as u32).wrapping_sub(ram.read(0x60 + 8 * n as u32)) as i32 >= 0 {
-                self.timer_fired[n] = true;
-                bits |= 0x100 >> n;
-            }
-        }
-        bits
-    }
-    /// µs until the next interrupt.
-    fn next_us(&self, ram: &RegRam, tsf: u64) -> Option<u64> {
-        let mut best: Option<u64> = None;
-        let mut take = |d: u64| best = Some(best.map_or(d, |b| b.min(d)));
-        for n in 0..4 {
-            if let Some(t) = self.tbtt_next[n] { take(t.saturating_sub(tsf)); }
-            if !self.timer_fired[n] && ram.read(0x5c + 8 * n as u32) & (1 << 31) != 0 {
-                let d = ram.read(0x60 + 8 * n as u32).wrapping_sub(tsf as u32) as i32;
-                take(d.max(0) as u64);
-            }
-        }
-        best
     }
 }
 
@@ -455,9 +352,9 @@ impl Device for WifiMac {
     fn irq_sources(&self) -> u64 { self.irq() as u64 }
     fn debug(&mut self, on: bool) { self.log = on; }
     fn clock(&self) -> Option<ClockDomain> { Some(ClockDomain::Cpu) }
-    fn tick(&mut self, ticks: u64) { self.now_cycles += ticks; self.pm_step(); }
+    fn tick(&mut self, ticks: u64) { self.now_cycles += ticks; let now = self.now_us(); self.time.step(now); }
     fn has_deadline(&self) -> bool { true }
-    fn next_deadline(&self) -> Option<u64> { self.pm.next_us(&self.ram3, self.tsf()).map(|us| us.max(1) * (CPU_HZ / 1_000_000)) }
+    fn next_deadline(&self) -> Option<u64> { self.time.next_us(self.now_us()).map(|us| us.max(1) * (CPU_HZ / 1_000_000)) }
 }
 impl Device for LcdCam {
     fn read(&mut self, off: u32) -> u32 { LcdCam::read(self, off) }

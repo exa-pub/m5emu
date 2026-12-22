@@ -7,6 +7,7 @@
 //! register by register against the C6 headers).
 
 use emu_core::{ClockDomain, ClockTree};
+use esp_periph::mac_time::MacTimeBlock;
 use esp_periph::regi2c::AnalogRegs;
 use esp_periph::{device_set, mmio, Device, DeviceSet, Dispatch, Misc, RegRam, WriteEffect, NO_SOURCE};
 use esp_periph::{Aes, Efuse, Gpio, GpSpi, I2s, Ledc, LedcLayout, Mcpwm, Rsa, Sha, Systimer, TimerGroup, Uart, UartLayout, UsbSerialJtag, SpiMem};
@@ -27,7 +28,7 @@ pub const CLIC_END: u32 = 0x2080_2000;
 /// Interrupt sources, numbered by the order of `INTERRUPT_CORE0_*_MAP_REG`
 /// (`register/soc/interrupt_matrix_reg.h`). Only the ones a model here can assert are named.
 pub mod src {
-    pub const WIFI_MAC: usize = 0;
+    pub const WIFI_MAC: usize = 0; pub const WIFI_PWR: usize = 2;
     /// the BLE baseband (`esp32c6::ble_bb`): the controller's `r_ble_phy_init` allocates source 4
     pub const BT_MAC: usize = 4;
     pub const LP_TIMER: usize = 7; pub const PMU: usize = 13; pub const EFUSE: usize = 14; pub const LP_RTC_TIMER: usize = 15;
@@ -570,6 +571,8 @@ pub struct Peripherals {
     pub ble_sec: esp32c6::ble_sec::BleSec,
     /// the 802.11 MAC (0x600A4000), the C6's model (`wifi.rs`)
     pub wifi_mac: esp32c6::wifi::WifiMac,
+    /// the MAC's TSF, TBTT and TSF timers
+    pub wifi_time: MacTimeBlock,
     pub aes: Aes,
     pub rsa: Rsa,
     pub ecc: esp_periph::ecc::Ecc,
@@ -634,6 +637,7 @@ device_set! { Peripherals; inline always; clock: (clock) CPU_HZ, [(ClockDomain::
     0xa1 "BLE" optional (ble) => [src::BT_MAC];
     0xa9 "BLE_SEC" (ble_sec) delta -0x800 @ 0x800..=0x8ff => [];
     0xad "MODEM_LP_TIMER" (modem_lp_timer) @ 0x000..=0x7ff => [];
+    0xad "WIFI_TIME" (wifi_time) delta -0x800 @ 0x800..=0xfff => [src::WIFI_PWR];
     0xa4 "WIFI_MAC" (wifi_mac) => [src::WIFI_MAC];
     0xaf "I2C_ANA_MST" (i2c_ana_mst) delta -0x800 @ 0x800..=0xfff => [];
     // the LP address space: the four always-on blocks are one device, at the C6's offsets
@@ -674,7 +678,7 @@ impl Peripherals {
             efuse: EfuseC5::new(mac, psram_cap),
             spi0: SpiMemC5(SpiMem::new(false)),
             spi1: SpiMemC5(SpiMem::new(true)),
-            gdma: AhbDma::new(), spi2: GpSpi::new(), sha: Sha::new(), ledc: Ledc::new(LedcLayout::C5), mcpwm: Mcpwm::new(80, 9), i2s: { let mut i = I2s::moved(CPU_HZ, 0x44, None); i.xtal_hz = 48_000_000; i }, sdio: esp_periph::sdio_slave::SdioSlave::new(esp_periph::sdio_slave::link()), modem: crate::modem::Modem::new(), ble: esp32c6::ble_bb::BleBb::new(CPU_HZ / 15 / 1_000_000), modem_lp_timer: crate::bt::ModemLpTimer::new(CPU_HZ / 15 / 100_000, esp32c6::modem_lp_timer::ARM_C5), ble_sec: esp32c6::ble_sec::BleSec::new(), wifi_mac: esp32c6::wifi::WifiMac::new(), aes: Aes::new(), rsa: Rsa::new(), ecc: esp_periph::ecc::Ecc::new(esp_periph::ecc::ECC_C5),
+            gdma: AhbDma::new(), spi2: GpSpi::new(), sha: Sha::new(), ledc: Ledc::new(LedcLayout::C5), mcpwm: Mcpwm::new(80, 9), i2s: { let mut i = I2s::moved(CPU_HZ, 0x44, None); i.xtal_hz = 48_000_000; i }, sdio: esp_periph::sdio_slave::SdioSlave::new(esp_periph::sdio_slave::link()), modem: crate::modem::Modem::new(), ble: esp32c6::ble_bb::BleBb::new(CPU_HZ / 15 / 1_000_000), modem_lp_timer: crate::bt::ModemLpTimer::new(CPU_HZ / 15 / 100_000, esp32c6::modem_lp_timer::ARM_C5), ble_sec: esp32c6::ble_sec::BleSec::new(), wifi_mac: esp32c6::wifi::WifiMac::new(), wifi_time: MacTimeBlock::new(&esp_periph::mac_time::C5, CPU_HZ), aes: Aes::new(), rsa: Rsa::new(), ecc: esp_periph::ecc::Ecc::new(esp_periph::ecc::ECC_C5),
             intmtx: IntMatrix::new(), intpri: IntPri::new(), clic: Clic::new(3), cache: Cache::new(), lpsys: LpSysC5(LpSys::new()), pmu: esp_periph::pmu::Pmu::new(esp_periph::pmu::PMU_C5), pau: esp_periph::regdma::Pau::new(esp_periph::regdma::PAU_C5), pmu_events: 0, pcr: Pcr::new(),
             ana_mst: AnaMst::new(), i2c_ana_mst: esp32c6::periph::AnaMst::new(), assist_debug: AssistDebug::new(), rng: Rng::new(), clint: RegRam::new(),
             misc: Misc::new(), spi_exec: false, clock: Self::new_clock(), last_status: [0; 4],
