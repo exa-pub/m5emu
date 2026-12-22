@@ -306,6 +306,8 @@ impl SocBus {
         let timer = p.cycles_until_timer();
         self.dtime.set_timer(timer);
         let mut b = timer as u64;
+        // a transmitter fed by DMA: well before 48 symbols are gone
+        if p.rmt.is_running() && p.rmt.dma_room().is_some() { b = b.min(2_000); }
         let mut at = |c: Option<u64>| if let Some(c) = c { b = b.min(c) };
         at(p.wifi_mac.mac.tx_completing.iter().map(|e| until_us(e.0)).min());
         at(p.wifi_mac.mac.air.has_ap().then(|| world::Air::next_event_us(&p.wifi_mac.mac.air).map(until_us)).flatten());
@@ -456,12 +458,36 @@ impl SocBus {
         v.iter().take(16).map(|(pc, n)| format!("[emu] pcs {:#010x}: {}", pc, n)).collect::<Vec<_>>().join("\n")
     }
 
+    /// The RMT's channels with DMA (AHB DMA peripheral 10, `SOC_GDMA_TRIG_PERIPH_RMT0`): symbols into the
+    /// transmitter's memory as it has room, received ones out, the end of a reception as the list's end.
+    fn rmt_dma_step(&mut self) {
+        const RMT: u32 = 10;
+        if let (Some(room), Some(ch)) = (self.periph.rmt.dma_room(), self.periph.ahb_dma.dma.inner.gdma.out_channel_for(RMT)) {
+            let mut c = self.periph.ahb_dma.dma.inner.gdma.out[ch];
+            let before = c.int_raw;
+            let bytes = c.pull(self, room * 4, false);
+            self.periph.ahb_dma.dma.inner.gdma.out[ch] = c;
+            self.irq_dirty |= c.int_raw != before;
+            self.periph.rmt.dma_symbols(bytes.chunks_exact(4).map(|w| u32::from_le_bytes(w.try_into().unwrap())));
+        }
+        if let Some((words, end)) = self.periph.rmt.dma_received() {
+            if let Some(ch) = self.periph.ahb_dma.dma.inner.gdma.in_channel_for(RMT) {
+                let bytes: Vec<u8> = words.iter().flat_map(|w| w.to_le_bytes()).collect();
+                let mut c = self.periph.ahb_dma.dma.inner.gdma.inp[ch];
+                c.push(self, &bytes, 0, end);
+                self.periph.ahb_dma.dma.inner.gdma.inp[ch] = c;
+                self.irq_dirty = true;
+            }
+        }
+    }
+
     fn devices(&mut self, cycles: u32) {
         if self.periph.spi_exec { self.run_spi(); }
         self.i2s_step(cycles as u64);
         self.lcd_step(cycles as u64);
         self.wifi_step();
         self.periph.tick(cycles as u64);
+        self.rmt_dma_step();
         // a duty written earlier takes effect at the timer's overflow, a fade's steps at theirs
         let p = &self.periph;
         self.pwm.deliver_if_latched(p.ledc[0].latched + p.ledc[1].latched, self.cycles, &mut *self.board, |pin| p.pwm_output(pin));
