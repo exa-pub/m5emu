@@ -134,7 +134,9 @@ impl Aes {
             0x20..=0x2c => self.text_in[((off - 0x20) / 4) as usize] = v,
             0x40 => self.mode = v,
             0x50..=0x5c => self.iv[((off - 0x50) / 4) as usize] = v,
+            0x60..=0x6c => self.h[((off - 0x60) / 4) as usize] = v,
             0x70..=0x7c => self.j0[((off - 0x70) / 4) as usize] = v,
+            0x80..=0x8c => self.tag[((off - 0x80) / 4) as usize] = v,
             0xa0 => self.aad_blocks = v, 0xa4 => self.last_bits = v & 0x7f,
             // in GCM the trigger only makes the hash subkey, and CONTINUE starts the DMA (`aes_hal.c`)
             0x48 if v & 1 != 0 && self.block_mode == GCM => { self.h = words(crate::crypto::aes_block(&self.key_bytes(), &[0; 16], false)); self.state = 0; }
