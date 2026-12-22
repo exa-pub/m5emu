@@ -42,6 +42,9 @@ bus = [
   { id = "i2s", kind = "i2s", mclk = 19, bclk = 20, ws = 22, dout = 23, din = 21 },
 ]
 key = [{ id = "boot", pin = 9 }, { id = "key", pin = 10 }]
+# the PWR key pulls PWRON low and, through the BSS138 T1, lets GPIO18 rise to its pull-up:
+# https://files.waveshare.com/wiki/ESP32-C6-Touch-AMOLED-2.16/ESP32-C6-Touch-AMOLED-2.16-Schematic.pdf
+input = [{ to = "gpio18", from = { from = "pmic.pwron", active = "low" } }]
 
 [device.wiring.lines]
 powered = "pmic.on"

@@ -31,7 +31,10 @@ outputs = ["speaker", "camera", "ir"]
 bus = [
   { id = "base", kind = "i2c", sda = 38, scl = 39 },
   { id = "sccb", kind = "i2c", sda = 12, scl = 9 },
-  { id = "imu", kind = "i2c", sda = 45, scl = 0 },
+  # the internal bus: SYS_SDA and SYS_SCL of the schematic, `board_M5AtomS3RCam` in M5Unified
+  # https://m5stack-doc.oss-cn-shenzhen.aliyuncs.com/681/main_board_schematic.pdf (U1, U6)
+  # https://github.com/m5stack/M5Unified/blob/fb20bf9/src/M5Unified.inl#L116
+  { id = "sys", kind = "i2c", sda = 45, scl = 0 },
   { id = "i2s", kind = "i2s", bclk = 8, ws = 6, dout = 5, din = 7 },
   # https://github.com/78/xiaozhi-esp32/blob/2aadcead61dca64a8b8d18e8831cb45d7593c2f6/main/boards/m5stack/atoms3r-cam-m12-echo-base/config.h#L29-L44
   { id = "dvp", kind = "dvp", xclk = 21, pclk = 40, vsync = 10, href = 14, data = [3, 42, 46, 48, 4, 17, 11, 13] },
@@ -42,7 +45,8 @@ part = [
   { id = "amp", chip = "ns4150b", after = "codec", enable = "speaker" },
   # GPIO 18 high cuts the camera's supply: the sensor is powered down
   { id = "camera", chip = "gc0308", bus = "sccb", address = 0x21, dvp = "dvp", pwdn = 18 },
-  { id = "imu", chip = "bmi270", bus = "imu", address = 0x68 },
+  # SDO to ground: 0x68; the BMM150 (U3) on its auxiliary interface
+  { id = "imu", chip = "bmi270", bus = "sys", address = 0x68, int = 16 },
   { id = "mag", chip = "bmm150", behind = "imu", address = 0x10 },
 ]
 key = [{ id = "key", pin = 41 }]

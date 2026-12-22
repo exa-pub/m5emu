@@ -40,8 +40,11 @@ holes = [{ kind = "key", at = [-1.0, 20.5, 1.0, 2.0], shape = "rect", label = "R
 id = "atoms3"
 aliases = ["atom-s3"]
 title = "M5Stack AtomS3"
-summary = "ESP32-S3FN8, GC9107 128 x 128, MPU6886, IR LED"
-components = ["gc9107", "mpu6886"]
+summary = "ESP32-S3FN8, GC9107 (or ST7735S) 128 x 128, MPU6886, IR LED"
+# both panels exist: M5GFX probes for either (`specs::atoms3::probe_st7735s`, `probe_gc9107`)
+# https://github.com/m5stack/M5GFX/blob/504242a/src/board_detect/m5/generated/esp32s3_board_data.hpp#L676-L724
+panels = ["GC9107-128x128", "ST7735S-128x128"]
+components = ["gc9107", "st7735s", "mpu6886"]
 passive = ["IR LED"]
 
 # Pins from M5GFX (`board_detect/m5/esp32s3.inl`, AtomS3) and the schematic `Sch_M5_AtomS3_v1.0`:

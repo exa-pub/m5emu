@@ -61,7 +61,6 @@ cs = 4
 dc = 6
 backlight = { from = "gpio2", active = "low", pull = "up" }
 glass = { base = "ST7789", name = "ST7789-320x240-SZPI", width = 240, height = 320, swap_xy = true, rows_reversed = true }
-guess = "the glass's mounting is the SZPI S3's, which the same swap and mirror need"
 
 # The C3 board in the SZPI shell, taken to look like the S3's (docs/v1/lichuang-s3.jpg): the 2.0"
 # landscape glass under a black cover on the right, the speaker grille on the left, USB-C on the

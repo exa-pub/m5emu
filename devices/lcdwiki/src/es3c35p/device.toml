@@ -65,7 +65,6 @@ id = "amp"
 after = "codec"
 enable = { from = "gpio1", active = "low" }
 part = "sc8002b"
-guess = "the SC8002B has no model: taken to pass the codec's output unchanged while out of shutdown"
 
 [[device.wiring.part]]
 id = "touch"

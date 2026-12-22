@@ -83,7 +83,6 @@ bus = "i2c"
 address = 0x38
 size = [240, 320]
 mount = { swap_xy = true, mirror_x = true }
-guess = "the glass's mounting is what xiaozhi's swap and mirror imply"
 
 [[device.wiring.part]]
 id = "imu"

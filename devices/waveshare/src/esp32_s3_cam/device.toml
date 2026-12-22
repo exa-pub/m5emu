@@ -95,7 +95,9 @@ chip = "ov5640"
 bus = "i2c"
 address = 0x3c
 dvp = "dvp"
-pwdn = { from = "io.p3", guess = "the camera's PWDN is high while the expander's P3 is an input" }
+# pulled down by R8: the sensor runs while EXIO3 is an input
+# https://files.waveshare.com/wiki/ESP32-S3-CAM-OVxxxx/ESP32-S3-CAM-OVxxxx_Rev1.1.pdf (J2)
+pwdn = { from = "io.p3", pull = "down" }
 
 [[common.wiring.part]]
 id = "sd"

@@ -107,10 +107,9 @@ Lines (asserted when the source is high, or a rail is on, unless marked):
 
 - `led`: (gpio3, active low)
 
-Guesses marked in the data:
+The state the model shows the board in:
 
 - on USB the charger says charging (GPIO 2 low), not full
-- the amplifier has no model: taken to pass the codec's output unchanged while it is on
 
 ## Correctness
 
@@ -118,4 +117,3 @@ Guesses marked in the data:
 
 - E4: 2 proofs on 1 of 1 device ([firmware.toml](firmware.toml)), 2 with console checks, 2 with a golden (recorded here); they reached 3 of 3 modelled parts ([coverage](../../../../docs/coverage.json)).
 - E3: no unit tests.
-- E1: 2 guesses marked in the code.

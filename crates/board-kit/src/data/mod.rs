@@ -80,6 +80,8 @@ pub struct CoprocessorSpec {
     pub sdio_slot: u8,
     pub flash_mb: u32,
     #[serde(default, skip_serializing_if = "Option::is_none")] pub guess: Option<String>,
+    /// the state of the world the model picks for this value (on USB, a charged cell), not a guess
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub assumed: Option<String>,
 }
 
 /// A bus line an IO expander's output drives (`Board::with_expander_lines`): `line`, its number
@@ -162,6 +164,8 @@ pub struct BusSpec {
     /// DAT0..DAT3 of an SD bus, D0..D7 of an i80 or DVP bus, the lines of a HUB75 connector
     #[serde(default, skip_serializing_if = "Vec::is_empty")] pub data: Vec<u8>,
     #[serde(default, skip_serializing_if = "Option::is_none")] pub guess: Option<String>,
+    /// the state of the world the model picks for this value (on USB, a charged cell), not a guess
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub assumed: Option<String>,
 }
 
 impl BusSpec {
@@ -300,6 +304,8 @@ pub struct PartSpec {
     #[serde(default, skip_serializing_if = "Option::is_none")] pub power_chip: Option<bool>,
     /// why a value of this part is a guess (it goes under the README's Known discrepancies)
     #[serde(default, skip_serializing_if = "Option::is_none")] pub guess: Option<String>,
+    /// the state of the world the model picks for this value (on USB, a charged cell), not a guess
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub assumed: Option<String>,
 }
 
 /// A glass: `base` (a panel spec's name) showing `width` × `height` of its RAM from (`x`, `y`),
@@ -365,6 +371,8 @@ pub struct LineSpec {
     /// behind an enable)
     #[serde(default, skip_serializing_if = "Option::is_none")] pub gate: Option<Box<Line>>,
     #[serde(default, skip_serializing_if = "Option::is_none")] pub guess: Option<String>,
+    /// the state of the world the model picks for this value (on USB, a charged cell), not a guess
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub assumed: Option<String>,
 }
 
 /// A named curve and its numbers: `knee` (`from_mv`, `to_mv`, `floor`), `proportional`
@@ -388,6 +396,8 @@ pub struct InputSpec {
     pub to: String,
     pub from: Line,
     #[serde(default, skip_serializing_if = "Option::is_none")] pub guess: Option<String>,
+    /// the state of the world the model picks for this value (on USB, a charged cell), not a guess
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub assumed: Option<String>,
 }
 
 /// A key of the look: between `pin` and ground (or `active = "high"`: the pin is driven high
@@ -417,6 +427,8 @@ pub struct KeySpec {
     /// position, `key.<id>` reads it, high once moved; a `pin` takes that level
     #[serde(default, skip_serializing_if = "std::ops::Not::not")] pub toggle: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")] pub guess: Option<String>,
+    /// the state of the world the model picks for this value (on USB, a charged cell), not a guess
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub assumed: Option<String>,
 }
 
 #[derive(Clone, Debug, Deserialize, Serialize)]
@@ -426,6 +438,8 @@ pub struct LadderSpec {
     /// the pad's voltage while no key is held
     pub idle_v: f32,
     #[serde(default, skip_serializing_if = "Option::is_none")] pub guess: Option<String>,
+    /// the state of the world the model picks for this value (on USB, a charged cell), not a guess
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub assumed: Option<String>,
 }
 
 #[derive(Clone, Debug, Deserialize, Serialize)]
@@ -458,6 +472,8 @@ pub struct LoadSpec {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub terms: Vec<LoadTerm>,
     #[serde(default, skip_serializing_if = "Option::is_none")] pub guess: Option<String>,
+    /// the state of the world the model picks for this value (on USB, a charged cell), not a guess
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub assumed: Option<String>,
 }
 #[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]

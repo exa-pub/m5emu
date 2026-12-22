@@ -109,10 +109,13 @@ Pins with more than one use, by the class of `scripts/pinshare.py` that explains
 
 Guesses marked in the data:
 
-- on USB the charger's status output says charging
 - the amplifier is taken to be the SZPI's NS4150B
 - the echo reference: no schematic is published
 - the sensor is not named: the GC0308 of the SZPI board whose design this one repeats
+
+The state the model shows the board in:
+
+- on USB the charger's status output says charging
 
 ## Correctness
 
@@ -120,4 +123,4 @@ Guesses marked in the data:
 
 - E4: 1 proof on 1 of 1 device ([firmware.toml](firmware.toml)), 1 with console checks, 1 with a golden (recorded here); they reached 5 of 7 modelled parts, not ml307, ns4150b ([coverage](../../../../docs/coverage.json)).
 - E3: no unit tests.
-- E1: 4 guesses marked in the code.
+- E1: 3 guesses marked in the code.

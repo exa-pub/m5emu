@@ -73,7 +73,8 @@ holes = [
 outputs = ["speaker", "mute", "led power"]
 bus = [
   { id = "i2c", kind = "i2c", sda = 5, scl = 6 },
-  { id = "i2s_out", kind = "i2s", bclk = 7, ws = 8, dout = 10 },
+  # https://github.com/esphome/home-assistant-voice-pe/blob/19412c9/home-assistant-voice.yaml#L1570-L1583
+  { id = "i2s_out", kind = "i2s", bclk = 8, ws = 7, dout = 10 },
   { id = "i2s_in", kind = "i2s", bclk = 13, ws = 14, din = 15 },
 ]
 part = [

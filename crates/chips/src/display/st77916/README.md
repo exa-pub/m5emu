@@ -23,7 +23,7 @@ Guesses of the model:
 
 [Evidence](../../../../../CONTRIBUTING.md#evidence-levels) counted by `scripts/catalog.py` (other bullets are kept):
 
-- E4: 19 proofs reached it (19 with console checks, 19 with a golden picture) on 11 devices, of 19 on devices that carry it ([coverage](../../../../../docs/coverage.json)).
+- E4: 20 proofs reached it (20 with console checks, 20 with a golden picture) on 11 devices, of 20 on devices that carry it ([coverage](../../../../../docs/coverage.json)).
 - E3: 1 unit test here; not reviewed whether their expected values come from the datasheet or from the model.
 - E3 (robustness): `tests/fuzz.rs` sends it any command and data stream without a panic.
 - E2: the facts under *For the model* cite pinned drivers or datasheets.

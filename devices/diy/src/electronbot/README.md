@@ -41,7 +41,6 @@ face, the I2S microphone and amplifier, BOOT, the charger's status on GPIO 14. F
 
 - The six servos are not modelled (their PWM goes nowhere), nor the battery ADC.
 - The board is taken to be on USB and charging (GPIO 14 low).
-- The face's row direction is what xiaozhi's mirror in Y implies.
 - The microphone and amplifier are unnamed generic parts.
 - The looks are estimated from xiaozhi's render.
 - Known from the board code only (the OSHWHub page says only 'ESP32', no BOM): the module, PSRAM
@@ -85,8 +84,10 @@ Pins with more than one use, by the class of `scripts/pinshare.py` that explains
 Guesses marked in the data:
 
 - an unnamed part in the left slot
+
+The state the model shows the board in:
+
 - the board is taken to be on USB and charging
-- the glass is mounted half a turn round, as xiaozhi's mirror in Y implies
 
 ## Correctness
 
@@ -94,4 +95,4 @@ Guesses marked in the data:
 
 - E4: 1 proof on 1 of 1 device ([firmware.toml](firmware.toml)), 1 with console checks, 1 with a golden (recorded here); they reached 3 of 3 modelled parts ([coverage](../../../../docs/coverage.json)).
 - E3: no unit tests.
-- E1: 4 guesses marked in the code.
+- E1: 2 guesses marked in the code.

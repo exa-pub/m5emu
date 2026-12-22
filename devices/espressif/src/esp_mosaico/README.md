@@ -59,7 +59,7 @@ Other parts: GD5F1GM7UEYIGR (SPI NAND for assets); HUSB320 (USB Type-C CC contro
 
 ## Known discrepancies
 
-- Not modelled: the BMM150 magnetometers, the vibration motor, the camera board, the power switch
+- Not modelled: the SPI NAND, the vibration motor, the camera board, the power switch
   (SAM8108).
 - The glass is taken to show the CO5300's scan as it is (xiaozhi neither mirrors nor swaps); the
   CO5300 and the touch are taken as powered whatever VCC_PW does.
@@ -118,6 +118,8 @@ Pins with more than one use, by the class of `scripts/pinshare.py` that explains
 | touch | cst9220 | i2c | 0x5a |  |
 | imu | bmi270 | i2c | 0x69 |  |
 | gauge | bq27220 | i2c | 0x55 |  |
+| mag_a | bmm150 | i2c | 0x11 |  |
+| mag_b | bmm150 | i2c | 0x12 |  |
 | amp | ns4150b |  | after codec | enable `speaker` |
 | lcd | co5300 | spi | CS GPIO50 | reset gpio44, active low |
 
@@ -134,6 +136,6 @@ Guesses marked in the data:
 
 [Evidence](../../../../CONTRIBUTING.md#evidence-levels) counted by `scripts/catalog.py` (chips: their READMEs):
 
-- E4: 1 proof on 1 of 1 device ([firmware.toml](firmware.toml)), 1 with console checks, 1 with a golden (recorded here); they reached 4 of 6 modelled parts, not bmi270, ns4150b ([coverage](../../../../docs/coverage.json)).
+- E4: 1 proof on 1 of 1 device ([firmware.toml](firmware.toml)), 1 with console checks, 1 with a golden (recorded here); they reached 4 of 7 modelled parts, not bmi270, bmm150, ns4150b ([coverage](../../../../docs/coverage.json)).
 - E3: no unit tests.
 - E1: 2 guesses marked in the code.

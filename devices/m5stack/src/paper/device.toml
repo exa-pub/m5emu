@@ -58,7 +58,7 @@ key = [
   { id = "push", pin = 38 },
   { id = "down", pin = 39 },
 ]
-ladder = [{ pin = 35, idle_v = 1.95, guess = "the cell reads 3.9 V (GPIO35 behind the 1:2 divider)" }]
+ladder = [{ pin = 35, idle_v = 1.95, assumed = "the cell reads 3.9 V (GPIO35 behind the 1:2 divider)" }]
 
 [device.wiring.lines]
 epd_power = "gpio23"

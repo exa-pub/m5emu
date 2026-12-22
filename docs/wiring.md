@@ -51,10 +51,18 @@ co-processor's `enable` where it is no SoC pin, a line named `powered`, and on a
 display a line named `backlight`. Inputs, selects, camera lines, `load`
 terms and these may read SoC pins too: they follow the pins as the board last saw them change.
 
-## Guesses and hooks
+## Guesses, states and hooks
 
 `guess = "why"` on a part, key, line table, bus or load marks a guessed value: catalog.py lists
 it in the README's `## Wiring` and counts it as E1; say it under Known discrepancies too.
+`assumed = "what"` marks a value that is no guess about the board but a state the model picks for
+it: on USB, the charger charging, a cell at 3.9 V. How a glass is mounted is no guess where it
+is the one mounting that shows the vendor's firmware upright and in its colours (its MADCTL and
+inversion settle it; the golden shows it).
+
+`scripts/wiring_sources.py --check` compares the wiring with board definitions that others
+published (its extract is `tests/wiring/sources.json`); `scripts/wiring_firmware.py` compares it
+with the pins that the vendors' firmware uses in a run of the proofs.
 
 A hook is a part written in Rust for logic data cannot say: it implements `board_kit::data::Hook`
 (its outputs by name, its inputs, which the part's `chip_inputs` drive from lines, the keys it

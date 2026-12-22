@@ -186,10 +186,19 @@ impl SocBus {
         for a in (0..len as u32).map(|i| addr.wrapping_add(i)) { if let Some(e) = self.lookup(a) { self.pages.bump(&e, a, 1); } }
     }
 
+    /// The SD/MMC host's command and its data, through memory as the IDMAC sees it.
+    fn run_sdmmc(&mut self) {
+        let mut host = std::mem::take(&mut self.periph.sdmmc);
+        host.run(self);
+        self.periph.sdmmc = host;
+        self.irq_dirty = true;
+    }
+
     pub fn attach_board_devices(&mut self) {
         self.board.set_time_base(crate::periph::CPU_HZ);    // the board counts time in this bus's cycles
         self.board_edges = self.board.uses_gpio_edges();
         self.pwm.speaker.attach(&*self.board);
+        self.periph.sdmmc.board_cards = self.board.sd_cards();
         for (bus, address, device) in self.board.i2c_devices() { match bus { 0 => self.periph.i2c.attach(address, device), 1 => self.periph.i2c1.attach(address, device), _ => {} } }
         for (pin, level) in self.board.input_levels() { self.irq_dirty |= self.periph.gpio_s31.g.set_input(pin, level); }
     }
@@ -317,6 +326,7 @@ impl SocBus {
                 // LEDC0, LEDC1, the GPIO matrix, HP_SYS_CLKRST (their clocks): what the pins' PWM signals are
                 if matches!(a >> 12, 0x20392 | 0x2039C | 0x20583 | 0x20587) { self.deliver_pwm(); }
                 if self.periph.spi_exec { self.run_spi(); }
+                if self.periph.sdmmc.pending() { self.run_sdmmc(); }
                 // a register list software started runs at once
                 if a >> 12 == 0x20341 {
                     if let Some((entry, to_mem, head)) = self.periph.pau.take_start(self.periph.lp.rams[0].read(0x15c)) { let l = self.periph.pau.layout(); esp_periph::regdma::run(self, l, entry, to_mem, head); }

@@ -189,7 +189,7 @@ why = "The SDIO slave's card information structure reads empty (crates/core/esp-
 
 [[complaint]]
 class = "gap"
-match = ["No calibration param in eFuse", "^(rtcinit|eFuse): calibration efuse version does not match", "^ADC SINGLE: eFuse not burnt", "^pmu_param: hp_cali_dbias not burnt", "^pmu_init: blk_version is less than 2", "^boot_comm: Image requires efuse blk rev"]
+match = ["No calibration param in eFuse", "^(rtcinit|eFuse): calibration efuse version does not match", "^ADC SINGLE: eFuse not burnt", "^pmu_param: hp_cali_dbias not burnt", "^(W )?pmu_init: blk_version is less than \\d", "^boot_comm: Image requires efuse blk rev"]
 why = "Our chips' eFuses hold no factory calibration and an early block revision, as on early silicon. https://github.com/espressif/esp-idf/issues/19178, https://github.com/adafruit/tinyuf2/issues/269"
 
 [[complaint]]
@@ -211,3 +211,28 @@ why = "The firmware tries a part of the sibling board, asks before the first sam
 class = "gap"
 match = ["^SensorLib: No response\\.", "Gyroscope self-test failed"]
 why = "SensorLib's selfTestGyro() waits for the ready flag the wrong way round, so it passes only when the flag is still up at the first read after gST is cleared (src/SensorQMI8658.hpp v0.3.1 L1820). How long the chip keeps it up is not documented; ours drops it at once."
+
+[[complaint]]
+class = "silicon"
+match = ["^hw_registry: Conflict (ledc_timer|gpio):", "^BOARD_PERIPH: .*servo_", "^(BOARD_DEVICE|BOARD_MANAGER): .*audio_dac", "^audio_mixer: board device 'audio_dac' not found", "^audio_hub: start mixer failed", "^app_claw: audio_hub_start skipped", "^audio_capture: set default input_gain", "override size differs from generated config size"]
+why = "ESP-Claw's board files: the EDA robots' servos share one LEDC timer, the SparkBot's audio_dac has init_skip and the XIAO has none, and a microphone without a codec has no gain to set. https://github.com/espressif/esp-claw/tree/dcf171e7072ac32c9ea8e4635369a461735ee721/application/edge_agent/boards"
+
+[[complaint]]
+class = "environment"
+match = ["^app_config: Resetting app config: schema version is missing", "^app_fs: recovered /system/", "^claw_skill: skills root .* not present", "^properties_file: Failed to open /sdcard/tactility/.*\\.properties\\.tmp"]
+why = "The first start with an empty card: ESP-Claw copies its files there, Tactility has not made the directory yet. https://github.com/espressif/esp-claw/blob/dcf171e7072ac32c9ea8e4635369a461735ee721/application/edge_agent/main/app_fs.c#L171"
+
+[[complaint]]
+class = "silicon"
+match = ["^driver: starting .* took \\d+ ms", "^app_scheduler: .*using default stack depth", "^esp_psram: Virtual address not enough for PSRAM", "^SD_HOST: input line delay not supported", "^DUMMY_CODEC: PA control disabled"]
+why = "Remarks on Tactility's start time and stack sizes, its codec without an amplifier pin, the ESP32's 4 MB PSRAM window (IDF esp_psram.c), and an SD host without input delay (IDF sd_host_sdmmc.c)."
+
+[[complaint]]
+class = "gap"
+match = ["^W MSPI Timing: tuning fail, best point is fallen back to index 2"]
+why = "A quad PSRAM at 120 MHz (StackChan with Tactility) reads well at every sampling point: only octal PSRAM and quad flash have a data eye (crates/core/esp-periph/src/mspi_eye.rs, whose test covers the flash's own tuning)."
+
+[[complaint]]
+class = "silicon"
+match = ["^wifi: ignore duplicate Wi-Fi AP start event"]
+why = "The Tab5's factory image: its ESP-Hosted co-processor announces the soft AP's start twice, for the driver's event and again for its own (`slave_wifi_std: softap started`), and the host drops the second."

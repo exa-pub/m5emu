@@ -4,7 +4,9 @@
 //! the proofs claiming it can be seen to fail. Both are off unless the emulator switches them on
 //! before it builds the machine, and both are process-wide, like the options that set them: a
 //! co-processor in the same run is covered and mutated as well (its blocks are kept apart by its
-//! SoC's name).
+//! SoC's name). The coverage also holds what the firmware takes the pins for (`Pins`: the signals
+//! it routes through the GPIO matrix, the outputs it drives, the I2C addresses it calls), which
+//! scripts/wiring_firmware.py compares with the wiring.
 use std::collections::BTreeMap;
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::sync::Mutex;
@@ -42,6 +44,35 @@ pub fn blocks() -> Vec<(String, String, bool, bool)> {
 pub fn parts() -> Vec<(String, u64)> {
     PARTS.lock().unwrap_or_else(|e| e.into_inner()).iter().map(|(p, n)| (p.clone(), *n)).collect()
 }
+
+/// What a run's firmware did with the pins of one GPIO matrix.
+#[derive(Default, Clone)]
+pub struct Pins {
+    /// (pin, peripheral output signal) the firmware routed
+    pub outputs: std::collections::BTreeSet<(u8, u32)>,
+    /// (pin, peripheral input signal) the firmware routed
+    pub inputs: std::collections::BTreeSet<(u8, u32)>,
+    /// pins driven as plain outputs -> bit 0: low, bit 1: high
+    pub driven: BTreeMap<u8, u8>,
+}
+/// By how many pads the matrix has, which tells a P4 from its co-processor.
+static PINS: Mutex<BTreeMap<u8, Pins>> = Mutex::new(BTreeMap::new());
+/// (SDA and SCL as the matrix routes them, address) -> (acknowledged, not acknowledged)
+type I2cCalls = BTreeMap<(Option<(u8, u8)>, u8), (u64, u64)>;
+static I2C: Mutex<I2cCalls> = Mutex::new(BTreeMap::new());
+
+/// The firmware used pins of a matrix of `pads` pads: `f` records how.
+pub fn note_pins(pads: u8, f: impl FnOnce(&mut Pins)) {
+    f(PINS.lock().unwrap_or_else(|e| e.into_inner()).entry(pads).or_default());
+}
+/// A controller called `address` on `pins`.
+pub fn note_i2c(pins: Option<(u8, u8)>, address: u8, ack: bool) {
+    let mut calls = I2C.lock().unwrap_or_else(|e| e.into_inner());
+    let n = calls.entry((pins, address)).or_default();
+    if ack { n.0 += 1 } else { n.1 += 1 }
+}
+pub fn pins() -> BTreeMap<u8, Pins> { PINS.lock().unwrap_or_else(|e| e.into_inner()).clone() }
+pub fn i2c_calls() -> I2cCalls { I2C.lock().unwrap_or_else(|e| e.into_inner()).clone() }
 
 /// Faults one can switch on to see which proofs notice: each breaks one kind of hardware the way
 /// a dead or missing part would, nothing else.

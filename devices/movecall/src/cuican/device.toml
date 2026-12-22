@@ -13,7 +13,7 @@ aliases = ["movecall-cuican-esp32s3", "cuican"]
 title = "Movecall CuiCan"
 summary = "ESP32-S3-PICO-1-N8R8, GC9A01 240x240 round, ES8311 + AW8010, AP2718AT microphone, WS2812, BOOT key"
 parts = ["speaker", "mic", "leds", "wifi"]
-panels = ["GC9A01-mirrored"]
+panels = ["GC9A01"]
 components = ["gc9a01", "es8311", "aw8010", "ap2718at"]
 passive = ["WS2812"]
 
@@ -37,9 +37,9 @@ part = [
   { id = "codec", chip = "es8311", bus = "i2c", address = 0x18, i2s = "i2s", din = 40, dout = 42 },
   # the AW8010 has no model: GPIO 17 switches it on; off, it silences the
   # speaker while the codec keeps its registers and its microphone input
-  { id = "amp", part = "aw8010", after = "codec", enable = 17, guess = "the AW8010 has no model: taken to pass the codec's output unchanged while GPIO 17 is high" },
-  # the round GC9A01 glass, whose source lines run against the columns: xiaozhi mirrors X for it
-  { id = "lcd", chip = "gc9a01", bus = "spi", cs = 13, dc = 14, reset = { from = "gpio11", active = "low" }, backlight = 16, glass = { base = "GC9A01", name = "GC9A01-mirrored", width = 240, height = 240 } },
+  { id = "amp", part = "aw8010", after = "codec", enable = 17 },
+  # the round glass, its source lines reversed: xiaozhi mirrors X for it
+  { id = "lcd", chip = "gc9a01", bus = "spi", cs = 13, dc = 14, reset = { from = "gpio11", active = "low" }, backlight = 16 },
 ]
 key = [{ id = "boot", pin = 0 }]
 strip = [{ id = "led", pin = 21, leds = 1 }]

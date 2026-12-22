@@ -43,9 +43,11 @@ bus = [
 ]
 part = [
   { id = "touch", chip = "cst816", variant = "cst816d", bus = "i2c", address = 0x15 },
-  # the 1.83" glass: 284 rows of the RAM from row 36
+  # the 1.83" glass is rows 0 to 283 of the RAM: esp-bsp draws them with no gap and no mirror
+  # (`bsp_display.c` L125-126), ESP-Claw and Brookesia with the axes swapped, X mirrored and no gap,
+  # xiaozhi with MY and a gap of 36, which is row 319 - 36 = 283 down to 0
   { id = "amp", chip = "ns4150b", dout = 7, enable = "speaker" },
-  { id = "lcd", chip = "st7789", bus = "spi", cs = 25, dc = 26, glass = { base = "ST7789", name = "ST7789P3-240x284", width = 240, height = 284, y = 36 }, guess = "the glass is the 284 rows of the RAM from row 36 (xiaozhi's gap, on the RAM's rows once it swaps the axes)" },
+  { id = "lcd", chip = "st7789", bus = "spi", cs = 25, dc = 26, glass = { base = "ST7789", name = "ST7789P3-240x284", width = 240, height = 284 } },
 ]
 key = [{ id = "boot", pin = 28 }]
 

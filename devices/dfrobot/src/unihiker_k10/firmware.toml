@@ -16,3 +16,28 @@ notes = "image: merged-binary.bin (10164289 bytes, sha256 fb54c83c2868a819..., m
 name = "xiaozhi"
 seconds = 15
 console = ["gc2145: Detected Camera sensor PID=0x2145", "K10AudioCodec: DF-K10 AudioDevice initialized", "WifiConfigurationAp: Access Point started with SSID Xiaozhi-3502", "StateMachine: State: starting -> wifi_configuring"]
+
+[[firmware]]
+name = "ESP-Claw v0.2.0 (dfrobot_k10)"
+kind = "esp-claw"
+format = "app-bin"
+offset = 0x20000
+url = "https://v0-2-0.versions.esp-claw.com/firmware/master/dfrobot_k10/Serial%20JTAG/edge_agent.bin"
+file = "esp-claw-edge_agent.bin"
+sha256 = "2bcdbdd545a252ae10180738e79a31887a8915f43c2629e60097f61e48c69a9e"
+size = 3808432
+version = "0.2.0"
+source = "https://github.com/espressif/esp-claw"
+parts = [
+    { offset = 0x0, url = "https://v0-2-0.versions.esp-claw.com/firmware/master/dfrobot_k10/Serial%20JTAG/bootloader/bootloader.bin", file = "esp-claw-bootloader.bin", sha256 = "ce5727ea5799273a4449492157cb3997a8fdd5b49ac63005378b75fe5c4b4e88" },
+    { offset = 0x9000, url = "https://v0-2-0.versions.esp-claw.com/firmware/master/dfrobot_k10/Serial%20JTAG/partition_table/partition-table.bin", file = "esp-claw-partition-table.bin", sha256 = "46a6c00b7e1e00a9880e2c0dc458da5f1c33fe62d13ae838dfb8f944fa431024" },
+    { offset = 0x10000, url = "https://v0-2-0.versions.esp-claw.com/firmware/master/dfrobot_k10/Serial%20JTAG/ota_data_initial.bin", file = "esp-claw-ota_data_initial.bin", sha256 = "7d2c7ac4888bfd75cd5f56e8d61f69595121183afc81556c876732fd3782c62f" },
+    { offset = 0xa20000, url = "https://v0-2-0.versions.esp-claw.com/firmware/master/dfrobot_k10/Serial%20JTAG/system.bin", file = "esp-claw-system.bin", sha256 = "6e5e0381b9f0255f0a7f81b63af41f936d30ed8bea7fb0f0d062292854ceb81f" },
+    { offset = 0xcaa000, url = "https://v0-2-0.versions.esp-claw.com/firmware/master/dfrobot_k10/Serial%20JTAG/storage.bin", file = "esp-claw-storage.bin", sha256 = "5c8fe2314c3726256d8ff9644c03444babd5a318b4cd033bd0accb65b9b79ee2" },
+]
+
+[[firmware.proof]]
+name = "esp-claw"
+seconds = 10
+console = ["App Claw runtime started", "URL=http://192.168.4.1/"]
+notes = "ESP-Claw's agent on esp_board_manager's own description of the board: the ILI9341 and its backlight on the XL9535, the ES7243E; its access point and provisioning page come up."

@@ -49,8 +49,10 @@ part = [
   { id = "touch", chip = "cst820", bus = "i2c", address = 0x15, int = 13, reset = { from = "ioe.p3", active = "low" } },
   { id = "ioe", chip = "m5ioe1", bus = "i2c", address = 0x4f },
   { id = "pm", chip = "m5pm1", bus = "i2c", address = 0x6e },
-  { id = "imu", chip = "bmi270", bus = "i2c", address = 0x68, guess = "the BMI270's address is the part's default, not read off the schematic" },
-  { id = "rtc", chip = "rx8130ce", bus = "i2c", address = 0x32, guess = "the RX8130CE's address is the part's default, not read off the schematic" },
+  # SDO to ground (U18, R47): 0x68
+  # https://m5stack-doc.oss-cn-shenzhen.aliyuncs.com/1242/C152-SCH_Stopwatch_PRJ_Main_VA_20251201_2026_04_24_17_46_22.pdf
+  { id = "imu", chip = "bmi270", bus = "i2c", address = 0x68 },
+  { id = "rtc", chip = "rx8130ce", bus = "i2c", address = 0x32 },
   { id = "amp", chip = "aw8737a", after = "codec", enable = "speaker" },
   { id = "lcd", chip = "co5300", bus = "qspi", panel = "CO5300-466x466", cs = 39, te = 38, supply = "lcd_power", reset = { from = "ioe.p4", active = "low" } },
 ]
@@ -60,7 +62,8 @@ input = [{ to = "pm.p2", from = "high" }]
 
 [device.wiring.lines]
 codec_power = "ioe.p2"
-lcd_power = { from = "ioe.p7", guess = "the AMOLED is only lit while the M5IOE1's IO8 drives its supply high" }
+# the M5IOE1's G8 enables the load switch of 3V3_L3B, the AMOLED's VBAT (U23, U24, J4)
+lcd_power = "ioe.p7"
 speaker = { all = ["codec_power", "ioe.p9"] }
 vibration = "ioe.p8"
 

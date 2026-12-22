@@ -36,6 +36,9 @@ and code comments cite them; a risk that is closed leaves the list.
 - **R20** A complaint is explained by its message, so one about a part this board does not have (an
   I2C address that does not acknowledge, a card that times out) hides the same message about a
   part wired wrongly; `python3 scripts/complaints.py --class environment` lists them.
+- **R21** The wiring of about 85 devices is confirmed only by the project whose firmware proves them
+  (xiaozhi's board files) and of a few by nothing but one source: `scripts/wiring_sources.py`
+  counts 85 % of the wired SoC pins confirmed, 37 % by two sources.
 - **R30** A board's glass (colour order, inversion, mounting) is described from what its firmware
   sets, and goldens are recorded here: firmware with a wrong setting of its own, or a glass only one
   firmware was seen on, cannot be told from a wrong description. The MIPI-DSI controllers' scan bits

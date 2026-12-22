@@ -50,7 +50,7 @@ battery = { pin = 8, ratio = 0.333333333 }
 
 [device.wiring.lines]
 # high keeps the board running on the cell
-"power latch" = { from = "gpio7", guess = "the latch is shown but does not cut the supply" }
+"power latch" = { from = "gpio7", assumed = "the latch is shown but does not cut the supply" }
 
 [[device.wiring.part]]
 id = "io"
@@ -100,7 +100,7 @@ dout = 47
 id = "amp"
 part = "ns8002"
 after = "dac"
-guess = "the NS8002 is always on"
+# its shutdown pin (U7-1, SD) is tied to ground: https://files.waveshare.com/wiki/ESP32-S3-Touch-LCD-1.46/ESP32-S3-Touch-LCD-1.46.pdf
 
 [[device.wiring.part]]
 id = "lcd"

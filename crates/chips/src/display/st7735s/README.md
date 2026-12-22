@@ -16,7 +16,7 @@ drivers serve.
 
 [Evidence](../../../../../CONTRIBUTING.md#evidence-levels) counted by `scripts/catalog.py` (other bullets are kept):
 
-- E4: 22 proofs reached it (21 with console checks, 22 with a golden picture) on 12 devices, of 23 on devices that carry it ([coverage](../../../../../docs/coverage.json)).
+- E4: 23 proofs reached it (22 with console checks, 23 with a golden picture) on 12 devices, of 26 on devices that carry it ([coverage](../../../../../docs/coverage.json)).
 - E3: no unit tests.
 - E3 (robustness): `tests/fuzz.rs` sends it any command and data stream without a panic.
 - E2: the facts under *For the model* cite pinned drivers or datasheets.

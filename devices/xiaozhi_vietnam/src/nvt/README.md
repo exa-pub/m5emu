@@ -90,7 +90,6 @@ Pins with more than one use, by the class of `scripts/pinshare.py` that explains
 
 Guesses marked in the data:
 
-- the glass is the 280 rows from row 20 of the RAM, the gap xiaozhi gives it
 - the kit's usual INMP441-like microphone, left slot
 - the kit's usual MAX98357A-like amplifier, left slot
 
@@ -100,4 +99,4 @@ Guesses marked in the data:
 
 - E4: 1 proof on 1 of 1 device ([firmware.toml](firmware.toml)), 1 with console checks, 1 with a golden (recorded here); they reached 3 of 3 modelled parts ([coverage](../../../../docs/coverage.json)).
 - E3: no unit tests.
-- E1: 3 guesses marked in the code.
+- E1: 2 guesses marked in the code.

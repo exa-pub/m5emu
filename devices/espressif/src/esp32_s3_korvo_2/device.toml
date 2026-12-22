@@ -102,7 +102,8 @@ part = [
 ]
 input = [{ to = "io.p4", from = "touch.int" }]
 # the keys pull GPIO5 to the middles of esp-bsp's windows (`bsp_button.c`)
-ladder = [{ pin = 5, idle_v = 3.3, guess = "the ladder rests at 3.3 V" }]
+# R221 pulls the ladder up to 3.3 V: https://dl.espressif.com/dl/schematics/SCH_ESP32-S3-KORVO-2_V3_0_20210918.pdf
+ladder = [{ pin = 5, idle_v = 3.3 }]
 key = [
   { id = "home", touch_key = 0 },
   { id = "rec", ladder = 5, volts = 2.41 },

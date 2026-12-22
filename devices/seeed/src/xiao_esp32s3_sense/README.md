@@ -91,5 +91,5 @@ Lines (asserted when the source is high, or a rail is on, unless marked):
 
 [Evidence](../../../../CONTRIBUTING.md#evidence-levels) counted by `scripts/catalog.py` (chips: their READMEs):
 
-- E4: 4 proofs on 4 of 4 devices ([firmware.toml](firmware.toml)), 4 with console checks, 0 with a golden (recorded here); they reached 3 of 4 modelled parts, not sdcard ([coverage](../../../../docs/coverage.json)).
+- E4: 5 proofs on 4 of 4 devices ([firmware.toml](firmware.toml)), 5 with console checks, 0 with a golden (recorded here); they reached 4 of 4 modelled parts ([coverage](../../../../docs/coverage.json)).
 - E3: no unit tests.

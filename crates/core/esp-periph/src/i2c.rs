@@ -170,7 +170,9 @@ impl I2c {
                             let addr = b >> 1; let rd = b & 1 != 0;
                             self.cur = self.devices.iter().position(|(a, d)| *a == addr && (d.pins().is_none() || d.pins() == self.pins));
                             if self.log { eprintln!("[i2c] start addr {:#04x} {}{} (pins {:?})", addr, if rd { "R" } else { "W" }, if self.cur.is_none() { " (no device)" } else { "" }, self.pins); }
-                            match self.cur { Some(k) => self.devices[k].1.start(rd), None => false }
+                            let ack = match self.cur { Some(k) => self.devices[k].1.start(rd), None => false };
+                            if crate::audit::coverage() { crate::audit::note_i2c(self.pins, addr, ack); }
+                            ack
                         } else {
                             if self.log { eprintln!("[i2c]   write {:#04x}", b); }
                             match self.cur { Some(k) => self.devices[k].1.write(b), None => false }

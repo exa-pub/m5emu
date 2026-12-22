@@ -145,7 +145,6 @@ Lines (asserted when the source is high, or a rail is on, unless marked):
 Guesses marked in the data:
 
 - the dongle's VBUS comes with the board's supply
-- the ladder rests at 3.3 V
 - the panel is taken to be an ILI9342C (the ADF guide says ILI9341)
 
 ## Correctness
@@ -154,4 +153,4 @@ Guesses marked in the data:
 
 - E4: 3 proofs on 1 of 1 device ([firmware.toml](firmware.toml)), 3 with console checks, 3 with a golden (recorded here); they reached 6 of 7 modelled parts, not ns4150b ([coverage](../../../../docs/coverage.json)).
 - E3: no unit tests.
-- E1: 3 guesses marked in the code.
+- E1: 2 guesses marked in the code.

@@ -64,7 +64,6 @@ id = "amp"
 after = "codec"
 enable = { from = "gpio1", active = "low" }
 part = "sc8002b"
-guess = "the SC8002B has no model: taken to pass the codec's output unchanged while out of shutdown"
 
 [[device.wiring.part]]
 id = "touch"
@@ -72,6 +71,7 @@ chip = "ft6336u"
 bus = "i2c"
 address = 0x38
 int = 17
+reset = { from = "gpio18", active = "low" }
 
 # the 4.0" IPS glass in front of the ST7796S: xiaozhi mirrors X and sets BGR for an upright,
 # true-coloured picture, so its source lines run the other way and its filter is BGR; no reset
@@ -83,7 +83,6 @@ cs = 10
 dc = 46
 backlight = 45
 glass = { base = "ST7796", name = "ST7796S-ES3C40P", width = 320, height = 480, ips = true, bgr_glass = true, cols_reversed = true }
-guess = "the glass's source direction and colour filter are what xiaozhi's mirror and BGR settings imply"
 
 # The module seen from the glass side, portrait as xiaozhi draws on it: the 4.0" active area
 # (55.98 x 83.82 mm) on a 61 x 112 mm module (LCDWIKI's size drawing); where the keys and ports

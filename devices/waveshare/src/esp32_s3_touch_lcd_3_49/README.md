@@ -124,14 +124,9 @@ Lines (asserted when the source is high, or a rail is on, unless marked):
 - `bl_en`: io.p1, pulled up
 - `speaker`: io.p7
 
-Guesses marked in the data:
-
-- an expander pin left an input reads its pull-up: BL_EN on
-
 ## Correctness
 
 [Evidence](../../../../CONTRIBUTING.md#evidence-levels) counted by `scripts/catalog.py` (chips: their READMEs):
 
 - E4: 4 proofs on 2 of 2 devices ([firmware.toml](firmware.toml)), 4 with console checks, 4 with a golden (recorded here); they reached 7 of 9 modelled parts, not eta6098, ns4150b ([coverage](../../../../docs/coverage.json)).
 - E3: no unit tests.
-- E1: 1 guess marked in the code.

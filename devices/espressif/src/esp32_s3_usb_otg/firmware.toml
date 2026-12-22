@@ -22,3 +22,19 @@ script = """
 """
 console = ["Board: Using SDIO Interface", "Board Info: ESP32_S3_USB_OTG_EV", "Menu APP Inited", "icon_keyboard.jpg"]
 notes = "The splash, then the application menu: the microSD answers in SD mode and DW- steps through the applications (USB keyboard after two presses). The USB host applications are not opened: the host socket has nothing in it."
+
+[[firmware]]
+name = "CircuitPython 11.0.1 (espressif_esp32s3_usb_otg_n8)"
+kind = "circuitpython"
+format = "merged-bin"
+url = "https://downloads.circuitpython.org/bin/espressif_esp32s3_usb_otg_n8/en_US/adafruit-circuitpython-espressif_esp32s3_usb_otg_n8-en_US-11.0.1.bin"
+sha256 = "e820c7d9f0a2ac70f629805c4df68c376bbd30413d18a2e9ae93cf93b64f8b78"
+size = 1938352
+version = "11.0.1"
+source = "https://circuitpython.org/board/espressif_esp32s3_usb_otg_n8/"
+
+[[firmware.proof]]
+name = "circuitpython"
+seconds = 8
+log = ["usb host: configured 303a:"]
+notes = "CircuitPython's own drivers (displayio, FourWire) and pin map: the ST7789 on SPI3, the native USB console on TinyUSB."

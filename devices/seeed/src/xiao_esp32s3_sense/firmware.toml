@@ -55,3 +55,30 @@ seconds = 6
 screen = false
 console = ["AT server is ready to use"]
 notes = "Without the Sense board the AT server starts and finds no camera."
+
+[[firmware]]
+name = "ESP-Claw v0.2.0 (xiao_esp32s3_sense)"
+kind = "esp-claw"
+devices = ["xiao-esp32s3-sense-ov2640"]
+format = "app-bin"
+offset = 0x20000
+url = "https://v0-2-0.versions.esp-claw.com/firmware/master/xiao_esp32s3_sense/Serial%20JTAG/edge_agent.bin"
+file = "esp-claw-xiao_esp32s3_sense-edge_agent.bin"
+sha256 = "1a2b6c26cf01f065c6573ec39d6f76db8be2029fdda2899125344cc6da9b3cae"
+size = 3714784
+version = "0.2.0"
+source = "https://github.com/espressif/esp-claw"
+parts = [
+    { offset = 0x0, url = "https://v0-2-0.versions.esp-claw.com/firmware/master/xiao_esp32s3_sense/Serial%20JTAG/bootloader/bootloader.bin", file = "esp-claw-xiao_esp32s3_sense-bootloader.bin", sha256 = "9ca083dd417e5eea3b7fb610854d702582494b3f23d469c5a95370ce97fd179e" },
+    { offset = 0x9000, url = "https://v0-2-0.versions.esp-claw.com/firmware/master/xiao_esp32s3_sense/Serial%20JTAG/partition_table/partition-table.bin", file = "esp-claw-xiao_esp32s3_sense-partition-table.bin", sha256 = "e1f04f61df72359d3f9c5db3eeab34277be796ea198052f33113639d21688427" },
+    { offset = 0x10000, url = "https://v0-2-0.versions.esp-claw.com/firmware/master/xiao_esp32s3_sense/Serial%20JTAG/ota_data_initial.bin", file = "esp-claw-xiao_esp32s3_sense-ota_data_initial.bin", sha256 = "7d2c7ac4888bfd75cd5f56e8d61f69595121183afc81556c876732fd3782c62f" },
+    { offset = 0x3d6000, url = "https://v0-2-0.versions.esp-claw.com/firmware/master/xiao_esp32s3_sense/Serial%20JTAG/system.bin", file = "esp-claw-xiao_esp32s3_sense-system.bin", sha256 = "74e549a2c83a04863ceeb1899fd392542bb9d9b9b416de0ba2cf854f46f53151" },
+    { offset = 0x660000, url = "https://v0-2-0.versions.esp-claw.com/firmware/master/xiao_esp32s3_sense/Serial%20JTAG/storage.bin", file = "esp-claw-xiao_esp32s3_sense-storage.bin", sha256 = "026316af64a20b5cbabd5be1502e98c489a7fe6ec84538da24441ee20ac9b6ea" },
+]
+
+[[firmware.proof]]
+name = "esp-claw"
+seconds = 10
+screen = false
+console = ["App Claw runtime started", "URL=http://192.168.4.1/", "Successfully initialized camera device"]
+notes = "ESP-Claw's agent on esp_board_manager's own description of the board: the OV2640 on the DVP port and the PDM microphone; its access point and provisioning page come up."

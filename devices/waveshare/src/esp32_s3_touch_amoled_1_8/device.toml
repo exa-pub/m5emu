@@ -60,13 +60,17 @@ bus = [
   { id = "sd", kind = "sdmmc", clk = 2, cmd = 1, data = [3, 255, 255, 255] },
 ]
 key = [{ id = "boot", pin = 0 }]
-input = [{ to = "io.p4", from = { from = "pmic.pwron", active = "low" }, guess = "EXIO4 is the PWR key (high = pressed), as on the AMOLED-1.75" }]
+# the PWR key pulls PWRON low and, through the BSS138 T1, lets EXIO4 rise to its pull-up
+input = [{ to = "io.p4", from = { from = "pmic.pwron", active = "low" } }]
 
 [common.wiring.lines]
 powered = "pmic.on"
 # the NS4150B's CTRL (high = on; held off while the pin floats: a guess)
 speaker = "gpio46"
-lcd_reset = { from = "io.p1", active = "low", guess = "which of EXIO0..2 resets what (EXIO1 the AMOLED, EXIO2 the touch panel)" }
+# EXIO0 the AMOLED's reset, EXIO1 its supply switch (VCI, "DSI_PWR_EN"), EXIO2 the touch panel's reset:
+# https://files.waveshare.com/wiki/ESP32-S3-Touch-AMOLED-1.8/ESP32-S3-Touch-AMOLED-1.8.pdf (U4, U7)
+lcd_reset = { from = "io.p0", active = "low" }
+lcd_supply = { from = "io.p1", pull = "up" }
 touch_reset = { from = "io.p2", active = "low" }
 
 # ALDO1 on at 3.3 V from power-on, as on the AMOLED-1.75 of the same design
@@ -103,8 +107,8 @@ address = 0x51
 id = "imu"
 chip = "qmi8658"
 bus = "i2c"
+# SDO/SA0 to ground: https://files.waveshare.com/wiki/ESP32-S3-Touch-AMOLED-1.8/ESP32-S3-Touch-AMOLED-1.8.pdf
 address = 0x6b
-guess = "the QMI8658's address (SA0 high)"
 
 [[common.wiring.part]]
 id = "amp"
@@ -140,6 +144,7 @@ chip = "co5300"
 bus = "qspi"
 cs = 12
 reset = "lcd_reset"
+supply = "lcd_supply"
 
 [[device]]
 id = "esp32-s3-touch-amoled-1.8"
@@ -163,3 +168,4 @@ chip = "sh8601"
 bus = "qspi"
 cs = 12
 reset = "lcd_reset"
+supply = "lcd_supply"
