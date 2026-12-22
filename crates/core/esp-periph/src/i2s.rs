@@ -227,8 +227,10 @@ impl I2s {
     }
     /// CPU cycles until the next received frame is due (`rx_frames_due`), while receiving.
     pub fn cycles_until_rx_frame(&self) -> Option<u64> {
+        // asked at every deadline, of an idle side too: its rate only when it runs
+        if !self.rx_running() { return None; }
         let rate = self.rx_rate() as u64;
-        (self.rx_running() && rate != 0).then(|| self.cpu_hz.saturating_sub(self.rx_acc).div_ceil(rate))
+        (rate != 0).then(|| self.cpu_hz.saturating_sub(self.rx_acc).div_ceil(rate))
     }
     /// CPU cycles until the next transmitted frame is due (`frames_due`), while transmitting.
     pub fn cycles_until_tx_frame(&self) -> Option<u64> {

@@ -79,8 +79,8 @@ impl esp_soc::SocBus for SocBus {
     fn cycles(&self) -> u64 { self.cycles }
     fn next_deadline(&self) -> Option<u64> {
         // the timers as they read once the deferred device time is delivered
-        let timer = match esp_periph::mmio::Dispatch::cycles_until_deadline_after(&self.periph, self.dtime.pending()) { u32::MAX => None, cycles => Some(cycles.max(1) as u64) };
-        let board = self.board.next_deadline().map(|at| at.saturating_sub(self.cycles).max(1));
+        let timer = self.dtime.timer(|| esp_periph::mmio::Dispatch::cycles_until_deadline_after(&self.periph, self.dtime.pending()));
+        let board = self.dtime.board(|| self.board.next_deadline()).map(|at| at.saturating_sub(self.cycles).max(1));
         timer.into_iter().chain(board).min()
     }
     fn irq_dirty(&mut self) -> &mut bool { &mut self.irq_dirty }
