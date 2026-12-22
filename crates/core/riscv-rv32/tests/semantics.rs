@@ -355,3 +355,22 @@ fn pie_results_in_one_register_are_illegal() {
     assert!(matches!(step(&mut cpu, &mut ram), Err(Trap::Exception(0x1f))));
     assert_eq!((cpu.mcause, cpu.mepc), (0x1f, BASE));
 }
+
+/// At reset the unit stores to an unaligned address and rounds a load's address down: what
+/// esp-dsp's 16-bit FFT needs of a P4 to pass its own test (`PieState::default`). With `mis_st`
+/// clear the store's address is rounded down too (esp-nn 8303c3b9, a bug it had on the chip).
+#[test]
+fn unaligned_stores_follow_cfg_and_work_at_reset() {
+    for (clear, lands) in [(false, 0x202), (true, 0x200)] {
+        let (mut cpu, mut ram) = machine(&asm("8310001f"), "esp.vst.128.ip q0,s0,0");
+        cpu.pie = Some((riscv_rv32::pie::PieVersion::V2p2, Box::default()));
+        cpu.pie_state = 1;
+        let pie = &mut cpu.pie.as_mut().unwrap().1;
+        assert_eq!(pie.cfg & 2, 0, "mis_ld is off at reset (esp-nn 538d7221)");
+        if clear { pie.cfg = 0; }
+        pie.q = [[0xaa; 16]; 8];
+        cpu.x[8] = BASE + 0x202;
+        step(&mut cpu, &mut ram).unwrap();
+        assert_eq!(ram.mem.iter().position(|&b| b == 0xaa), Some(lands), "mis_st {}", !clear);
+    }
+}

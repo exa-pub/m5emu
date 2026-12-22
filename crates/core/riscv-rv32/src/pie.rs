@@ -87,7 +87,11 @@ pub struct PieState {
     found: Found,
 }
 impl Default for PieState {
-    fn default() -> Self { PieState { q: [[0; 16]; 8], qacc: [0; 64], xacc: 0, sar: 0, sar_byte: 0, fft_bit_width: 0, ua_state: [0; 16], cfg: 0, found: Found::default() } }
+    /// The state at reset. CFG has `mis_st` set, a guess against the TRM, whose figure of CFG prints
+    /// 0 (v1.0 § 4.4.1.3.5): esp-dsp's kernels set only `mis_ld` and store to unaligned addresses,
+    /// nothing in ESP-IDF writes CFG, and the library's CI runs the test of it ("contract and
+    /// sizes") on P4 and S31 boards (84c1e1ab, dsps_fft2r_sc16_arp4.S, .gitlab-ci.yml).
+    fn default() -> Self { PieState { q: [[0; 16]; 8], qacc: [0; 64], xacc: 0, sar: 0, sar_byte: 0, fft_bit_width: 0, ua_state: [0; 16], cfg: CFG_MIS_ST, found: Found::default() } }
 }
 
 #[derive(Clone)]
