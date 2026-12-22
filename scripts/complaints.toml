@@ -184,7 +184,7 @@ why = "The SDIO slave's card information structure reads empty (crates/core/esp-
 
 [[complaint]]
 class = "gap"
-match = ["No calibration param in eFuse", "^(rtcinit|eFuse): calibration efuse version does not match", "^ADC SINGLE: eFuse not burnt", "^pmu_param: hp_cali_dbias not burnt", "^pmu_init: blk_version is less than 2", "^boot_comm: Image requires efuse blk rev"]
+match = ["No calibration param in eFuse", "^(rtcinit|eFuse): calibration efuse version does not match", "^ADC SINGLE: eFuse not burnt", "^pmu_param: hp_cali_dbias not burnt", "^(W )?pmu_init: blk_version is less than \\d", "^boot_comm: Image requires efuse blk rev"]
 why = "Our chips' eFuses hold no factory calibration and an early block revision, as on early silicon. https://github.com/espressif/esp-idf/issues/19178, https://github.com/adafruit/tinyuf2/issues/269"
 
 [[complaint]]
