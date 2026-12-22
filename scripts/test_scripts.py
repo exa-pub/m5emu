@@ -152,6 +152,12 @@ class ScrollingLines(unittest.TestCase):
         self.assertTrue(self.judge(lambda pic: picture(96, 54, BLACK)))
         self.assertTrue(self.judge(line=BLACK))
 
+    def test_a_glass_mounted_sideways(self):
+        golden, pics = regress.turned(self.screen(1000)), [regress.turned(self.screen(at)) for at in range(150)]
+        self.assertEqual(regress.turned(golden), self.screen(1000))
+        self.assertEqual(regress.scrolled(pics, golden, {})[0], [])
+        self.assertTrue(regress.scrolled([(w, h, rows[::-1]) for w, h, rows in pics], golden, {})[0])
+
     def test_a_screen_that_mostly_moves_is_no_scrolling_line(self):
         self.assertIsNone(regress.scrolled([picture(96, 54, BLACK), picture(96, 54, WHITE)], self.screen(0), {})[0])
 

@@ -38,7 +38,7 @@ Verdict. It is strict, so that a proof fails when what it claims breaks:
       under 0.5 % such pixels unless the proof says `blank` and has console or log lines;
     - `scroll` is for a screen with a line that scrolls, whose phase at the end of the run moves
       with the firmware's timing: when such a screenshot differs from the golden, the run goes on
-      for 30 s from a snapshot, a picture every 43 ms; each band of rows that move (at most two
+      for up to 30 s from a snapshot, a picture every 43 ms; each band of rows that move (at most two
       thirds of the screen) must be the golden's at some moment, give or take a pixel to the side, and
       the still rows must be the golden's, a band to half of its own content;
     - `qr` is the text of a QR code the screen shows, read from the screenshot (scripts/qr.py): it
@@ -352,7 +352,22 @@ def near(a, b):
     return differ / (w * h)
 
 
+def turned(pic):
+    """A picture with rows and columns exchanged: on a glass mounted sideways a line runs down."""
+    w, h, rows = pic
+    return h, w, [b"".join(r[3 * x:3 * x + 3] for r in rows) for x in range(w)]
+
+
 def scrolled(pics, golden, p):
+    """`scrolled_rows` on the picture, or on its columns when those are what moves."""
+    found = scrolled_rows(pics, golden, p)
+    if found[0] is None and pics[0][:2] == golden[:2]:
+        problems, diff, whole = scrolled_rows([turned(q) for q in pics], turned(golden), p)
+        found = problems, diff, whole and turned(whole)
+    return found
+
+
+def scrolled_rows(pics, golden, p):
     """The verdict on a screen with lines that scroll, from pictures of many moments of one run:
     (problems, the still rows' difference, the picture judged). Every band of rows that move is
     taken whole from the moment it is most like the golden's; the still rows and each band must
@@ -562,7 +577,11 @@ def check(p, args, run, code, out, r, v=None):
             bad, diff = verdict(got, read_png(golden), p)
             # a dead screen has nothing that scrolls, and a run that went wrong otherwise fails anyway
             if bad and diff and p.get("scroll") and not problems and content(got) >= CONTENT:
-                left, apart, whole = scrolled([got] + later(p, args, v), read_png(golden), p)
+                left = None
+                for pics in later(p, args, v):
+                    left, apart, whole = scrolled([got] + pics, read_png(golden), p)
+                    if left == []:
+                        break
                 if left == []:
                     write_png(out / f"{p['name']}.thumb.png", *whole)
                     bad, diff, r["scrolled"] = [], apart, True
@@ -576,8 +595,8 @@ def check(p, args, run, code, out, r, v=None):
 
 
 def later(p, args, v):
-    """The screen (as thumbnails) at the moments after a proof's end: its run once more, saved
-    there, and a branch of it for every moment."""
+    """The screen (as thumbnails) at the moments after a proof's end, a growing list: its run once
+    more, saved there, and a branch of it for every moment. Whoever has seen enough stops it."""
     images, _ = image_args(p)
     with tempfile.TemporaryDirectory(prefix="m5emu-regress-") as tmp:
         tmp = pathlib.Path(tmp)
@@ -589,14 +608,29 @@ def later(p, args, v):
         (tmp / "branches").write_text("".join(json.dumps({"name": str(k), "seconds": round(end, 3), "stdout": str(tmp / "out"),
             "stderr": str(tmp / "err"), "screenshot": str(tmp / f"{k}.png")}) + "\n" for k, end in enumerate(ends)))
         base = base_cmd(args, p["device"], v)
-        for cmd in (["--seconds", str(p["seconds"]), "--save-snapshot", str(tmp / "end")] + script,
-                    ["--load-snapshot", str(tmp / "end"), "--branches", str(tmp / "branches"), "--branch-jobs", "1"]):
-            try:
-                if subprocess.run(base + cmd + images, capture_output=True, timeout=args.timeout, cwd=ROOT, env=v.environ()).returncode != 0:
-                    return []
-            except subprocess.TimeoutExpired:
-                return []
-        return [thumbnail(*read_png(f)) for f in (tmp / f"{k}.png" for k in range(len(ends))) if f.exists()]
+        run = {"stdout": subprocess.DEVNULL, "stderr": subprocess.DEVNULL, "cwd": ROOT, "env": v.environ()}
+        try:
+            if subprocess.run(base + ["--seconds", str(p["seconds"]), "--save-snapshot", str(tmp / "end")] + script + images, timeout=args.timeout, **run).returncode != 0:
+                return
+        except subprocess.TimeoutExpired:
+            return
+        pics, until = [], time.monotonic() + args.timeout
+        proc = subprocess.Popen(base + ["--load-snapshot", str(tmp / "end"), "--branches", str(tmp / "branches"), "--branch-jobs", "1"] + images, **run)
+        try:
+            while len(pics) < len(ends) and time.monotonic() < until:
+                # one branch at a time, in order: a picture is whole once the next one's branch began
+                over = proc.poll() is not None
+                while len(pics) < len(ends) and (tmp / f"{len(pics)}.png").exists() and (over or (tmp / f"{len(pics) + 1}.png").exists()):
+                    pics.append(thumbnail(*read_png(tmp / f"{len(pics)}.png")))
+                    if len(pics) % 50 == 0:
+                        yield pics
+                if over:
+                    break
+                time.sleep(0.05)
+            yield pics
+        finally:
+            proc.kill()
+            proc.wait()
 
 
 def prepare(p, args, v):
