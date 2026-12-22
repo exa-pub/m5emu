@@ -381,4 +381,21 @@ mod tests {
         assert!(a.out_names().iter().all(|n| a.out(n).is_some()));
         assert_eq!(a.out("dcdc6"), None);
     }
+
+    /// An hour at the programmed 300 mA (62h = 9) puts 300 mAh into the cell; without the enable of
+    /// 18h, or off USB, nothing flows in.
+    #[test]
+    fn the_cell_fills_at_the_programmed_current() {
+        let mut a = Axp2101::new();
+        a.set_battery_level(0.2);
+        a.set_usb(true);
+        write(&mut a, 0x18, 0x02); write(&mut a, 0x62, 0x09);
+        let (before, full) = (a.cell.level(), a.cell.capacity_mah);
+        for h in 0..=60u64 { PowerChip::advance(&mut a, h * 60_000_000_000, 100.0); }
+        assert!(((a.cell.level() - before) * full - 300.0).abs() < 1.0, "{} mAh", (a.cell.level() - before) * full);
+        write(&mut a, 0x18, 0x00);
+        let level = a.cell.level();
+        PowerChip::advance(&mut a, 2 * 3_600_000_000_000, 100.0);
+        assert_eq!(a.cell.level(), level);
+    }
 }
