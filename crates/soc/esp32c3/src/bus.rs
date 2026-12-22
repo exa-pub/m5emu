@@ -791,5 +791,8 @@ mod tests {
         esp_soc::SocBus::refresh_irq(&mut bus);
         assert_eq!(bus.periph.source_status()[0], 1 << 19);
         assert_eq!(bus.presented()[0], Some(4));
+        bus.write32(0x6002_403c, 0).unwrap();                    // `spi_ll_clear_int_stat`
+        esp_soc::SocBus::refresh_irq(&mut bus);
+        assert_eq!(bus.presented()[0], None);
     }
 }
