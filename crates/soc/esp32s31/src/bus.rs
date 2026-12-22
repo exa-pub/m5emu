@@ -458,10 +458,10 @@ impl SocBus {
         v.iter().take(16).map(|(pc, n)| format!("[emu] pcs {:#010x}: {}", pc, n)).collect::<Vec<_>>().join("\n")
     }
 
-    /// The RMT's channels with DMA (AHB DMA peripheral 10, `SOC_GDMA_TRIG_PERIPH_RMT0`): symbols into the
+    /// The RMT's channels with DMA (AHB DMA): symbols into the
     /// transmitter's memory as it has room, received ones out, the end of a reception as the list's end.
     fn rmt_dma_step(&mut self) {
-        const RMT: u32 = 10;
+        const RMT: u32 = crate::periph::S31AhbDma::RMT;
         if let (Some(room), Some(ch)) = (self.periph.rmt.dma_room(), self.periph.ahb_dma.dma.inner.gdma.out_channel_for(RMT)) {
             let mut c = self.periph.ahb_dma.dma.inner.gdma.out[ch];
             let before = c.int_raw;

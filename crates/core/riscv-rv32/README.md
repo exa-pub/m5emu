@@ -12,8 +12,8 @@ JIT (`jit/x64.rs`). How the JIT works and is checked: [docs/jit.md](../../../doc
   Espressif's emulator). Guesses: v1 silicon (xespv2p1), which no TRM describes, keeps the low bits
   of products and shifts where v3 saturates; `sat` and `rm` fields other than the assembler's
   defaults do what the text says; `vxsat` stays clear for XACC's bounds; CFG's `mis_st` is set at
-  reset, where the TRM prints 0 (`PieState::default` says why). The S31's instructions
-  that the P4 has not stop the machine, and so do FFT widths outside 3..=10.
+  reset, where the TRM prints 0 (`PieState::default` says why). FFT widths
+  outside 3..=10 stop the machine.
 - RISC-V: a CSR this model does not know reads back what was written instead of raising an
   illegal-instruction exception. On the C5 and P4, `mstatus` keeps every bit written but SD (on the
   C3 and C6 only those ESP-IDF's QEMU names); `mie` keeps every bit on every core.

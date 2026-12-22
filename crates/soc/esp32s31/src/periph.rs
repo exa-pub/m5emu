@@ -18,7 +18,7 @@ use esp_periph::{fabric::{Clocks, Fabric, Part}, pcnt::Pcnt};
 use esp_periph::mac_time::MacTimeBlock;
 use esp_periph::{device_set, mmio, Device, DeviceSet, Dispatch, Misc, RegRam, WriteEffect, NO_SOURCE};
 use esp_periph::{Aes, Rsa, Sha, Efuse, Gpio, GpSpi, Ledc, LedcLayout, Rng, SpiMem, Systimer, TimerGroup, Uart, UartLayout, uart::UartPads, UsbSerialJtag};
-use esp_periph::{RST_POWERON, RST_SW_SYS};
+use esp_periph::{RST_POWERON, RST_SW_CPU, RST_SW_SYS};
 use esp32c5::periph::{Clic, SpiMemC5};
 
 /// The model counts in cycles of a 320 MHz CPU clock (`Kconfig.cpu`: 240 or 320 MHz; ESP-IDF's
@@ -190,6 +190,9 @@ impl Device for LpAon {
         match off {
             o if (RTC_TIMER..=RTC_TIMER + 0x44).contains(&o) && self.alarms.write(o - RTC_TIMER, v, self.slow_ticks) => {}
             0x0008 if v & 2 != 0 => { self.reset_cause = RST_SW_SYS; self.sw_reset = true; self.ram_mut(off).write(off, v & !2); }
+            // HPCORE0_RESET_CTRL.HPCORE0_SW_RESET: how `esp_restart` and a panic end. Core 0's restarts
+            // the chip here, peripherals included; core 1's does nothing, as it is stalled by then.
+            0x103c if v & 1 << 20 != 0 => { if !self.sw_reset { self.reset_cause = RST_SW_CPU; self.sw_reset = true; } self.ram_mut(off).fallback_write(off, v & !(1 << 20)); }
             o if o == RTC_TIMER + 0x10 => { if v & (1 << 27) != 0 { self.time_latch = self.slow_ticks; } self.ram_mut(off).write(off, v); }
             o if (RTC_WDT..=RTC_WDT + 0x18).contains(&o) => { self.wdt.write(o - RTC_WDT, v); }
             o if o == RTC_WDT + 0x30 => if v & (1 << 31) != 0 { self.wdt.int_raw = false; },   // LP_WDT_INT_CLR
@@ -255,7 +258,11 @@ impl S31Gpio {
             0x00 => 0x38,
             0x04 | 0x08 | 0x0c | 0x10 | 0x14 | 0x18 => off,
             0x34 => 0x20, 0x38 => 0x24, 0x3c => 0x28, 0x40 => 0x2c, 0x44 => 0x30, 0x48 => 0x34,
-            0x64 => 0x3c, 0x68 => 0x40, 0x74 => 0x44, 0x80 => 0x50,
+            0x64 => 0x3c, 0x68 => 0x40,
+            0x74 | 0x78 | 0x7c => off - 0x74 + 0x44, 0x80 | 0x84 | 0x88 => off - 0x80 + 0x50,     // STATUS, W1TS, W1TC
+            // GPIO_INT_0 and GPIO_INT_01: what INTR0 (INT_ENA bit 0) reports; ESP-IDF v6.1 uses no other
+            // (`gpio_ll_intr_enable_on_core`), and GPIO_INTR1..3 are not modelled
+            0xa4 => 0x5c, 0xb4 => 0x68,
             0xf4..=0x1b4 => off - 0xf4 + 0x74,
             0x2f4..=0x6f0 => off - 0x2f4 + 0x154,
             0xaf4..=0xbb4 => off - 0xaf4 + 0x554,
@@ -340,6 +347,8 @@ pub struct S31AhbDma { pub dma: esp32c5::periph::AhbDma, ram: RegRam }
 impl Default for S31AhbDma { fn default() -> Self { Self::new() } }
 impl S31AhbDma {
     pub fn new() -> Self { S31AhbDma { dma: esp32c5::periph::AhbDma::new(), ram: RegRam::new() } }
+    /// The RMT's peripheral id (`SOC_GDMA_TRIG_PERIPH_RMT0`), the model's too.
+    pub const RMT: u32 = 10;
     /// The model's peripheral id for I2S port `n`.
     pub const fn i2s_peri(n: usize) -> u32 { 3 + n as u32 }
     /// The C5 offset of an S31 register, or None when it only reads back.
@@ -363,7 +372,7 @@ impl S31AhbDma {
         }
     }
     /// An S31 peripheral id as the model connects it.
-    fn peri_in(v: u32) -> u32 { match v & 0x3f { 1..=4 => Self::i2s_peri(0), 5..=8 => Self::i2s_peri(1), 0x3f => 0x3f, _ => 0x3e } }
+    fn peri_in(v: u32) -> u32 { match v & 0x3f { 1..=4 => Self::i2s_peri(0), 5..=8 => Self::i2s_peri(1), Self::RMT => Self::RMT, 0x3f => 0x3f, _ => 0x3e } }
 }
 impl Device for S31AhbDma {
     fn read(&mut self, off: u32) -> u32 {
@@ -847,11 +856,16 @@ impl Peripherals {
         // YN1 [27]. The S3's model reads CLKM_CONF (DIV_NUM [7:0], ACTIVE 26, SEL [28:27]: 0 XTAL)
         // at 0x30/0x34 and DIV_CONF (z, y, x, yn1) at 0x38/0x3C of its own block, which the S31
         // uses for other registers, so they are written to the model directly.
-        if (0x2058_70e8..=0x2058_7108).contains(&addr) {
+        // The APLL's coefficients are LP_AONCLKRST_APLL_DIV (0x50, OUT_DIV [7:3]) and _APLL_SDM (0x64)
+        // (`clk_ll_apll_set_config`, `esp_hal_clock/esp32s31` of v6.1).
+        if (0x2058_70e8..=0x2058_7108).contains(&addr) || matches!(addr, 0x2070_1050 | 0x2070_1064) {
             let r = |p: &mut Self, o: u32| Device::read(&mut p.clkrst, o);
+            let (div, sdm) = (Device::read(&mut self.lp, 0x1050), Device::read(&mut self.lp, 0x1064));
+            let apll = esp_periph::regi2c::apll_hz(40_000_000, (div >> 3) & 0x1f, sdm & 0x3f_ffff);
             for (port, base) in [(0usize, 0xe8u32), (1, 0xfc)] {
                 let (rx, rxd, tx, txd) = (r(self, base), r(self, base + 4), r(self, base + 8), r(self, base + 12));
                 let sel = |c: u32| match (c >> 1) & 3 { 0 => 0, _ => 3 };
+                self.i2s[port].i2s.apll_hz = if [rx, tx].iter().any(|c| (c >> 1) & 3 == 1) { apll } else { 0 };
                 let clkm = |c: u32| ((c >> 3) & 0xff) | (c & 1) << 26 | sel(c) << 27;
                 let div = |d: u32| ((d >> 18) & 0x1ff) | ((d >> 9) & 0x1ff) << 9 | (d & 0x1ff) << 18 | ((d >> 27) & 1) << 27;
                 for (o, w) in [(0x30, clkm(rx)), (0x34, clkm(tx)), (0x38, div(rxd)), (0x3c, div(txd))] { Device::write(&mut self.i2s[port].i2s, o, w); }
@@ -977,6 +991,32 @@ impl Peripherals {
 #[cfg(test)]
 mod tests {
     use super::*;
+    /// `cpu_utility_ll_reset_cpu`, the last act of `esp_restart` and of a panic.
+    #[test]
+    fn a_software_reset_of_core_0_restarts_the_chip_with_its_own_cause() {
+        let mut lp = LpAon::new();
+        lp.write(0x103c, 1 << 20);
+        assert_eq!((lp.sw_reset, lp.reset_cause), (true, RST_SW_CPU));
+        assert_eq!(lp.read(0x103c) & 1 << 20, 0, "the bit is a strobe");
+    }
+    /// What `gpio_ll_get_intr_status` and `gpio_ll_clear_intr_status` of ESP-IDF v6.1 use.
+    #[test]
+    fn a_gpio_interrupt_reports_its_pin_and_is_cleared() {
+        let mut g = S31Gpio::new();
+        for (pin, status, clear) in [(5u8, 0xa4, 0x7c), (40, 0xb4, 0x88)] {
+            g.write(0xf4 + 4 * pin as u32, 1 << 13 | 1 << 7);       // INTR0, rising edge
+            g.g.set_input(pin, false);
+            g.g.set_input(pin, true);
+            assert_eq!((g.read(status), g.g.irq()), (1 << (pin % 32), true));
+            g.write(clear, 1 << (pin % 32));
+            assert_eq!((g.read(status), g.g.irq()), (0, false));
+        }
+    }
+    #[test]
+    fn the_rmt_reaches_its_dma_channel() {
+        assert_eq!(S31AhbDma::peri_in(10), S31AhbDma::RMT);
+        assert!((0..2).all(|n| S31AhbDma::i2s_peri(n) != S31AhbDma::RMT));
+    }
     #[test]
     fn the_mac_registers_of_the_s31_library_reach_the_c5_model() {
         // hal_mac_rx_get_last_dscr, hal_mac_interrupt_get_event, mac_txrx_init: unchanged

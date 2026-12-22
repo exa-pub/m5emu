@@ -45,8 +45,7 @@ flowchart LR
 - The cache controller completes everything at once and keeps no contents.
 - LEDC: a gamma fade loads its start duty at the first timer overflow after DUTY_START and steps
   from there; when the hardware loads it is not documented.
-- MCPWM: the C6's model, which leaves out carriers, dead time, faults and capture; its registers
-  past 0x124 read back as written.
+- MCPWM: the C6's model; its registers past 0x124 read back as written.
 - The LP ADC turns a voltage into a code by the C6's calibration curve, as none for the P4 is at
   hand; the SAR ADC's conversions are not modelled.
 - The ISP takes a new gamma curve or camera configuration (`GAMMA_UPDATE`, `CAM_UPDATE_REG`) at
@@ -57,10 +56,8 @@ flowchart LR
   every read of GPIO_IN, so what an expander drives after an I2C write follows within 100 µs.
 - v3 runs on the registers of silicon before v3: the differences of `hw_ver3` are not modelled
   (the 2D-DMA's channel counts aside), and v3 is counted at 360 MHz, not 400.
-- PIE: the FFT, complex-multiply, compare and the remaining instruction families stop the
-  machine with their name.
-- Not modelled: the ETM, PARLIO, the LP core, H.264, JPEG, the Ethernet MAC, the DW-GDMA's memory
-  copies, the ADC's DMA mode. The PPA and 2D-DMA take no time. USB OTG HS is the shared DWC2 model
+- Not modelled: SPI3 (its transfers never end), SPI slaves, the ETM, PARLIO, BitScrambler, the LP
+  core, H.264, JPEG, the Ethernet MAC, the DW-GDMA's memory copies, the GDMA's CRC, the ADC's DMA mode. The PPA and 2D-DMA take no time. USB OTG HS is the shared DWC2 model
   (device mode and register read-back).
 
 ## Correctness

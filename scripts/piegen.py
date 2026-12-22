@@ -10,7 +10,7 @@ commit, rerun and review the diff.
 
 The ESP32-P4 and ESP32-S31 (Xesppie, RISCVInstrInfoESPV.td):
 - PIE version: the base class (`EspVInst` = xespv2p1, the ESP32-P4 before v3; `Esp32V2P2Inst` =
-  xespv2p2, the P4 v3; `Esp32V3P0Inst` = xespv3p0, the ESP32-S31), RISCVInstrFormatsESP.td.
+  xespv2p2, the P4 v3; `Esp32V3P0Inst` = xespv3p0, which no chip here has), RISCVInstrFormatsESP.td.
 - Mnemonic and operand order: the AsmString. Match and mask: the constant bits of `Inst`;
   operand fields: the `Inst{..} = op{..}` pieces (a tied operand, `$rs1r = $rs1`, is its twin's).
 - Operand kind by its type: QR is a Q register, and so are QR_64_LO/QR_64_HI, the 64-bit halves

@@ -144,8 +144,8 @@ pub struct Cpu {
     /// `EXT_ILL` (0x7F0): why the last illegal instruction trapped (`exec::EXT_ILL_*`), on cores
     /// with coprocessors (those with a PIE, or `ext_ill_csr`)
     pub ext_ill: u32,
-    /// the core has `EXT_ILL` without a PIE this model decodes (the S31, whose PIE v3 is not
-    /// decoded yet: its FPU and hardware loops still trap lazily through it)
+    /// the core has `EXT_ILL` without a PIE (the S31's core 0: its FPU and hardware loops trap
+    /// lazily through it)
     pub ext_ill_csr: bool,
     /// mintstatus also at 0x346 (`csr::MINTSTATUS_P4V1`)
     pub mintstatus_p4v1: bool,

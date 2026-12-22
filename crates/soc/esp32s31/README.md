@@ -13,9 +13,7 @@ is [riscv-rv32](../../core/riscv-rv32). The devices are in the
   ([components/soc/esp32s31](https://github.com/espressif/esp-idf/tree/2ef4b3a9efb42740056f535aa2ff3312f8434c38/components/soc/esp32s31)),
   the mask ROM `esp32s31_rev0_rom.elf` in
   [esp-rom-elfs 20260528](https://github.com/espressif/esp-rom-elfs/releases/tag/20260528) (ROM
-  revision 0; boards' xiaozhi v2.6.0 images accept chip revisions v0.0..v0.99), and the PIE
-  `xespv3p0` instructions in Espressif's LLVM
-  ([espressif/llvm-project 132eafa3](https://github.com/espressif/llvm-project/tree/132eafa3c5f28c4e78df0a51b820c2577c937e0a)).
+  revision 0; boards' xiaozhi v2.6.0 images accept chip revisions v0.0..v0.99).
   There is no technical reference manual yet, only the datasheet; documents may be preliminary.
 
 ## Design
@@ -42,8 +40,11 @@ S31 moved registers inside a block, the model says so at the block. The CPU is d
   newer than the register headers.
 - The SD/MMC host is the P4's; a card is reached only through the IO MUX pads of its slot
   ([sdmmc_pins.h](https://github.com/espressif/esp-idf/blob/2ef4b3a9efb42740056f535aa2ff3312f8434c38/components/esp_hal_sd/esp32s31/include/soc/sdmmc_pins.h)).
-- Not modelled: BLE and 802.15.4, the camera (LCD_CAM's CAM side), LCD_CAM's i80 mode, the
-  four MCPWMs (their registers moved and their output signals are not contiguous).
+- ESP-IDF's tests fail on: a pad held through deep sleep, deep sleep after a panic (the interrupt
+  watchdog ends it), the RTC watchdog's interrupt stages, the UART's XON/XOFF, SPI receives of less
+  than a byte.
+- Not modelled: SPI slaves, GPIO_INTR1..3, BLE and 802.15.4, the camera (LCD_CAM's CAM side),
+  LCD_CAM's i80 mode, the four MCPWMs (their registers moved and their output signals are not contiguous).
 
 ## Correctness
 
