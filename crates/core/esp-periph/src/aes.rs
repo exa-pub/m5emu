@@ -8,10 +8,18 @@ use crate::regram::RegRam;
 #[derive(emu_snap::Snap)]
 pub struct Aes { pub key: [u32; 8], pub text_in: [u32; 4], pub text_out: [u32; 4], pub mode: u32, pub blocks: u64,
                  pub dma: bool, pub block_mode: u32, pub num_blocks: u32, pub iv: [u32; 4], pub state: u32,
-                 pub dma_pending: bool, pub int_raw: u32, pub int_ena: u32, ram: RegRam }
+                 pub dma_pending: bool, pub int_raw: u32, pub int_ena: u32,
+                 /// GCM (the P4 and S31): the hash subkey, the counter block J0, the tag, the blocks of
+                 /// additional data and the valid bits of the last block of text (0: all)
+                 h: [u32; 4], j0: [u32; 4], tag: [u32; 4], aad_blocks: u32, last_bits: u32, ram: RegRam }
+/// BLOCK_MODE of GCM (`esp_aes_mode_t`)
+const GCM: u32 = 6;
+fn bytes(words: &[u32; 4]) -> [u8; 16] { std::array::from_fn(|i| words[i / 4].to_le_bytes()[i % 4]) }
+fn words(bytes: [u8; 16]) -> [u32; 4] { std::array::from_fn(|i| u32::from_le_bytes(std::array::from_fn(|k| bytes[4 * i + k]))) }
 impl Aes {
     pub fn new() -> Self { Aes { key: [0; 8], text_in: [0; 4], text_out: [0; 4], mode: 0, blocks: 0, dma: false, block_mode: 0,
-                                num_blocks: 0, iv: [0; 4], state: 0, dma_pending: false, int_raw: 0, int_ena: 0, ram: RegRam::new() } }
+                                num_blocks: 0, iv: [0; 4], state: 0, dma_pending: false, int_raw: 0, int_ena: 0,
+                                h: [0; 4], j0: [0; 4], tag: [0; 4], aad_blocks: 0, last_bits: 0, ram: RegRam::new() } }
     pub fn irq(&self) -> bool { self.int_raw & self.int_ena != 0 }
     /// key bytes selected by the mode register (0/1/2 = 128/192/256, +4 = decrypt)
     pub fn key_bytes(&self) -> Vec<u8> {
@@ -24,6 +32,7 @@ impl Aes {
     /// Transform DMA input with the selected chaining mode, updating the IV and block counter.
     /// A short final block is zero-padded, matching the register-mode block input.
     pub fn transform_blocks(&mut self, input: &[u8]) -> Vec<u8> {
+        if self.block_mode == GCM { return self.transform_gcm(input); }
         let key = self.key_bytes();
         let decrypt = self.decrypting();
         let mut iv = [0u8; 16];
@@ -73,6 +82,36 @@ impl Aes {
         }
         output
     }
+    /// GCM over one DMA list, as `esp_aes_process_dma_gcm` of ESP-IDF v5.5 lays it out: AAD_BLOCK_NUM
+    /// blocks of additional data, BLOCK_NUM of text, the block of lengths. The text comes out, the
+    /// tag stays in T0 (NIST SP 800-38D, algorithms 4 and 5).
+    fn transform_gcm(&mut self, input: &[u8]) -> Vec<u8> {
+        let (key, decrypt) = (self.key_bytes(), self.decrypting());
+        let (h, j0) = (u128::from_be_bytes(bytes(&self.h)), bytes(&self.j0));
+        let blocks: Vec<[u8; 16]> = input.chunks(16).map(|c| std::array::from_fn(|i| c.get(i).copied().unwrap_or(0))).collect();
+        let text = (self.aad_blocks as usize).min(blocks.len());
+        let lengths = (text + self.num_blocks as usize).min(blocks.len());
+        let mut hash = 0;
+        let mut absorb = |block: &[u8; 16]| hash = crate::crypto::ghash_mul(hash ^ u128::from_be_bytes(*block), h);
+        blocks[..text].iter().for_each(&mut absorb);
+        let mut counter = j0;
+        let mut output = Vec::with_capacity(16 * (lengths - text));
+        for (n, block) in blocks[text..lengths].iter().enumerate() {
+            let count = u32::from_be_bytes([counter[12], counter[13], counter[14], counter[15]]).wrapping_add(1);
+            counter[12..].copy_from_slice(&count.to_be_bytes());
+            let stream = crate::crypto::aes_block(&key, &counter, false);
+            let out: [u8; 16] = std::array::from_fn(|i| block[i] ^ stream[i]);
+            let mut cipher = if decrypt { *block } else { out };
+            let bits = self.last_bits & 0x7f;
+            if n + 1 == lengths - text && bits != 0 { cipher = (u128::from_be_bytes(cipher) & !(u128::MAX >> bits)).to_be_bytes(); }
+            absorb(&cipher);
+            output.extend_from_slice(&out);
+            self.blocks += 1;
+        }
+        blocks[lengths..].iter().take(1).for_each(&mut absorb);
+        self.tag = words((hash ^ u128::from_be_bytes(crate::crypto::aes_block(&key, &j0, false))).to_be_bytes());
+        output
+    }
     pub fn read(&mut self, off: u32) -> u32 {
         match off {
             0x00..=0x1c => self.key[(off / 4) as usize],
@@ -81,6 +120,9 @@ impl Aes {
             0x40 => self.mode,
             0x4c => self.state,                          // 0 idle, 2 done (DMA mode waits for done)
             0x50..=0x5c => self.iv[((off - 0x50) / 4) as usize],
+            0x60..=0x6c => self.h[((off - 0x60) / 4) as usize], 0x70..=0x7c => self.j0[((off - 0x70) / 4) as usize],
+            0x80..=0x8c => self.tag[((off - 0x80) / 4) as usize],
+            0xa0 => self.aad_blocks, 0xa4 => self.last_bits,
             0x90 => self.dma as u32, 0x94 => self.block_mode, 0x98 => self.num_blocks,
             0xb0 => self.int_ena,
             _ => self.ram.fallback_read(off),
@@ -92,6 +134,11 @@ impl Aes {
             0x20..=0x2c => self.text_in[((off - 0x20) / 4) as usize] = v,
             0x40 => self.mode = v,
             0x50..=0x5c => self.iv[((off - 0x50) / 4) as usize] = v,
+            0x70..=0x7c => self.j0[((off - 0x70) / 4) as usize] = v,
+            0xa0 => self.aad_blocks = v, 0xa4 => self.last_bits = v & 0x7f,
+            // in GCM the trigger only makes the hash subkey, and CONTINUE starts the DMA (`aes_hal.c`)
+            0x48 if v & 1 != 0 && self.block_mode == GCM => { self.h = words(crate::crypto::aes_block(&self.key_bytes(), &[0; 16], false)); self.state = 0; }
+            0xa8 => if v & 1 != 0 && self.block_mode == GCM { self.state = 1; self.dma_pending = true; },
             0x90 => self.dma = v & 1 != 0,
             0x94 => self.block_mode = v,
             0x98 => self.num_blocks = v,
@@ -187,5 +234,49 @@ mod tests {
                 assert_eq!(iv, hex(final_iv), "mode {mode}, decrypt {decrypt}");
             }
         }
+    }
+
+    /// ESP-IDF v5.5's `gcm_aes_dma_test` (key 27.., IV B1.. of 16 bytes, 30 bytes of 90.., text 36..),
+    /// and the same with a last block of 4 bytes, whose tag is OpenSSL's.
+    #[test]
+    fn gcm_matches_esp_idfs_vector() {
+        let start = |decrypt| {
+            let mut a = Aes::new();
+            for i in 0..4 { a.write(4 * i, 0x2727_2727); }
+            a.write(0x40, if decrypt { 4 } else { 0 });
+            a.write(0x94, GCM);
+            a.write(0xa0, 2);
+            a.write(0x90, 1);
+            a.write(0x48, 1);
+            assert_eq!(a.read(0x4c), 0, "the subkey needs no DMA");
+            // J0 of an IV that is not 12 bytes: GHASH of the IV and its length
+            let h = u128::from_be_bytes(bytes(&a.h));
+            let j0 = crate::crypto::ghash_mul(crate::crypto::ghash_mul(u128::from_be_bytes([0xb1; 16]), h) ^ 128, h);
+            for (i, w) in words(j0.to_be_bytes()).into_iter().enumerate() { a.write(0x70 + 4 * i as u32, w); }
+            a
+        };
+        let list = |text: &[u8]| {
+            let mut l = vec![0x90; 30];
+            l.extend([0; 2]);
+            l.extend(text);
+            l.resize(l.len().next_multiple_of(16), 0);
+            l.extend((240u64).to_be_bytes());
+            l.extend((text.len() as u64 * 8).to_be_bytes());
+            l
+        };
+        let cipher = hex("37994b165f8d27b160729a818d3c6966");
+        for (decrypt, text, want) in [(false, vec![0x36; 16], cipher.clone()), (true, cipher, vec![0x36; 16])] {
+            let mut a = start(decrypt);
+            a.write(0x98, 1);
+            a.write(0xa8, 1);
+            assert!(a.dma_pending);
+            assert_eq!(a.transform_blocks(&list(&text)), want);
+            assert_eq!(bytes(&a.tag).to_vec(), hex("45c2a8feff491f458e297441ed9b5428"));
+        }
+        let mut a = start(false);
+        a.write(0x98, 2);
+        a.write(0xa4, 32);
+        assert_eq!(a.transform_blocks(&list(&[0x36; 20]))[16..20], hex("a62a9148"));
+        assert_eq!(bytes(&a.tag).to_vec(), hex("c4af6ba25adf248f9f6a111d2076053b"));
     }
 }

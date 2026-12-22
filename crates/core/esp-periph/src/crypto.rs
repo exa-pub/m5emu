@@ -312,6 +312,16 @@ pub fn aes_ccm_encrypt(key: &[u8], nonce: &[u8], aad: &[u8], plain: &[u8], mic: 
     out
 }
 
+/// The product of GHASH (NIST SP 800-38D, algorithm 1), blocks as big-endian numbers.
+pub fn ghash_mul(x: u128, y: u128) -> u128 {
+    let (mut z, mut v) = (0, y);
+    for i in (0..128).rev() {
+        if x >> i & 1 != 0 { z ^= v; }
+        v = if v & 1 != 0 { v >> 1 ^ 0xe1 << 120 } else { v >> 1 };
+    }
+    z
+}
+
 /// AES key wrap (RFC 3394) — how the GTK travels inside message 3 of the handshake.
 pub fn aes_key_wrap(kek: &[u8; 16], plain: &[u8]) -> Vec<u8> {
     let n = plain.len() / 8;
