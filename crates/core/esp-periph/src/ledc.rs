@@ -101,7 +101,7 @@ impl Ledc {
                 // two edges a period: skip the periods whose edges nobody has to act on
                 let to = [rise % period, fall % period].into_iter().map(|c| if c > here { c } else { c + period }).min().unwrap_or(period);
                 let hold = (HOLD_PS as u128 * hz as u128 * self.tick_hz as u128 / 1_000_000_000_000) as u64;
-                until = until.min((to * count - self.phase[n]).saturating_add((self.every as u64 - 1) / 2 * modulus).max(hold));
+                until = until.min((to * count - self.phase[n]).saturating_add(((self.every as u64 - 1) / 2).saturating_mul(modulus)).max(hold));
             }
             (until != u64::MAX).then(|| until.div_ceil(hz))
         }).min()

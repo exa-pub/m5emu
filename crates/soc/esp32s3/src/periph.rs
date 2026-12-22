@@ -770,11 +770,16 @@ impl DeviceSet for Peripherals {
     fn misc(&self) -> &Misc { &self.misc }
     fn misc_mut(&mut self) -> &mut Misc { &mut self.misc }
     /// The three registers whose value depends on another device.
-    fn pre_access(&mut self, block: u32, _off: u32, write: bool) {
+    fn pre_access(&mut self, block: u32, off: u32, write: bool) {
         match block {
             0xc2 if !write => self.intmatrix.status = self.source_status(),   // INTERRUPT_*_STATUS reads the live sources
             0x35 => self.wifi.now_cycles = self.clock.cycles(),               // TSF timestamps
-            0x08 => { self.rtc.now_cycles = self.clock.cycles(); let (high, mid, _) = self.gpio.analog_levels(); self.rtc.analog.pads = (high, mid); }                // SENS ADC samples analog sources at this time
+            0x04 if !write && matches!(off, 0x3c | 0x40) => self.show_signals(),
+            0x08 => {
+                self.rtc.now_cycles = self.clock.cycles();                    // SENS ADC samples analog sources at this time
+                if !write && off == 0x424 { self.show_signals(); }
+                if off >= 0x800 { self.show_signals(); let (high, mid, _) = self.gpio.analog_levels(); self.rtc.analog.pads = (high, mid); }
+            }
             0x06 => self.fe.done = self.wifi.air.has_ap(),                    // IQ estimation completes once there is an AP
             // The link controller costs nothing until the firmware starts Bluetooth. Its power,
             // clock and reset gating (SYSCON WIFI_CLK_EN / WIFI_RST_EN on the C3) is taken as
@@ -801,7 +806,7 @@ impl Peripherals {
                 s
             }, extmem: Extmem::new(), spi0: Self::new_spi0(), spi1: SpiMem::new(true),
             i2c: [crate::i2c::I2c::new().with_bus_time(40_000_000), crate::i2c::I2c::new().with_bus_time(40_000_000)], lcd_cam: LcdCam::new(), spi2: GpSpi::new(), spi3: GpSpi::new(), pcnt: Pcnt::new(4, 3), rtc_io: RtcIo::new(&rtc_io::S3), sleep: Sleep::default(), fabric: Fabric::new(CPU_HZ, (SIG_IN_FUNC208, 5)), sdmmc: esp_periph::Sdmmc::new(), wifi: WifiMac::new(), fe: FeIq { word: 0, done: false },
-            aes: Aes::new(), rsa: Rsa::new(), sha: Sha::new(), wdev: Wdev::new(), i2c_mst: Default::default(), gdma: Gdma::new(), i2s0: I2s::new(CPU_HZ), i2s1: I2s::new(CPU_HZ), i2s_clocks: Clocks::new(11), rmt: Rmt::new(CPU_HZ),
+            aes: Aes::new(), rsa: Rsa::new(), sha: Sha::new(), wdev: Wdev::new(), i2c_mst: Default::default(), gdma: Gdma::new(), i2s0: I2s::new(CPU_HZ), i2s1: I2s::new(CPU_HZ), i2s_clocks: Clocks::new(11, CPU_HZ), rmt: Rmt::new(CPU_HZ),
             io_mux: RegRam::new(), misc: Misc::new(), fake_reads: std::env::var("ESP_EMU_FAKE_READ").ok().map(|v| v.split(',').filter_map(|e| { let mut p = e.split(':'); let a = u32::from_str_radix(p.next()?.trim_start_matches("0x"), 16).ok()?; let o = u32::from_str_radix(p.next().unwrap_or("0").trim_start_matches("0x"), 16).ok()?; let m = u32::from_str_radix(p.next().unwrap_or("ffffffff").trim_start_matches("0x"), 16).ok()?; Some((a, (o, m))) }).collect()).unwrap_or_default(),
             clock: Self::new_clock(),
             spi_exec: false, last_status: [0; 4], intmatrix_dirty: false,
@@ -983,8 +988,8 @@ impl Peripherals {
                 if !self.rtc.sw_reset { self.rtc.sw_reset = true; self.rtc.reset_cause = esp_periph::mwdt::reset_cause(g, system); }
             }
         }
-        self.i2s_clocks.tick((u128::from(cycles) * 1_000_000_000_000 / u128::from(CPU_HZ)) as u64);
-        if self.fabric.active() || !self.gpio.input_changes.is_empty() {
+        self.i2s_clocks.tick(cycles);
+        if self.fabric.watched() || !self.gpio.input_changes.is_empty() {
             let irqs = |p: &Self| (p.pcnt.irq(), p.gpio.irq(), p.mcpwm[0].irq_sources() | p.mcpwm[1].irq_sources(), p.rmt.irq());
             let before = irqs(self);
             self.settle_signals();
@@ -1070,8 +1075,11 @@ impl Peripherals {
     /// (`esp_periph::fabric`).
     #[inline]
     fn settle_signals(&mut self) {
-        if self.fabric.active() { self.settle_fabric(); } else { self.gpio.input_changes.clear(); }
+        if self.fabric.watched() { self.settle_fabric(); } else { self.gpio.input_changes.clear(); }
     }
+    /// The pads as a read finds them: signals nobody follows are only brought up to date here.
+    #[inline]
+    fn show_signals(&mut self) { if self.fabric.active() && !self.fabric.watched() { self.settle_fabric(); } }
     #[inline(never)]
     fn settle_fabric(&mut self) {
         let Peripherals { fabric, gpio, ledc, i2s_clocks, mcpwm: [pwm0, pwm1], pcnt, rmt, uart: [uart0, uart1, uart2], clock, .. } = self;

@@ -668,7 +668,7 @@ impl SocBus {
         } else if !(0x6000_4004..=0x6000_4018).contains(&a) {
             self.irq_dirty = true;
         } else {
-            self.irq_dirty |= self.periph.fabric.active() || (old_input ^ self.periph.gpio.input) & self.periph.gpio.int_ena_pins != 0;
+            self.irq_dirty |= self.periph.fabric.watched() || (old_input ^ self.periph.gpio.input) & self.periph.gpio.int_ena_pins != 0;
         }
         if self.periph.spi_exec {
             self.periph.spi_exec = false;

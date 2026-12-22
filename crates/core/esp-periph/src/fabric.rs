@@ -94,18 +94,34 @@ impl Clock {
     pub fn until_ps(&self) -> Option<u64> { self.followed().then(|| self.half_ps - self.into_ps + (self.every as u64 - 1) * self.half_ps).map(|ps| ps.max(HOLD_PS)) }
 }
 
-/// The clock outputs of a peripheral (`Clock`), output n the n-th.
+/// The clock outputs of a peripheral (`Clock`), output n the n-th. Time is only counted until
+/// somebody looks.
 #[derive(emu_snap::Snap)]
-pub struct Clocks { clocks: Vec<Clock>, edges: Vec<Edge> }
+pub struct Clocks { clocks: Vec<Clock>, edges: Vec<Edge>,
+    /// bus cycles per second, and those the clocks have not been given yet
+    hz: u64, lag: u64 }
 impl Clocks {
-    pub fn new(outputs: usize) -> Self { Clocks { clocks: vec![Clock::default(); outputs], edges: Vec::new() } }
-    pub fn set_hz(&mut self, out: usize, hz: f64) { self.clocks[out].set_hz(hz); }
-    pub fn tick(&mut self, ps: u64) { for (out, c) in self.clocks.iter_mut().enumerate() { c.advance(ps, out as u32, &mut self.edges); } }
+    pub fn new(outputs: usize, hz: u64) -> Self { Clocks { clocks: vec![Clock::default(); outputs], edges: Vec::new(), hz, lag: 0 } }
+    fn lag_ps(&self) -> u64 { (self.lag as u128 * 1_000_000_000_000 / self.hz as u128) as u64 }
+    fn catch_up(&mut self) {
+        let ps = self.lag_ps();
+        self.lag = 0;
+        for (out, c) in self.clocks.iter_mut().enumerate() { c.advance(ps, out as u32, &mut self.edges); }
+    }
+    pub fn set_hz(&mut self, out: usize, hz: f64) { if self.lag != 0 { self.catch_up(); } self.clocks[out].set_hz(hz); }
+    pub fn tick(&mut self, cycles: u64) {
+        self.lag += cycles;
+        if self.clocks.iter().any(Clock::followed) { self.catch_up(); }
+    }
     pub fn until_ps(&self) -> Option<u64> { self.clocks.iter().filter_map(Clock::until_ps).min() }
 }
 impl PadDevice for Clocks {
-    fn level(&self, out: u32) -> bool { self.clocks[out as usize].level }
-    fn follow(&mut self, out: u32, every: Option<u32>) { self.clocks[out as usize].follow(every); }
+    fn level(&self, out: u32) -> bool {
+        let mut c = self.clocks[out as usize];
+        if self.lag != 0 { c.follow(None); c.advance(self.lag_ps(), out, &mut Vec::new()); }
+        c.level
+    }
+    fn follow(&mut self, out: u32, every: Option<u32>) { if self.lag != 0 { self.catch_up(); } self.clocks[out as usize].follow(every); }
     fn edges(&mut self) -> Option<&mut Vec<Edge>> { Some(&mut self.edges) }
 }
 
@@ -136,6 +152,10 @@ impl Fabric {
     pub fn new(hz: u64, through: (u32, u32)) -> Self {
         Fabric { hz, through, dirty: true, drivers: Vec::new(), passed: Vec::new(), listeners: Vec::new(), followed: Vec::new() }
     }
+    /// Whether somebody looks at a signal: a sink's input, an interrupt of a pad, a pad that passes
+    /// one on. Then the signals are settled as time passes; else only before a pad is read
+    /// (`active`).
+    pub fn watched(&self) -> bool { self.dirty || !self.listeners.is_empty() || !self.passed.is_empty() || !self.followed.is_empty() }
     /// Whether anything is routed that `settle` would have to look at.
     pub fn active(&self) -> bool { self.dirty || !self.drivers.is_empty() || !self.passed.is_empty() || !self.listeners.is_empty() }
 

@@ -708,8 +708,10 @@ impl DeviceSet for Peripherals {
     fn misc(&self) -> &Misc { &self.misc }
     fn misc_mut(&mut self) -> &mut Misc { &mut self.misc }
     fn pre_access(&mut self, block: u32, off: u32, write: bool) {
+        if block == 0x48 && !write && matches!(off, 0x424 | 0x854 | 0x894) { self.show_signals(); }
         match block {
             0x00 if !write && (0xec..=0x100).contains(&off) => self.dport.status = self.source_status(),
+            0x44 if !write && matches!(off, 0x3c | 0x40) => self.show_signals(),
             0x48 if !write && matches!(off, 0x854 | 0x894) => self.rtc.pads = self.gpio.g.analog_levels(),
             0x48 if !write && off == 0x424 => self.rtc.io_in = self.rtc.io.levels(&self.gpio.g) << 14,
             0x73 => self.wifi.now_cycles = self.clock.cycles(),
@@ -751,7 +753,7 @@ impl Peripherals {
             i2s: [I2s::new(0), I2s::new(1)], i2c, pcnt: Pcnt::new(8, 3), rmt: Rmt::new(), mcpwm: [0, 1].map(Self::new_mcpwm), ledc: crate::ledc::Ledc::new(), efuse: Efuse::new(mac), timg: [TimerGroup::new(), TimerGroup::new()],
             // APB_CTRL_DATE: the top bit marks silicon revision 3
             apb_ctrl: Regs::new(&[(0x7c, 0x9604_2000)]), wifi: WifiMac::new(), phya: Regs::new(&[]), wdev: Wdev::new(), btcore: Default::default(),
-            misc: Misc::new(), clock: Self::new_clock(), last_status: [0; 4], intmatrix_dirty: false, fabric: Fabric::new(CPU_HZ, (SIG_IN_FUNC224, 5)), i2s_clocks: [Clocks::new(6), Clocks::new(2)], i2c_used: [false; 2],
+            misc: Misc::new(), clock: Self::new_clock(), last_status: [0; 4], intmatrix_dirty: false, fabric: Fabric::new(CPU_HZ, (SIG_IN_FUNC224, 5)), i2s_clocks: [Clocks::new(6, CPU_HZ), Clocks::new(2, CPU_HZ)], i2c_used: [false; 2],
         }
     }
 
@@ -833,8 +835,11 @@ impl Peripherals {
     /// Let the signals follow what happened up to now (`esp_periph::fabric`).
     #[inline]
     fn settle_signals(&mut self) {
-        if self.fabric.active() { self.settle_fabric(); } else { self.gpio.g.input_changes.clear(); }
+        if self.fabric.watched() { self.settle_fabric(); } else { self.gpio.g.input_changes.clear(); }
     }
+    /// The pads as a read finds them: signals nobody follows are only brought up to date here.
+    #[inline]
+    fn show_signals(&mut self) { if self.fabric.active() && !self.fabric.watched() { self.settle_fabric(); } }
     #[inline(never)]
     fn settle_fabric(&mut self) {
         let Peripherals { fabric, gpio, ledc, i2s_clocks: [i2s, i2s1_rx], mcpwm, pcnt, rmt, uart: [uart0, uart1, uart2], clock, .. } = self;
@@ -929,8 +934,8 @@ impl Peripherals {
     pub fn tick(&mut self, cycles: u64) -> bool {
         if self.rtc.sleep.asleep { return self.tick_asleep(cycles); }
         let mut irq = Dispatch::tick(self, cycles);
-        for clocks in &mut self.i2s_clocks { clocks.tick((u128::from(cycles) * 1_000_000_000_000 / u128::from(CPU_HZ)) as u64); }
-        if self.fabric.active() || !self.gpio.g.input_changes.is_empty() {
+        for clocks in &mut self.i2s_clocks { clocks.tick(cycles); }
+        if self.fabric.watched() || !self.gpio.g.input_changes.is_empty() {
             let before = (self.pcnt.irq(), self.gpio.g.irq(), self.mcpwm[0].irq_sources() | self.mcpwm[1].irq_sources(), self.rmt.irq());
             self.settle_signals();
             irq |= before != (self.pcnt.irq(), self.gpio.g.irq(), self.mcpwm[0].irq_sources() | self.mcpwm[1].irq_sources(), self.rmt.irq());
