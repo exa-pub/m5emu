@@ -258,6 +258,7 @@ pub struct AnaMst { ram: RegRam, regs: AnalogRegs }
 impl Default for AnaMst { fn default() -> Self { Self::new() } }
 impl AnaMst {
     pub fn new() -> Self { AnaMst { ram: RegRam::new(), regs: Default::default() } }
+    pub fn apll_hz(&self, xtal: u64) -> Option<u64> { self.regs.apll_hz(xtal) }
     fn ctrl_read(&self, off: u32) -> u32 {
         let c = self.ram.read(off);
         // the RF block (0x63): register 0 is the sigma-delta modulator status the PHY's

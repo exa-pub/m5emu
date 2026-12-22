@@ -340,6 +340,8 @@ pub struct S31AhbDma { pub dma: esp32c5::periph::AhbDma, ram: RegRam }
 impl Default for S31AhbDma { fn default() -> Self { Self::new() } }
 impl S31AhbDma {
     pub fn new() -> Self { S31AhbDma { dma: esp32c5::periph::AhbDma::new(), ram: RegRam::new() } }
+    /// The RMT's peripheral id (`SOC_GDMA_TRIG_PERIPH_RMT0`), the model's too.
+    pub const RMT: u32 = 10;
     /// The model's peripheral id for I2S port `n`.
     pub const fn i2s_peri(n: usize) -> u32 { 3 + n as u32 }
     /// The C5 offset of an S31 register, or None when it only reads back.
@@ -363,7 +365,7 @@ impl S31AhbDma {
         }
     }
     /// An S31 peripheral id as the model connects it.
-    fn peri_in(v: u32) -> u32 { match v & 0x3f { 1..=4 => Self::i2s_peri(0), 5..=8 => Self::i2s_peri(1), 0x3f => 0x3f, _ => 0x3e } }
+    fn peri_in(v: u32) -> u32 { match v & 0x3f { 1..=4 => Self::i2s_peri(0), 5..=8 => Self::i2s_peri(1), Self::RMT => Self::RMT, 0x3f => 0x3f, _ => 0x3e } }
 }
 impl Device for S31AhbDma {
     fn read(&mut self, off: u32) -> u32 {
@@ -857,11 +859,16 @@ impl Peripherals {
         // YN1 [27]. The S3's model reads CLKM_CONF (DIV_NUM [7:0], ACTIVE 26, SEL [28:27]: 0 XTAL)
         // at 0x30/0x34 and DIV_CONF (z, y, x, yn1) at 0x38/0x3C of its own block, which the S31
         // uses for other registers, so they are written to the model directly.
-        if (0x2058_70e8..=0x2058_7108).contains(&addr) {
+        // The APLL's coefficients are LP_AONCLKRST_APLL_DIV (0x50, OUT_DIV [7:3]) and _APLL_SDM (0x64)
+        // (`clk_ll_apll_set_config`, `esp_hal_clock/esp32s31` of v6.1).
+        if (0x2058_70e8..=0x2058_7108).contains(&addr) || matches!(addr, 0x2070_1050 | 0x2070_1064) {
             let r = |p: &mut Self, o: u32| Device::read(&mut p.clkrst, o);
+            let (div, sdm) = (Device::read(&mut self.lp, 0x1050), Device::read(&mut self.lp, 0x1064));
+            let apll = esp_periph::regi2c::apll_hz(40_000_000, (div >> 3) & 0x1f, sdm & 0x3f_ffff);
             for (port, base) in [(0usize, 0xe8u32), (1, 0xfc)] {
                 let (rx, rxd, tx, txd) = (r(self, base), r(self, base + 4), r(self, base + 8), r(self, base + 12));
                 let sel = |c: u32| match (c >> 1) & 3 { 0 => 0, _ => 3 };
+                self.i2s[port].i2s.apll_hz = if [rx, tx].iter().any(|c| (c >> 1) & 3 == 1) { apll } else { 0 };
                 let clkm = |c: u32| ((c >> 3) & 0xff) | (c & 1) << 26 | sel(c) << 27;
                 let div = |d: u32| ((d >> 18) & 0x1ff) | ((d >> 9) & 0x1ff) << 9 | (d & 0x1ff) << 18 | ((d >> 27) & 1) << 27;
                 for (o, w) in [(0x30, clkm(rx)), (0x34, clkm(tx)), (0x38, div(rxd)), (0x3c, div(txd))] { Device::write(&mut self.i2s[port].i2s, o, w); }

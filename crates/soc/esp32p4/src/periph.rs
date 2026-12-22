@@ -763,10 +763,6 @@ impl Peripherals {
             if self.lp_i2c.has_pinned_devices() { self.lp_i2c.set_pins(sda.zip(scl)); }
         }
         if mmio::write32(self, addr, v).contains(WriteEffect::SPI_EXEC) { self.spi_exec = true; }
-        // HP_SYS_CLKRST_PERI_CLK_CTRL11..19 (0x44..0x64) hold the clocks of I2S0..2 (`I2S_CLOCKS`).
-        // The model reads the S3's CLKM_CONF (DIV_NUM [7:0], ACTIVE 26, SEL [28:27]: 0 XTAL, 2
-        // PLL_F160M) at 0x30/0x34 and DIV_CONF (z [8:0], y [17:9], x [26:18], yn1 27) at 0x38/0x3C.
-        // The P4's source 0 is XTAL, 1 APLL (not modelled), 2 external, 3 PLL_F160M (`i2s_ll_get_clk_src`).
         // HP_SYS_CLKRST_PERI_CLK_CTRL22 (0x9C): LEDC_CLK_SRC_SEL [1:0] (0 XTAL, 1 RC_FAST, 2
         // PLL_F80M, `ledc_ll_set_slow_clk_sel`), LEDC_CLK_EN 2; HP_RST_EN1 (0xC4) bit 29 resets it
         if addr == 0x500E_60C0 && v & 1 << 8 == 0 { self.core1_reset = false; }
@@ -789,17 +785,26 @@ impl Peripherals {
         if (0x500E_6068..=0x500E_6070).contains(&addr) {
             self.uart_clocks();
         }
-        if (0x500E_6044..=0x500E_6064).contains(&addr) {
-            let sel = |s: u32| match s { 0 => 0, 3 => 2, _ => 3 };
-            for (port, dirs) in I2S_CLOCKS.iter().enumerate() {
-                let mut words = [0u32; 4];
-                for (d, f) in dirs.iter().enumerate() {
-                    let mut get = |k: usize| { let (o, lo, w) = f[k]; (self.clkrst.read(o) >> lo) & ((1 << w) - 1) };
-                    words[d] = get(2) | get(0) << 26 | sel(get(1)) << 27;                       // CLKM_CONF
-                    words[2 + d] = get(5) | get(4) << 9 | get(3) << 18 | get(6) << 27;            // CLKM_DIV_CONF
-                }
-                for (o, w) in [(0x30, words[0]), (0x34, words[1]), (0x38, words[2]), (0x3c, words[3])] { Device::write(&mut self.i2s[port], o, w); }
+        if (0x500E_6044..=0x500E_6064).contains(&addr) || matches!(addr, 0x5012_4000 | 0x5012_4004) { self.i2s_clock_select(); }
+    }
+    /// HP_SYS_CLKRST_PERI_CLK_CTRL11..19 (0x44..0x64) hold the clocks of I2S0..2 (`I2S_CLOCKS`).
+    /// The model reads the S3's CLKM_CONF (DIV_NUM [7:0], ACTIVE 26, SEL [28:27]: 0 XTAL, 2
+    /// PLL_F160M, 3 `apll_hz`) at 0x30/0x34 and DIV_CONF (z [8:0], y [17:9], x [26:18], yn1 27) at
+    /// 0x38/0x3C. The P4's source 0 is XTAL, 1 APLL, 2 external, 3 PLL_F160M (`i2s_ll_get_clk_src`).
+    fn i2s_clock_select(&mut self) {
+        let apll = self.ana_mst.apll_hz(40_000_000).unwrap_or(0);
+        for (port, dirs) in I2S_CLOCKS.iter().enumerate() {
+            let mut words = [0u32; 4];
+            let mut from_apll = false;
+            for (d, f) in dirs.iter().enumerate() {
+                let mut get = |k: usize| { let (o, lo, w) = f[k]; (self.clkrst.read(o) >> lo) & ((1 << w) - 1) };
+                let source = get(1);
+                from_apll |= source == 1;
+                words[d] = get(2) | get(0) << 26 | match source { 0 => 0, 3 => 2, _ => 3 } << 27;   // CLKM_CONF
+                words[2 + d] = get(5) | get(4) << 9 | get(3) << 18 | get(6) << 27;                  // CLKM_DIV_CONF
             }
+            self.i2s[port].apll_hz = if from_apll { apll } else { 0 };
+            for (o, w) in [(0x30, words[0]), (0x34, words[1]), (0x38, words[2]), (0x3c, words[3])] { Device::write(&mut self.i2s[port], o, w); }
         }
     }
 

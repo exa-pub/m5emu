@@ -19,18 +19,27 @@ use std::collections::HashMap;
 ///   prints "pll_cal exceeds 2ms!!!";
 /// - RF PLL (0x62) register 14 bit 7, the end of its charge pump's calibration: `rfpll_chgp_cal`
 ///   (the C6's `libphy.a`, the S31's mask ROM at 0x2F82_5CD4) reads (0x62, host 1, 14, 7, 7) the
-///   same way, then prints "chgp_cal no done!!!". Its result, bits 4..0, reads 0 (a guess).
+///   same way, then prints "chgp_cal no done!!!". Its result, bits 4..0, reads 0 (a guess);
+/// - the P4's audio PLL (0x6F) register 3 bit 7, `OR_CAL_END` ([regi2c_apll.h][3]):
+///   `rtc_clk_apll_coeff_set` ([rtc_clk.c][4]) polls it without a limit.
 ///
 /// [1]: https://github.com/espressif/esp-idf/blob/v5.5/components/soc/esp32c6/include/soc/regi2c_lp_bias.h#L37-L43
 /// [2]: https://github.com/espressif/esp-idf/blob/v5.5/components/esp_hw_support/port/esp32c6/ocode_init.c#L64-L75
+/// [3]: https://github.com/espressif/esp-idf/blob/v5.5/components/soc/esp32p4/include/soc/regi2c_apll.h
+/// [4]: https://github.com/espressif/esp-idf/blob/v5.5/components/esp_hw_support/port/esp32p4/rtc_clk.c#L550-L564
 pub fn done_bits(key: u32) -> u8 {
     match key & 0xffff {
         0x0361 => 1 << 0 | 1 << 3,
         0x0762 => 1 << 1,
         0x0e62 => 1 << 7,
+        0x036f => 1 << 7,
         _ => 0,
     }
 }
+
+/// The output of the P4's and S31's audio PLL: crystal x (4 + sdm2 + sdm1 / 256 + sdm0 / 65536) /
+/// ((o_div + 2) x 2), `sdm` being sdm2 << 16 | sdm1 << 8 | sdm0 (`rtc_clk_apll_coeff_calc`).
+pub fn apll_hz(xtal: u64, o_div: u32, sdm: u32) -> u64 { (xtal * ((4 << 16) + sdm as u64) / ((o_div as u64 + 2) * 2)) >> 16 }
 
 /// The analog registers behind the bus, by `block | reg << 8`.
 #[derive(Default, emu_snap::Snap)]
@@ -38,6 +47,13 @@ pub struct AnalogRegs(HashMap<u32, u8>);
 impl AnalogRegs {
     /// The value of a register: what was written to it, or `unwritten`, and its status bits.
     pub fn read(&self, key: u32, unwritten: u8) -> u8 { self.0.get(&(key & 0xffff)).copied().unwrap_or(unwritten) | done_bits(key) }
+    /// The output of the P4's audio PLL ([`apll_hz`]), None until the firmware has set its
+    /// coefficients; whether the PLL is powered is not looked at.
+    pub fn apll_hz(&self, xtal: u64) -> Option<u64> {
+        let reg = |r: u32| self.0.get(&(0x6f | r << 8)).map(|&v| v as u32);
+        let (sdm2, o_div) = (reg(7)? & 0x3f, reg(4)? & 0x1f);
+        Some(apll_hz(xtal, o_div, sdm2 << 16 | reg(8).unwrap_or(0) << 8 | reg(9).unwrap_or(0)))
+    }
     /// A CTRL word: a write (bit 24) takes effect.
     pub fn request(&mut self, ctrl: u32) { if ctrl & (1 << 24) != 0 { self.0.insert(ctrl & 0xffff, (ctrl >> 16) as u8); } }
     /// What a CTRL word reads back: its request, no longer busy, with the data of a read.
@@ -102,5 +118,14 @@ mod tests {
             m.write(host * 4, 0x66 | 5 << 8 | (0x40 + host) << 16 | 1 << 24);
             assert_eq!(read_mask(&mut m, 0x66, host, 5, 7, 0), 0x40 + host);
         }
+    }
+
+    #[test]
+    fn the_audio_pll_ends_its_calibration_and_has_the_rate_of_its_coefficients() {
+        let mut r = AnalogRegs::default();
+        assert_eq!((r.read(0x036f, 0) >> 7, r.apll_hz(40_000_000)), (1, None));
+        // 40 MHz x (4 + 5 + 0x80 / 256) / ((3 + 2) x 2)
+        for (reg, v) in [(7, 5), (8, 0x80), (9, 0), (4, 3)] { r.request(0x6f | reg << 8 | v << 16 | 1 << 24); }
+        assert_eq!(r.apll_hz(40_000_000), Some(38_000_000));
     }
 }
