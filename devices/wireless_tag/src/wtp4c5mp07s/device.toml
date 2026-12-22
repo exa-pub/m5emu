@@ -51,13 +51,16 @@ bus = [
   { id = "dsi", kind = "dsi" },
 ]
 part = [
-  { id = "lcd", chip = "ek79007", bus = "dsi", panel = "EK79007", reset = { from = "gpio23", active = "low" }, backlight = 20 },
+  { id = "lcd", chip = "ek79007", bus = "dsi", panel = "EK79007", reset = "panel_reset", backlight = 20 },
   # the touch panel reports both axes reversed against the glass: the vendor image mirrors both
   # (it also sends MADCTL 03h, which the EK79007 in video mode ignores), and only then do taps
   # land on what they point at
-  { id = "touch", chip = "gt911", bus = "i2c", addresses = [0x5d, 0x14], int = 21, mount = { mirror_x = true, mirror_y = true } },
+  { id = "touch", chip = "gt911", bus = "i2c", addresses = [0x5d, 0x14], int = 21, reset = "panel_reset", mount = { mirror_x = true, mirror_y = true } },
   { id = "codec", chip = "es8311", bus = "i2c", address = 0x18 },
 ]
 key = [{ id = "boot", pin = 35 }]
+# the panel's and the touch's reset, high = held (the maker's BSP: "Shared with LCD reset", level 1)
+# https://github.com/wireless-tag-com/WT99P4C5-S1/blob/540c4301becf6553b5b4514f794fe633f8faa29e/components/wt99p4c5_s1_board/wt99p4c5_s1_board.c#L649-L653
+lines = { panel_reset = { from = "gpio23", active = "high" } }
 coprocessor = { soc = "esp32c5", enable = 54, sdio_slot = 1, flash_mb = 4 }
 load = { base_ma = 150, terms = [{ of = "backlight", ma = 150 }] }
