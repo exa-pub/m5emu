@@ -94,11 +94,15 @@ impl Sleep {
         let timer = Self::alarm(l, ram).is_some_and(|t| t <= slow_ticks);
         u32::from(pads) * GPIO | u32::from(timer) * TIMER | self.uart_input * UART0
     }
+    /// The sources up now that may end this sleep.
+    fn wakes(&self, l: &Layout, ram: &RegRam, slow_ticks: u64, rtc_pads: u32, gpio: &Gpio) -> u32 {
+        let deep_only = match (self.deep, l.gpio_wakeup) { (false, _) => u32::MAX, (true, None) => !(GPIO | 3 * UART0), (true, Some(_)) => !(3 * UART0) };
+        self.active(l, ram, slow_ticks, rtc_pads, gpio) & Self::enabled(l, ram) & deep_only
+    }
     /// Wake when an enabled source is up: its cause goes into the registers.
     pub fn check(&mut self, l: &Layout, ram: &mut RegRam, slow_ticks: u64, rtc_pads: u32, gpio: &Gpio) -> Option<Woke> {
         if !self.asleep { return None; }
-        let deep_only = match (self.deep, l.gpio_wakeup) { (false, _) => u32::MAX, (true, None) => !(GPIO | 3 * UART0), (true, Some(_)) => !(3 * UART0) };
-        let cause = self.active(l, ram, slow_ticks, rtc_pads, gpio) & Self::enabled(l, ram) & deep_only;
+        let cause = self.wakes(l, ram, slow_ticks, rtc_pads, gpio);
         if cause == 0 { return None; }
         self.asleep = false;
         let keep = if l.cause == l.wakeup_state { ram.read(l.cause) & !((1 << l.ena_shift) - 1) } else { 0 };
@@ -114,9 +118,12 @@ impl Sleep {
         }
         Some(if self.deep { Woke::Deep } else { Woke::Light })
     }
-    /// Slow-clock ticks until the timer wakes the chip.
-    pub fn ticks_until(&self, l: &Layout, ram: &RegRam, slow_ticks: u64) -> Option<u64> {
-        if !self.asleep || Self::enabled(l, ram) & TIMER == 0 { return None; }
+    /// Slow-clock ticks until the timer wakes the chip; 0 when a source is up already, which `check`
+    /// finds at once.
+    pub fn ticks_until(&self, l: &Layout, ram: &RegRam, slow_ticks: u64, rtc_pads: u32, gpio: &Gpio) -> Option<u64> {
+        if !self.asleep { return None; }
+        if self.wakes(l, ram, slow_ticks, rtc_pads, gpio) != 0 { return Some(0); }
+        if Self::enabled(l, ram) & TIMER == 0 { return None; }
         Self::alarm(l, ram).map(|t| t.saturating_sub(slow_ticks).max(1))
     }
 }
@@ -131,7 +138,7 @@ mod tests {
         ram.write(0x08, 1 << 16);
         ram.write(S3.wakeup_state, TIMER << 15);
         assert_eq!(s.enter(&S3, &mut ram, 100, 0, &gpio), 0);
-        assert_eq!(s.ticks_until(&S3, &ram, 100), Some(400));
+        assert_eq!(s.ticks_until(&S3, &ram, 100, 0, &gpio), Some(400));
         assert_eq!(s.check(&S3, &mut ram, 499, 0, &gpio), None);
         assert_eq!(s.check(&S3, &mut ram, 500, 0, &gpio), Some(Woke::Light));
         assert_eq!((ram.read(S3.cause), s.asleep), (TIMER, false));
@@ -140,7 +147,8 @@ mod tests {
         ram.write(S3.wakeup_state, EXT0 << 15);
         ram.write(S3.ext0_sel, 3 << 27);
         s.enter(&S3, &mut ram, 600, 1 << 3, &gpio);
-        assert_eq!(s.ticks_until(&S3, &ram, 600), None);
+        assert_eq!(s.ticks_until(&S3, &ram, 600, 1 << 3, &gpio), None);
+        assert_eq!(s.ticks_until(&S3, &ram, 600, 0, &gpio), Some(0), "the pad is low already");
         assert_eq!(s.check(&S3, &mut ram, 10_000, 1 << 3, &gpio), None);
         assert_eq!(s.check(&S3, &mut ram, 10_000, 0, &gpio), Some(Woke::Deep));
     }

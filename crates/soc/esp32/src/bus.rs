@@ -103,6 +103,11 @@ pub struct SocBus {
     code_blk: Vec<u8>,
     tick_pending: u32,
     tick_budget: u32,
+    /// cycles from the last delivery to the next thing a device does, without the bounds of
+    /// `tick_budget` (`next_event`; u64::MAX: nothing)
+    event_in: u64,
+    /// `cadence_active` as `refresh_tick_budget` found it
+    cadence: bool,
     /// `M5EMU_EAGER_DEVICES`: device time is delivered at every round, as `esp_soc::devtime` does
     #[snap(skip)]
     eager: bool,
@@ -135,7 +140,7 @@ impl SocBus {
             rom1: Vec::new(), rtc_fast: vec![0; RTC_SIZE as usize], rtc_slow: vec![0; RTC_SIZE as usize],
             flash: vec![0xff; flash_size], psram: vec![0; psram_size], mmu: [vec![MMU_INVALID; MMU_ENTRIES], vec![MMU_INVALID; MMU_ENTRIES]],
             periph: Peripherals::new(mac), board: Box::new(esp_soc::NoBoard), cycles: 0, cpu_clock: esp_soc::cpu_clock::CpuClock::new(CPU_HZ), last_fault: None, irq_dirty: false, gpio_events: None, debug: Default::default(),
-            tlb: vec![TlbEntry::EMPTY; TLB_ENTRIES], page_ver: Vec::new(), ver_base: [0; 8], code_blk: Vec::new(), tick_pending: 0, tick_budget: 0, eager: std::env::var_os("M5EMU_EAGER_DEVICES").is_some(), board_edges: false, gpio_drive: (0, 0), ext_cache: None, timing_penalty: 0, pwm: [None; 40], ledc_latched: 0, i2s_line: Default::default(), speaker: esp_soc::pinaudio::PinSpeaker::new(CPU_HZ),
+            tlb: vec![TlbEntry::EMPTY; TLB_ENTRIES], page_ver: Vec::new(), ver_base: [0; 8], code_blk: Vec::new(), tick_pending: 0, tick_budget: 0, event_in: 0, cadence: false, eager: std::env::var_os("M5EMU_EAGER_DEVICES").is_some(), board_edges: false, gpio_drive: (0, 0), ext_cache: None, timing_penalty: 0, pwm: [None; 40], ledc_latched: 0, i2s_line: Default::default(), speaker: esp_soc::pinaudio::PinSpeaker::new(CPU_HZ),
             audio_keep: 48_000 * 2 * 60, air_host: Default::default(),
         };
         b.set_flash_jedec();
@@ -289,7 +294,7 @@ impl SocBus {
         let vbase = self.ver_base[src as usize] as usize;
         let (first, last) = (off >> VPAGE_SHIFT, (off + len - 1) >> VPAGE_SHIFT);
         for p in first..=last { if let Some(v) = self.page_ver.get_mut(vbase + p) { *v = v.wrapping_add(1); } }
-        if off & VPAGE_MASK < PREV_PAGE_BYTES as usize && first > 0 { let i = vbase + first - 1; self.page_ver[i] = self.page_ver[i].wrapping_add(1); }
+        if off & VPAGE_MASK < PREV_PAGE_BYTES as usize && first > 0 { if let Some(v) = self.page_ver.get_mut(vbase + first - 1) { *v = v.wrapping_add(1); } }
     }
 
     pub fn load_bytes(&mut self, addr: u32, data: &[u8]) -> Result<(), String> {
@@ -938,34 +943,26 @@ impl SocBus {
             || !p.wifi.tx_pending.is_empty() || !p.wifi.tx_completing.is_empty()
             || !p.gpio.g.changes.is_empty() || !p.gpio.g.input_changes.is_empty() || p.rmt.active()
     }
-    /// How long device work may now be deferred: until the next timer alarm, the board's next
-    /// event, or the backstop.
+    /// When a device next does something, and how long device work may now be deferred: until then, or
+    /// the backstop.
     pub fn refresh_tick_budget(&mut self) {
-        let cap = if self.periph.rtc.sleep.asleep { ASLEEP_TICK_DEFER } else if self.cadence_active() { MAX_TICK_DEFER } else { QUIET_TICK_DEFER };
-        let mut budget = self.periph.cycles_until_timer().clamp(1, cap);
-        if self.periph.rtc.sleep.asleep {
-            // everything but the RTC domain and the board stands still, what was due included
-            if let Some(deadline) = self.board.next_deadline() {
-                let until = u64::from(self.tick_pending).saturating_add(deadline.saturating_sub(self.cycles)).clamp(1, u64::from(cap));
-                budget = budget.min(until as u32);
-            }
-            self.tick_budget = budget;
-            return;
-        }
-        // the air names its next event (a PPDU's end, a beacon, the network's poll): no need to
-        // look before it; once it is due, look every MAX_TICK_DEFER cycles as long as it stays due
-        if let Some(t) = self.periph.wifi.air.next_event_us() {
-            let until = u64::from(self.tick_pending).saturating_add((t * (CPU_HZ / 1_000_000)).saturating_sub(self.cycles));
-            budget = budget.min(until.clamp(u64::from(MAX_TICK_DEFER), u64::from(cap)) as u32);
-        }
-        if let Some(deadline) = self.board.next_deadline() {
-            let until = u64::from(self.tick_pending).saturating_add(deadline.saturating_sub(self.cycles)).clamp(1, u64::from(cap));
-            budget = budget.min(until as u32);
-        }
-        if let Some(until) = self.event_deadline() { budget = budget.min(until.clamp(1, u64::from(cap)) as u32); }
-        self.tick_budget = budget;
+        let asleep = self.periph.rtc.sleep.asleep;
+        self.cadence = !asleep && self.cadence_active();
+        let cap = if asleep { ASLEEP_TICK_DEFER } else if self.cadence { MAX_TICK_DEFER } else { QUIET_TICK_DEFER };
+        let mut until = match self.periph.cycles_until_timer() { u32::MAX => u64::MAX, cycles => u64::from(cycles) };
+        if let Some(deadline) = self.board.next_deadline() { until = until.min(u64::from(self.tick_pending).saturating_add(deadline.saturating_sub(self.cycles))); }
+        // asleep, everything but the RTC domain and the board stands still, what was due included
+        if !asleep { if let Some(event) = self.event_deadline() { until = until.min(event); } }
+        self.event_in = until.max(1);
+        self.tick_budget = self.event_in.min(u64::from(cap)) as u32;
     }
     pub fn next_deadline(&self) -> u64 { self.tick_budget.saturating_sub(self.tick_pending).max(1) as u64 }
+    /// `next_deadline` without the bounds on how long device work may be put off; for devices that
+    /// move without naming a deadline, a step of `MAX_TICK_DEFER` from now.
+    pub fn next_event(&self) -> Option<u64> {
+        let event = (self.event_in != u64::MAX).then(|| self.event_in.saturating_sub(u64::from(self.tick_pending)).max(1));
+        if self.cadence { Some(event.map_or(u64::from(MAX_TICK_DEFER), |e| e.min(u64::from(MAX_TICK_DEFER)))) } else { event }
+    }
     /// Cycles from the last delivery of device time until the next thing an I2S stream or the air
     /// does by itself: a DMA
     /// descriptor that fills or empties (its interrupt), a frame the access point sends, a poll

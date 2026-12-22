@@ -493,7 +493,7 @@ impl Peripherals {
 
     #[inline(always)]
     pub fn cycles_until_timer(&self) -> u32 {
-        if self.sleep.asleep { return self.sleep.ticks_until(&sleep::C3, &self.rtc.ram, self.rtc.slow_ticks).map_or(u32::MAX, |t| (t.saturating_sub(1) * 1067).min(u32::MAX as u64) as u32); }
+        if self.sleep.asleep { return self.sleep.ticks_until(&sleep::C3, &self.rtc.ram, self.rtc.slow_ticks, 0, &self.gpio).map_or(u32::MAX, |t| (t * 1067).saturating_sub(self.clock.cycles() % 1067).min(u32::MAX as u64) as u32); }
         let clocks = self.i2s_clocks.until_ps().map_or(u32::MAX, |ps| (ps as u128 * CPU_HZ as u128 / 1_000_000_000_000).clamp(1, u32::MAX as u128) as u32);
         Dispatch::cycles_until_deadline(self).min(clocks)
     }

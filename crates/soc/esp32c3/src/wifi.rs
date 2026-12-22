@@ -175,7 +175,10 @@ impl Device for WifiMac {
     fn clock(&self) -> Option<ClockDomain> { Some(ClockDomain::Cpu) }
     fn tick(&mut self, ticks: u64) { self.now_cycles += ticks; let now = self.now_us(); self.time.step(now); }
     fn has_deadline(&self) -> bool { true }
-    fn next_deadline(&self) -> Option<u64> { self.time.next_us(self.now_us()).map(|us| us.max(1) * (crate::periph::CPU_HZ / 1_000_000)) }
+    fn next_deadline(&self) -> Option<u64> {
+        let per_us = crate::periph::CPU_HZ / 1_000_000;
+        self.time.next_us(self.now_us()).map(|us| (us * per_us).saturating_sub(self.now_cycles % per_us).max(1))
+    }
 }
 
 impl Default for WifiMac {

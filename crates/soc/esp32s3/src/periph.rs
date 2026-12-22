@@ -354,7 +354,10 @@ impl Device for WifiMac {
     fn clock(&self) -> Option<ClockDomain> { Some(ClockDomain::Cpu) }
     fn tick(&mut self, ticks: u64) { self.now_cycles += ticks; let now = self.now_us(); self.time.step(now); }
     fn has_deadline(&self) -> bool { true }
-    fn next_deadline(&self) -> Option<u64> { self.time.next_us(self.now_us()).map(|us| us.max(1) * (CPU_HZ / 1_000_000)) }
+    fn next_deadline(&self) -> Option<u64> {
+        let per_us = CPU_HZ / 1_000_000;
+        self.time.next_us(self.now_us()).map(|us| (us * per_us).saturating_sub(self.now_cycles % per_us).max(1))
+    }
 }
 impl Device for LcdCam {
     fn read(&mut self, off: u32) -> u32 { LcdCam::read(self, off) }
@@ -1020,9 +1023,10 @@ impl Peripherals {
     /// The I2S controller carrying the board's audio output (whichever has played samples).
 
     /// Cycles until the next systimer or timer-group alarm can fire — the only device events
-    /// firmware times precisely. Slightly conservative (one device tick early), never late.
+    /// firmware times precisely. Exact: asked later, it names the same moment.
     pub fn cycles_until_timer(&self) -> u32 {
-        if self.sleep.asleep { return self.sleep.ticks_until(&sleep::S3, &self.rtc.ram, self.rtc.slow_ticks).map_or(u32::MAX, |t| (t.saturating_sub(1) * 1600).min(u32::MAX as u64) as u32); }
+        let slow = emu_core::clock::divider(&Self::CLOCKS, ClockDomain::RtcSlow);
+        if self.sleep.asleep { return self.sleep.ticks_until(&sleep::S3, &self.rtc.ram, self.rtc.slow_ticks, self.rtc_io.levels(&self.gpio), &self.gpio).map_or(u32::MAX, |t| (t * slow).saturating_sub(self.clock.cycles() % slow).min(u32::MAX as u64) as u32); }
         let clocks = self.i2s_clocks.until_ps().map_or(u32::MAX, |ps| (ps as u128 * CPU_HZ as u128 / 1_000_000_000_000).clamp(1, u32::MAX as u128) as u32);
         Dispatch::cycles_until_deadline(self).min(clocks)
     }

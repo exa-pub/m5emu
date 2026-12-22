@@ -348,7 +348,7 @@ impl Device for Rtc {
         if let Some(cause) = self.wdt.tick(ticks) { if !self.sw_reset { self.sw_reset = true; self.reset_cause = cause; } }
     }
     fn has_deadline(&self) -> bool { true }
-    fn next_deadline(&self) -> Option<u64> { if self.sleep.asleep { self.sleep.ticks_until(&sleep::ESP32, &self.ram, self.slow_ticks) } else { self.wdt.ticks_until() } }
+    fn next_deadline(&self) -> Option<u64> { self.wdt.ticks_until() }
     fn debug(&mut self, on: bool) { self.log = on; }
 }
 
@@ -973,7 +973,8 @@ impl Peripherals {
     pub fn cycles(&self) -> u64 { self.clock.cycles() }
     pub fn source_status(&self) -> [u32; 4] { Dispatch::source_status(self) }
     pub fn cycles_until_timer(&self) -> u32 {
-        if self.rtc.sleep.asleep { return self.rtc.next_deadline().map_or(u32::MAX, |t| (t.saturating_sub(1) * 1600).min(u32::MAX as u64) as u32); }
+        let slow = emu_core::clock::divider(&Self::CLOCKS, ClockDomain::RtcSlow);
+        if self.rtc.sleep.asleep { return self.rtc.sleep.ticks_until(&sleep::ESP32, &self.rtc.ram, self.rtc.slow_ticks, self.rtc.io.levels(&self.gpio.g), &self.gpio.g).map_or(u32::MAX, |t| (t * slow).saturating_sub(self.clock.cycles() % slow).min(u32::MAX as u64) as u32); }
         let clocks = self.i2s_clocks.iter().filter_map(Clocks::until_ps).min().map_or(u32::MAX, |ps| (ps as u128 * CPU_HZ as u128 / 1_000_000_000_000).clamp(1, u32::MAX as u128) as u32);
         Dispatch::cycles_until_deadline(self).min(clocks)
     }

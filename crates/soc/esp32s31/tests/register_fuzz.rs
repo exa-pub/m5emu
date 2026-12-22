@@ -10,3 +10,9 @@ fn random_register_traffic_never_panics() {
 fn lazy_device_time_changes_nothing() {
     lazy_time_is_eager_time(|| esp32s31::bus::SocBus::new(4 << 20, 0, [0; 6]), &[(esp32s31::periph::PERIPH_BASE, esp32s31::periph::PERIPH_END)]);
 }
+
+#[test]
+fn no_device_acts_later_than_with_eager_time() {
+    no_deadline_is_late(|| esp32s31::bus::SocBus::new(4 << 20, 0, [0; 6]), &[(esp32s31::periph::PERIPH_BASE, esp32s31::periph::PERIPH_END)],
+                        |r| systimer_alarm(0x2039_9000, r), |b| esp_periph::mmio::Dispatch::source_status(&b.periph), |_| None);
+}

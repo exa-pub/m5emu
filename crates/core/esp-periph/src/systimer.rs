@@ -120,13 +120,14 @@ impl Device for Systimer {
         for t in 0..3 {
             if self.conf & (1 << (24 + t as u32)) == 0 { continue; }
             let unit = ((self.target_conf[t] >> 31) & 1) as usize;
-            if self.conf & (1 << (30 - unit as u32)) == 0 { continue; }              // unit stopped: never fires
             let now = self.unit[unit];
             let ticks = if self.target_conf[t] & (1 << 30) != 0 {
                 let period = (self.target_conf[t] & 0x03ff_ffff) as u64;
                 if period == 0 { continue; }
                 ticks_to(now, (self.period_start[t] + period) & MASK)
             } else if self.armed[t] { ticks_to(now, self.target[t]) } else { continue };
+            // a stopped unit reaches nothing, but what is due fires
+            if ticks != 0 && self.conf & (1 << (30 - unit as u32)) == 0 { continue; }
             best = Some(best.map_or(ticks, |b| b.min(ticks)));
         }
         // domain ticks until the counter has moved by that much

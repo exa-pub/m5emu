@@ -384,11 +384,8 @@ impl Device for P4Rmt {
     fn irq_sources(&self) -> u64 { self.0.irq() as u64 }
     fn clock(&self) -> Option<ClockDomain> { Some(ClockDomain::Cpu) }
     fn tick(&mut self, cycles: u64) { self.0.tick(cycles) }
-    /// A channel mid-transmission raises TX_END and TX_THR from its own symbol clock: while one
-    /// runs, time may be skipped only a little at a time (32 CPU cycles is under the shortest
-    /// WS2812 symbol, 0.4 µs).
     fn has_deadline(&self) -> bool { true }
-    fn next_deadline(&self) -> Option<u64> { Some(if self.0.is_running() { 32 } else { u64::MAX }) }
+    fn next_deadline(&self) -> Option<u64> { self.0.next_deadline() }
 }
 
 /// A timer group at reset, clocked by the crystal; its ticks are a quarter of the CPU clock.

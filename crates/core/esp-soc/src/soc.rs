@@ -125,6 +125,10 @@ pub trait SocBus: Bus {
     /// Time (in `cycles` units) from the current device horizon to the next transition that may
     /// wake a core.
     fn next_deadline(&self) -> Option<u64> { None }
+    /// Time until a device next does something by itself, without the bounds a bus puts on how long it
+    /// defers device time: a scheduling round may end there, but not where time merely gets
+    /// delivered, or its length would depend on when that last happened.
+    fn next_event(&self) -> Option<u64> { self.next_deadline() }
     /// The CPU cycles that fit in `time` at the CPU clock the firmware selected, rounded up
     /// (`cpu_clock::CpuClock::cycles_in`). The cores and the scheduler count CPU cycles; `tick`
     /// turns them into time.
