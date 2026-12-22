@@ -213,7 +213,7 @@ impl Device for LpAon {
             0x0008 if v & 2 != 0 => { self.reset_cause = RST_SW_SYS; self.sw_reset = true; self.ram_mut(off).write(off, v & !2); }
             // HPCPU_RESET_CTRL0.HPCORE0_SW_RESET: how `esp_restart` and a panic end. Core 0's restarts
             // the chip here, peripherals included; core 1's does nothing, as it is stalled by then.
-            0x1014 if v & 1 << 13 != 0 => { if !self.sw_reset { self.reset_cause = RST_SW_CPU; self.sw_reset = true; } self.ram_mut(off).write(off, v & !(1 << 13)); }
+            0x1014 if v & 1 << 13 != 0 => { if !self.sw_reset { self.reset_cause = RST_SW_CPU; self.sw_reset = true; } self.ram_mut(off).fallback_write(off, v & !(1 << 13)); }
             0x2010 => { if v & (1 << 28) != 0 { self.time_latch = self.slow_ticks; } self.ram_mut(off).write(off, v); }
             0x0008 | 0x0164 | 0x1010 => self.ram_mut(off).write(off, v),
             0x6000..=0x6018 => { self.wdt.write(off - 0x6000, v); }
