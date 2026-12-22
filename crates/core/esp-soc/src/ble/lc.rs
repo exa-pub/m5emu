@@ -334,10 +334,13 @@ impl<L: Layout> BleLc<L> {
     /// A legacy scan event (control structure format 8 or 9),
     /// from the registers and exchange memory as the firmware leaves them:
     /// - CS+6: the device's address; CS+12: the access address;
-    /// - CS+26: the receive window, with bit 15 set in units of 312.5 µs (625 half-µs: the
-    ///   scheduler builds it from a half-µs quantity as bit 15 | ceil(half-µs / 625) when that
-    ///   is 0x8000 or more), else in µs (`r_lld_scan_sched`, C3 0x40026362..88 and
-    ///   0x4002647e..9a; `r_sch_prog_push` builds ET+10 the same way, 0x40030fa2..fe8);
+    /// - CS+26: the receive window: with bit 15 set in slots of 625 µs, else half of it in µs, so
+    ///   twice what `window_us` reads, as in a connection. `r_lld_scan_try_sched` (C3 0x40025daa)
+    ///   writes 0x8000 | the slots of the host's scan window that are left (0x40025f7a..fac), and
+    ///   takes the time since the event began off them when it ends (0x40025dea..e06): a core that
+    ///   stopped halfway would be sent on for ever smaller pieces, as this model once was.
+    ///   `r_lld_scan_sched` writes 0x8000 | ceil(w / 625) for w of 0x4000 µs and more and
+    ///   (w + 1) / 2 below (0x40026362..88, 0x4002647e..9a);
     /// - CS+22: 0x8027, written once by `r_lld_scan_start` (C3 0x4002715e); ROM's
     ///   `r_lld_scan_sched` puts the channel into CS+38 bits 15:10 (0x4002638c..f0), but the S3's
     ///   controller leaves that zero and the structure is the same from event to event. So the
@@ -358,7 +361,7 @@ impl<L: Layout> BleLc<L> {
             _ => (hop & 0x3f) as u8,
         };
         let w = half(sram, cs + 26);
-        let window_us = window_us(w);
+        let window_us = 2 * window_us(w);
         let cycles_us = L::CPU_HZ / 1_000_000;
         let (from_us, to_us) = (start / cycles_us, start / cycles_us + window_us);
         air.ble_radio(from_us, to_us, true);

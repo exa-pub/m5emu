@@ -530,7 +530,9 @@ impl SocBus {
     #[inline(never)]
     fn pending_work(&mut self) {
         if self.periph.ble_lc.enabled() {
+            let asserted = esp_periph::Device::irq_sources(&self.periph.ble_lc);
             self.periph.ble_lc.service(&mut self.sram, &mut self.periph.wifi.air);
+            self.irq_dirty |= esp_periph::Device::irq_sources(&self.periph.ble_lc) != asserted;
             // what the link controller may have written: its exchange memory
             let regions: Vec<_> = self.periph.ble_lc.em_regions(self.sram.len()).collect();
             for (at, len) in regions { self.pages.written(SRC_SRAM, at, len); }
