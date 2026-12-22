@@ -22,21 +22,21 @@ What an image does in the emulator, on a device:
 
 ## Summary
 
-477 images for 252 devices in 182 families and for 1 boards documented but not emulated yet: 447 proven, 0 partial, 29 firmware bug, 1 not run, 0 not emulated.
+478 images for 252 devices in 182 families and for 1 boards documented but not emulated yet: 448 proven, 0 partial, 29 firmware bug, 1 not run, 0 not emulated.
 
 | SoC | Images | Proven | Partial | Firmware bug | Not run | Not emulated |
 | --- | --- | --- | --- | --- | --- | --- |
 | esp32 | 49 | 48 |  | 1 |  |  |
 | esp32c3 | 14 | 12 |  | 2 |  |  |
 | esp32c5 | 13 | 13 |  |  |  |  |
-| esp32c6 | 39 | 39 |  |  |  |  |
+| esp32c6 | 40 | 40 |  |  |  |  |
 | esp32p4 | 52 | 36 |  | 16 |  |  |
 | esp32s3 | 303 | 292 |  | 10 | 1 |  |
 | esp32s31 | 7 | 7 |  |  |  |  |
 
 | Kind | Images | Proven | Partial | Firmware bug | Not run | Not emulated |
 | --- | --- | --- | --- | --- | --- | --- |
-| [coprocessor](#coprocessor) | 12 | 12 |  |  |  |  |
+| [coprocessor](#coprocessor) | 13 | 13 |  |  |  |  |
 | [demo](#demo) | 56 | 55 |  |  | 1 |  |
 | [esphome](#esphome) | 24 | 23 |  | 1 |  |  |
 | [factory](#factory) | 117 | 117 |  |  |  |  |
@@ -57,6 +57,7 @@ Every image of a kind, by SoC; the family links to the image's details below.
 | esp32c5 | ESP32-C5 network adapter (esp-hosted slave) |  | [wireless_tag/wtp4c5mp07s](#wireless_tagwtp4c5mp07s) | `wtp4c5mp07s` | **proven** |
 | esp32c6 | Guition ESP32-C6 co-processor image (ESP-Hosted-MCU slave) |  | [guition/jc1060p470](#guitionjc1060p470) | `jc1060p470` | **proven** |
 | esp32c6 | Guition ESP32-C6 co-processor image (ESP-Hosted slave 2.3.2) | 2.3.2 | [guition/jc4880p443](#guitionjc4880p443) | `jc4880p443` | **proven** |
+| esp32c6 | ESP32-C6 co-processor: ESP-Hosted 1.4.7 slave | 1.4.7 | [lilygo/t_display_p4](#lilygot_display_p4) | `t-display-p4` | **proven** |
 | esp32c6 | LilygoBox ESP32-C6 network adapter v2.12.3 (ESP-Hosted-MCU slave, merged) | 2.12.3 | [lilygo/t_display_p4](#lilygot_display_p4) | `t-display-p4` | **proven** |
 | esp32c6 | ESP32-C6 co-processor: ESP-Hosted 2.13.1 slave (xiaozhi) | 2.13.1 | [m5stack/corep4x](#m5stackcorep4x) | `corep4x` | **proven** |
 | esp32c6 | ESP32-C6 co-processor: ESP-Hosted 2.13.1 slave | 2.13.1 | [m5stack/tab5](#m5stacktab5) | `tab5`, `tab5-p4x`, `tab5-st7123`, `tab5-st7121` | **proven** |
@@ -1526,7 +1527,8 @@ LILYGO T-Display-P4: [firmware.toml](../devices/lilygo/src/t_display_p4/firmware
 | [edge_agent](https://raw.githubusercontent.com/Xinyuan-LilyGO/T-Display-P4/main/firmware/[T-Display-P4][edge_agent]/[T-Display-P4_v1.0][edge_agent]_firmware_202606021556.bin) | demo |  | esp32p4 | merged-bin | 16.0 MB | `f7bcfeaade14…` | [GitHub Xinyuan-LilyGO/T-Display-P4](https://github.com/Xinyuan-LilyGO/T-Display-P4) | **proven**: `edge-agent` screen, coprocessor, console, 8 s |
 | [LilygoBox ESP32-C6 network adapter v2.12.3 (ESP-Hosted-MCU slave, merged)](https://github.com/Xinyuan-LilyGO/lilygobox-espidf/releases/download/v1.2.3/lilygobox-esp32c6-v0.0-v2.12.3-merged.bin) | coprocessor | 2.12.3 | esp32c6 | merged-bin | 1.2 MB | `57fb270d5e55…` | [GitHub Xinyuan-LilyGO/lilygobox-espidf release v1.2.3](https://github.com/Xinyuan-LilyGO/T-Display-P4#flashing-the-coprocessor-network-adapter-firmware) | **proven**: `edge-agent` (as co-processor of edge_agent) screen, console, 8 s |
 | [screen_lvgl_touch_test](https://raw.githubusercontent.com/Xinyuan-LilyGO/T-Display-P4/main/firmware/[T-Display-P4][screen_lvgl_touch_test]/[T-Display-P4][screen_lvgl_touch_test]_firmware_202612091354.bin) | demo |  | esp32p4 | merged-bin | 876 KB | `521b22530cd8…` | [GitHub Xinyuan-LilyGO/T-Display-P4](https://github.com/Xinyuan-LilyGO/T-Display-P4) | **proven**: `lvgl-touch-test` screen, console, 6 s; `lvgl-touch-draw` screen, touch, 7 s |
-| [LilyGO xiaozhi v2.0.3 (HI8561 panel)](https://raw.githubusercontent.com/Xinyuan-LilyGO/T-Display-P4/main/firmware/[T-Display-P4][xiaozhi]/[T-Display-P4][xiaozhi_v2.0.3][hi8561][wechat_message_style]_firmware_202510081803.bin) | xiaozhi | 2.0.3 | esp32p4 | merged-bin | 10.7 MB | `ceb010e0bd45…` | [GitHub Xinyuan-LilyGO/T-Display-P4](https://github.com/Xinyuan-LilyGO/T-Display-P4) | **proven**: `xiaozhi` screen, console, 6 s |
+| [LilyGO xiaozhi v2.0.3 (HI8561 panel)](https://raw.githubusercontent.com/Xinyuan-LilyGO/T-Display-P4/main/firmware/[T-Display-P4][xiaozhi]/[T-Display-P4][xiaozhi_v2.0.3][hi8561][wechat_message_style]_firmware_202510081803.bin) | xiaozhi | 2.0.3 | esp32p4 | merged-bin | 10.7 MB | `ceb010e0bd45…` | [GitHub Xinyuan-LilyGO/T-Display-P4](https://github.com/Xinyuan-LilyGO/T-Display-P4) | **proven**: `xiaozhi` screen, coprocessor, console, 6 s |
+| ESP32-C6 co-processor: ESP-Hosted 1.4.7 slave | coprocessor | 1.4.7 | esp32c6 | merged-bin |  |  | built by [scripts/esp-hosted/build.sh](../scripts/esp-hosted/build.sh) `1.4.7 esp32c6`: espressif/esp_hosted 1.4.7 from the ESP Component Registry (its slave/ directory), built with the Docker image espressif/idf:v5.5, with scripts/esp-hosted/1.4.7.patch | **proven**: `xiaozhi` (as co-processor of LilyGO xiaozhi v2.0.3 (HI8561 panel)) screen, console, 6 s |
 
 #### lilygo/t_display_s3
 
@@ -1953,11 +1955,11 @@ M5Stack Tab5: [firmware.toml](../devices/m5stack/src/tab5/firmware.toml), [READM
 
 | Firmware | Kind | Version | Chip | Format | Size | SHA-256 | Source | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| [Tab5 UserDemo v0.4](https://m5burner-cdn.m5stack.com/firmware/608b6b248c443db5d050882724c8a090.bin) | factory | 0.4 | esp32p4 | merged-bin | 5.5 MB | `2d30fa8918ba…` | M5Burner | **proven**: `factory` screen, console, 6 s |
+| [Tab5 UserDemo v0.4](https://m5burner-cdn.m5stack.com/firmware/608b6b248c443db5d050882724c8a090.bin) | factory | 0.4 | esp32p4 | merged-bin | 5.5 MB | `2d30fa8918ba…` | M5Burner | **proven**: `factory` screen, coprocessor, console, 6 s |
 | [xiaozhi v2.6.0 (m5stack-tab5)](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_m5stack-tab5.zip) | xiaozhi | 2.6.0 | esp32p4 | zip | 3.2 MB | `8e229886acdd…` | [GitHub 78/xiaozhi-esp32 release v2.6.0](https://github.com/78/xiaozhi-esp32/releases/tag/v2.6.0) | **proven**: `xiaozhi` screen, console, 8 s |
 | [ESPHome HMI (ILI9881C panel)](https://github.com/m5stack/esphome-yaml/releases/download/2026.11.0/tab5-hmi-ili9881c.factory.bin) | esphome | 2026.11.0 | esp32p4 | merged-bin | 5.4 MB | `2c825bb9d538…` | [GitHub m5stack/esphome-yaml release 2026.11.0](https://github.com/m5stack/esphome-yaml/releases/tag/2026.11.0) | **proven**: `esphome` screen, console, 10 s |
 | [UIFlow2.0 v2.5.5](https://m5burner-cdn.m5stack.com/firmware/de748c1072c12cac101b988672d9b799.bin) | uiflow2 | 2.5.5 | esp32p4 | merged-bin | 15.4 MB | `979fb10cf27a…` | M5Burner | **proven**: `uiflow2` screen, coprocessor, 20 s |
-| ESP32-C6 co-processor: ESP-Hosted 2.13.1 slave | coprocessor | 2.13.1 | esp32c6 | merged-bin |  |  | built by [scripts/esp-hosted/build.sh](../scripts/esp-hosted/build.sh) `2.13.1 esp32c6`: espressif/esp_hosted 2.13.1 from the ESP Component Registry (its slave/ directory), built with the Docker image espressif/idf:v5.5 | **proven**: `uiflow2` (as co-processor of UIFlow2.0 v2.5.5) screen, 20 s |
+| ESP32-C6 co-processor: ESP-Hosted 2.13.1 slave | coprocessor | 2.13.1 | esp32c6 | merged-bin |  |  | built by [scripts/esp-hosted/build.sh](../scripts/esp-hosted/build.sh) `2.13.1 esp32c6`: espressif/esp_hosted 2.13.1 from the ESP Component Registry (its slave/ directory), built with the Docker image espressif/idf:v5.5 | **proven**: `factory` (as co-processor of Tab5 UserDemo v0.4) screen, console, 6 s; `uiflow2` (as co-processor of UIFlow2.0 v2.5.5) screen, 20 s |
 
 ##### `tab5-p4x` M5Stack Tab5 (v3 chip, ILI9881C panel) (esp32p4)
 

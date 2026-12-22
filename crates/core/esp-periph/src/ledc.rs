@@ -1,22 +1,24 @@
 //! Low-speed LEDC channels shared by S3, C3, C6 and P4. Register layout follows the
 //! ESP-IDF 5.5 `soc/ledc_reg.h` and `hal/ledc_ll.h` for each target.
-//! Static duty updates are modeled; hardware fades only on the P4, whose gamma fade
-//! parameters are plain registers (see `P4` below); the others' fades are not modeled.
+//! Static duty updates are modeled, and the gamma fades of the C5, C6 and P4 (see `LedcLayout`);
+//! the S3's and C3's fades are not modeled.
 use crate::{Device, Gpio, RegRam, WriteEffect, APB_HZ};
 use emu_core::ClockDomain;
 
-/// `P4`: the C6's channel and timer fields (20-bit timers, 25-bit duty) on eight channels, with
-/// each channel's gamma fade: the number of ranges in `LEDC_CHn_GAMMA_CONF` (0x100 + 4n, bits
+/// `C6`, `C5` (six channels) and `P4` (eight): 20-bit timers, 25-bit duty, and each channel's
+/// gamma fade. On the C5 and P4 the number of ranges in `LEDC_CHn_GAMMA_CONF` (0x100 + 4n, bits
 /// 4:0) and the ranges in `LEDC_GAMMA_RAM` (0x400 + 0x40n + 4i: DUTY_INC bit 0, DUTY_CYCLE
 /// 10:1, SCALE 20:11, DUTY_NUM 30:21) (esp32p4 `ledc_struct.h`, `ledc_reg.h`, the peripherals
-/// linker script). A range steps the duty by SCALE (whole duty units) every DUTY_CYCLE PWM
+/// linker script). The C6 has the number in `LEDC_CHn_GAMMA_CONF` (0x180 + 4n) and the ranges
+/// behind a window (0x100 + 0x10n): GAMMA_WR goes to the range that WR_ADDR (+4) names, when either
+/// is written, and RD_DATA (+0xc) shows the one RD_ADDR (+8) names. A range steps the duty by SCALE (whole duty units) every DUTY_CYCLE PWM
 /// periods, DUTY_NUM times, and the end of the last raises DUTY_CHNG_END (ESP-IDF's fade ISR
 /// reads the duty back and expects the target, `ledc.c` `ledc_fade_isr`). A guess: the start
 /// duty is loaded at the first overflow after DUTY_START, the steps count from there.
 #[derive(Clone, Copy, emu_snap::Snap)]
-pub enum LedcLayout { S3, C3, C6, P4 }
+pub enum LedcLayout { S3, C3, C6, C5, P4 }
 
-/// A P4 channel's gamma fade in progress: its range, the steps left in it, the periods counted
+/// A channel's gamma fade in progress: its range, the steps left in it, the periods counted
 /// towards the next step, and whether the start duty is loaded.
 #[derive(Clone, Copy, Default, Debug, emu_snap::Snap)]
 struct Fade { range: u8, left: u32, count: u32, loaded: bool }
@@ -29,6 +31,8 @@ pub struct Ledc {
     pending: [bool; 8],
     unsupported_fade: [bool; 8],
     fade: [Option<Fade>; 8],
+    /// the C6's gamma RAM, which only the window reaches
+    gamma_ram: [[u32; 16]; 6],
     // Phase units cancel the divider's factor of 256, so even C6's maximum period fits u64.
     phase: [u64; 4],
     active: u8,
@@ -49,9 +53,9 @@ pub struct Ledc {
 impl Ledc {
     pub fn new(layout: LedcLayout) -> Self {
         Self { layout, regs: RegRam::new(), duty: [0; 8], pending: [false; 8],
-            unsupported_fade: [false; 8], fade: [None; 8], phase: [0; 4], active: 0, timer_params: [0; 4], raw: 0, ena: 0, external_clock_hz: 0, clock_enabled: true, tick_hz: APB_HZ, latched: 0,
+            unsupported_fade: [false; 8], fade: [None; 8], gamma_ram: [[0; 16]; 6], phase: [0; 4], active: 0, timer_params: [0; 4], raw: 0, ena: 0, external_clock_hz: 0, clock_enabled: true, tick_hz: APB_HZ, latched: 0,
             // LEDC_LS_SIG_OUT_PAD_OUT0_IDX (`gpio_sig_map.h`): 126 on the P4
-            signal_base: match layout { LedcLayout::S3 => 73, LedcLayout::C3 => 45, LedcLayout::C6 => 0, LedcLayout::P4 => 126 } }
+            signal_base: match layout { LedcLayout::S3 => 73, LedcLayout::C3 => 45, LedcLayout::C6 | LedcLayout::C5 => 0, LedcLayout::P4 => 126 } }
     }
     /// The same block whose channel 0 is matrix signal `base`: a chip with another signal map or
     /// a second instance.
@@ -69,10 +73,12 @@ impl Ledc {
         }).min()
     }
     fn channels(&self) -> usize { if matches!(self.layout, LedcLayout::S3 | LedcLayout::P4) { 8 } else { 6 } }
-    fn shift(&self) -> u32 { u32::from(matches!(self.layout, LedcLayout::C6 | LedcLayout::P4)) }
+    /// The layouts with gamma fades, 20-bit timers and their source clock outside the block.
+    fn gamma(&self) -> bool { matches!(self.layout, LedcLayout::C6 | LedcLayout::C5 | LedcLayout::P4) }
+    fn shift(&self) -> u32 { u32::from(self.gamma()) }
     fn source_hz(&self) -> u64 {
         if !self.clock_enabled { return 0; }
-        if matches!(self.layout, LedcLayout::C6 | LedcLayout::P4) { return self.external_clock_hz; }
+        if self.gamma() { return self.external_clock_hz; }
         match self.regs.read(0xd0) & 3 { 1 => APB_HZ, 2 => 17_500_000, 3 => 40_000_000, _ => 0 }
     }
     fn timer_settings(&self, n: usize) -> Option<(u64, u64)> {
@@ -87,15 +93,20 @@ impl Ledc {
         if self.regs.read(0xa0 + n as u32 * 8) & (3 << (22 + self.shift())) != 0 { return None; }
         self.timer_settings(n)
     }
-    /// Gamma range `i` of channel `n` on the P4: (increase, cycle, scale, steps).
+    /// The gamma ranges channel `n` uses.
+    fn ranges(&self, n: usize) -> u8 {
+        let conf = if matches!(self.layout, LedcLayout::C6) { 0x180 } else { 0x100 };
+        (self.regs.read(conf + 4 * n as u32) & 0x1f).min(16) as u8
+    }
+    /// Gamma range `i` of channel `n`: (increase, cycle, scale, steps).
     fn range(&self, n: usize, i: u8) -> (bool, u32, u32, u32) {
-        let v = self.regs.read(0x400 + 0x40 * n as u32 + 4 * i as u32);
+        let v = if matches!(self.layout, LedcLayout::C6) { self.gamma_ram[n][i as usize & 15] } else { self.regs.read(0x400 + 0x40 * n as u32 + 4 * i as u32) };
         (v & 1 != 0, (v >> 1) & 0x3ff, (v >> 11) & 0x3ff, (v >> 21) & 0x3ff)
     }
     /// `periods` overflows of channel `ch`'s timer during its fade.
     fn fade_periods(&mut self, ch: usize, mut periods: u64) {
         let off = ch as u32 * 0x14;
-        let ranges = (self.regs.read(0x100 + 4 * ch as u32) & 0x1f).min(16) as u8;
+        let ranges = self.ranges(ch);
         while periods > 0 {
             let Some(mut f) = self.fade[ch] else { return };
             if !f.loaded {
@@ -134,8 +145,8 @@ impl Ledc {
     pub fn output(&self, gpio: &Gpio, pin: u8) -> Option<(f64, u32)> {
         let matrix = *gpio.func_out_sel.get(pin as usize)?;
         if gpio.enable & (1u64 << pin) == 0 { return None; }
-        // the S3's and the P4's OUT_SEL have 9 bits, the inversion above them
-        let bits = if matches!(self.layout, LedcLayout::S3 | LedcLayout::P4) { 9 } else { 8 };
+        // the S3's, the C5's and the P4's OUT_SEL have 9 bits, the inversion above them
+        let bits = if matches!(self.layout, LedcLayout::S3 | LedcLayout::C5 | LedcLayout::P4) { 9 } else { 8 };
         let channel = (matrix & ((1 << bits) - 1)).checked_sub(self.signal_base)? as usize;
         if channel >= self.channels() || self.unsupported_fade[channel] { return None; }
         let conf = self.regs.read(channel as u32 * 0x14);
@@ -158,7 +169,9 @@ impl Device for Ledc {
             let n = ((off - 0xa4) / 8) as usize;
             return self.timer_settings(n).map_or(0, |(_, div)| (self.phase[n] / (self.tick_hz / 256 * div)) as u32);
         }
-        match off { 0xc0 => self.raw, 0xc4 => self.raw & self.ena, 0xc8 => self.ena, 0xcc => 0, _ => self.regs.fallback_read(off) }
+        match off { 0xc0 => self.raw, 0xc4 => self.raw & self.ena, 0xc8 => self.ena, 0xcc => 0,
+            0x100..=0x15f if matches!(self.layout, LedcLayout::C6) && off % 0x10 == 0xc => self.gamma_ram[(off - 0x100) as usize / 0x10][self.regs.read(off - 4) as usize & 15],
+            _ => self.regs.fallback_read(off) }
     }
     fn write(&mut self, off: u32, value: u32) -> WriteEffect {
         match off {
@@ -171,21 +184,25 @@ impl Device for Ledc {
                     0x04 => self.regs.write(off, value & if self.shift() == 1 { 0xfffff } else { 0x3fff }),
                     0x00 => {
                         self.regs.write(off, value & !(1 << 4));
-                        if value & (1 << 4) != 0 && self.regs.read(off + 12) & (1 << 31) != 0 && matches!(self.layout, LedcLayout::P4) {
-                            // every P4 duty update is a gamma fade (a static one: one step of 0)
-                            let ranges = self.regs.read(0x100 + 4 * n as u32) & 0x1f;
+                        if value & (1 << 4) != 0 && self.regs.read(off + 12) & (1 << 31) != 0 && self.gamma() {
+                            // every duty update is a gamma fade (a static one: one step of 0)
+                            let ranges = self.ranges(n);
                             self.fade[n] = (ranges != 0).then(|| Fade { range: 0, left: self.range(n, 0).3, count: 0, loaded: false });
                             self.pending[n] = ranges == 0;
                         } else if value & (1 << 4) != 0 && self.regs.read(off + 12) & (1 << 31) != 0 {
-                            let fade = if matches!(self.layout, LedcLayout::C6) {
-                                (self.regs.read(0x100 + n as u32 * 16) >> 11) & 0x3ff
-                            } else { self.regs.read(off + 12) & 0x3ff };
+                            let fade = self.regs.read(off + 12) & 0x3ff;
                             self.unsupported_fade[n] = fade != 0;
                             self.pending[n] = fade == 0;
                         }
                     }
                     _ => self.regs.fallback_write(off, value),
                 }
+            }
+            0x100..=0x15f if matches!(self.layout, LedcLayout::C6) => {
+                let (n, r) = ((off - 0x100) as usize / 0x10, off % 0x10);
+                if r == 0xc { return WriteEffect::NONE; }
+                self.regs.write(off, value & if r == 0 { 0x7fff_ffff } else { 0xf });
+                if r <= 4 { let at = off & !0xf; self.gamma_ram[n][self.regs.read(at + 4) as usize & 15] = self.regs.read(at); }
             }
             _ if (0xa0..=0xb8).contains(&off) && off.is_multiple_of(8) => {
                 self.regs.write(off, value & !(1 << (25 + self.shift())));

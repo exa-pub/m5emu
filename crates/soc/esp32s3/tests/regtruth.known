@@ -8,8 +8,8 @@
 6000202c rw-lost in-model SPI1.SPI_MEM_RD_STATUS bits=00ff0000 got=00000000  # reviewed: RD_STATUS holds the status the model's flash returned
 600020a4 rw-lost fallback SPI1.SPI_MEM_SUS_STATUS bits=0000007c got=00000000
 600023fc rw-lost fallback SPI1.SPI_MEM_DATE bits=0fffffff got=00000000  # not read by any proof (census.json of scripts/census.py)
-60003008 reserved fallback SPI0.SPI_MEM_CTRL bits=00008000 got=002ca000
-60003018 reserved fallback SPI0.SPI_MEM_USER bits=80000000 got=80000000
+60003008 reserved fallback SPI0.SPI_MEM_CTRL bits=00008000 got=002ca000  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
+60003018 reserved fallback SPI0.SPI_MEM_USER bits=80000000 got=80000000  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 6000302c reserved in-model SPI0.SPI_MEM_RD_STATUS bits=00000200 got=00000200  # not read by any proof (census.json of scripts/census.py)
 6000302c rw-lost in-model SPI0.SPI_MEM_RD_STATUS bits=00ff0000 got=00000000  # not read by any proof (census.json of scripts/census.py)
 600033fc rw-lost fallback SPI0.SPI_MEM_DATE bits=0fffffff got=00000000
@@ -732,6 +732,7 @@
 600071c8 reserved-written fallback EFUSE.CLK bits=fffefff8 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 600071cc reset fallback EFUSE.CONF bits=0000008c got=0000008c  # reviewed: the model's eFuse contents (MAC, revision, calibration), not the SVD's blank chip
 600071cc reserved-written fallback EFUSE.CONF bits=ffff0000 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
+600071d0 reset fallback EFUSE.STATUS bits=00000001 got=00000001  # reviewed: STATUS.STATE reads idle (1): ESP-IDF's pmu_sleep_finish and efuse_hal wait for it; the reset 0 is the state while the controller loads the fuses
 600071d0 reserved-written fallback EFUSE.STATUS bits=fffc0000 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 600071d0 ro-written fallback EFUSE.STATUS bits=0003ffff got=ffffffff  # not read by any proof (census.json of scripts/census.py)
 600071d4 rw-lost in-model EFUSE.CMD bits=0000003c got=00000000  # reviewed: the eFuse read registers hold the model's fuse contents and ignore writes, as on silicon (the SVD calls some R/W)
@@ -753,7 +754,7 @@
 600071fc reserved-written fallback EFUSE.DATE bits=f0000000 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 60008000 reserved-written fallback RTC_CNTL.RTC_OPTIONS0 bits=007c0000 got=7fffffdf  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 60008000 wo-echo fallback RTC_CNTL.RTC_OPTIONS0 bits=00000010 got=7fffffdf  # class: a write-only (write-trigger) bit reads back what was written; ESP-IDF's HAL never reads *_CLR, *_W1TS/W1TC or trigger registers back
-6000800c reserved in-model RTC_CNTL.RTC_TIME_UPDATE bits=40000000 got=40000000
+6000800c reserved in-model RTC_CNTL.RTC_TIME_UPDATE bits=40000000 got=40000000  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 6000800c reserved-written in-model RTC_CNTL.RTC_TIME_UPDATE bits=07ffffff got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 6000800c wo-echo in-model RTC_CNTL.RTC_TIME_UPDATE bits=80000000 got=ffffffff  # class: a write-only (write-trigger) bit reads back what was written; ESP-IDF's HAL never reads *_CLR, *_W1TS/W1TC or trigger registers back
 60008038 reset fallback RTC_CNTL.RTC_RESET_STATE bits=00003041 got=00000041
@@ -986,8 +987,8 @@
 6002e00c reserved-written in-model UART2.INT_ENA bits=fff00000 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 6002e020 reserved-written fallback UART2.CONF0 bits=e0000000 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 6002e024 reserved-written fallback UART2.CONF1 bits=ff000000 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
-6003507c reset fallback RNG.DATA bits=77ae0bf3 got=77ae0bf3
-6003507c rw-lost fallback RNG.DATA bits=dfd7fd91 got=2028026e
+6003507c reset fallback RNG.DATA bits=77ae0bf3 got=77ae0bf3  # reviewed: every read is the next random word
+6003507c rw-lost fallback RNG.DATA bits=dfd7fd91 got=2028026e  # reviewed: every read is the next random word
 60038000 rw-lost in-model USB_DEVICE.EP1 bits=000000ff got=00000000
 60038008 reset fallback USB_DEVICE.INT_RAW bits=00000008 got=00000000
 60038010 reserved-written in-model USB_DEVICE.INT_ENA bits=fffff000 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it

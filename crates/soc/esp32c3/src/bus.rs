@@ -227,7 +227,7 @@ impl SocBus {
     /// BLE link controller's service, a transmitting RMT, the board's UART pins).
     fn device_budget(&mut self) -> u64 {
         let p = &self.periph;
-        if p.spi_exec || p.aes.dma_pending || !p.wifi.tx_pending.is_empty() || p.ble_lc.enabled() || self.uart_pins
+        if p.spi_exec || p.aes.dma_pending || p.sha.dma_pending || !p.wifi.tx_pending.is_empty() || p.ble_lc.enabled() || self.uart_pins
             || p.rmt.rmt.is_running() || !p.rmt.rmt.done.is_empty() || !p.gpio.changes.is_empty() || p.spi2.has_pending_transfer() { return 0; }
         const APB: u64 = emu_core::clock::divider(&crate::periph::Peripherals::CLOCKS, emu_core::ClockDomain::Apb);
         const SLOW: u64 = emu_core::clock::divider(&crate::periph::Peripherals::CLOCKS, emu_core::ClockDomain::RtcSlow);
@@ -284,6 +284,8 @@ impl SocBus {
         // read returns zeros — which is exactly how `E memspi: no response` showed up on a
         // non-power-on boot while a power-on boot happened to survive it.
         if self.periph.spi_exec { self.run_spi(); }
+        // a memory-to-memory channel copies as its second half starts
+        if a >> 12 == 0x6003f && self.periph.gdma.state.m2m_pending() { let mut g = std::mem::take(&mut self.periph.gdma.state); g.m2m_step(self); self.periph.gdma.state = g; }
         if a == 0x6002_4000 && self.periph.spi2.has_pending_transfer() { self.deliver_spi2_transfer(); }
         self.irq_dirty = true;
     }
@@ -344,6 +346,12 @@ impl SocBus {
         } else {
             self.board.spi_transfer(2, &transfer.tx, transfer.rx_len)
         };
+        // DMA_RX_ENA: the received bytes go into the GDMA's list (peripheral 0)
+        if transfer.dma_rx && transfer.rx_len > 0 {
+            let mut g = std::mem::take(&mut self.periph.gdma.state);
+            g.receive(0, &rx, transfer.rx_len, self);
+            self.periph.gdma.state = g;
+        }
         self.periph.spi2.finish_transfer(transfer, &rx);
         self.irq_dirty = true;
     }
@@ -397,22 +405,19 @@ impl SocBus {
         true
     }
 
+    /// AES through its DMA channels (`esp_periph::Gdma::aes_step`), in the round that has both started.
     fn aes_dma_step(&mut self) {
-        let (out_ch, in_ch) = { let g = &self.periph.gdma.state; (g.out_channel_for(6), g.in_channel_for(6)) };
-        if let (Some(out_ch), Some(in_ch)) = (out_ch, in_ch) {
-            self.periph.aes.dma_pending = false;
-            let mut c = self.periph.gdma.state.out[out_ch];
-            let input = c.pull(self, usize::MAX, true);
-            self.periph.gdma.state.out[out_ch] = c;
-            let output = self.periph.aes.transform_blocks(&input);
-            let mut r = self.periph.gdma.state.inp[in_ch];
-            r.push(self, &output, 0, true);
-            self.periph.gdma.state.inp[in_ch] = r;
-        }
-        if self.periph.aes.dma_pending { return; }
-        self.periph.aes.state = 2;                                       // DONE
-        self.periph.aes.int_raw |= 1;
-        self.irq_dirty = true;
+        let (mut g, mut aes) = (std::mem::take(&mut self.periph.gdma.state), std::mem::take(&mut self.periph.aes));
+        self.irq_dirty |= g.aes_step(6, &mut aes, self);
+        self.periph.gdma.state = g;
+        self.periph.aes = aes;
+    }
+    /// The same for the SHA accelerator (`esp_periph::Gdma::sha_step`).
+    fn sha_dma_step(&mut self) {
+        let (mut g, mut sha) = (std::mem::take(&mut self.periph.gdma.state), std::mem::take(&mut self.periph.sha));
+        self.irq_dirty |= g.sha_step(7, &mut sha, self);
+        self.periph.gdma.state = g;
+        self.periph.sha = sha;
     }
 
     fn now_us(&self) -> u64 { self.cycles / (crate::periph::CPU_HZ / 1_000_000) }
@@ -535,6 +540,7 @@ impl SocBus {
         }
         if self.periph.spi_exec { self.run_spi(); }
         if self.periph.aes.dma_pending { self.aes_dma_step(); }
+        if self.periph.sha.dma_pending { self.sha_dma_step(); }
         if !self.periph.wifi.tx_pending.is_empty() { self.wifi_tx_step(); }
         if !self.periph.wifi.tx_completing.is_empty() { self.wifi_tx_complete(); }
         if self.periph.wifi.air.has_ap() { self.wifi_air_step(); let now_us = self.now_us(); self.periph.wifi.air.advance_to(now_us); }

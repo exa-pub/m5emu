@@ -141,6 +141,7 @@ impl esp_soc::SocBus for SocBus {
     fn boot_app(&mut self, app_off: usize) -> Result<u32, String> {
         let image = self.flash.get(app_off..).ok_or("app offset beyond flash")?;
         let img = esp_soc::image::parse(image)?;
+        self.periph.rtc.wdt.booted();
         self.periph.system.preset_after_bootloader();
         self.periph.rtc.preset_after_bootloader();
         self.refresh_cpu_clock();

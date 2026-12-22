@@ -86,10 +86,12 @@ impl Desc2d {
         let (y, x) = ((self.w2 & 0x3fff) as usize, ((self.w2 >> 14) & 0x3fff) as usize);
         (x, y, hb, vb, ha, va)
     }
-    /// The rows of the block: (address, bytes). A 1D descriptor is one row of `hb | ha << 14` bytes.
-    fn rows(&self) -> Vec<(u32, usize)> {
-        let (x, y, hb, vb, ha, _) = self.block();
-        if !self.two_d() { return vec![(self.buf, hb | ha << 14)]; }
+    /// The rows of the block: (address, bytes). A 1D descriptor is one row: a TX channel sends
+    /// `hb | vb << 14` bytes, an RX channel has room for `ha | va << 14` (`dma2d_link_dscr_init` in
+    /// ESP-IDF's `test_apps/dma2d`).
+    fn rows(&self, rx: bool) -> Vec<(u32, usize)> {
+        let (x, y, hb, vb, ha, va) = self.block();
+        if !self.two_d() { return vec![(self.buf, if rx { ha | va << 14 } else { hb | vb << 14 })]; }
         let b2 = self.bytes2();
         (0..vb).map(|r| (self.buf + (((y + r) * ha + x) * b2 / 2) as u32, hb * b2 / 2)).collect()
     }
@@ -209,7 +211,7 @@ impl Dma2d {
         let mut last = a;
         for _ in 0..4096 {
             let Some(d) = Desc2d::read(mem, a) else { break };
-            for (addr, n) in d.rows() { let mut b = vec![0; n]; mem.read(addr, &mut b); p.data.extend(b); }
+            for (addr, n) in d.rows(false) { let mut b = vec![0; n]; mem.read(addr, &mut b); p.data.extend(b); }
             let (_, _, hb, vb, _, _) = d.block();
             if d.two_d() { p.w = hb; p.h += vb; } else { p.w = p.data.len(); p.h = 1; }
             p.bytes2 = if d.two_d() { d.bytes2() } else { 2 };
@@ -282,11 +284,14 @@ impl Dma2d {
                 let pbyte = [1, 2, 3, 4, 6, 8].iter().position(|&x| x == b2).unwrap_or(3) as u32;
                 d.w1 = (d.w1 & !(0xf << 28)) | pbyte << 28;
             }
-            for (addr, n) in d.rows() {
+            let from = pos;
+            for (addr, n) in d.rows(true) {
                 let n = n.min(data.len() - pos);
                 mem.write(addr, &data[pos..pos + n]);
                 pos += n;
             }
+            // the bytes received
+            if !d.two_d() { let n = (pos - from) as u32; d.w0 = d.w0 & !0x0fff_ffff | (n & 0x3fff) << 14 | n >> 14; }
             mem.write(a, &(d.w0 & !(1 << 31)).to_le_bytes());
             last = a;
             if d.eof() || pos >= data.len() { break; }

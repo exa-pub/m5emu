@@ -103,6 +103,7 @@ impl esp_soc::SocBus for SocBus {
     fn boot_app(&mut self, app_off: usize) -> Result<u32, String> { self.host_edit();
         let image = self.flash.get(app_off..).ok_or("app offset beyond flash")?;
         let img = esp_soc::image::parse(image)?;
+        self.periph.rtc.wdt.booted();
         self.periph.system.preset_after_bootloader();
         self.periph.rtc.preset_after_bootloader();
         for s in &img.segments {
@@ -158,6 +159,9 @@ impl esp_soc::SocBus for SocBus {
         p.adc.analog = old.adc.analog;
         p.misc.log_unknown = old.misc.log_unknown;
         p.usb.connected = old.usb.connected;
+        // the RTC domain keeps its registers and its timer over a reset of the digital core; the
+        // watchdog is the new one, disarmed
+        if cause != esp_periph::RST_POWERON { p.rtc.ram = old.rtc.ram; p.rtc.slow_ticks = old.rtc.slow_ticks; }
         p.rtc.reset_cause = cause;
         // The flash chip is on the board, not in the chip: its JEDEC capacity survives a reset.
         // (Real silicon reported 4 MB on every boot; without this the emulator re-detected the

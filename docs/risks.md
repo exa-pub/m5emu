@@ -18,8 +18,6 @@ and code comments cite them; a risk that is closed leaves the list.
     and P4 silicon before v3 as far as esp-nn goes.
   - Without any: the CLIC, the other hardware-loop instructions beyond their encoding, Xtensa
     timer, edge and NMI interrupts, PIE accesses that fault, the S31's own PIE instructions.
-- **R5** GDMA OUT_LINK RESTART reloads the list's head, where the TRM says it goes on from the last
-  address.
 - **R8** Registers without a model answer from their descriptions; the radio blocks have no
   description, and the super watchdog is not modelled.
 - **R9** Floating point of the standard library is not checked across host platforms; the NAT's

@@ -56,6 +56,7 @@ impl Soc for S31 {
     /// `HP_SYS_CLKRST_HPCORE1_CTRL0`; then it runs the ROM, which jumps to its boot address
     /// (`LP_SYSTEM_REG_BOOT_ADDR_HP_CORE1`, bit 31 set).
     fn core_state(bus: &SocBus, core: usize) -> CoreState {
+        if bus.periph.stalled(core) { return CoreState::Held; }
         if core == 0 { return CoreState::Running; }
         let (clk, reset) = bus.periph.clkrst.core1();
         if reset { CoreState::Reset } else if clk { CoreState::Running } else { CoreState::Held }
@@ -69,7 +70,10 @@ impl esp_soc::SocBus for SocBus {
         let now_us = esp_soc::SocBus::cycles(self) / (periph::CPU_HZ / 1_000_000);
         self.periph.wifi_mac.mac.air.command(cmd, now_us)
     }
-    fn set_world(&mut self, clock: &world::Clock) { self.host_edit(); self.periph.wifi_mac.mac.air.set_clock(*clock); }
+    fn set_world(&mut self, clock: &world::Clock) { self.host_edit();
+        self.periph.rng = esp_periph::Rng::from_seed64(clock.stream(0, "soc-rng").next_u64());
+        self.periph.wifi_mac.mac.air.set_clock(*clock);
+    }
     fn attach_wifi(&mut self, cfg: world::wifi::ApConfig, nat: Option<world::net::nat::Nat>) -> Result<(), String> { self.host_edit();
         self.periph.wifi_mac.mac.air.attach_new(cfg, nat, self.debug.has("wifi-frames"), self.debug.has("net"), self.debug.has("air"));
         Ok(())
@@ -95,6 +99,7 @@ impl esp_soc::SocBus for SocBus {
     fn boot_app(&mut self, app_off: usize) -> Result<u32, String> { self.host_edit();
         let image = self.flash.get(app_off..).ok_or("app offset beyond flash")?;
         let img = esp_soc::image::parse(image)?;
+        self.periph.lp.wdt.booted();
         for s in &img.segments {
             let start = app_off + s.file_off as usize;
             let end = start + s.len as usize;
@@ -126,6 +131,9 @@ impl esp_soc::SocBus for SocBus {
         p.misc.generic = old.misc.generic.into_iter().filter(|&(block, _)| block >= 0x700).collect();
         p.usb.connected = old.usb.connected;
         p.lp = old.lp;
+        if cause != esp_periph::RST_POWERON { p.pmu = old.pmu; }
+        p.pmu.digital_reset();
+        p.rng.continue_from(&old.rng);
         p.wifi_mac.mac.air = old.wifi_mac.mac.air.surviving_reboot(); p.wifi_mac.mac.log = old.wifi_mac.mac.log;
         p.ana_mst = old.ana_mst;
         p.lp.sw_reset = false;
@@ -158,6 +166,8 @@ impl esp_soc::SocBus for SocBus {
         let Some(u) = self.periph.uart.get_mut(n) else { return };
         let before = u.irq();
         u.host_input(data);
+        self.periph.uart_wakes(n);
+        let u = &self.periph.uart[n];
         self.irq_dirty |= before != u.irq();
     }
     fn gpio_release_input(&mut self, pin: u8) { self.host_edit();

@@ -47,6 +47,22 @@ impl Aes {
                     else { for byte in iv.iter_mut().rev() { *byte = byte.wrapping_add(1); if *byte != 0 { break; } } }
                     block
                 }
+                4 => { // CFB-8: a byte of keystream for each byte, which then shifts into the IV
+                    for byte in &mut block {
+                        let out = *byte ^ crate::crypto::aes_block(&key, &iv, false)[0];
+                        iv.copy_within(1.., 0);
+                        iv[15] = if decrypt { *byte } else { out };
+                        *byte = out;
+                    }
+                    block
+                }
+                5 => { // CFB-128
+                    let stream = crate::crypto::aes_block(&key, &iv, false);
+                    let input = block;
+                    for i in 0..16 { block[i] ^= stream[i]; }
+                    iv = if decrypt { input } else { block };
+                    block
+                }
                 _ => crate::crypto::aes_block(&key, &block, decrypt), // ECB
             };
             output.extend_from_slice(&out);
@@ -110,6 +126,21 @@ impl Device for Aes {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// NIST SP 800-38A F.3.7, F.3.8 (CFB8-AES128) and F.3.13, F.3.14 (CFB128-AES128).
+    #[test]
+    fn cfb_modes_match_nist() {
+        let plain = hex("6bc1bee22e409f96e93d7e117393172a");
+        for (mode, cipher) in [(4, "3b79424c9c0dd436bace9e0ed4586a4f"), (5, "3b3fd92eb72dad20333449f8e83cfb4a")] {
+            for (decrypt, input, want) in [(0, plain.clone(), hex(cipher)), (4, hex(cipher), plain.clone())] {
+                let mut a = Aes::new();
+                for (i, w) in hex("2b7e151628aed2a6abf7158809cf4f3c").chunks(4).enumerate() { a.key[i] = u32::from_le_bytes(w.try_into().unwrap()); }
+                for i in 0..4u32 { a.iv[i as usize] = u32::from_le_bytes(std::array::from_fn(|k| 4 * i as u8 + k as u8)); }
+                (a.mode, a.block_mode) = (decrypt, mode);
+                assert_eq!(a.transform_blocks(&input), want, "mode {mode} decrypt {decrypt}");
+            }
+        }
+    }
 
     fn hex(s: &str) -> Vec<u8> {
         (0..s.len()).step_by(2).map(|i| u8::from_str_radix(&s[i..i + 2], 16).unwrap()).collect()

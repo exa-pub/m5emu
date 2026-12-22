@@ -100,7 +100,7 @@ Do not edit by hand.
 | `t-circle-s3` LILYGO T-Circle-S3 V1.0 | [lilygo/t_circle_s3](../devices/lilygo/src/t_circle_s3) | esp32s3 (ESP32-S3R8) | 16 MB / 8 MB | gc9d01n, cst816, max98357a, msm261s4030h0r, APA102* | 3 |
 | `t-circle-s3-v1.1` LILYGO T-Circle-S3 V1.1 | [lilygo/t_circle_s3](../devices/lilygo/src/t_circle_s3) | esp32s3 (ESP32-S3R8) | 16 MB / 8 MB | gc9d01n, cst816, max98357a, mp34dt05_a, APA102* | 2 |
 | `t-deck` LILYGO T-Deck | [lilygo/t_deck](../devices/lilygo/src/t_deck) | esp32s3 (ESP32-S3) | 16 MB / 8 MB | st7789, gt911, t_keyboard, es7210, max98357a, sdcard, sx1262* | 2 |
-| `t-display-p4` LILYGO T-Display-P4 (TFT) | [lilygo/t_display_p4](../devices/lilygo/src/t_display_p4) | esp32p4 (ESP32-P4NRW32) | 16 MB / 32 MB | hi8561, xl9535, es8311, pcf8563, bq27220, sdcard | 5 |
+| `t-display-p4` LILYGO T-Display-P4 (TFT) | [lilygo/t_display_p4](../devices/lilygo/src/t_display_p4) | esp32p4 (ESP32-P4NRW32) | 16 MB / 32 MB | hi8561, xl9535, es8311, pcf8563, bq27220, sdcard | 6 |
 | `t-display-s3` LILYGO T-Display-S3 | [lilygo/t_display_s3](../devices/lilygo/src/t_display_s3) | esp32s3 (ESP32-S3R8) | 16 MB / 8 MB | st7789 | 2 |
 | `t-display-s3-touch` LILYGO T-Display-S3 Touch | [lilygo/t_display_s3](../devices/lilygo/src/t_display_s3) | esp32s3 (ESP32-S3R8) | 16 MB / 8 MB | st7789, cst816 | 2 |
 | `t-display-s3-amoled` LILYGO T-Display-S3 AMOLED 1.91" | [lilygo/t_display_s3_amoled](../devices/lilygo/src/t_display_s3_amoled) | esp32s3 (ESP32-S3R8) | 16 MB / 8 MB | rm67162 | 2 |
@@ -844,6 +844,7 @@ the documented boards (counted in their table) the same way.
 | lilygo/t_display_p4 | [LilygoBox ESP32-C6 network adapter v2.12.3 (ESP-Hosted-MCU slave, merged)](https://github.com/Xinyuan-LilyGO/lilygobox-espidf/releases/download/v1.2.3/lilygobox-esp32c6-v0.0-v2.12.3-merged.bin) | coprocessor | merged-bin | t-display-p4 |
 | lilygo/t_display_p4 | [screen_lvgl_touch_test](https://raw.githubusercontent.com/Xinyuan-LilyGO/T-Display-P4/main/firmware/[T-Display-P4][screen_lvgl_touch_test]/[T-Display-P4][screen_lvgl_touch_test]_firmware_202612091354.bin) | demo | merged-bin | t-display-p4 |
 | lilygo/t_display_p4 | [LilyGO xiaozhi v2.0.3 (HI8561 panel)](https://raw.githubusercontent.com/Xinyuan-LilyGO/T-Display-P4/main/firmware/[T-Display-P4][xiaozhi]/[T-Display-P4][xiaozhi_v2.0.3][hi8561][wechat_message_style]_firmware_202510081803.bin) | xiaozhi | merged-bin | t-display-p4 |
+| lilygo/t_display_p4 | [ESP32-C6 co-processor: ESP-Hosted 1.4.7 slave](../scripts/esp-hosted/build.sh) | coprocessor | merged-bin | t-display-p4 |
 | lilygo/t_display_s3 | [Factory (touch and no-touch, 20231013)](https://raw.githubusercontent.com/Xinyuan-LilyGO/T-Display-S3/main/firmware/t-display-s3-no-touch-20231013_0x0.bin) | factory | merged-bin | t-display-s3, t-display-s3-touch |
 | lilygo/t_display_s3 | [LVGL demo (20250109)](https://raw.githubusercontent.com/Xinyuan-LilyGO/T-Display-S3/main/firmware/t-display-s3-lvgl-demo-20250109_0x0.bin) | demo | merged-bin | t-display-s3, t-display-s3-touch |
 | lilygo/t_display_s3_amoled | [LilyGo-AMOLED-Series Factory (20261111)](https://raw.githubusercontent.com/Xinyuan-LilyGO/LilyGo-AMOLED-Series/master/firmware/esp32s3-t-display-amoled-factory-20261111_0x0.bin) | factory | merged-bin | t-display-s3-amoled, t-display-s3-amoled-touch |

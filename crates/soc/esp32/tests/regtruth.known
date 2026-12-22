@@ -10,7 +10,7 @@
 3ff00058 ro-written in-model DPORT.APP_CACHE_CTRL bits=00003020 got=ffffffef
 3ff00058 rw-lost in-model DPORT.APP_CACHE_CTRL bits=00000010 got=ffffffef
 3ff000c0 reset fallback DPORT.PERIP_CLK_EN bits=01c1e06f got=f9c1e06f
-3ff000c0 reserved fallback DPORT.PERIP_CLK_EN bits=f8000000 got=f9c1e06f
+3ff000c0 reserved fallback DPORT.PERIP_CLK_EN bits=f8000000 got=f9c1e06f  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 3ff000d4 reserved-written in-model DPORT.BT_LPCK_DIV_INT bits=ffffe000 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 3ff000d8 reserved-written in-model DPORT.BT_LPCK_DIV_FRAC bits=f0000000 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 3ff003f0 reset fallback DPORT.PRO_DCACHE_DBUG0 bits=00000080 got=00000080
@@ -47,7 +47,7 @@
 3ff42010 rw-lost in-model SPI1.RD_STATUS bits=0000ffff got=ffff0000
 3ff4201c reserved-written in-model SPI1.USER bits=0000030e got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 3ff42020 reset in-model SPI1.USER1 bits=00000007 got=5fff0000
-3ff42020 reserved in-model SPI1.USER1 bits=03ff0000 got=5fff0000
+3ff42020 reserved in-model SPI1.USER1 bits=03ff0000 got=5fff0000  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 3ff42020 reserved-written in-model SPI1.USER1 bits=0000ff00 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 3ff42020 ro-written in-model SPI1.USER1 bits=fc000000 got=ffffffff
 3ff42024 reserved-written in-model SPI1.USER2 bits=0fff0000 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
@@ -72,7 +72,7 @@
 3ff43010 rw-lost in-model SPI0.RD_STATUS bits=0000ffff got=ffff0000  # not read by any proof (census.json of scripts/census.py)
 3ff4301c reserved-written in-model SPI0.USER bits=0000030e got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 3ff43020 reset in-model SPI0.USER1 bits=00000007 got=5fff0000
-3ff43020 reserved in-model SPI0.USER1 bits=03ff0000 got=5fff0000
+3ff43020 reserved in-model SPI0.USER1 bits=03ff0000 got=5fff0000  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 3ff43020 reserved-written in-model SPI0.USER1 bits=0000ff00 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 3ff43020 ro-written in-model SPI0.USER1 bits=fc000000 got=ffffffff
 3ff43024 reserved-written in-model SPI0.USER2 bits=0fff0000 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
@@ -103,7 +103,7 @@
 3ff44038 reset fallback GPIO.STRAP bits=00000013 got=00000013
 3ff4403c reset fallback GPIO.IN bits=ffffffff got=ffffffff
 3ff44040 reset fallback GPIO.IN1 bits=000000ff got=0001ffff
-3ff44040 reserved fallback GPIO.IN1 bits=0001ff00 got=0001ffff
+3ff44040 reserved fallback GPIO.IN1 bits=0001ff00 got=0001ffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 3ff44048 rw-lost fallback GPIO.STATUS_W1TS bits=ffffffff got=00000000  # not read by any proof (census.json of scripts/census.py)
 3ff4404c rw-lost fallback GPIO.STATUS_W1TC bits=ffffffff got=00000000  # not read by any proof (census.json of scripts/census.py)
 3ff44050 reserved-written in-model GPIO.STATUS1 bits=ffffff00 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it

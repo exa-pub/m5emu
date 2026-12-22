@@ -68,13 +68,16 @@ impl<const V3: bool> Soc for P4Chip<V3> {
         for (o, p) in out.iter_mut().zip(bus.presented()) { *o = p; }
     }
     /// Core 1 runs the ROM, which waits for its boot address (`LP_SYSTEM_REG_BOOT_ADDR_HP_CORE1`).
-    fn core_state(_bus: &SocBus, _core: usize) -> CoreState { CoreState::Running }
+    fn core_state(bus: &SocBus, core: usize) -> CoreState { if bus.periph.stalled(core) { CoreState::Held } else { CoreState::Running } }
 }
 
 impl esp_soc::SocBus for SocBus {
     fn flush_ticks(&mut self) { self.flush_devices(); }
     fn touch_devices(&mut self) { self.dtime.touch(); }
     fn cycles(&self) -> u64 { self.cycles }
+    fn set_world(&mut self, clock: &world::Clock) { self.host_edit();
+        self.periph.rng = esp_periph::Rng::from_seed64(clock.stream(0, "soc-rng").next_u64());
+    }
     fn next_deadline(&self) -> Option<u64> {
         // the timers as they read once the deferred device time is delivered
         let timer = match esp_periph::mmio::Dispatch::cycles_until_deadline_after(&self.periph, self.dtime.pending()) { u32::MAX => None, cycles => Some(cycles.max(1) as u64) };
@@ -89,6 +92,7 @@ impl esp_soc::SocBus for SocBus {
     fn boot_app(&mut self, app_off: usize) -> Result<u32, String> { self.host_edit();
         let image = self.flash.get(app_off..).ok_or("app offset beyond flash")?;
         let img = esp_soc::image::parse(image)?;
+        self.periph.lp.wdt.booted();
         for s in &img.segments {
             let start = app_off + s.file_off as usize;
             let end = start + s.len as usize;
@@ -121,6 +125,9 @@ impl esp_soc::SocBus for SocBus {
         p.misc.generic = old.misc.generic.into_iter().filter(|&(block, _)| block >= 0x110).collect();
         p.usb.connected = old.usb.connected;
         p.lp = old.lp;
+        if cause != esp_periph::RST_POWERON { p.pmu = old.pmu; }
+        p.pmu.digital_reset();
+        p.rng.continue_from(&old.rng);
         p.lp_adc = old.lp_adc;
         // the PLL and bias settings behind the analog I2C master are analog state: a digital
         // reset leaves them as they were (and the LP clock selection still points at the CPLL)
@@ -161,6 +168,8 @@ impl esp_soc::SocBus for SocBus {
         let Some(u) = self.periph.uart.get_mut(n) else { return };
         let before = u.irq();
         u.host_input(data);
+        self.periph.uart_wakes(n);
+        let u = &self.periph.uart[n];
         self.irq_dirty |= before != u.irq();
     }
     fn gpio_release_input(&mut self, pin: u8) { self.host_edit();

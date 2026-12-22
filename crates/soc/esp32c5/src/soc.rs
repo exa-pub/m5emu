@@ -64,7 +64,10 @@ impl esp_soc::SocBus for SocBus {
         
         r
     }
-    fn set_world(&mut self, clock: &world::Clock) { self.host_edit(); self.periph.wifi_mac.air.set_clock(*clock); }
+    fn set_world(&mut self, clock: &world::Clock) { self.host_edit();
+        self.periph.rng = esp_periph::Rng::from_seed64(clock.stream(0, "soc-rng").next_u64());
+        self.periph.wifi_mac.air.set_clock(*clock);
+    }
     fn attach_wifi(&mut self, cfg: world::wifi::ApConfig, nat: Option<world::net::nat::Nat>) -> Result<(), String> { self.host_edit();
         self.periph.wifi_mac.air.attach_new(cfg, nat, self.debug.has("wifi-frames"), self.debug.has("net"), self.debug.has("air"));
         Ok(())
@@ -90,6 +93,7 @@ impl esp_soc::SocBus for SocBus {
     fn boot_app(&mut self, app_off: usize) -> Result<u32, String> { self.host_edit();
         let image = self.flash.get(app_off..).ok_or("app offset beyond flash")?;
         let img = esp_soc::image::parse(image)?;
+        self.periph.lpsys.0.wdt.booted();
         let shift = self.page_shift();
         for s in &img.segments {
             let start = app_off + s.file_off as usize;
@@ -131,7 +135,9 @@ impl esp_soc::SocBus for SocBus {
         p.misc.log_unknown = old.misc.log_unknown;
         p.usb.connected = old.usb.connected;
         // a power-on reset (the chip's enable pulled low) resets the LP domain too
-        if cause != esp_periph::RST_POWERON { p.lpsys = old.lpsys; }
+        if cause != esp_periph::RST_POWERON { p.lpsys = old.lpsys; p.pmu = old.pmu; }
+        p.pmu.digital_reset();
+        p.rng.continue_from(&old.rng);
         p.lpsys.0.sw_reset = false;
         p.lpsys.0.wdt = esp32c6::periph::LpSys::new_wdt();   // the watchdog disarmed by the reset
         p.lpsys.0.reset_cause = cause;
@@ -165,6 +171,8 @@ impl esp_soc::SocBus for SocBus {
         let Some(u) = self.periph.uart.get_mut(n) else { return };
         let before = u.irq();
         u.host_input(data);
+        self.periph.uart_wakes(n);
+        let u = &self.periph.uart[n];
         self.irq_dirty |= before != u.irq();
     }
     /// ADC1's six channels are on GPIO 1..=6.
