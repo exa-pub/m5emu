@@ -6,10 +6,10 @@ name = "Brookesia chatbot (P4)"
 kind = "demo"
 format = "merged-bin"
 offset = 0x0
-url = "https://espressif.github.io/esp-brookesia/agent/chatbot/chatbot_esp32p4_espressif_esp32_p4_function_ev.bin"
+url = "https://raw.githubusercontent.com/espressif/esp-brookesia/a7924ae79bf54d7f598b424ae105498f93ec66b2/images/agent/chatbot/chatbot_esp32p4_espressif_esp32_p4_function_ev.bin"
 sha256 = "847ca8b7b8213942308f9acd71bc66cc13cf79d74425c297e2f46973fe3a2936"
 size = 11824547
-notes = "Variant ESP32-P4 rev <3. esp-brookesia GitHub Pages; a p4x build (chip rev 3) sits next to it"
+notes = "Variant ESP32-P4 rev <3. esp-brookesia's image cache branch gh-pages-cache at run #90 (its GitHub Pages serve only the newest build); a p4x build (chip rev 3) sits next to it"
 
 [[firmware.proof]]
 device = "esp32-p4-function-ev-board"
@@ -24,7 +24,7 @@ name = "Brookesia chatbot (P4X)"
 kind = "demo"
 format = "merged-bin"
 offset = 0x0
-url = "https://espressif.github.io/esp-brookesia/agent/chatbot/chatbot_esp32p4_espressif_esp32_p4x_function_ev.bin"
+url = "https://raw.githubusercontent.com/espressif/esp-brookesia/a7924ae79bf54d7f598b424ae105498f93ec66b2/images/agent/chatbot/chatbot_esp32p4_espressif_esp32_p4x_function_ev.bin"
 sha256 = "03afb227fd93625851679f573add58277937b7478fa14a35e1c48b1c2737a425"
 size = 16018851
 notes = "Variant ESP32-P4X (rev 3)."

@@ -6,11 +6,11 @@ name = "Brookesia chatbot (board v1.2)"
 kind = "demo"
 format = "merged-bin"
 offset = 0x0
-url = "https://espressif.github.io/esp-brookesia/agent/chatbot/chatbot_esp32s3_espressif_esp_vocat_board_v1_2.bin"
+url = "https://raw.githubusercontent.com/espressif/esp-brookesia/a7924ae79bf54d7f598b424ae105498f93ec66b2/images/agent/chatbot/chatbot_esp32s3_espressif_esp_vocat_board_v1_2.bin"
 sha256 = "1f0afe225cc302fe07114cf3c38845c3881579bfda584ce45c0885385d1c1dca"
 size = 16018849
 devices = ["esp-vocat"]
-notes = "esp-brookesia GitHub Pages; v1.0 build next to it"
+notes = "esp-brookesia's image cache branch gh-pages-cache at run #90 (its GitHub Pages serve only the newest build); v1.0 build next to it"
 
 [[firmware.proof]]
 name = "chatbot"
@@ -24,7 +24,7 @@ name = "Brookesia chatbot (board v1.0)"
 kind = "demo"
 format = "merged-bin"
 offset = 0x0
-url = "https://espressif.github.io/esp-brookesia/agent/chatbot/chatbot_esp32s3_espressif_esp_vocat_board_v1_0.bin"
+url = "https://raw.githubusercontent.com/espressif/esp-brookesia/a7924ae79bf54d7f598b424ae105498f93ec66b2/images/agent/chatbot/chatbot_esp32s3_espressif_esp_vocat_board_v1_0.bin"
 sha256 = "ec7ff661fa41c9d155e9c6b2c2ab6975ba880ec28ac3edabfde21f2deb4f60ce"
 size = 16018849
 devices = ["esp-vocat-v1.0"]

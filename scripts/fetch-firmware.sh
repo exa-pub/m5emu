@@ -99,10 +99,10 @@ while IFS="$tab" read -r dir name sha format url members elfs; do
   mkdir -p "$dir"
   case "$url" in build:*)
     echo "building $out"
-    # the build command's words are split on purpose: a script and its arguments
-    # shellcheck disable=SC2086
     # in a directory of its own under its real name, so that the files beside it keep theirs
     rm -rf "$out.part"; mkdir "$out.part"
+    # the build command's words are split on purpose: a script and its arguments
+    # shellcheck disable=SC2086
     if ! sh ${url#build:} "$out.part/$name"; then echo "${url#build:}: build failed" >&2; rm -rf "$out.part"; status=1; continue; fi
     if ! have_elfs "$out.part" "$elfs"; then echo "${url#build:}: left no $elfs beside $name" >&2; rm -rf "$out.part"; status=1; continue; fi
     mv "$out.part"/* "$dir/"; rmdir "$out.part"
@@ -111,7 +111,7 @@ while IFS="$tab" read -r dir name sha format url members elfs; do
   echo "fetching $out"
   if ! curl -fsSL --retry 3 "$url" -o "$out.part"; then echo "$url: download failed" >&2; rm -f "$out.part"; status=1; continue; fi
   if [ "$sha" != "-" ] && [ "$(sha256_of "$out.part")" != "$sha" ]; then
-    echo "$url: SHA-256 is $(sha256_of "$out.part"), expected $sha" >&2; rm -f "$out.part"; status=1; continue
+    echo "$url: SHA-256 is $(sha256_of "$out.part"), expected $sha (republished? pin the url to the commit or release that has this image)" >&2; rm -f "$out.part"; status=1; continue
   fi
   mv "$out.part" "$out"
   if [ "$format" = zip ]; then unzip_image "$out" "$members" || status=1; fi
