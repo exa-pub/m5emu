@@ -2,7 +2,7 @@
 use crate::bus::{SocBus, DBUS_HIGH, DBUS_LOW, IBUS_HIGH, IBUS_LOW, MMU_ENTRIES, MMU_INVALID};
 use crate::periph::{self, src};
 use esp_periph::Misc;
-use esp_soc::{BoardModel, Soc};
+use esp_soc::{BoardModel, CoreState, Soc};
 use riscv_rv32::Cpu;
 
 #[derive(emu_snap::Snap)]
@@ -18,6 +18,7 @@ impl Soc for C3 {
     const ROM_ELF: &'static str = "esp32c3_rev3_rom.elf";
     const CPU_HZ: u64 = periph::CPU_HZ;
     const CORES: usize = 1;
+    fn core_state(bus: &SocBus, _core: usize) -> CoreState { if bus.periph.sleep.asleep { CoreState::Held } else { CoreState::Running } }
     const IDLE_CHUNK: u64 = 64;
     const ROM_DATA_TABLE: &'static [&'static str] = &["_data_end_btdm_rom", "_data_start"];
     // The BT controller's ROM data: ROM's `btdm_controller_rom_data_init` (0x40002c96) copies 12
@@ -84,6 +85,7 @@ impl esp_soc::SocBus for SocBus {
         self.periph.wifi.air.receive_relay_frame(frame)
     }
     fn cycles(&self) -> u64 { self.cycles }
+    fn cpu_cycles_in(&self, time: u64) -> u64 { self.cpu_clock.cycles_in(time) }
     fn report(&self) -> String {
         let i2s = &self.periph.i2s;
         let i2s = if i2s.frames_out + i2s.frames_in > 0 { format!("[emu] i2s: {} frames out at {} Hz, {} frames in", i2s.frames_out, i2s.sample_rate, i2s.frames_in) } else { String::new() };
@@ -175,6 +177,7 @@ impl esp_soc::SocBus for SocBus {
         p.rtc.ram.write(0x38, cause | (cause << 6));
         self.mmu = [MMU_INVALID; MMU_ENTRIES];
         self.mmu_changed();
+        self.refresh_cpu_clock();
         self.attach_board_devices();
         self.deliver_pwm();                 // the PWM units are reset: no pin carries a signal
         cause
@@ -194,6 +197,7 @@ impl esp_soc::SocBus for SocBus {
         let before = u.irq();
         u.host_input(data);
         self.irq_dirty |= before != u.irq();
+        self.periph.sleep.uart_input |= 1 << n;
     }
     fn analog_set(&mut self, pin: u8, src: esp_periph::AnalogSource) { self.host_edit(); self.periph.adc.analog.set(pin, src); }
     fn adc_set_raw(&mut self, pin: u8, raw: u16) -> bool { self.host_edit(); pin <= 5 && self.periph.adc.analog.set_raw(pin, raw) }

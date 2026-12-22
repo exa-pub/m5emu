@@ -1,4 +1,4 @@
-//! Light and deep sleep of the ESP32 and ESP32-S3 (RTC_CNTL): SLEEP_EN stops the CPUs and every
+//! Light and deep sleep of the ESP32, ESP32-S3 and ESP32-C3 (RTC_CNTL): SLEEP_EN stops the CPUs and every
 //! clock but the RTC domain's until an enabled wake-up source is up. Light sleep then goes on where
 //! it was with SLP_WAKEUP raised (ESP-IDF's `rtc_sleep_start` polls for it); deep sleep
 //! (DG_WRAP_PD_EN) ends in a reset with cause DEEPSLEEP.
@@ -31,9 +31,12 @@ pub struct Layout {
     /// the timer wakes the chip only with SLP_TIMER1's MAIN_TIMER_ALARM_EN (16) set; ESP-IDF never
     /// sets it on the ESP32 and sleeps by the timer all the same
     pub alarm_enable: bool,
+    /// the C3 has no EXT0 and EXT1; pads 0..5 wake it from deep sleep as RTC_CNTL_GPIO_WAKEUP says
+    pub gpio_wakeup: Option<u32>,
 }
-pub const ESP32: Layout = Layout { wakeup_state: 0x38, ena_shift: 11, cause: 0x38, ext_conf: 0x60, ext1: 0xcc, ext1_status: 0xd0, dig_pwc: 0x84, ext0_sel: 0x4bc, reject: None, alarm_enable: false };
-pub const S3: Layout = Layout { wakeup_state: 0x3c, ena_shift: 15, cause: 0x130, ext_conf: 0x64, ext1: 0xe0, ext1_status: 0xe4, dig_pwc: 0x90, ext0_sel: 0x4dc, reject: Some((0x68, 12, 30, 0x128)), alarm_enable: true };
+pub const ESP32: Layout = Layout { wakeup_state: 0x38, ena_shift: 11, cause: 0x38, ext_conf: 0x60, ext1: 0xcc, ext1_status: 0xd0, dig_pwc: 0x84, ext0_sel: 0x4bc, reject: None, alarm_enable: false, gpio_wakeup: None };
+pub const S3: Layout = Layout { wakeup_state: 0x3c, ena_shift: 15, cause: 0x130, ext_conf: 0x64, ext1: 0xe0, ext1_status: 0xe4, dig_pwc: 0x90, ext0_sel: 0x4dc, reject: Some((0x68, 12, 30, 0x128)), alarm_enable: true, gpio_wakeup: None };
+pub const C3: Layout = Layout { wakeup_state: 0x3c, ena_shift: 15, cause: 0xf8, ext_conf: 0, ext1: 0, ext1_status: 0, dig_pwc: 0x88, ext0_sel: 0, reject: Some((0x68, 12, 30, 0xf0)), alarm_enable: true, gpio_wakeup: Some(0x110) };
 
 #[derive(Default, emu_snap::Snap)]
 pub struct Sleep {
@@ -67,25 +70,43 @@ impl Sleep {
     }
     fn active(&self, l: &Layout, ram: &RegRam, slow_ticks: u64, rtc_pads: u32, gpio: &Gpio) -> u32 {
         let mut up = 0;
+        if let Some(at) = l.gpio_wakeup { return self.active_c3(ram.read(at), l, ram, slow_ticks, gpio); }
         let conf = ram.read(l.ext_conf);
         if (rtc_pads >> (ram.read(l.ext0_sel) >> 27) & 1 != 0) == (conf & 1 << 30 != 0) { up |= EXT0; }
         let sel = ram.read(l.ext1) & 0x3f_ffff & if l.ext1 == ESP32.ext1 { 0x3_ffff } else { 0x3f_ffff };
         // EXT_WAKEUP1_LV: any selected pad high, or all of them low (any low on the S3)
         let any_low = l.ext1 != ESP32.ext1;
         if sel != 0 && (if conf & 1 << 31 != 0 { rtc_pads & sel != 0 } else if any_low { !rtc_pads & sel != 0 } else { rtc_pads & sel == 0 }) { up |= EXT1; }
-        if (0..gpio.pins()).any(|p| { let c = gpio.pin_config(p); c & 1 << 10 != 0 && matches!((c >> 7 & 7, gpio.level(p)), (4, false) | (5, true)) }) { up |= GPIO; }
+        if Self::gpio_up(gpio) { up |= GPIO; }
         if Self::alarm(l, ram).is_some_and(|t| t <= slow_ticks) { up |= TIMER; }
         up | self.uart_input * UART0
+    }
+    /// A pad with WAKEUP_ENABLE is at the level its interrupt type asks for.
+    fn gpio_up(gpio: &Gpio) -> bool {
+        (0..gpio.pins()).any(|p| { let c = gpio.pin_config(p); c & 1 << 10 != 0 && matches!((c >> 7 & 7, gpio.level(p)), (4, false) | (5, true)) })
+    }
+    /// The pads of RTC_CNTL_GPIO_WAKEUP `conf` (enable bit 31 - n, type from bit 23 - 3n) at their level.
+    fn wakeup_pads(conf: u32, gpio: &Gpio) -> u32 {
+        (0..6).filter(|&n| conf & 1 << (31 - n) != 0 && matches!((conf >> (23 - 3 * n) & 7, gpio.level(n as u8)), (4, false) | (5, true))).fold(0, |m, n| m | 1 << n)
+    }
+    fn active_c3(&self, conf: u32, l: &Layout, ram: &RegRam, slow_ticks: u64, gpio: &Gpio) -> u32 {
+        let pads = if self.deep { Self::wakeup_pads(conf, gpio) != 0 } else { Self::gpio_up(gpio) };
+        let timer = Self::alarm(l, ram).is_some_and(|t| t <= slow_ticks);
+        u32::from(pads) * GPIO | u32::from(timer) * TIMER | self.uart_input * UART0
     }
     /// Wake when an enabled source is up: its cause goes into the registers.
     pub fn check(&mut self, l: &Layout, ram: &mut RegRam, slow_ticks: u64, rtc_pads: u32, gpio: &Gpio) -> Option<Woke> {
         if !self.asleep { return None; }
-        let deep_only = if self.deep { !(GPIO | 3 * UART0) } else { u32::MAX };
+        let deep_only = match (self.deep, l.gpio_wakeup) { (false, _) => u32::MAX, (true, None) => !(GPIO | 3 * UART0), (true, Some(_)) => !(3 * UART0) };
         let cause = self.active(l, ram, slow_ticks, rtc_pads, gpio) & Self::enabled(l, ram) & deep_only;
         if cause == 0 { return None; }
         self.asleep = false;
         let keep = if l.cause == l.wakeup_state { ram.read(l.cause) & !((1 << l.ena_shift) - 1) } else { 0 };
         ram.write(l.cause, keep | cause);
+        if let (Some(at), true) = (l.gpio_wakeup, self.deep && cause & GPIO != 0) {
+            let conf = ram.read(at);
+            ram.write(at, conf | Self::wakeup_pads(conf, gpio));
+        }
         if cause & EXT1 != 0 {
             let sel = ram.read(l.ext1) & 0x3f_ffff;
             let high = ram.read(l.ext_conf) & 1 << 31 != 0;

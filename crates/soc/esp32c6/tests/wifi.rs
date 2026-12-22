@@ -12,6 +12,8 @@ const STATION: [u8; 6] = [0xdc, 0x1e, 0xd5, 0x6e, 0x8c, 0xdc];
 fn run_ms(m: &mut esp32c6::Machine, ms: u32) { for _ in 0..ms { m.bus.tick(160_000); } }
 fn machine_with_ap() -> esp32c6::Machine {
     let mut m = esp32c6::machine(STATION, 4 << 20);
+    // the CPU at the rate time counts in, so that a tick is one of both
+    m.bus.cpu_clock.set_hz(u64::MAX);
     m.bus.periph.wifi_mac.air.attach(Some(VirtualAp::new(ApConfig::parse("").unwrap(), false)), None);
     m
 }

@@ -18,6 +18,9 @@ being [riscv-rv32](../../core/riscv-rv32); the devices are in the
 
 ## Known discrepancies
 
+- Not modelled: the ADC's DMA mode, dedicated GPIO, GP-SPI slaves, HMAC and DS, memory protection,
+  TWAI. An SPI transfer takes no time. A software reset of the CPU restarts the peripherals too,
+  where silicon keeps them.
 - BLE: the controller is the S3's, with [its
   discrepancies](../esp32s3/README.md#known-discrepancies).
 
@@ -26,6 +29,9 @@ being [riscv-rv32](../../core/riscv-rv32); the devices are in the
 Evidence by [level](../../../CONTRIBUTING.md#evidence-levels); risks in
 [docs/risks.md](../../../docs/risks.md):
 
+- E5 (manual, nightly): ESP-IDF's on-target tests ([idf-tests.py](../../../scripts/idf-tests.py)) of
+  the drivers, FreeRTOS, interrupts, watchdogs and sleep; what fails and why is in its
+  [expected.toml](../../../scripts/idf-tests/expected.toml).
 - E5 (manual): lockstep with eager device time on four C3 boards
   ([jit.md](../../../docs/jit.md#device-time-on-the-risc-v-buses)), the Kevin C3 among them.
 - E5 (manual): every proof of this SoC repeats byte for byte, as a branch and from a snapshot

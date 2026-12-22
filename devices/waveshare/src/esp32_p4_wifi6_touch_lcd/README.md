@@ -118,7 +118,7 @@ Pins with more than one use, by the class of `scripts/pinshare.py` that explains
 | lcd (esp32-p4-wifi6-touch-lcd-7) | ili9881c | dsi |  | reset gpio27, active low; backlight GPIO26 |
 | lcd (esp32-p4-wifi6-touch-lcd-8, esp32-p4-wifi6-touch-lcd-10.1) | jd9365 | dsi |  | reset gpio27, active low; backlight GPIO26 |
 | lcd (esp32-p4-wifi6-touch-lcd-4.3) | st7701s | dsi |  | reset gpio27, active low; backlight gpio26, active low |
-| lcd (esp32-p4-wifi6-touch-lcd-5) | hx8394 | dsi |  | reset gpio27, active low; backlight GPIO26 |
+| lcd (esp32-p4-wifi6-touch-lcd-5) | hx8394 | dsi |  | reset gpio27; backlight GPIO26 |
 | lcd (esp32-p4-wifi6-touch-lcd-7b) | ek79007 | dsi |  | reset gpio33, active low; backlight gpio32, active low |
 | touch | gt911 | i2c | 0x5d / 0x14 |  |
 | codec | es8311 | i2c | 0x18 |  |

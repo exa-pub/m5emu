@@ -101,7 +101,7 @@ pub struct SarAdc {
 }
 impl SarAdc {
     pub fn new(c6: bool, cpu_hz: u64) -> Self {
-        Self { analog: AnalogInputs::new(cpu_hz), now_cycles: 0, c6, c5: false, ram: RegRam::new(), raw: 0 }
+        Self { analog: AnalogInputs::new(cpu_hz).within_range(c6), now_cycles: 0, c6, c5: false, ram: RegRam::new(), raw: 0 }
     }
     /// The C5's controller. Its voltage curve is taken to be the C6's (a guess: the C5's
     /// curve-fitting coefficients are not in this model).

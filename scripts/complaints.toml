@@ -40,7 +40,7 @@ why = "The panel driver on its own init table and on calls the controller has no
 
 [[complaint]]
 class = "silicon"
-match = ["^wifi:(\\(|<|ACK_TAB|CTS_TAB|WDEV|MODEM_SYSCON|Haven't to connect|Password length matches|11ax/11ac mode|sta_scan: STA is connecting)", "^slave_wifi_std: ", "^ehcp_(wifi_rpc|event_client): ", "^slave_rpc:( +| set band)", "^H_SDIO_DRV: Reset slave", "^eh_sdio: Reset co-processor", "^wifi station: connect to the AP fail", "^BLE_INIT: BLE modem sleep is enabled"]
+match = ["^wifi:(\\(|<|ACK_TAB|CTS_TAB|WDEV|MODEM_SYSCON|Haven't to connect|Password length matches|11ax/11ac mode|sta_scan: STA is connecting)", "^slave_wifi_std: ", "^ehcp_(wifi_rpc|event_client): ", "^slave_rpc:( +| set band)", "^H_SDIO_DRV: Reset", "^eh_sdio: Reset co-processor", "^wifi station: connect to the AP fail", "^BLE_INIT: BLE modem sleep is enabled"]
 why = "The Wi-Fi library and ESP-Hosted report settings at the warning level. https://github.com/espressif/esp-idf/issues/19168, https://github.com/78/xiaozhi-esp32/issues/2446"
 
 [[complaint]]
@@ -50,7 +50,7 @@ why = "ESP-IDF's supplicant, told that a transition is over, clears the BSSID it
 
 [[complaint]]
 class = "silicon"
-match = ["^(H_API|H_SDIO_DRV|transport|sdio_wrapper): .*(link not yet up|Version mismatch|Upgrade co-proc)", "^transport: Version mismatch", "^eh_init_evt: major version mismatch", "^eh_init_evt: Missing SDIO_MODE", "^rpc_rsp: Hosted RPC_Resp", "^slave_ctrl: req_wifi_sta_get_ap_info", "^slave_rpc: No SSID configured", "Read Wireless firmware version failed"]
+match = ["^(H_API|H_SDIO_DRV|transport|sdio_wrapper): .*(link not yet up|Version mismatch|Upgrade co-proc)", "^transport: Version mismatch", "^eh_init_evt: major version mismatch", "^eh_init_evt: Missing SDIO_MODE", "^rpc_rsp: Hosted RPC_Resp", "^slave_ctrl: (req_wifi_sta_get_ap_info|set band_mode)", "^slave_rpc: No SSID configured", "Read Wireless firmware version failed"]
 why = "The host's and the co-processor's ESP-Hosted releases differ, or the host asks before the link is up or associated. https://github.com/esphome/esp-hosted-firmware/issues/26"
 
 [[complaint]]
@@ -65,7 +65,7 @@ why = "ESPHome's notices on its own scheduling, build options and components wai
 
 [[complaint]]
 class = "silicon"
-match = ["^EmojiCollection: Emoji not found", "^Assets: ", "^Display: ", "^CompactWifiBoard: Unknown emotion", "^CircularStrip: Unknown led strip event", "^Expression_(op|load): ", "^EmoteDisplay: emotion", "^AudioCodec: (Set|Audio codec starting)", "^AudioService: .* task stopped", "^Application: (Alert|Assets partition is disabled|Protocol not initialized)", "^WifiManager: Config AP already active", "^magiclick_2p5: PCB Version", "^WaveshareC5TouchLcd35: "]
+match = ["^EmojiCollection: Emoji not found", "^Assets: ", "^Display: ", "^CompactWifiBoard: Unknown emotion", "^CircularStrip: Unknown led strip eve", "^Expression_(op|load): ", "^EmoteDisplay: emotion", "^AudioCodec: (Set|Audio codec starting)", "^AudioService: .* task stopped", "^Application: (Alert|Assets partition is disabled|Protocol not initialized)", "^WifiManager: Config AP already active", "^magiclick_2p5: PCB Version", "^WaveshareC5TouchLcd35: "]
 why = "xiaozhi logs its screen, sound and assets at the warning level, and its asset packs lack some names it asks for. https://github.com/78/xiaozhi-esp32/issues/2447, https://github.com/78/xiaozhi-esp32/issues/2041"
 
 [[complaint]]

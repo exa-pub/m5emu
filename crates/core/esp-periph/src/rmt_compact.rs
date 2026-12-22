@@ -51,6 +51,7 @@ impl Device for RmtCompact {
     fn read(&mut self, off: u32) -> u32 {
         match Self::map(off) {
             Some(o @ 0x70..=0x78) => to_compact(self.rmt.read(o)),
+            Some(0xc4) => { let v = self.rmt.read(0xc4); v & 3 | v >> 2 & 4 }         // TX_SIM_EN is bit 2 here, 4 there
             Some(o) => self.rmt.read(o),
             None => self.ram.fallback_read(off),
         }
@@ -58,6 +59,7 @@ impl Device for RmtCompact {
     fn write(&mut self, off: u32, v: u32) -> WriteEffect {
         match Self::map(off) {
             Some(o @ (0x78 | 0x7c)) => self.rmt.write(o, from_compact(v)),
+            Some(0xc4) => self.rmt.write(0xc4, v & 3 | (v & 4) << 2),
             Some(o) => self.rmt.write(o, v),
             None => self.ram.fallback_write(off, v),
         }

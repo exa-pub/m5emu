@@ -46,6 +46,12 @@ impl SocBus {
         if c.int_raw != int_before { self.irq_dirty = true; }
         let pin = self.pad_for_output(SIG_SD[port]);
         if pin.is_some() { self.i2s_pins(port, true); }
+        for to in 0..3 {
+            if !self.periph.gpio.loops(SIG_SD[to], SIG_SD[port]) { continue; }
+            let r = &self.periph.i2s[to];
+            let want = if r.rx_running() { r.rx_slots() as usize } else { 0 };
+            self.i2s_loop.send(&self.periph.i2s[port], &bytes, to, want);
+        }
         esp_soc::audio::i2s_transmit(&mut self.periph.i2s[port], &bytes, pin, &mut *self.board, &mut self.pwm.speaker, self.cycles);
     }
 
@@ -56,7 +62,8 @@ impl SocBus {
         let Some(ch) = self.periph.ahb_dma.inner.gdma.in_channel_for(3 + port as u32) else { return };
         let pin = self.pad_for_input(SIG_SD[port]);
         if pin.is_some() { self.i2s_pins(port, false); }
-        let wire = pin.and_then(|pin| self.board.i2s_input(pin, rate, slots, frames)).unwrap_or_else(|| vec![0; frames * slots as usize]);
+        let looped = (0..3).any(|from| self.periph.gpio.loops(SIG_SD[port], SIG_SD[from]));
+        let wire = if looped { self.i2s_loop.receive(port, frames * slots as usize) } else { pin.and_then(|pin| self.board.i2s_input(pin, rate, slots, frames)).unwrap_or_else(|| vec![0; frames * slots as usize]) };
         let data = self.periph.i2s[port].rx_pack(&wire);
         self.scatter_in(ch, &data, eof);
         self.irq_dirty = true;

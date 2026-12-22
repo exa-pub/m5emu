@@ -263,6 +263,11 @@ impl Gpio {
         let pin = if from < self.pins as u32 { from as u8 } else { 0xff };
         Some((pin, sel & invert != 0))
     }
+    /// Whether input signal `input` comes, not inverted, from a pad that output signal `output`
+    /// drives: a peripheral looped back to itself or to another.
+    pub fn loops(&self, input: u32, output: u32) -> bool {
+        self.input_route(input).is_some_and(|(pin, invert)| !invert && pin < self.pins && self.func_out_sel[pin as usize] & (self.output_mask * 2 + 1) == output)
+    }
     /// The level of peripheral input signal `sig` as the GPIO matrix routes it; `None` as in
     /// `input_route`.
     pub fn input_level(&self, sig: u32) -> Option<bool> {
