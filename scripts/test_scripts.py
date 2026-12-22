@@ -114,6 +114,42 @@ class Pictures(unittest.TestCase):
         self.assertEqual(regress.verdict(blank, blank, {"blank": True})[0], [])
         self.assertTrue(regress.verdict(blank, blank, {})[0])
 
+    # a cross in the middle, a small mark in one corner: 1.2 % of the pixels, far below any limit
+    MARKED = picture(96, 54, BLACK, [(28, 25, 68, 29, WHITE), (46, 7, 50, 47, WHITE), (4, 4, 12, 8, RED)])
+
+    def test_a_damaged_screen_within_the_limits_fails(self):
+        golden = self.MARKED
+        self.assertEqual(regress.verdict(golden, golden, {})[0], [])
+        self.assertEqual(regress.blind_to(golden, {}), [])
+        for name, damage in regress.DAMAGES.items():
+            got = damage(golden)
+            if "shifted" not in name:
+                diff, (tol, pix) = regress.compare(got, golden), regress.limits(golden, {})
+                self.assertTrue(diff[0] <= tol and diff[1] <= pix, name)
+                self.assertIn(f"screen is no nearer to its golden than to it {name}", regress.verdict(got, golden, {})[0])
+            self.assertTrue(regress.verdict(got, golden, {})[0], name)
+
+    def test_what_differs_elsewhere_does_not_count_for_a_damaged_golden(self):
+        # a mark that comes and goes in the middle, as wide as the one that tells
+        w, h, rows = self.MARKED
+        got = w, h, [r if not 12 <= y < 16 else r[:3 * 40] + bytes(WHITE) * 16 + r[3 * 56:] for y, r in enumerate(rows)]
+        self.assertGreater(regress.compare(got, self.MARKED)[1], 0.005)
+        self.assertEqual(regress.verdict(got, self.MARKED, {})[0], [])
+
+    def test_a_pixel_to_the_side_is_the_same_picture(self):
+        self.assertEqual(regress.verdict(regress.shifted(self.MARKED, 1, 0), self.MARKED, {})[0], [])
+        self.assertEqual(regress.sides(regress.shifted(self.MARKED, 1, 0), self.MARKED, regress.shifted(self.MARKED, 1, 0)), (0, None))
+
+    def test_what_a_golden_cannot_tell(self):
+        centred = picture(96, 54, BLACK, [(28, 10, 68, 14, WHITE)])
+        self.assertEqual(regress.blind_to(centred, {}), ["mirrored", "with red and blue swapped"])
+        self.assertEqual(regress.blind_to(centred, {"qr": "x"}), ["with red and blue swapped"])
+        self.assertEqual(regress.verdict(regress.mirrored(centred), centred, {})[0], [])
+        self.assertEqual(regress.blind_to(picture(96, 54, RED), {}), [n for n in regress.DAMAGES if n != "with red and blue swapped"])
+        self.assertEqual(regress.blindness([("a", ["mirrored"]), ("a", []), ("b", ["mirrored"])]),
+                         ["2 of 3 goldens are the same mirrored; 1 of 2 devices have no other"])
+        self.assertEqual(regress.shifted(centred, 5, 8), picture(96, 54, BLACK, [(33, 18, 73, 22, WHITE)]))
+
     def test_sizes_that_differ_fail(self):
         problems, diff = regress.verdict(picture(96, 72, WHITE), TEXT, {})
         self.assertIsNone(diff)
@@ -157,6 +193,26 @@ class ScrollingLines(unittest.TestCase):
         self.assertEqual(regress.turned(golden), self.screen(1000))
         self.assertEqual(regress.scrolled(pics, golden, {})[0], [])
         self.assertTrue(regress.scrolled([(w, h, rows[::-1]) for w, h, rows in pics], golden, {})[0])
+
+    def test_a_line_half_like_its_own_mirror_image(self):
+        # letters of the same height at the same pace, one in five of them wider: of the mirrored
+        # line some moment has more than half right, which was once enough
+        def line(at):
+            marks = [((x * 7 - at) % 140 - 7, 6 if x % 5 == 0 else 3 + x % 5 % 2) for x in range(20)]
+            return picture(96, 54, BLACK, [(max(0, x), 20, min(96, x + n), 28, WHITE) for x, n in marks if 0 < x + n and x < 96])
+        pics, golden = [line(at) for at in range(0, 150, 2)], line(1000)
+        wrong = regress.mirrored(golden)
+        band = lambda pic: (96, 8, pic[2][20:28])
+        self.assertLess(min(regress.near(band(q), band(wrong)) for q in pics), regress.content(band(wrong)) / 2)
+        self.assertEqual(regress.scrolled(pics, golden, {})[0], [])
+        self.assertIn("mirrored", "".join(regress.scrolled(pics, wrong, {})[0]))
+        self.assertIn("upside down", "".join(regress.scrolled([regress.turned(q) for q in pics], regress.turned(wrong), {})[0]))
+
+    def test_a_still_part_that_is_mirrored_under_a_line_that_is_not(self):
+        # each part answers for itself
+        golden, still = self.screen(1000), lambda pic: regress.mirrored(pic)[2][8:46]
+        pics = [(w, h, rows[:8] + still((w, h, rows)) + rows[46:]) for w, h, rows in (self.screen(at) for at in range(150))]
+        self.assertTrue(regress.scrolled(pics, golden, {})[0])
 
     def test_a_screen_that_mostly_moves_is_no_scrolling_line(self):
         self.assertIsNone(regress.scrolled([picture(96, 54, BLACK), picture(96, 54, WHITE)], self.screen(0), {})[0])

@@ -9,6 +9,7 @@ tests/golden/<device>/<name>.png and the lines it must print.
     python3 scripts/regress.py --soc esp32s3 -j 2  # by SoC, two runs at a time
     python3 scripts/regress.py --update esp32-s3-box-3/xiaozhi   # write a golden anew
     python3 scripts/regress.py --list              # what would run
+    python3 scripts/regress.py --blind             # what the goldens cannot tell (runs nothing)
 
 Firmware. It is looked for in $M5EMU_FIRMWARE_DIR (default firmware/) as
 <vendor>/<family>/<file>, where `sh scripts/fetch-firmware.sh <family>` puts it; a zip archive
@@ -41,6 +42,13 @@ Verdict. It is strict, so that a proof fails when what it claims breaks:
       for up to 30 s from a snapshot, a picture every 43 ms; each band of rows that move (at most two
       thirds of the screen) must be the golden's at some moment, give or take a pixel to the side, and
       the still rows must be the golden's, a band to half of its own content;
+    - within those limits the screen must also be nearer to its golden than to the golden mirrored,
+      upside down, turned by half, with red and blue swapped, or shifted by a twelfth of its longer
+      side: judged by the pixels the two differ in, give or take one to the side (the still rows and
+      each band that scrolls on their own; a shift along the band is only its phase). A golden that
+      such damage leaves as it is, in all but 0.1 % of its pixels, cannot tell: --blind lists these,
+      and the end of a run counts them. Goldens come from runs of this emulator, so this keeps a
+      screen as it is; that it was right when it was recorded is for whoever looked at it;
     - `qr` is the text of a QR code the screen shows, read from the screenshot (scripts/qr.py): it
       reads only from a picture that is not mirrored, whole and in true colours;
     - scripted inputs come at or after the proof's `boot`.
@@ -114,6 +122,9 @@ SCROLL_STEP = 0.043   # and at which moments (s): not a multiple of a frame's ti
                       # may show a frame half sent
 CONTENT = 0.005       # a picture whose pixels differ from its dominant colour or from black by
                       # more than DIFF in less than this share of them shows nothing: blank
+MARGIN = 0.1          # by how much nearer a screen must be to its golden than to a damaged one: a
+                      # share of the pixels that tell the two apart, or of a band's difference
+TELLS = 0.001         # a golden and a damaged one that differ in less of their pixels are the same
 PROOF_FIELDS = {"device", "name", "seconds", "boot", "script", "args", "coprocessor", "elf", "console", "log", "absent",
                 "screen", "blank", "qr", "resets", "tolerance", "pixels", "scroll", "notes"}
 # A scripted input the board or the world would not take (a key it does not have).
@@ -337,19 +348,25 @@ def moving(pics):
     return bands
 
 
+def unlike(a, b):
+    """The places where two rows differ, where a pixel may also be its neighbour to the left or
+    right: scaled down, the same text at a place between two pixels gives other ones."""
+    if a == b:
+        return set()
+    n = len(a)
+    far = lambda r, i, s, j: any(abs(r[i + k] - s[j + k]) > DIFF for k in range(3))
+    places = set()
+    for i in range(0, n, 3):
+        if a[i:i + 3] != b[i:i + 3] and far(a, i, b, i):
+            beside = [j for j in (i - 3, i + 3) if 0 <= j < n]
+            if all(far(a, i, b, j) for j in beside) or all(far(b, i, a, j) for j in beside):
+                places.add(i)
+    return places
+
+
 def near(a, b):
-    """The share of pixels of two pictures of a scrolling line that differ, where a pixel may
-    also be its neighbour to the left or right: scaled down, the same text at a place between
-    two pixels gives other ones."""
-    w, h, _ = a
-    far = lambda r, x, s, y: any(abs(r[3 * x + k] - s[3 * y + k]) > DIFF for k in range(3))
-    differ = 0
-    for ra, rb in zip(a[2], b[2]):
-        for x in range(w):
-            if far(ra, x, rb, x):
-                beside = [y for y in (x - 1, x + 1) if 0 <= y < w]
-                differ += all(far(ra, x, rb, y) for y in beside) or all(far(rb, x, ra, y) for y in beside)
-    return differ / (w * h)
+    """The share of pixels of two pictures of a scrolling line that differ (`unlike`)."""
+    return sum(len(unlike(ra, rb)) for ra, rb in zip(a[2], b[2])) / (a[0] * a[1])
 
 
 def turned(pic):
@@ -358,36 +375,128 @@ def turned(pic):
     return h, w, [b"".join(r[3 * x:3 * x + 3] for r in rows) for x in range(w)]
 
 
+def shifted(pic, x, y):
+    """A picture moved to the right and down, what leaves it coming in at the other side."""
+    w, h, rows = pic
+    rows = [r[3 * (w - x % w):] + r[:3 * (w - x % w)] for r in rows]
+    return w, h, rows[h - y % h:] + rows[:h - y % h]
+
+
+def mirrored(pic):
+    return pic[0], pic[1], [b"".join(r[i:i + 3] for i in range(len(r) - 3, -1, -3)) for r in pic[2]]
+
+
+def upside_down(pic):
+    return pic[0], pic[1], pic[2][::-1]
+
+
+def swapped(pic):
+    return pic[0], pic[1], [b"".join(r[i:i + 3][::-1] for i in range(0, len(r), 3)) for r in pic[2]]
+
+
+# What a wrong setting of a panel does to its picture.
+DAMAGES = {
+    "mirrored": mirrored,
+    "upside down": upside_down,
+    "turned by half": lambda pic: mirrored(upside_down(pic)),
+    "with red and blue swapped": swapped,
+    "shifted up": lambda pic: shifted(pic, 0, -THUMB // 12),
+    "shifted down": lambda pic: shifted(pic, 0, THUMB // 12),
+    "shifted left": lambda pic: shifted(pic, -THUMB // 12, 0),
+    "shifted right": lambda pic: shifted(pic, THUMB // 12, 0),
+}
+
+
+def sides(got, golden, other):
+    """Whether a picture is its golden or another: (the pixels that tell the two apart, the share
+    of them that are the golden's less the share that are the other's). None when none do."""
+    tell = votes = 0
+    for g, want, wrong in zip(got[2], golden[2], other[2]):
+        places = unlike(want, wrong)
+        if places:
+            tell += len(places)
+            votes += len(places & unlike(g, wrong)) - len(places & unlike(g, want))
+    return tell, votes / tell if tell else None
+
+
+def mistaken(got, golden, others, size):
+    """The damaged goldens a picture is as near to as to its golden, but for those that hardly
+    differ from it; the pictures are all or a part of one of `size` pixels."""
+    judged = ((name, *sides(got, golden, other)) for name, other in others.items())
+    return [name for name, tell, side in judged if tell >= TELLS * size and side < MARGIN]
+
+
+def damaged(golden):
+    return {name: damage(golden) for name, damage in DAMAGES.items()}
+
+
+def blind_to(golden, p):
+    """The damages a proof does not see in its golden. A QR code it reads is not mirrored."""
+    size = golden[0] * golden[1]
+    return [name for name, other in damaged(golden).items() if sides(golden, golden, other)[0] < TELLS * size
+            and not ("qr" in p and name in ("mirrored", "upside down"))]
+
+
+def blindness(judged):
+    """A line for every damage some of these goldens do not show, from (device, `blind_to`)."""
+    lines, devices = [], {d for d, _ in judged}
+    for name in DAMAGES:
+        blind = sum(name in names for _, names in judged)
+        if blind:
+            dark = len(devices - {d for d, names in judged if name not in names})
+            lines.append(f"{blind} of {len(judged)} goldens are the same {name}; {dark} of {len(devices)} devices have no other")
+    return lines
+
+
 def scrolled(pics, golden, p):
     """`scrolled_rows` on the picture, or on its columns when those are what moves."""
-    found = scrolled_rows(pics, golden, p)
-    if found[0] is None and pics[0][:2] == golden[:2]:
-        problems, diff, whole = scrolled_rows([turned(q) for q in pics], turned(golden), p)
+    if pics[0][:2] != golden[:2]:
+        return None, None, None
+    others = damaged(golden)
+    found = scrolled_rows(pics, golden, p, others, ("shifted left", "shifted right"))
+    if found[0] is None:
+        problems, diff, whole = scrolled_rows([turned(q) for q in pics], turned(golden), p,
+                                              {name: turned(other) for name, other in others.items()}, ("shifted up", "shifted down"))
         found = problems, diff, whole and turned(whole)
     return found
 
 
-def scrolled_rows(pics, golden, p):
+def scrolled_rows(pics, golden, p, others, along):
     """The verdict on a screen with lines that scroll, from pictures of many moments of one run:
     (problems, the still rows' difference, the picture judged). Every band of rows that move is
     taken whole from the moment it is most like the golden's; the still rows and each band must
-    pass on their own, so that a line does not make up for what the rest lacks. (None, None,
-    None) when nothing moves or more than two thirds of the rows do: no line that scrolls."""
+    pass on their own, so that a line does not make up for what the rest lacks, and be nearer to
+    the golden's than to those of the `others` (a band at its best moment for each, and not told
+    from one shifted `along`). (None, None, None) when nothing moves or more than two thirds of the
+    rows do: no line that scrolls."""
     w, h, rows = pics[0]
-    bands = moving(pics) if (w, h) == golden[:2] else []
+    bands = moving(pics)
     if not 0 < sum(b - a for a, b in bands) <= h * 2 / 3:
         return None, None, None
     rows, still = list(rows), [y for y in range(h) if not any(a <= y < b for a, b in bands)]
-    got, want = ((w, len(still), [r[y] for y in still]) for r in (rows, golden[2]))
+    part = lambda pic: (w, len(still), [pic[2][y] for y in still])
+    got, want = part(pics[0]), part(golden)
     diff, (tol, pix) = compare(got, want), limits(want, p)
     problems = [f"the still rows differ: mean {diff[0]:.1f}, {diff[1]:.1%} of pixels (max {pix:.1%})"] if diff[0] > tol or diff[1] > pix else []
+    found = []
     for a, b in bands:
-        want = (w, b - a, golden[2][a:b])
-        least, best = min(((near((w, b - a, q[2][a:b]), want), k) for k, q in enumerate(pics)))
+        band = lambda pic: (w, b - a, pic[2][a:b])
+        want = band(golden)
+        least, best = min((near(band(q), want), k) for k, q in enumerate(pics))
         rows[a:b] = pics[best][2][a:b]
         # half of the text right, as for a whole picture; `pixels` is a share of one
         if least > content(want) / 2:
             problems.append(f"rows {a}-{b - 1} differ at every moment, at best {least:.1%} of pixels (max {content(want) / 2:.1%})")
+        found.append((a, b, band, least))
+    if not problems:
+        problems += [f"the still rows are no nearer to the golden's than to it {name}"
+                     for name in mistaken(got, part(golden), {name: part(other) for name, other in others.items()}, w * h)]
+        for a, b, band, least in found:
+            for name, other in others.items():
+                if name not in along and band(other)[2] != band(golden)[2]:
+                    wrong = min(near(band(q), band(other)) for q in pics)
+                    if max(least, wrong) >= CONTENT and wrong - least < MARGIN * max(least, wrong):
+                        problems.append(f"rows {a}-{b - 1} are no nearer to the golden's ({least:.1%} of pixels differ) than to it {name} ({wrong:.1%})")
     return problems, diff, (w, h, rows)
 
 
@@ -437,6 +546,9 @@ def verdict(got, golden, p):
         problems.append(f"screen is blank ({content(got):.1%} of its pixels differ from one colour)")
     if diff[0] > tol or diff[1] > pix:
         problems.append(f"screen differs: mean {diff[0]:.1f} (max {tol}), {diff[1]:.1%} of pixels (max {pix:.1%})")
+    if not problems:
+        problems += [f"screen is no nearer to its golden than to it {name}"
+                     for name in mistaken(got, golden, damaged(golden), golden[0] * golden[1])]
     return problems, diff
 
 
@@ -575,6 +687,7 @@ def check(p, args, run, code, out, r, v=None):
             got = thumbnail(*read_png(shot))
             write_png(out / f"{p['name']}.thumb.png", *got)
             bad, diff = verdict(got, read_png(golden), p)
+            r["blind"] = blind_to(read_png(golden), p)
             # a dead screen has nothing that scrolls, and a run that went wrong otherwise fails anyway
             if bad and diff and p.get("scroll") and not problems and content(got) >= CONTENT:
                 left = None
@@ -1064,6 +1177,8 @@ def main():
     ap.add_argument("--update", action="store_true", help="write the goldens of the selected proofs from this run (those that pass otherwise)")
     ap.add_argument("--strict", action="store_true", help="a proof whose firmware is missing, or whose firmware complains of something unexplained, fails")
     ap.add_argument("--list", action="store_true", help="list the selected proofs and their firmware, and exit")
+    ap.add_argument("--blind", action="store_true", help="list the selected proofs whose golden is the same mirrored, upside down, turned, "
+                    "shifted or with red and blue swapped, so that they do not prove it, and exit")
     ap.add_argument("--branch", choices=("auto", "always", "never"), default="auto",
                     help="boot a firmware's proofs once and branch them (auto: where it has more than one; always; never)")
     ap.add_argument("--snapshots", metavar="DIR", help="keep each firmware's boot as a snapshot in DIR and start from it when this binary has saved it")
@@ -1074,6 +1189,8 @@ def main():
     ap.add_argument("--points", type=int, default=1, help="with --twice snapshot: random snapshot times per proof (default 1)")
     ap.add_argument("--twice-seed", default="1", help="with --twice snapshot: the seed of the random times (default 1)")
     args = ap.parse_args()
+    if args.blind and args.update:
+        sys.exit("--blind runs nothing: not with --update")
     if args.coverage and (args.snapshots or args.mutate or args.twice):
         sys.exit("--coverage needs whole runs: not with --snapshots, --mutate or --twice")
     if args.twice and (args.update or args.snapshots):
@@ -1086,6 +1203,14 @@ def main():
         for p in chosen:
             have = "" if image_path(p["vendor"], p["family"], p["file"], p["format"]).exists() else "  (firmware missing)"
             print(f"{p['device']:32} {p['name']:16} {p['seconds']:>5}s  {p['firmware']}{have}")
+        return
+    if args.blind:
+        found = [(p, GOLDEN / p["device"] / f"{p['name']}.png") for p in chosen if p.get("screen", True)]
+        found = [(p, blind_to(read_png(golden), p)) for p, golden in found if golden.exists()]
+        for p, names in found:
+            if names:
+                print(f"{p['device']}/{p['name']}: {', '.join(names)}")
+        print("\n" + "\n".join(blindness([(p["device"], names) for p, names in found])))
         return
     args.bin = args.bin or find_bin()
     if not args.bin or not args.bin.exists():
@@ -1136,6 +1261,8 @@ def main():
         print(f"\n{len(kinds)} complaints not explained in {complaints.LIST.relative_to(ROOT)}:")
         for c, where in sorted(kinds.items(), key=lambda x: -len(x[1])):
             print(f"  {len(where):4}  {c}  [{where[0]}]")
+    if blind := blindness([(r["device"], r["blind"]) for r in results if "blind" in r]):
+        print("\nwhat these proofs do not tell (--blind lists them):\n  " + "\n  ".join(blind))
     print(f"\n{counts['pass']} passed, {counts['FAIL']} failed, {counts['missing']} skipped (firmware missing); "
           f"{time.monotonic() - start:.0f} s wall, {sum(r['wall'] for r in results):.0f} s of runs"
           + ("; goldens updated" if args.update else ""))
