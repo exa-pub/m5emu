@@ -775,7 +775,7 @@ fn run_on<C: Chip>(mut o: Options, device: board_kit::Device) -> Result<(), Stri
             std::fs::write(file, bytes).map_err(|e| format!("{file}: {e}"))?;
         }
     }
-    m.drain_console();   // nothing new: the partial lines still held back
+    m.flush_console();
     let speaker = m.finish_speaker();
     if let Some(path) = &o.pcap { world::capture::finish().map_err(|e| format!("--pcap {path}: {e}"))?; }
     let report = m.bus.report();

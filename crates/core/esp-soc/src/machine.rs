@@ -39,6 +39,9 @@ pub static CONSOLE_BYTES: std::sync::atomic::AtomicU64 = std::sync::atomic::Atom
 /// per-source backlogs the web UI replays to a late client, and what goes to stdout.
 /// `Console::all` grows to this many bytes, then drops all but its last half.
 pub const CONSOLE_KEPT: usize = 1 << 20;
+/// How long a console stays silent before the start of a line it wrote is printed, in emulated
+/// milliseconds: far more than between two bytes at any baud a console uses, or a scheduler tick.
+const CONSOLE_QUIET_MS: u64 = 50;
 
 #[derive(emu_snap::Snap)]
 pub struct Console {
@@ -52,8 +55,11 @@ pub struct Console {
     pub capture: bool,
     /// per stream (USB, UART0, UART1, UART2), the start of a line not yet printed: stdout gets
     /// whole lines, so that two consoles a firmware writes the same text to at different paces do
-    /// not cut into each other's lines; a stream that falls quiet has its partial line printed
+    /// not cut into each other's lines; a stream quiet for `CONSOLE_QUIET_MS` (a prompt) has its
+    /// partial line printed
     pub pending: [Vec<u8>; 4],
+    /// the cycle each stream last had something
+    pub heard_at: [u64; 4],
 }
 
 /// Host actions scheduled at emulated times (`--script`, and the UI's encoder detents).
@@ -269,7 +275,7 @@ impl<S: Soc> Machine<S> {
             exceptions: 0, interrupts: 0, irq_hist: vec![[0; 32]; S::CORES],
             script: Script { events: Vec::new(), pos: 0, log: true, knob_next: 0, uart0_seen: Vec::new(), wait_mark: None, ended: false }, max_cycles: u64::MAX,
             ambient: Default::default(), ambient_phase: 0, ambient_missing: Vec::new(),
-            console: Console { all: Vec::new(), usb: Vec::new(), uart0: Vec::new(), mask: 3, prefix: false, capture: false, pending: Default::default() },
+            console: Console { all: Vec::new(), usb: Vec::new(), uart0: Vec::new(), mask: 3, prefix: false, capture: false, pending: Default::default(), heard_at: [0; 4] },
             camera_input: None, web: None, power_at: 0, ws: WebState { pressed: HashMap::new(), held: Vec::new(), last_push_cycles: 0, push_interval: 0, uart0_sent: 0, ring_updates: 0, grid_updates: Vec::new(), px_pending: 0, px_sent: 0, px_deferred: false, cam_pushed: u64::MAX, cam_sent: false },
             rt: Realtime { enabled: false, wall_start: None, last_check: 0, behind: 0.0, resyncs: 0, speed: None, speed_mark: None, log: false, log_last: None, log_insns: (0, 0) },
             debug_rom: false, rom_ram_init: Vec::new(), cost: None, model_accesses: Vec::new(), approximate_jit_timing: None, approximate_jit_frontiers: false, model_ready_at: vec![0; S::CORES], model_stop: None, model_attach_error: None,
@@ -502,16 +508,21 @@ impl<S: Soc> Machine<S> {
     }
 
     // ------------------------------------------------------------------ console
-    pub fn drain_console(&mut self) {
+    pub fn drain_console(&mut self) { self.drain_streams(false); }
+    /// The run is over: print the lines held back unfinished too.
+    pub fn flush_console(&mut self) { self.drain_streams(true); }
+    fn drain_streams(&mut self, end: bool) {
         use std::io::Write;
         let streams = self.bus.console_take();
         let mut o = std::io::stdout();
         let (mask, prefix, capture) = (self.console.mask, self.console.prefix, self.console.capture);
-        let mut emit = |bit: u32, tag: &str, d: Vec<u8>, all: &mut Vec<u8>, pending: &mut Vec<u8>| {
+        let now = self.bus.cycles();
+        let mut emit = |bit: u32, tag: &str, d: Vec<u8>, all: &mut Vec<u8>, pending: &mut Vec<u8>, heard_at: &mut u64| {
+            if !d.is_empty() { *heard_at = now; }
             all.extend_from_slice(&d);
             if mask & bit == 0 || capture { return; }
             // whole lines only, while the stream keeps writing; what is left waits for its end
-            let quiet = d.is_empty();
+            let quiet = end || now.saturating_sub(*heard_at) >= S::CPU_HZ / 1000 * CONSOLE_QUIET_MS;
             pending.extend_from_slice(&d);
             let cut = if quiet || pending.len() > 4096 { pending.len() } else { pending.iter().rposition(|&b| b == b'\n').map_or(0, |p| p + 1) };
             if cut == 0 { return; }
@@ -534,7 +545,7 @@ impl<S: Soc> Machine<S> {
             }
             if let Some(w) = &self.web { if !d.is_empty() { w.send_text(&format!("{{\"t\":\"serial\",\"src\":\"{}\",\"data\":\"{}\"}}", src, crate::web::json_escape(&String::from_utf8_lossy(&d)))); } }
             let (bit, tag) = [(1, "[usb]  "), (2, "[uart0] "), (4, "[uart1] "), (4, "[uart2] ")][i];
-            emit(bit, tag, d, &mut self.console.all, &mut self.console.pending[i]);
+            emit(bit, tag, d, &mut self.console.all, &mut self.console.pending[i], &mut self.console.heard_at[i]);
         }
         // the end of everything printed, as the backlogs keep it: a long run does not grow without bound
         if self.console.all.len() > CONSOLE_KEPT { let cut = self.console.all.len() - CONSOLE_KEPT / 2; self.console.all.drain(..cut); }
