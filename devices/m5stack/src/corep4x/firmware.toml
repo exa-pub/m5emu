@@ -14,10 +14,10 @@ notes = "image: merged-binary.bin (11374509 bytes, sha256 6e2e24bc9599e37f..., m
 
 [[firmware.proof]]
 name = "xiaozhi"
-seconds = 8
+seconds = 11
 script = """
-7.0 touch 240 240 1
-7.1 touch 240 240 0
+9.5 touch 240 240 1
+9.6 touch 240 240 0
 """
 console = ["CST3530: CST3530 ID=0xCACA", "M5StackCoreP4X: Touch tap: toggling chat state", "M5PM1_I2C: M5PM1 initialized at address 0x6E", "M5IOE1_I2C: Device found at address 0x4F", "st7102: LCD ID: 71 02 00", "StateMachine: State: starting -> wifi_configuring"]
 log = ["audio out on GPIO3: ", "[emu] host speaker: ", " at 24000 Hz, peak -"]
