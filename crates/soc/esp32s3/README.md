@@ -20,7 +20,7 @@ in the [catalog](../../../docs/catalog.md).
 
 ## Known discrepancies
 
-- LEDC fades are not modelled: a pin whose duty is faded carries no PWM signal for the board.
+- A reset of the CPU alone keeps only the GPIOs, LEDC and MCPWM running, not every peripheral.
 - Reserved addresses of the peripheral bus (between the last register block and RTC FAST memory,
   and up to 0x6100_0000) read 0 and drop writes instead of raising an exception (a guess: the
   mask ROM polls a UART there when firmware set its console to none, and works on the chip).
@@ -30,11 +30,11 @@ in the [catalog](../../../docs/catalog.md).
   the pixel clock. An always-out data phase on a GDMA descriptor ring (the HUB75 drivers) streams
   at the pixel clock in steps of at least 512 words, so its descriptor interrupts come up to a
   step late, and with the channel stopped the lines are taken to hold.
+- Not modelled: TWAI, SPI slaves, the ADC's DMA mode.
 - PSRAM: the die answers only its own line mode's ID probe (quad read-ID 9Fh, octal
   mode-register read) when the part number in the device's description says which it is (R2:
   quad; R8, R8V, R16V: octal) or its `chip.psram` does; the other probe reads all ones (a guess at
   floating lines). A description that names neither answers both.
-- The octal flash of `flash = "octal"` devices answers MXIC's OPI commands.
 - A store to the mask ROM changes nothing and raises no exception (inferred from esp-dsp, which
   rewrites the ROM's FFT table on every S3).
 - Timing is estimated: the cost of a cache miss is derived from the SPI clock

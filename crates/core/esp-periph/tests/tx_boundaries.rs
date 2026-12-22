@@ -3,6 +3,7 @@ use esp_periph::{gpio::Gpio, i2s::I2s, rmt::{Rmt, RMT_MEM_WORDS}};
 #[test]
 fn gpio_rejects_every_nonexistent_input_without_mutating_state() {
     let mut gpio = Gpio::new();
+    gpio.record_pads(u64::MAX);
     let initial = gpio.input;
     for pin in 49..=u8::MAX {
         assert!(!gpio.set_input(pin, false));
@@ -180,7 +181,7 @@ fn rmt_counted_loops_raise_loop_interrupt_and_stop_when_enabled() {
     let mut rmt = Rmt::new(240_000_000);
     rmt.mem[0] = PULSE;
     rmt.write(0xa0, (3 << 9) | (1 << 19) | (1 << 21));
-    rmt.write(0x20, 1 | (1 << 3));
+    rmt.write(0x20, 1 | (1 << 3) | (1 << 8));
     rmt.tick(10000);
     assert!(!rmt.ch[0].running);
     assert_eq!(rmt.int_raw, 1 << 12);

@@ -11,6 +11,7 @@
 //! console that polls `txfifo_cnt` waits for the FIFO as on silicon.
 use std::collections::VecDeque;
 use crate::device::{Device, WriteEffect};
+use crate::fabric::{PadDevice, When};
 use crate::regram::RegRam;
 
 const RX_FIFO_SIZE: usize = 128;
@@ -36,12 +37,28 @@ pub struct UartLayout {
     pub rxfifo_rst: u32,
     /// STATUS rxfifo_cnt: mask of the field at bit 0
     pub rxfifo_cnt_mask: u32,
+    /// the baud detector: its enable (register, bit), LOWPULSE, HIGHPULSE, RXD_CNT, POSPULSE and
+    /// NEGPULSE, and the largest time they hold
+    pub autobaud: (u32, u32, [u32; 5], u32),
 }
 impl UartLayout {
-    pub const S3: UartLayout = UartLayout { thrhd_mask: 0x3ff, rxfifo_rst: 1 << 17, rxfifo_cnt_mask: 0x3ff };
-    pub const C3: UartLayout = UartLayout { thrhd_mask: 0x1ff, rxfifo_rst: 1 << 17, rxfifo_cnt_mask: 0x3ff };
-    pub const C6: UartLayout = UartLayout { thrhd_mask: 0xff, rxfifo_rst: 1 << 22, rxfifo_cnt_mask: 0xff };
+    pub const S3: UartLayout = UartLayout { thrhd_mask: 0x3ff, rxfifo_rst: 1 << 17, rxfifo_cnt_mask: 0x3ff, autobaud: (0x20, 1 << 27, [0x28, 0x2c, 0x30, 0x70, 0x74], 0xfff) };
+    pub const C3: UartLayout = UartLayout { thrhd_mask: 0x1ff, rxfifo_rst: 1 << 17, rxfifo_cnt_mask: 0x3ff, autobaud: (0x20, 1 << 27, [0x28, 0x2c, 0x30, 0x70, 0x74], 0xfff) };
+    pub const C6: UartLayout = UartLayout { thrhd_mask: 0xff, rxfifo_rst: 1 << 22, rxfifo_cnt_mask: 0xff, autobaud: (0x20, 1 << 27, [0x7c, 0x80, 0x84, 0x74, 0x78], 0xfff) };
 }
+
+/// The baud detector (AUTOBAUD_EN): counts the edges of the receive line and keeps the shortest
+/// low and high pulse and the shortest time between two rising and two falling edges, in ticks
+/// of the UART's clock.
+#[derive(Clone, Copy, emu_snap::Snap)]
+struct Autobaud {
+    on: bool,
+    /// what the five registers read
+    min: [u32; 5],
+    /// bus cycle of the last edge, the last rising and the last falling one
+    last: Option<u64>, rise: Option<u64>, fall: Option<u64>,
+}
+impl Autobaud { fn reset(on: bool, max: u32) -> Autobaud { Autobaud { on, min: [max, max, 0, max, max], last: None, rise: None, fall: None } } }
 
 // ------------------------------------------------------------------ UART
 #[derive(emu_snap::Snap)]
@@ -51,10 +68,13 @@ pub struct Uart {
     tx_clock: Option<(u64, u64)>,
     /// `Systimer` ticks until the bytes in the transmit FIFO have left, and each byte's share
     tx_busy: u64, tx_byte_ticks: u64,
+    autobaud: Autobaud,
+    /// bus cycles in a tick of the UART's clock, for the baud detector (three: 80 MHz of 240)
+    pub cycles_per_tick: u64,
 }
 impl Uart {
     pub fn new(layout: UartLayout) -> Self {
-        Uart { tx_out: Vec::new(), int_raw: INT_ALWAYS, int_ena: 0, layout, rx: VecDeque::new(), ram: RegRam::new(), tx_clock: None, tx_busy: 0, tx_byte_ticks: 0 }
+        Uart { tx_out: Vec::new(), int_raw: INT_ALWAYS, int_ena: 0, layout, rx: VecDeque::new(), ram: RegRam::new(), tx_clock: None, tx_busy: 0, tx_byte_ticks: 0, autobaud: Autobaud::reset(false, layout.autobaud.3), cycles_per_tick: 3 }
     }
     /// Transmission takes time from now on: `sclk_hz` is the UART's source clock after the
     /// chip's divider, `tick_hz` the rate of the `Systimer` clock domain the bus ticks it in.
@@ -128,6 +148,7 @@ impl Uart {
         (divisor != 0).then(|| (source * 16 / divisor) as u32)
     }
     pub fn read(&mut self, off: u32) -> u32 {
+        if let Some(i) = self.layout.autobaud.2.iter().position(|&o| o == off) { return self.autobaud.min[i]; }
         match off {
             0x0 => self.rx.pop_front().map(|b| b as u32).unwrap_or(0),
             0x4 => self.raw(),
@@ -139,6 +160,8 @@ impl Uart {
         }
     }
     pub fn write(&mut self, off: u32, v: u32) {
+        let (reg, bit, _, max) = self.layout.autobaud;
+        if off == reg && (v & bit != 0) != self.autobaud.on { if v & bit != 0 { self.autobaud = Autobaud::reset(true, max); } else { self.autobaud.on = false; } }
         match off {
             0x0 => {
                 self.tx_out.push(v as u8);
@@ -154,6 +177,27 @@ impl Uart {
     }
     pub fn irq(&self) -> bool { self.raw() & self.int_ena != 0 }
 }
+/// Input 0 is RXD, for the baud detector; the bytes themselves come through `host_input`.
+impl PadDevice for Uart {
+    fn needs(&self, _: u32) -> Option<u32> { self.autobaud.on.then_some(1 << 20) }
+    fn input(&mut self, _: u32, level: bool, When { at, .. }: When) {
+        let (per, max) = (self.cycles_per_tick.max(1), self.layout.autobaud.3);
+        let a = &mut self.autobaud;
+        if !a.on { return; }
+        let since = |t: Option<u64>| t.map_or(max, |t| ((at - t) / per).min(max as u64) as u32);
+        // a rising edge ends a low pulse; the first edge has none before it
+        let pulse = usize::from(!level);
+        a.min[pulse] = a.min[pulse].min(since(a.last));
+        a.min[2] = (a.min[2] + 1).min(0x3ff);
+        a.last = Some(at);
+        let same = if level { &mut a.rise } else { &mut a.fall };
+        let between = since(*same);
+        *same = Some(at);
+        let k = if level { 3 } else { 4 };
+        a.min[k] = a.min[k].min(between);
+    }
+}
+
 impl Device for Uart {
     fn read(&mut self, off: u32) -> u32 { Uart::read(self, off) }
     fn write(&mut self, off: u32, v: u32) -> WriteEffect { Uart::write(self, off, v); WriteEffect::NONE }

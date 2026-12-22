@@ -37,35 +37,18 @@ fn released_pad_resolves_output_pulls_and_interrupts() {
 }
 
 #[test]
-fn output_edges_only_queue_for_selected_matrix_inputs() {
-    for select in [0x40, 0x80] {
-        let mut gpio = esp_periph::Gpio::new();
-        gpio.input_select = select;
-        for pin in [4, 40] {
-            if select == 0x40 && pin == 40 { continue; }
-            let (out, enable) = if pin < 32 { (4, 0x24) } else { (0x10, 0x30) };
-            let bit = 1 << (pin % 32);
-            gpio.write(enable, bit);
-            gpio.write(out, bit);
-            assert!(gpio.input_changes.is_empty());
-            gpio.write(0x154, select | pin);
-            gpio.write(0x158, select | pin); // A second route must survive removal of the first.
-            gpio.write(0x154, 0x3c);
-            gpio.write(out, 0);
-            assert_eq!(gpio.input_changes, [(pin as u8, false)]);
-            gpio.input_changes.clear();
-            gpio.write(0x158, pin | (select / 2)); // Inversion without matrix selection.
-            gpio.write(out, bit);
-            assert!(gpio.input_changes.is_empty());
-            gpio.write(0x158, select | pin | (select / 2));
-            gpio.write(out, 0);
-            assert_eq!(gpio.input_changes, [(pin as u8, false)]);
-            gpio.input_changes.clear();
-            gpio.write(0x158, select | (select / 2 - 1)); // Constant/invalid pin.
-            gpio.write(out, bit);
-            assert!(gpio.input_changes.is_empty());
-        }
-    }
+fn edges_only_queue_for_the_pads_the_fabric_follows() {
+    let mut gpio = esp_periph::Gpio::new();
+    gpio.write(0x24, 1 << 4 | 1 << 5);
+    gpio.write(0x4, 1 << 4 | 1 << 5);
+    assert!(gpio.input_changes.is_empty());
+    gpio.record_pads(1 << 4);
+    gpio.write(0x4, 0);
+    assert_eq!(gpio.input_changes, [(4, false)]);
+    gpio.input_changes.clear();
+    gpio.record_pads(0);
+    gpio.write(0x4, 1 << 4);
+    assert!(gpio.input_changes.is_empty());
 }
 
 #[test]

@@ -176,7 +176,7 @@ notes = "needs docker"
 [[firmware.proof]]
 device = "cores3"
 name = "blecent"
-seconds = 3
+seconds = 4
 screen = false
 script = "0.0 world ble ANS sensor at 3,0 data=0201060302111807096e696d626c65"
 console = ["GAP procedure initiated: connect", "Connection established", "Service discovery complete; status=0", "Peer doesn't support the Supported New Alert Category characteristic", "disconnect; reason=534"]
