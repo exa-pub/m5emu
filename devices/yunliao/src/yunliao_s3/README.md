@@ -39,7 +39,6 @@ ES8388 with its amplifier enable, the key, USB presence on GPIO 47. Firmware:
 - Not modelled: the ML307R, the Bluetooth audio module (its link line reads low), the PMU's
   battery indicator and the 5 V boost.
 - The speaker is taken from the ES8388's first output pair.
-- The glass's mounting is what xiaozhi's swap and mirror need.
 - The looks are guesses.
 - Unverified: the maker, the PMU part, the amp, the mic; the memory sizes are xiaozhi's ESP32-S3
   defaults (octal PSRAM, 16 MB partition table).
@@ -84,7 +83,6 @@ Pins with more than one use, by the class of `scripts/pinshare.py` that explains
 Guesses marked in the data:
 
 - the amplifier is not named
-- the glass's mounting is what xiaozhi's swap and mirror imply
 - the speaker is on the first output pair; which input carries the codec's output is not published (the right one is wired)
 
 ## Correctness
@@ -93,4 +91,4 @@ Guesses marked in the data:
 
 - E4: 1 proof on 1 of 1 device ([firmware.toml](firmware.toml)), 1 with console checks, 1 with a golden (recorded here); they reached 2 of 3 modelled parts, not ml307 ([coverage](../../../../docs/coverage.json)).
 - E3: no unit tests.
-- E1: 3 guesses marked in the code.
+- E1: 2 guesses marked in the code.

@@ -352,7 +352,7 @@ impl P4Gpio {
             0x00..=0x70 => self.g.write(off, v),
             0x74..=0x154 => self.g.set_pin_config(((off - 0x74) / 4) as u8, v),
             0x158..=0x554 => self.g.write(off - 4, v),
-            0x558..=0x638 => { if let Some(s) = self.g.func_out_sel.get_mut(((off - 0x558) / 4) as usize) { *s = v; } }
+            0x558..=0x638 => self.g.set_out_sel(((off - 0x558) / 4) as u8, v),
             _ => self.ram.fallback_write(off, v),
         }
     }

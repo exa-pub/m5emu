@@ -773,7 +773,9 @@ impl<S: Soc> Machine<S> {
             if idle[..S::CORES].iter().all(|&x| x) && !slow_path {
                 // Stop at every known source of new work, including core-local timers. Device
                 // deadlines alone do not include CCOMPARE or host-script actions.
-                let limit = S::IDLE_CHUNK.min(max_insns - (n - start)).min(self.bus.cpu_cycles_in(self.max_cycles - self.bus.cycles()));
+                // (With every core held, a chip in light or deep sleep, only the bus has work.)
+                let chunk = if on[..S::CORES].contains(&true) { S::IDLE_CHUNK } else { S::CPU_HZ / 1000 };
+                let limit = chunk.min(max_insns - (n - start)).min(self.bus.cpu_cycles_in(self.max_cycles - self.bus.cycles()));
                 let chunk = self.idle_budget(limit, &on);
                 for (i, &enabled) in on.iter().enumerate().take(S::CORES) { if enabled { self.cores[i].idle_advance(chunk as u32); } }
                 n += chunk;

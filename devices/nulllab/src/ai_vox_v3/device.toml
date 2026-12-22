@@ -45,7 +45,7 @@ part = [
   { id = "lcd", chip = "st7789", bus = "spi", cs = 15, dc = 14, backlight = 16 },
   { id = "sd", part = "microSD", bus = "sd" },
 ]
-input = [{ to = "gpio47", from = "high", guess = "on USB the charger's status output says charging" }]
+input = [{ to = "gpio47", from = "high", assumed = "on USB the charger's status output says charging" }]
 key = [{ id = "boot", pin = 0 }, { id = "vol+", pin = 46 }, { id = "vol-", pin = 45 }]
 strip = [{ id = "led", pin = 41, leds = 1 }]
 

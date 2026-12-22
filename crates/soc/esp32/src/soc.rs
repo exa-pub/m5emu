@@ -91,6 +91,7 @@ impl Soc for Esp32 {
     /// The PRO CPU always runs. The APP CPU is held by DPORT_APPCPU_CTRL (reset, clock gate,
     /// stall) and by the RTC's stall magic.
     fn core_state(bus: &SocBus, core: usize) -> CoreState {
+        if bus.periph.rtc.sleep.asleep { return CoreState::Held; }
         if core == 0 { return CoreState::Running; }
         let [reset, clock, stall, _] = bus.periph.dport.appcpu;
         if reset & 1 != 0 { CoreState::Reset }
@@ -203,8 +204,22 @@ impl esp_soc::SocBus for SocBus {
         p.wifi.air = old.wifi.air.surviving_reboot();
         p.wdev.continue_from(&old.wdev);
         p.efuse = old.efuse;
-        p.gpio.g.restore_external(&old.gpio.g);
-        p.gpio.g.strap = old.gpio.g.strap;
+        // A reset of the CPU alone (its cause: software 12, a watchdog's CPU stage 11, 13, 17)
+        // leaves the digital peripherals running: pads keep their levels and a PWM goes on
+        // (ESP-IDF's test `LEDC continue work after software reset`). The others are reset here
+        // too, which on the chip ESP-IDF's `esp_restart_noos` does through their reset bits.
+        if matches!(cause, 11 | 12 | 13 | 17) {
+            p.gpio = old.gpio;
+            p.io_mux = old.io_mux;
+            p.ledc = old.ledc;
+            p.mcpwm = old.mcpwm;
+            // the clock gates and resets of the peripherals: ESP-IDF resets at its start only what
+            // it finds gated then (esp_system/port/soc/esp32/clk.c `esp_perip_clk_init`)
+            for off in [0xc0, 0xc4, 0xcc, 0xd0] { p.dport.ram.write(off, old.dport.ram.read(off)); }
+        } else {
+            p.gpio.g.restore_external(&old.gpio.g);
+            p.gpio.g.strap = old.gpio.g.strap;
+        }
         p.misc.log_unknown = old.misc.log_unknown;
         for i in 0..2 { p.spi[i].jedec = old.spi[i].jedec; p.spi[i].status = old.spi[i].status; }
         // the RTC domain: registers, the slow clock, host-set ADC values
@@ -213,6 +228,8 @@ impl esp_soc::SocBus for SocBus {
         p.rtc.set_reset_state(cause);
         p.rtc.reset_cause = RST_POWERON;
         p.rtc.wdt = periph::Rtc::new().wdt;               // the watchdog disarmed by the reset, as the S3's and C3's
+        p.rtc.io.apply(&p.rtc.ram, 0x400, &mut p.gpio.g);
+        p.apply_holds();
         // captured audio continues across the reset
         for (new, old) in p.i2s.iter_mut().zip(old.i2s) { new.keep_capture(old); }
         for table in &mut self.mmu { table.fill(MMU_INVALID); }
@@ -239,13 +256,14 @@ impl esp_soc::SocBus for SocBus {
     fn serial_input(&mut self, data: &[u8]) { esp_soc::SocBus::uart_input(self, 0, data); }
     fn uart_input(&mut self, n: usize, data: &[u8]) {
         let Some(u) = self.periph.uart.get_mut(n) else { return };
+        if n < 2 && !data.is_empty() { self.periph.rtc.sleep.uart_input |= 1 << n; }
         let before = u.irq();
         u.host_input(data);
         self.irq_dirty |= before != u.irq();
     }
     fn adc_set_raw(&mut self, pin: u8, raw: u16) -> bool {
         if pin >= 40 || raw > 4095 { return false; }
-        self.periph.rtc.adc_raw[pin as usize] = raw;
+        self.periph.rtc.adc_raw[pin as usize] = Some(raw);
         true
     }
     fn gpio_release_input(&mut self, pin: u8) {
@@ -350,12 +368,15 @@ mod tests {
         let mut b = SocBus::new(1 << 20, 0, [0; 6]);
         use emu_core::Bus;
         b.write32(0x3FF4_804C, 0xdead_beef).unwrap();       // RTC_CNTL_STORE0
-        b.write32(0x3FF4_4020, 0xff).unwrap();              // GPIO enables: digital, lost
+        b.write32(0x3FF4_4020, 0xff).unwrap();              // GPIO enables
         b.write32(0x3FF4_8000, 1 << 5).unwrap();            // software CPU reset
         assert!(b.sw_reset());
         assert_eq!(b.reboot([0; 6]), periph::RST_SW_CPU);
         assert_eq!(b.read32(0x3FF4_804C), Ok(0xdead_beef));
         assert_eq!(b.read32(0x3FF4_8034).unwrap() & 0x3f, periph::RST_SW_CPU);
+        assert_eq!(b.read32(0x3FF4_4020), Ok(0xff), "a reset of the CPU leaves the pads alone");
+        b.write32(0x3FF4_8000, 1 << 31).unwrap();           // SW_SYS_RST: the digital core
+        assert_eq!(b.reboot([0; 6]), periph::RST_SW_SYS);
         assert_eq!(b.read32(0x3FF4_4020), Ok(0));
         assert!(!b.sw_reset());
     }

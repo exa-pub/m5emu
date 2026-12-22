@@ -103,13 +103,12 @@ Pins with more than one use, by the class of `scripts/pinshare.py` that explains
 Lines (asserted when the source is high, or a rail is on, unless marked):
 
 - `audio_power`: io.p1
-- `led`: io.p4
+- `led`: io.p4, active low
 - `power latch`: io.p5
 - `speaker`: (audio_power and io.p3)
 
-Guesses marked in the data:
+The state the model shows the board in:
 
-- the LED lights while EXIO4 is high
 - the latch is shown but does not cut the supply
 
 ## Correctness
@@ -118,4 +117,3 @@ Guesses marked in the data:
 
 - E4: 2 proofs on 1 of 1 device ([firmware.toml](firmware.toml)), 2 with console checks, 2 with a golden (recorded here); they reached 6 of 8 modelled parts, not eta6098, ns4150b ([coverage](../../../../docs/coverage.json)).
 - E3: no unit tests.
-- E1: 2 guesses marked in the code.

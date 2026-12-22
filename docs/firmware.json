@@ -2,12 +2,12 @@
  "schema": 1,
  "generated_by": "python3 scripts/catalog.py",
  "summary": {
-  "images": 478,
+  "images": 507,
   "devices": 252,
   "families": 182,
   "boards_documented": 1,
   "status": {
-   "proven": 448,
+   "proven": 477,
    "partial": 0,
    "firmware-bug": 29,
    "not-run": 1,
@@ -15,8 +15,8 @@
   },
   "soc": {
    "esp32": {
-    "images": 49,
-    "proven": 48,
+    "images": 56,
+    "proven": 55,
     "partial": 0,
     "firmware-bug": 1,
     "not-run": 0,
@@ -31,8 +31,8 @@
     "not-emulated": 0
    },
    "esp32c5": {
-    "images": 13,
-    "proven": 13,
+    "images": 15,
+    "proven": 15,
     "partial": 0,
     "firmware-bug": 0,
     "not-run": 0,
@@ -47,24 +47,24 @@
     "not-emulated": 0
    },
    "esp32p4": {
-    "images": 52,
-    "proven": 36,
+    "images": 53,
+    "proven": 37,
     "partial": 0,
     "firmware-bug": 16,
     "not-run": 0,
     "not-emulated": 0
    },
    "esp32s3": {
-    "images": 303,
-    "proven": 292,
+    "images": 321,
+    "proven": 310,
     "partial": 0,
     "firmware-bug": 10,
     "not-run": 1,
     "not-emulated": 0
    },
    "esp32s31": {
-    "images": 7,
-    "proven": 7,
+    "images": 8,
+    "proven": 8,
     "partial": 0,
     "firmware-bug": 0,
     "not-run": 0,
@@ -72,6 +72,14 @@
    }
   },
   "kind": {
+   "circuitpython": {
+    "images": 14,
+    "proven": 14,
+    "partial": 0,
+    "firmware-bug": 0,
+    "not-run": 0,
+    "not-emulated": 0
+   },
    "coprocessor": {
     "images": 13,
     "proven": 13,
@@ -86,6 +94,14 @@
     "partial": 0,
     "firmware-bug": 0,
     "not-run": 1,
+    "not-emulated": 0
+   },
+   "esp-claw": {
+    "images": 12,
+    "proven": 12,
+    "partial": 0,
+    "firmware-bug": 0,
+    "not-run": 0,
     "not-emulated": 0
    },
    "esphome": {
@@ -107,6 +123,14 @@
    "sscma": {
     "images": 1,
     "proven": 1,
+    "partial": 0,
+    "firmware-bug": 0,
+    "not-run": 0,
+    "not-emulated": 0
+   },
+   "tactility": {
+    "images": 3,
+    "proven": 3,
     "partial": 0,
     "firmware-bug": 0,
     "not-run": 0,
@@ -4848,6 +4872,93 @@
    ]
   },
   {
+   "id": "dfrobot/esp32_s3_ai_camera/esp-claw-edge_agent.bin",
+   "vendor": "dfrobot",
+   "family": "esp32_s3_ai_camera",
+   "name": "ESP-Claw v0.2.0 (dfrobot_ai_camera)",
+   "kind": "esp-claw",
+   "version": "0.2.0",
+   "chips": [
+    "esp32s3"
+   ],
+   "format": "app-bin",
+   "offset": 131072,
+   "file": "esp-claw-edge_agent.bin",
+   "url": "https://v0-2-0.versions.esp-claw.com/firmware/master/dfrobot_ai_camera/Serial%20JTAG/edge_agent.bin",
+   "build": null,
+   "source": "https://github.com/espressif/esp-claw",
+   "origin": "v0-2-0.versions.esp-claw.com",
+   "page": "https://github.com/espressif/esp-claw",
+   "sha256": "d8d7227ad43019a97d2a5881eac18a4f25e1876dd4431c781d198accf6d7af08",
+   "size": 3704160,
+   "parts": [
+    {
+     "offset": 0,
+     "url": "https://v0-2-0.versions.esp-claw.com/firmware/master/dfrobot_ai_camera/Serial%20JTAG/bootloader/bootloader.bin",
+     "file": "esp-claw-bootloader.bin",
+     "sha256": "2b5999a573f4076d5b5c14d0fc98cd681f65ecf49f9daf17bf71d33d84e3462f"
+    },
+    {
+     "offset": 36864,
+     "url": "https://v0-2-0.versions.esp-claw.com/firmware/master/dfrobot_ai_camera/Serial%20JTAG/partition_table/partition-table.bin",
+     "file": "esp-claw-partition-table.bin",
+     "sha256": "46a6c00b7e1e00a9880e2c0dc458da5f1c33fe62d13ae838dfb8f944fa431024"
+    },
+    {
+     "offset": 65536,
+     "url": "https://v0-2-0.versions.esp-claw.com/firmware/master/dfrobot_ai_camera/Serial%20JTAG/ota_data_initial.bin",
+     "file": "esp-claw-ota_data_initial.bin",
+     "sha256": "7d2c7ac4888bfd75cd5f56e8d61f69595121183afc81556c876732fd3782c62f"
+    },
+    {
+     "offset": 10616832,
+     "url": "https://v0-2-0.versions.esp-claw.com/firmware/master/dfrobot_ai_camera/Serial%20JTAG/system.bin",
+     "file": "esp-claw-system.bin",
+     "sha256": "c5022fa80a49b5b872838b7d6d68dc2a1a0caf7523d64e1ed6fb46c0fe8baf87"
+    },
+    {
+     "offset": 13279232,
+     "url": "https://v0-2-0.versions.esp-claw.com/firmware/master/dfrobot_ai_camera/Serial%20JTAG/storage.bin",
+     "file": "esp-claw-storage.bin",
+     "sha256": "b3ea5a0851ece1e453dcf979d0901066a57ad2c3409216e1ca8bcbbe5a572549"
+    }
+   ],
+   "members": [],
+   "notes": null,
+   "status": "proven",
+   "status_notes": null,
+   "status_link": null,
+   "devices": [
+    {
+     "id": "dfrobot-esp32-s3-ai-camera",
+     "status": "proven",
+     "proofs": [
+      "esp-claw"
+     ]
+    }
+   ],
+   "proofs": [
+    {
+     "device": "dfrobot-esp32-s3-ai-camera",
+     "name": "esp-claw",
+     "role": "main",
+     "seconds": 10,
+     "checks": [
+      "camera"
+     ],
+     "console": [
+      "App Claw runtime started",
+      "URL=http://192.168.4.1/",
+      "Successfully initialized camera device"
+     ],
+     "log": [],
+     "absent": [],
+     "golden": null,
+     "notes": "ESP-Claw's agent on esp_board_manager's own description of the board: it mounts the microSD over SPI, opens the camera's DVP port and the PDM microphone; its access point and provisioning page come up."
+    }
+   ]
+  },
+  {
    "id": "dfrobot/unihiker_k10/v2.6.0_dfrobot-df-k10.zip",
    "vendor": "dfrobot",
    "family": "unihiker_k10",
@@ -4904,6 +5015,93 @@
      "absent": [],
      "golden": "tests/golden/unihiker-k10/xiaozhi.png",
      "notes": null
+    }
+   ]
+  },
+  {
+   "id": "dfrobot/unihiker_k10/esp-claw-edge_agent.bin",
+   "vendor": "dfrobot",
+   "family": "unihiker_k10",
+   "name": "ESP-Claw v0.2.0 (dfrobot_k10)",
+   "kind": "esp-claw",
+   "version": "0.2.0",
+   "chips": [
+    "esp32s3"
+   ],
+   "format": "app-bin",
+   "offset": 131072,
+   "file": "esp-claw-edge_agent.bin",
+   "url": "https://v0-2-0.versions.esp-claw.com/firmware/master/dfrobot_k10/Serial%20JTAG/edge_agent.bin",
+   "build": null,
+   "source": "https://github.com/espressif/esp-claw",
+   "origin": "v0-2-0.versions.esp-claw.com",
+   "page": "https://github.com/espressif/esp-claw",
+   "sha256": "2bcdbdd545a252ae10180738e79a31887a8915f43c2629e60097f61e48c69a9e",
+   "size": 3808432,
+   "parts": [
+    {
+     "offset": 0,
+     "url": "https://v0-2-0.versions.esp-claw.com/firmware/master/dfrobot_k10/Serial%20JTAG/bootloader/bootloader.bin",
+     "file": "esp-claw-bootloader.bin",
+     "sha256": "ce5727ea5799273a4449492157cb3997a8fdd5b49ac63005378b75fe5c4b4e88"
+    },
+    {
+     "offset": 36864,
+     "url": "https://v0-2-0.versions.esp-claw.com/firmware/master/dfrobot_k10/Serial%20JTAG/partition_table/partition-table.bin",
+     "file": "esp-claw-partition-table.bin",
+     "sha256": "46a6c00b7e1e00a9880e2c0dc458da5f1c33fe62d13ae838dfb8f944fa431024"
+    },
+    {
+     "offset": 65536,
+     "url": "https://v0-2-0.versions.esp-claw.com/firmware/master/dfrobot_k10/Serial%20JTAG/ota_data_initial.bin",
+     "file": "esp-claw-ota_data_initial.bin",
+     "sha256": "7d2c7ac4888bfd75cd5f56e8d61f69595121183afc81556c876732fd3782c62f"
+    },
+    {
+     "offset": 10616832,
+     "url": "https://v0-2-0.versions.esp-claw.com/firmware/master/dfrobot_k10/Serial%20JTAG/system.bin",
+     "file": "esp-claw-system.bin",
+     "sha256": "6e5e0381b9f0255f0a7f81b63af41f936d30ed8bea7fb0f0d062292854ceb81f"
+    },
+    {
+     "offset": 13279232,
+     "url": "https://v0-2-0.versions.esp-claw.com/firmware/master/dfrobot_k10/Serial%20JTAG/storage.bin",
+     "file": "esp-claw-storage.bin",
+     "sha256": "5c8fe2314c3726256d8ff9644c03444babd5a318b4cd033bd0accb65b9b79ee2"
+    }
+   ],
+   "members": [],
+   "notes": null,
+   "status": "proven",
+   "status_notes": null,
+   "status_link": null,
+   "devices": [
+    {
+     "id": "unihiker-k10",
+     "status": "proven",
+     "proofs": [
+      "esp-claw"
+     ]
+    }
+   ],
+   "proofs": [
+    {
+     "device": "unihiker-k10",
+     "name": "esp-claw",
+     "role": "main",
+     "seconds": 10,
+     "checks": [
+      "screen",
+      "console"
+     ],
+     "console": [
+      "App Claw runtime started",
+      "URL=http://192.168.4.1/"
+     ],
+     "log": [],
+     "absent": [],
+     "golden": "tests/golden/unihiker-k10/esp-claw.png",
+     "notes": "ESP-Claw's agent on esp_board_manager's own description of the board: the ILI9341 and its backlight on the XL9535, the ES7243E; its access point and provisioning page come up."
     }
    ]
   },
@@ -6713,6 +6911,93 @@
    ]
   },
   {
+   "id": "espressif/esp32_s31_korvo_1/esp-claw-edge_agent.bin",
+   "vendor": "espressif",
+   "family": "esp32_s31_korvo_1",
+   "name": "ESP-Claw v0.2.0 (esp32_s31_korvo1)",
+   "kind": "esp-claw",
+   "version": "0.2.0",
+   "chips": [
+    "esp32s31"
+   ],
+   "format": "app-bin",
+   "offset": 131072,
+   "file": "esp-claw-edge_agent.bin",
+   "url": "https://v0-2-0.versions.esp-claw.com/firmware/master/esp32_s31_korvo1/UART/edge_agent.bin",
+   "build": null,
+   "source": "https://github.com/espressif/esp-claw",
+   "origin": "v0-2-0.versions.esp-claw.com",
+   "page": "https://github.com/espressif/esp-claw",
+   "sha256": "5dc2c2b7fdf2f59692dd342564560abc8ba54cacc1a8961348527151ebb06dfc",
+   "size": 4039968,
+   "parts": [
+    {
+     "offset": 8192,
+     "url": "https://v0-2-0.versions.esp-claw.com/firmware/master/esp32_s31_korvo1/UART/bootloader/bootloader.bin",
+     "file": "esp-claw-bootloader.bin",
+     "sha256": "2cdaf931b902cb9e22dccc99984a474a25f96f7e5d00e5fc5f0410756784fccf"
+    },
+    {
+     "offset": 36864,
+     "url": "https://v0-2-0.versions.esp-claw.com/firmware/master/esp32_s31_korvo1/UART/partition_table/partition-table.bin",
+     "file": "esp-claw-partition-table.bin",
+     "sha256": "46a6c00b7e1e00a9880e2c0dc458da5f1c33fe62d13ae838dfb8f944fa431024"
+    },
+    {
+     "offset": 65536,
+     "url": "https://v0-2-0.versions.esp-claw.com/firmware/master/esp32_s31_korvo1/UART/ota_data_initial.bin",
+     "file": "esp-claw-ota_data_initial.bin",
+     "sha256": "7d2c7ac4888bfd75cd5f56e8d61f69595121183afc81556c876732fd3782c62f"
+    },
+    {
+     "offset": 10616832,
+     "url": "https://v0-2-0.versions.esp-claw.com/firmware/master/esp32_s31_korvo1/UART/system.bin",
+     "file": "esp-claw-system.bin",
+     "sha256": "22798d77dcd1627238e871e3f5755cf6a41218f6d6041830c5fc9e882cbfbd2c"
+    },
+    {
+     "offset": 13279232,
+     "url": "https://v0-2-0.versions.esp-claw.com/firmware/master/esp32_s31_korvo1/UART/storage.bin",
+     "file": "esp-claw-storage.bin",
+     "sha256": "d5fa71a6af4e2918d362170813774bb8ec7199283ba813d0ba8f46651a6a98c3"
+    }
+   ],
+   "members": [],
+   "notes": null,
+   "status": "proven",
+   "status_notes": null,
+   "status_link": null,
+   "devices": [
+    {
+     "id": "esp32-s31-korvo-1",
+     "status": "proven",
+     "proofs": [
+      "esp-claw"
+     ]
+    }
+   ],
+   "proofs": [
+    {
+     "device": "esp32-s31-korvo-1",
+     "name": "esp-claw",
+     "role": "main",
+     "seconds": 10,
+     "checks": [
+      "screen",
+      "console"
+     ],
+     "console": [
+      "App Claw runtime started",
+      "URL=http://192.168.4.1/"
+     ],
+     "log": [],
+     "absent": [],
+     "golden": "tests/golden/esp32-s31-korvo-1/esp-claw.png",
+     "notes": "ESP-Claw's agent on esp_board_manager's own description of the board: the S31's SD/MMC host mounts the microSD, the 800 x 480 RGB panel and the ES8389 run; its access point and provisioning page come up."
+    }
+   ]
+  },
+  {
    "id": "espressif/esp32_s3_box/factory_demo-ESP-BOX-1_2_4.bin",
    "vendor": "espressif",
    "family": "esp32_s3_box",
@@ -6929,6 +7214,61 @@
      "absent": [],
      "golden": "tests/golden/esp32-s3-box/esphome.png",
      "notes": "ESPHome's voice assistant, idle (its waiting picture)."
+    }
+   ]
+  },
+  {
+   "id": "espressif/esp32_s3_box/adafruit-circuitpython-espressif_esp32s3_box-en_US-11.0.1.bin",
+   "vendor": "espressif",
+   "family": "esp32_s3_box",
+   "name": "CircuitPython 11.0.1 (espressif_esp32s3_box)",
+   "kind": "circuitpython",
+   "version": "11.0.1",
+   "chips": [
+    "esp32s3"
+   ],
+   "format": "merged-bin",
+   "offset": 0,
+   "file": "adafruit-circuitpython-espressif_esp32s3_box-en_US-11.0.1.bin",
+   "url": "https://downloads.circuitpython.org/bin/espressif_esp32s3_box/en_US/adafruit-circuitpython-espressif_esp32s3_box-en_US-11.0.1.bin",
+   "build": null,
+   "source": "https://circuitpython.org/board/espressif_esp32s3_box/",
+   "origin": "downloads.circuitpython.org",
+   "page": "https://circuitpython.org/board/espressif_esp32s3_box/",
+   "sha256": "5ddb8972dddca83f2d292fd25ed36588e0c8d35709ced33a5793425af99d2aed",
+   "size": 2071488,
+   "parts": [],
+   "members": [],
+   "notes": null,
+   "status": "proven",
+   "status_notes": null,
+   "status_link": null,
+   "devices": [
+    {
+     "id": "esp32-s3-box",
+     "status": "proven",
+     "proofs": [
+      "circuitpython"
+     ]
+    }
+   ],
+   "proofs": [
+    {
+     "device": "esp32-s3-box",
+     "name": "circuitpython",
+     "role": "main",
+     "seconds": 8,
+     "checks": [
+      "screen",
+      "console"
+     ],
+     "console": [],
+     "log": [
+      "usb host: configured 303a:"
+     ],
+     "absent": [],
+     "golden": "tests/golden/esp32-s3-box/circuitpython.png",
+     "notes": "CircuitPython's own drivers (displayio, FourWire) and pin map: the panel's colours without inversion, the native USB console on TinyUSB."
     }
    ]
   },
@@ -7317,6 +7657,61 @@
    ]
   },
   {
+   "id": "espressif/esp32_s3_box_3/adafruit-circuitpython-espressif_esp32s3_box_3-en_US-11.0.1.bin",
+   "vendor": "espressif",
+   "family": "esp32_s3_box_3",
+   "name": "CircuitPython 11.0.1 (espressif_esp32s3_box_3)",
+   "kind": "circuitpython",
+   "version": "11.0.1",
+   "chips": [
+    "esp32s3"
+   ],
+   "format": "merged-bin",
+   "offset": 0,
+   "file": "adafruit-circuitpython-espressif_esp32s3_box_3-en_US-11.0.1.bin",
+   "url": "https://downloads.circuitpython.org/bin/espressif_esp32s3_box_3/en_US/adafruit-circuitpython-espressif_esp32s3_box_3-en_US-11.0.1.bin",
+   "build": null,
+   "source": "https://circuitpython.org/board/espressif_esp32s3_box_3/",
+   "origin": "downloads.circuitpython.org",
+   "page": "https://circuitpython.org/board/espressif_esp32s3_box_3/",
+   "sha256": "2bb7022d298cfeab8b36f484af1c000ee1c24d7141a3c3965da721aebb2f12a2",
+   "size": 2071456,
+   "parts": [],
+   "members": [],
+   "notes": null,
+   "status": "proven",
+   "status_notes": null,
+   "status_link": null,
+   "devices": [
+    {
+     "id": "esp32-s3-box-3",
+     "status": "proven",
+     "proofs": [
+      "circuitpython"
+     ]
+    }
+   ],
+   "proofs": [
+    {
+     "device": "esp32-s3-box-3",
+     "name": "circuitpython",
+     "role": "main",
+     "seconds": 8,
+     "checks": [
+      "screen",
+      "console"
+     ],
+     "console": [],
+     "log": [
+      "usb host: configured 303a:"
+     ],
+     "absent": [],
+     "golden": "tests/golden/esp32-s3-box-3/circuitpython.png",
+     "notes": "CircuitPython's own drivers (displayio, FourWire) and pin map: the panel's reset, active high, and its colours without inversion."
+    }
+   ]
+  },
+  {
    "id": "espressif/esp32_s3_box_lite/factory_demo-ESP-BOX-Lite-1_2_4.bin",
    "vendor": "espressif",
    "family": "esp32_s3_box_lite",
@@ -7458,6 +7853,61 @@
      "absent": [],
      "golden": "tests/golden/esp32-s3-box-lite/esphome.png",
      "notes": "ESPHome's voice assistant, idle. Its S3BOXLITE display model, like xiaozhi's build, writes 320 columns without swapping the axes of the BSP's portrait ST7789, so its picture comes out turned and cut (the golden shows that)."
+    }
+   ]
+  },
+  {
+   "id": "espressif/esp32_s3_box_lite/adafruit-circuitpython-espressif_esp32s3_box_lite-en_US-11.0.1.bin",
+   "vendor": "espressif",
+   "family": "esp32_s3_box_lite",
+   "name": "CircuitPython 11.0.1 (espressif_esp32s3_box_lite)",
+   "kind": "circuitpython",
+   "version": "11.0.1",
+   "chips": [
+    "esp32s3"
+   ],
+   "format": "merged-bin",
+   "offset": 0,
+   "file": "adafruit-circuitpython-espressif_esp32s3_box_lite-en_US-11.0.1.bin",
+   "url": "https://downloads.circuitpython.org/bin/espressif_esp32s3_box_lite/en_US/adafruit-circuitpython-espressif_esp32s3_box_lite-en_US-11.0.1.bin",
+   "build": null,
+   "source": "https://circuitpython.org/board/espressif_esp32s3_box_lite/",
+   "origin": "downloads.circuitpython.org",
+   "page": "https://circuitpython.org/board/espressif_esp32s3_box_lite/",
+   "sha256": "b312f86a81e4409e9169a32405c72c838d50da504598a445696340cc35078410",
+   "size": 2071520,
+   "parts": [],
+   "members": [],
+   "notes": null,
+   "status": "proven",
+   "status_notes": null,
+   "status_link": null,
+   "devices": [
+    {
+     "id": "esp32-s3-box-lite",
+     "status": "proven",
+     "proofs": [
+      "circuitpython"
+     ]
+    }
+   ],
+   "proofs": [
+    {
+     "device": "esp32-s3-box-lite",
+     "name": "circuitpython",
+     "role": "main",
+     "seconds": 8,
+     "checks": [
+      "screen",
+      "console"
+     ],
+     "console": [],
+     "log": [
+      "usb host: configured 303a:"
+     ],
+     "absent": [],
+     "golden": "tests/golden/esp32-s3-box-lite/circuitpython.png",
+     "notes": "CircuitPython's own drivers (displayio, FourWire) and pin map: the native USB console on TinyUSB (CDC, mass storage, HID), the ST7789."
     }
    ]
   },
@@ -8140,6 +8590,118 @@
    ]
   },
   {
+   "id": "espressif/esp32_s3_lcd_ev_board/adafruit-circuitpython-espressif_esp32s3_lcd_ev_v1.5-en_US-11.0.1.bin",
+   "vendor": "espressif",
+   "family": "esp32_s3_lcd_ev_board",
+   "name": "CircuitPython 11.0.1 (espressif_esp32s3_lcd_ev_v1.5)",
+   "kind": "circuitpython",
+   "version": "11.0.1",
+   "chips": [
+    "esp32s3"
+   ],
+   "format": "merged-bin",
+   "offset": 0,
+   "file": "adafruit-circuitpython-espressif_esp32s3_lcd_ev_v1.5-en_US-11.0.1.bin",
+   "url": "https://downloads.circuitpython.org/bin/espressif_esp32s3_lcd_ev_v1.5/en_US/adafruit-circuitpython-espressif_esp32s3_lcd_ev_v1.5-en_US-11.0.1.bin",
+   "build": null,
+   "source": "https://circuitpython.org/board/espressif_esp32s3_lcd_ev_v1.5/",
+   "origin": "downloads.circuitpython.org",
+   "page": "https://circuitpython.org/board/espressif_esp32s3_lcd_ev_v1.5/",
+   "sha256": "0b054941e537bd8fd823dd9e100eba980e3ae54c516df9eb0753bab0cb55a285",
+   "size": 2087312,
+   "parts": [],
+   "members": [],
+   "notes": null,
+   "status": "proven",
+   "status_notes": null,
+   "status_link": null,
+   "devices": [
+    {
+     "id": "esp32-s3-lcd-ev-board",
+     "status": "proven",
+     "proofs": [
+      "circuitpython"
+     ]
+    }
+   ],
+   "proofs": [
+    {
+     "device": "esp32-s3-lcd-ev-board",
+     "name": "circuitpython",
+     "role": "main",
+     "seconds": 8,
+     "checks": [
+      "screen",
+      "console"
+     ],
+     "console": [
+      "Board ID:espressif_esp32s3_lcd_ev_v1.5",
+      "Hello World!"
+     ],
+     "log": [],
+     "absent": [],
+     "golden": "tests/golden/esp32-s3-lcd-ev-board/circuitpython.png",
+     "notes": "CircuitPython's own drivers (displayio, FourWire) and pin map: the RGB panel through esp_lcd's bounce buffers, the DMA restarted at VSYNC; the panel's set-up bit-banged through the TCA9554."
+    }
+   ]
+  },
+  {
+   "id": "espressif/esp32_s3_lcd_ev_board/adafruit-circuitpython-espressif_esp32s3_lcd_ev-en_US-11.0.1.bin",
+   "vendor": "espressif",
+   "family": "esp32_s3_lcd_ev_board",
+   "name": "CircuitPython 11.0.1 (espressif_esp32s3_lcd_ev)",
+   "kind": "circuitpython",
+   "version": "11.0.1",
+   "chips": [
+    "esp32s3"
+   ],
+   "format": "merged-bin",
+   "offset": 0,
+   "file": "adafruit-circuitpython-espressif_esp32s3_lcd_ev-en_US-11.0.1.bin",
+   "url": "https://downloads.circuitpython.org/bin/espressif_esp32s3_lcd_ev/en_US/adafruit-circuitpython-espressif_esp32s3_lcd_ev-en_US-11.0.1.bin",
+   "build": null,
+   "source": "https://circuitpython.org/board/espressif_esp32s3_lcd_ev/",
+   "origin": "downloads.circuitpython.org",
+   "page": "https://circuitpython.org/board/espressif_esp32s3_lcd_ev/",
+   "sha256": "87e15c8973b52509167034a5645977b3dad5b72c450a6e72ff6e4ef902d99f26",
+   "size": 2087280,
+   "parts": [],
+   "members": [],
+   "notes": null,
+   "status": "proven",
+   "status_notes": null,
+   "status_link": null,
+   "devices": [
+    {
+     "id": "esp32-s3-lcd-ev-board-v1.4",
+     "status": "proven",
+     "proofs": [
+      "circuitpython"
+     ]
+    }
+   ],
+   "proofs": [
+    {
+     "device": "esp32-s3-lcd-ev-board-v1.4",
+     "name": "circuitpython",
+     "role": "main",
+     "seconds": 8,
+     "checks": [
+      "screen",
+      "console"
+     ],
+     "console": [
+      "Board ID:espressif_esp32s3_lcd_ev",
+      "Hello World!"
+     ],
+     "log": [],
+     "absent": [],
+     "golden": "tests/golden/esp32-s3-lcd-ev-board-v1.4/circuitpython.png",
+     "notes": "CircuitPython's own drivers (displayio, FourWire) and pin map: the same RGB panel on the older pin map."
+    }
+   ]
+  },
+  {
    "id": "espressif/esp32_s3_usb_otg/factory-esp32s3-1.0.3-v4.4.bin",
    "vendor": "espressif",
    "family": "esp32_s3_usb_otg",
@@ -8194,6 +8756,61 @@
      "absent": [],
      "golden": "tests/golden/esp32-s3-usb-otg/factory.png",
      "notes": "The splash, then the application menu: the microSD answers in SD mode and DW- steps through the applications (USB keyboard after two presses). The USB host applications are not opened: the host socket has nothing in it."
+    }
+   ]
+  },
+  {
+   "id": "espressif/esp32_s3_usb_otg/adafruit-circuitpython-espressif_esp32s3_usb_otg_n8-en_US-11.0.1.bin",
+   "vendor": "espressif",
+   "family": "esp32_s3_usb_otg",
+   "name": "CircuitPython 11.0.1 (espressif_esp32s3_usb_otg_n8)",
+   "kind": "circuitpython",
+   "version": "11.0.1",
+   "chips": [
+    "esp32s3"
+   ],
+   "format": "merged-bin",
+   "offset": 0,
+   "file": "adafruit-circuitpython-espressif_esp32s3_usb_otg_n8-en_US-11.0.1.bin",
+   "url": "https://downloads.circuitpython.org/bin/espressif_esp32s3_usb_otg_n8/en_US/adafruit-circuitpython-espressif_esp32s3_usb_otg_n8-en_US-11.0.1.bin",
+   "build": null,
+   "source": "https://circuitpython.org/board/espressif_esp32s3_usb_otg_n8/",
+   "origin": "downloads.circuitpython.org",
+   "page": "https://circuitpython.org/board/espressif_esp32s3_usb_otg_n8/",
+   "sha256": "e820c7d9f0a2ac70f629805c4df68c376bbd30413d18a2e9ae93cf93b64f8b78",
+   "size": 1938352,
+   "parts": [],
+   "members": [],
+   "notes": null,
+   "status": "proven",
+   "status_notes": null,
+   "status_link": null,
+   "devices": [
+    {
+     "id": "esp32-s3-usb-otg",
+     "status": "proven",
+     "proofs": [
+      "circuitpython"
+     ]
+    }
+   ],
+   "proofs": [
+    {
+     "device": "esp32-s3-usb-otg",
+     "name": "circuitpython",
+     "role": "main",
+     "seconds": 8,
+     "checks": [
+      "screen",
+      "console"
+     ],
+     "console": [],
+     "log": [
+      "usb host: configured 303a:"
+     ],
+     "absent": [],
+     "golden": "tests/golden/esp32-s3-usb-otg/circuitpython.png",
+     "notes": "CircuitPython's own drivers (displayio, FourWire) and pin map: the ST7789 on SPI3, the native USB console on TinyUSB."
     }
    ]
   },
@@ -8427,6 +9044,93 @@
      "absent": [],
      "golden": null,
      "notes": "A touch released on the CST816D starts the audio test. The screen stays black: the emote engine rejects the layout of the image's own assets ('Invalid layout item: missing required fields') and draws nothing, so there is no picture to check."
+    }
+   ]
+  },
+  {
+   "id": "espressif/esp_sensairshuttle/esp-claw-edge_agent.bin",
+   "vendor": "espressif",
+   "family": "esp_sensairshuttle",
+   "name": "ESP-Claw v0.2.0 (esp_SensairShuttle)",
+   "kind": "esp-claw",
+   "version": "0.2.0",
+   "chips": [
+    "esp32c5"
+   ],
+   "format": "app-bin",
+   "offset": 131072,
+   "file": "esp-claw-edge_agent.bin",
+   "url": "https://v0-2-0.versions.esp-claw.com/firmware/master/esp_SensairShuttle/Serial%20JTAG/edge_agent.bin",
+   "build": null,
+   "source": "https://github.com/espressif/esp-claw",
+   "origin": "v0-2-0.versions.esp-claw.com",
+   "page": "https://github.com/espressif/esp-claw",
+   "sha256": "40fa330faf28db237a15a17569f7532278c27abf3647f81569b1a9c8d5b763a7",
+   "size": 4125488,
+   "parts": [
+    {
+     "offset": 8192,
+     "url": "https://v0-2-0.versions.esp-claw.com/firmware/master/esp_SensairShuttle/Serial%20JTAG/bootloader/bootloader.bin",
+     "file": "esp-claw-bootloader.bin",
+     "sha256": "c8692c5eb4ff5ed2ba3e93e37099e878cb384e11eeb2c1971dd3c932dae6d53b"
+    },
+    {
+     "offset": 36864,
+     "url": "https://v0-2-0.versions.esp-claw.com/firmware/master/esp_SensairShuttle/Serial%20JTAG/partition_table/partition-table.bin",
+     "file": "esp-claw-partition-table.bin",
+     "sha256": "46a6c00b7e1e00a9880e2c0dc458da5f1c33fe62d13ae838dfb8f944fa431024"
+    },
+    {
+     "offset": 65536,
+     "url": "https://v0-2-0.versions.esp-claw.com/firmware/master/esp_SensairShuttle/Serial%20JTAG/ota_data_initial.bin",
+     "file": "esp-claw-ota_data_initial.bin",
+     "sha256": "7d2c7ac4888bfd75cd5f56e8d61f69595121183afc81556c876732fd3782c62f"
+    },
+    {
+     "offset": 10616832,
+     "url": "https://v0-2-0.versions.esp-claw.com/firmware/master/esp_SensairShuttle/Serial%20JTAG/system.bin",
+     "file": "esp-claw-system.bin",
+     "sha256": "758b20a1c9c47cbd342168b5494f0e22035d508e6e8a8f1addeb368d27eaa3db"
+    },
+    {
+     "offset": 13279232,
+     "url": "https://v0-2-0.versions.esp-claw.com/firmware/master/esp_SensairShuttle/Serial%20JTAG/storage.bin",
+     "file": "esp-claw-storage.bin",
+     "sha256": "89d3918a4ef980e10f6e62a65089fed474266cdd78e78bd336633865c23cc445"
+    }
+   ],
+   "members": [],
+   "notes": null,
+   "status": "proven",
+   "status_notes": null,
+   "status_link": null,
+   "devices": [
+    {
+     "id": "esp-sensairshuttle",
+     "status": "proven",
+     "proofs": [
+      "esp-claw"
+     ]
+    }
+   ],
+   "proofs": [
+    {
+     "device": "esp-sensairshuttle",
+     "name": "esp-claw",
+     "role": "main",
+     "seconds": 10,
+     "checks": [
+      "screen",
+      "console"
+     ],
+     "console": [
+      "App Claw runtime started",
+      "URL=http://192.168.4.1/"
+     ],
+     "log": [],
+     "absent": [],
+     "golden": "tests/golden/esp-sensairshuttle/esp-claw.png",
+     "notes": "ESP-Claw's agent on esp_board_manager's own description of the board: the 1.83 inch glass drawn without a gap, landscape, which places it on the controller's RAM (xiaozhi draws nothing here); its access point and provisioning page come up."
     }
    ]
   },
@@ -8742,6 +9446,93 @@
      "absent": [],
      "golden": "tests/golden/esp-sparkbot/xiaozhi.png",
      "notes": "The OV2640 answers on the codec's bus; BOOT starts the audio test."
+    }
+   ]
+  },
+  {
+   "id": "espressif/sparkbot/esp-claw-edge_agent.bin",
+   "vendor": "espressif",
+   "family": "sparkbot",
+   "name": "ESP-Claw v0.2.0 (esp_sparkbot)",
+   "kind": "esp-claw",
+   "version": "0.2.0",
+   "chips": [
+    "esp32s3"
+   ],
+   "format": "app-bin",
+   "offset": 131072,
+   "file": "esp-claw-edge_agent.bin",
+   "url": "https://v0-2-0.versions.esp-claw.com/firmware/master/esp_sparkbot/Serial%20JTAG/edge_agent.bin",
+   "build": null,
+   "source": "https://github.com/espressif/esp-claw",
+   "origin": "v0-2-0.versions.esp-claw.com",
+   "page": "https://github.com/espressif/esp-claw",
+   "sha256": "0e79b4948075c876a33ab2c5cd62c5f1e8bca0448a0f24888bc4b5c8c2d65da2",
+   "size": 3775312,
+   "parts": [
+    {
+     "offset": 0,
+     "url": "https://v0-2-0.versions.esp-claw.com/firmware/master/esp_sparkbot/Serial%20JTAG/bootloader/bootloader.bin",
+     "file": "esp-claw-bootloader.bin",
+     "sha256": "e0e03fbb4b6ef2c799d5a88fc0c2fd5db0dc004e8ba20918946ddafaab6baadf"
+    },
+    {
+     "offset": 36864,
+     "url": "https://v0-2-0.versions.esp-claw.com/firmware/master/esp_sparkbot/Serial%20JTAG/partition_table/partition-table.bin",
+     "file": "esp-claw-partition-table.bin",
+     "sha256": "46a6c00b7e1e00a9880e2c0dc458da5f1c33fe62d13ae838dfb8f944fa431024"
+    },
+    {
+     "offset": 65536,
+     "url": "https://v0-2-0.versions.esp-claw.com/firmware/master/esp_sparkbot/Serial%20JTAG/ota_data_initial.bin",
+     "file": "esp-claw-ota_data_initial.bin",
+     "sha256": "7d2c7ac4888bfd75cd5f56e8d61f69595121183afc81556c876732fd3782c62f"
+    },
+    {
+     "offset": 10616832,
+     "url": "https://v0-2-0.versions.esp-claw.com/firmware/master/esp_sparkbot/Serial%20JTAG/system.bin",
+     "file": "esp-claw-system.bin",
+     "sha256": "125f81f22300c848956706866ae1d49210ebf5f1823a907893ec5ada5a57a1b7"
+    },
+    {
+     "offset": 13279232,
+     "url": "https://v0-2-0.versions.esp-claw.com/firmware/master/esp_sparkbot/Serial%20JTAG/storage.bin",
+     "file": "esp-claw-storage.bin",
+     "sha256": "81692fb83ce4af2389ecbdb6b52c546ffa9a072eeaafed5e024141c6f0053b34"
+    }
+   ],
+   "members": [],
+   "notes": null,
+   "status": "proven",
+   "status_notes": null,
+   "status_link": null,
+   "devices": [
+    {
+     "id": "esp-sparkbot",
+     "status": "proven",
+     "proofs": [
+      "esp-claw"
+     ]
+    }
+   ],
+   "proofs": [
+    {
+     "device": "esp-sparkbot",
+     "name": "esp-claw",
+     "role": "main",
+     "seconds": 10,
+     "checks": [
+      "screen",
+      "console"
+     ],
+     "console": [
+      "App Claw runtime started",
+      "URL=http://192.168.4.1/"
+     ],
+     "log": [],
+     "absent": [],
+     "golden": "tests/golden/esp-sparkbot/esp-claw.png",
+     "notes": "ESP-Claw's agent on esp_board_manager's own description of the board: the ST7789 through LVGL and the ES8311; its access point and provisioning page come up."
     }
    ]
   },
@@ -11030,6 +11821,80 @@
    ]
   },
   {
+   "id": "lcdwiki/es3c28p/es3c28p-3d1e866a42eb-Tactility.bin",
+   "vendor": "lcdwiki",
+   "family": "es3c28p",
+   "name": "Tactility 0.9.0 (es3c28p)",
+   "kind": "tactility",
+   "version": "0.9.0",
+   "chips": [
+    "esp32s3"
+   ],
+   "format": "app-bin",
+   "offset": 131072,
+   "file": "es3c28p-3d1e866a42eb-Tactility.bin",
+   "url": "https://cdn.tactilityproject.org/firmware/stable/es3c28p-3d1e866a42eb-Tactility.bin",
+   "build": null,
+   "source": "https://tactilityproject.org",
+   "origin": "cdn.tactilityproject.org",
+   "page": "https://tactilityproject.org",
+   "sha256": "5efa4024ada96c431577e5ab395fbb44dad470317c2ad04690f878cce09df2df",
+   "size": 4330256,
+   "parts": [
+    {
+     "offset": 0,
+     "url": "https://cdn.tactilityproject.org/firmware/stable/es3c28p-3d1e866a42eb-bootloader.bin",
+     "file": "es3c28p-3d1e866a42eb-bootloader.bin",
+     "sha256": "1582338fea8d7d180b859028e470bc5430c0d4b921c1904151a0857c89bc31bb"
+    },
+    {
+     "offset": 32768,
+     "url": "https://cdn.tactilityproject.org/firmware/stable/es3c28p-3d1e866a42eb-partition-table.bin",
+     "file": "es3c28p-3d1e866a42eb-partition-table.bin",
+     "sha256": "ac21d123c85787f4600d4f74e011435e70077ef4c2a54745503bb2521ead1eb2"
+    },
+    {
+     "offset": 61440,
+     "url": "https://cdn.tactilityproject.org/firmware/stable/es3c28p-3d1e866a42eb-ota_data_initial.bin",
+     "file": "es3c28p-3d1e866a42eb-ota_data_initial.bin",
+     "sha256": "7d2c7ac4888bfd75cd5f56e8d61f69595121183afc81556c876732fd3782c62f"
+    }
+   ],
+   "members": [],
+   "notes": null,
+   "status": "proven",
+   "status_notes": null,
+   "status_link": null,
+   "devices": [
+    {
+     "id": "es3c28p",
+     "status": "proven",
+     "proofs": [
+      "tactility"
+     ]
+    }
+   ],
+   "proofs": [
+    {
+     "device": "es3c28p",
+     "name": "tactility",
+     "role": "main",
+     "seconds": 10,
+     "checks": [
+      "screen",
+      "touch"
+     ],
+     "console": [
+      "Tactility v0.9.0 on"
+     ],
+     "log": [],
+     "absent": [],
+     "golden": "tests/golden/es3c28p/tactility.png",
+     "notes": "Tactility's own drivers from its devicetree: the SDMMC card, the FT6336 and the ILI9341; a tap on Continue leaves the language page."
+    }
+   ]
+  },
+  {
    "id": "lcdwiki/es3c35p/v2.6.0_lcdwiki-es3c35p.zip",
    "vendor": "lcdwiki",
    "family": "es3c35p",
@@ -11259,6 +12124,92 @@
    ]
   },
   {
+   "id": "lceda/eda_robot_pro/esp-claw-edge_agent.bin",
+   "vendor": "lceda",
+   "family": "eda_robot_pro",
+   "name": "ESP-Claw v0.2.0 (eda_robot_pro)",
+   "kind": "esp-claw",
+   "version": "0.2.0",
+   "chips": [
+    "esp32s3"
+   ],
+   "format": "app-bin",
+   "offset": 131072,
+   "file": "esp-claw-edge_agent.bin",
+   "url": "https://v0-2-0.versions.esp-claw.com/firmware/master/eda_robot_pro/Serial%20JTAG/edge_agent.bin",
+   "build": null,
+   "source": "https://github.com/espressif/esp-claw",
+   "origin": "v0-2-0.versions.esp-claw.com",
+   "page": "https://github.com/espressif/esp-claw",
+   "sha256": "4c5ec1a34f7bbee523bc3e709a3af1d1f0b8935efc95df7249a45b2cb7be07c9",
+   "size": 3567200,
+   "parts": [
+    {
+     "offset": 0,
+     "url": "https://v0-2-0.versions.esp-claw.com/firmware/master/eda_robot_pro/Serial%20JTAG/bootloader/bootloader.bin",
+     "file": "esp-claw-bootloader.bin",
+     "sha256": "afaa32e8fedcd28b8995b3e72327840ac0b93203db52d2322b8a18c70806978f"
+    },
+    {
+     "offset": 36864,
+     "url": "https://v0-2-0.versions.esp-claw.com/firmware/master/eda_robot_pro/Serial%20JTAG/partition_table/partition-table.bin",
+     "file": "esp-claw-partition-table.bin",
+     "sha256": "46a6c00b7e1e00a9880e2c0dc458da5f1c33fe62d13ae838dfb8f944fa431024"
+    },
+    {
+     "offset": 65536,
+     "url": "https://v0-2-0.versions.esp-claw.com/firmware/master/eda_robot_pro/Serial%20JTAG/ota_data_initial.bin",
+     "file": "esp-claw-ota_data_initial.bin",
+     "sha256": "7d2c7ac4888bfd75cd5f56e8d61f69595121183afc81556c876732fd3782c62f"
+    },
+    {
+     "offset": 10616832,
+     "url": "https://v0-2-0.versions.esp-claw.com/firmware/master/eda_robot_pro/Serial%20JTAG/system.bin",
+     "file": "esp-claw-system.bin",
+     "sha256": "44f1df547b0207e38462eca00f4c3475fd97c111b42183707de24ad2437b0ea1"
+    },
+    {
+     "offset": 13279232,
+     "url": "https://v0-2-0.versions.esp-claw.com/firmware/master/eda_robot_pro/Serial%20JTAG/storage.bin",
+     "file": "esp-claw-storage.bin",
+     "sha256": "fc06c2eb4b197ea3a15e1fd585453375733f9c150db79e9d762bfcaab929eb50"
+    }
+   ],
+   "members": [],
+   "notes": null,
+   "status": "proven",
+   "status_notes": null,
+   "status_link": null,
+   "devices": [
+    {
+     "id": "eda-robot-pro",
+     "status": "proven",
+     "proofs": [
+      "esp-claw"
+     ]
+    }
+   ],
+   "proofs": [
+    {
+     "device": "eda-robot-pro",
+     "name": "esp-claw",
+     "role": "main",
+     "seconds": 10,
+     "checks": [
+      "console"
+     ],
+     "console": [
+      "App Claw runtime started",
+      "URL=http://192.168.4.1/"
+     ],
+     "log": [],
+     "absent": [],
+     "golden": null,
+     "notes": "ESP-Claw's agent on esp_board_manager's own description of the board: the I2S audio without a display; its access point and provisioning page come up."
+    }
+   ]
+  },
+  {
    "id": "lceda/eda_super_bear/v2.6.0_lceda-course-examples-eda-super-bear.zip",
    "vendor": "lceda",
    "family": "eda_super_bear",
@@ -11312,6 +12263,92 @@
      "absent": [],
      "golden": null,
      "notes": null
+    }
+   ]
+  },
+  {
+   "id": "lceda/eda_super_bear/esp-claw-edge_agent.bin",
+   "vendor": "lceda",
+   "family": "eda_super_bear",
+   "name": "ESP-Claw v0.2.0 (eda_super_bear)",
+   "kind": "esp-claw",
+   "version": "0.2.0",
+   "chips": [
+    "esp32s3"
+   ],
+   "format": "app-bin",
+   "offset": 131072,
+   "file": "esp-claw-edge_agent.bin",
+   "url": "https://v0-2-0.versions.esp-claw.com/firmware/master/eda_super_bear/Serial%20JTAG/edge_agent.bin",
+   "build": null,
+   "source": "https://github.com/espressif/esp-claw",
+   "origin": "v0-2-0.versions.esp-claw.com",
+   "page": "https://github.com/espressif/esp-claw",
+   "sha256": "0e08f622acb45983e86bd4dd777b77b07d6d79dceaf48277a2b46d2716ccfbef",
+   "size": 3566496,
+   "parts": [
+    {
+     "offset": 0,
+     "url": "https://v0-2-0.versions.esp-claw.com/firmware/master/eda_super_bear/Serial%20JTAG/bootloader/bootloader.bin",
+     "file": "esp-claw-bootloader.bin",
+     "sha256": "860a06afc950ea0c212ba03473f535cfb72c8778c0524f2023c8c7a45cfa7178"
+    },
+    {
+     "offset": 36864,
+     "url": "https://v0-2-0.versions.esp-claw.com/firmware/master/eda_super_bear/Serial%20JTAG/partition_table/partition-table.bin",
+     "file": "esp-claw-partition-table.bin",
+     "sha256": "46a6c00b7e1e00a9880e2c0dc458da5f1c33fe62d13ae838dfb8f944fa431024"
+    },
+    {
+     "offset": 65536,
+     "url": "https://v0-2-0.versions.esp-claw.com/firmware/master/eda_super_bear/Serial%20JTAG/ota_data_initial.bin",
+     "file": "esp-claw-ota_data_initial.bin",
+     "sha256": "7d2c7ac4888bfd75cd5f56e8d61f69595121183afc81556c876732fd3782c62f"
+    },
+    {
+     "offset": 10616832,
+     "url": "https://v0-2-0.versions.esp-claw.com/firmware/master/eda_super_bear/Serial%20JTAG/system.bin",
+     "file": "esp-claw-system.bin",
+     "sha256": "da832071e1ce58cce12958dce4882fef515ec89fa5bf12db217310ad1732590e"
+    },
+    {
+     "offset": 13279232,
+     "url": "https://v0-2-0.versions.esp-claw.com/firmware/master/eda_super_bear/Serial%20JTAG/storage.bin",
+     "file": "esp-claw-storage.bin",
+     "sha256": "06b59382393e92c8cb2c9f097a71f9aa9ec8dfb89587f11f04537371d7da2582"
+    }
+   ],
+   "members": [],
+   "notes": null,
+   "status": "proven",
+   "status_notes": null,
+   "status_link": null,
+   "devices": [
+    {
+     "id": "eda-super-bear",
+     "status": "proven",
+     "proofs": [
+      "esp-claw"
+     ]
+    }
+   ],
+   "proofs": [
+    {
+     "device": "eda-super-bear",
+     "name": "esp-claw",
+     "role": "main",
+     "seconds": 10,
+     "checks": [
+      "console"
+     ],
+     "console": [
+      "App Claw runtime started",
+      "URL=http://192.168.4.1/"
+     ],
+     "log": [],
+     "absent": [],
+     "golden": null,
+     "notes": "ESP-Claw's agent on esp_board_manager's own description of the board: the I2S audio without a display; its access point and provisioning page come up."
     }
    ]
   },
@@ -14969,6 +16006,118 @@
    ]
   },
   {
+   "id": "m5stack/basic/adafruit-circuitpython-m5stack_core_basic-en_US-11.0.1.bin",
+   "vendor": "m5stack",
+   "family": "basic",
+   "name": "CircuitPython 11.0.1 (m5stack_core_basic)",
+   "kind": "circuitpython",
+   "version": "11.0.1",
+   "chips": [
+    "esp32"
+   ],
+   "format": "merged-bin",
+   "offset": 0,
+   "file": "adafruit-circuitpython-m5stack_core_basic-en_US-11.0.1.bin",
+   "url": "https://downloads.circuitpython.org/bin/m5stack_core_basic/en_US/adafruit-circuitpython-m5stack_core_basic-en_US-11.0.1.bin",
+   "build": null,
+   "source": "https://circuitpython.org/board/m5stack_core_basic/",
+   "origin": "downloads.circuitpython.org",
+   "page": "https://circuitpython.org/board/m5stack_core_basic/",
+   "sha256": "5b28ae99d997752a5cea37a8183e6bd960417c2881f17958926838239f6e758f",
+   "size": 1900112,
+   "parts": [],
+   "members": [],
+   "notes": null,
+   "status": "proven",
+   "status_notes": null,
+   "status_link": null,
+   "devices": [
+    {
+     "id": "core-basic",
+     "status": "proven",
+     "proofs": [
+      "circuitpython"
+     ]
+    }
+   ],
+   "proofs": [
+    {
+     "device": "core-basic",
+     "name": "circuitpython",
+     "role": "main",
+     "seconds": 8,
+     "checks": [
+      "screen",
+      "console"
+     ],
+     "console": [
+      "Board ID:m5stack_core_basic",
+      "Hello World!"
+     ],
+     "log": [],
+     "absent": [],
+     "golden": "tests/golden/core-basic/circuitpython.png",
+     "notes": "CircuitPython's own drivers (displayio, FourWire) and pin map: the ILI9342C, the serial console and the boot of code.py from the FAT volume it makes in flash."
+    }
+   ]
+  },
+  {
+   "id": "m5stack/basic/adafruit-circuitpython-m5stack_core_fire-en_US-11.0.1.bin",
+   "vendor": "m5stack",
+   "family": "basic",
+   "name": "CircuitPython 11.0.1 (m5stack_core_fire)",
+   "kind": "circuitpython",
+   "version": "11.0.1",
+   "chips": [
+    "esp32"
+   ],
+   "format": "merged-bin",
+   "offset": 0,
+   "file": "adafruit-circuitpython-m5stack_core_fire-en_US-11.0.1.bin",
+   "url": "https://downloads.circuitpython.org/bin/m5stack_core_fire/en_US/adafruit-circuitpython-m5stack_core_fire-en_US-11.0.1.bin",
+   "build": null,
+   "source": "https://circuitpython.org/board/m5stack_core_fire/",
+   "origin": "downloads.circuitpython.org",
+   "page": "https://circuitpython.org/board/m5stack_core_fire/",
+   "sha256": "6c6b1846ffcba33945630a25e8602054230e1c58b4d23b21948b992dc2d5695f",
+   "size": 1966368,
+   "parts": [],
+   "members": [],
+   "notes": null,
+   "status": "proven",
+   "status_notes": null,
+   "status_link": null,
+   "devices": [
+    {
+     "id": "fire",
+     "status": "proven",
+     "proofs": [
+      "circuitpython"
+     ]
+    }
+   ],
+   "proofs": [
+    {
+     "device": "fire",
+     "name": "circuitpython",
+     "role": "main",
+     "seconds": 8,
+     "checks": [
+      "screen",
+      "console"
+     ],
+     "console": [
+      "Board ID:m5stack_core_fire",
+      "Hello World!"
+     ],
+     "log": [],
+     "absent": [],
+     "golden": "tests/golden/fire/circuitpython.png",
+     "notes": "CircuitPython's own drivers (displayio, FourWire) and pin map: the ILI9342C beside PSRAM."
+    }
+   ]
+  },
+  {
    "id": "m5stack/cardputer/m5burner_cardputer_user_demo_v1.1.bin",
    "vendor": "m5stack",
    "family": "cardputer",
@@ -15444,7 +16593,7 @@
       "UPLOADED True"
      ],
      "log": [
-      "data frames by rate (Mbit/s): 19.5: 11, 13.0: 204, 6.0: 33"
+      "data frames by rate (Mbit/s): 19.5: 11, 13.0: 204, 6.0: 31"
      ],
      "absent": [],
      "golden": null,
@@ -15690,6 +16839,136 @@
      "absent": [],
      "golden": "tests/golden/core2-v1.3/uiflow1.png",
      "notes": "UIFlow1's start screen, the right way up: it reverses the scan in Display Function Control (B6h: GS and SS) and sends MADCTL C8h."
+    }
+   ]
+  },
+  {
+   "id": "m5stack/core2/adafruit-circuitpython-m5stack_core2-en_US-11.0.1.bin",
+   "vendor": "m5stack",
+   "family": "core2",
+   "name": "CircuitPython 11.0.1 (m5stack_core2)",
+   "kind": "circuitpython",
+   "version": "11.0.1",
+   "chips": [
+    "esp32"
+   ],
+   "format": "merged-bin",
+   "offset": 0,
+   "file": "adafruit-circuitpython-m5stack_core2-en_US-11.0.1.bin",
+   "url": "https://downloads.circuitpython.org/bin/m5stack_core2/en_US/adafruit-circuitpython-m5stack_core2-en_US-11.0.1.bin",
+   "build": null,
+   "source": "https://circuitpython.org/board/m5stack_core2/",
+   "origin": "downloads.circuitpython.org",
+   "page": "https://circuitpython.org/board/m5stack_core2/",
+   "sha256": "d6ff51d358883faf77c33b7685e2c12d27fb4450e84c42fa7cf93c78d7f174cb",
+   "size": 2001008,
+   "parts": [],
+   "members": [],
+   "notes": null,
+   "status": "proven",
+   "status_notes": null,
+   "status_link": null,
+   "devices": [
+    {
+     "id": "core2-v1.0",
+     "status": "proven",
+     "proofs": [
+      "circuitpython"
+     ]
+    }
+   ],
+   "proofs": [
+    {
+     "device": "core2-v1.0",
+     "name": "circuitpython",
+     "role": "main",
+     "seconds": 8,
+     "checks": [
+      "screen",
+      "console"
+     ],
+     "console": [
+      "Board ID:m5stack_core2",
+      "Hello World!"
+     ],
+     "log": [],
+     "absent": [],
+     "golden": "tests/golden/core2-v1.0/circuitpython.png",
+     "notes": "CircuitPython's own drivers (displayio, FourWire) and pin map: the AXP192's rails set over I2C before the display starts."
+    }
+   ]
+  },
+  {
+   "id": "m5stack/core2/m5stack-core2-3d1e866a42eb-Tactility.bin",
+   "vendor": "m5stack",
+   "family": "core2",
+   "name": "Tactility 0.9.0 (m5stack-core2)",
+   "kind": "tactility",
+   "version": "0.9.0",
+   "chips": [
+    "esp32"
+   ],
+   "format": "app-bin",
+   "offset": 131072,
+   "file": "m5stack-core2-3d1e866a42eb-Tactility.bin",
+   "url": "https://cdn.tactilityproject.org/firmware/stable/m5stack-core2-3d1e866a42eb-Tactility.bin",
+   "build": null,
+   "source": "https://tactilityproject.org",
+   "origin": "cdn.tactilityproject.org",
+   "page": "https://tactilityproject.org",
+   "sha256": "c7ab170c4c11d3c4190491a7ca629d0d39ac9e58a3097fc8f38b0afb850047d2",
+   "size": 4072944,
+   "parts": [
+    {
+     "offset": 4096,
+     "url": "https://cdn.tactilityproject.org/firmware/stable/m5stack-core2-3d1e866a42eb-bootloader.bin",
+     "file": "m5stack-core2-3d1e866a42eb-bootloader.bin",
+     "sha256": "1c3f05df68d247ddd55d16044aadb194305561205de7a0c6fb07517ba3601e68"
+    },
+    {
+     "offset": 32768,
+     "url": "https://cdn.tactilityproject.org/firmware/stable/m5stack-core2-3d1e866a42eb-partition-table.bin",
+     "file": "m5stack-core2-3d1e866a42eb-partition-table.bin",
+     "sha256": "ac21d123c85787f4600d4f74e011435e70077ef4c2a54745503bb2521ead1eb2"
+    },
+    {
+     "offset": 61440,
+     "url": "https://cdn.tactilityproject.org/firmware/stable/m5stack-core2-3d1e866a42eb-ota_data_initial.bin",
+     "file": "m5stack-core2-3d1e866a42eb-ota_data_initial.bin",
+     "sha256": "7d2c7ac4888bfd75cd5f56e8d61f69595121183afc81556c876732fd3782c62f"
+    }
+   ],
+   "members": [],
+   "notes": null,
+   "status": "proven",
+   "status_notes": null,
+   "status_link": null,
+   "devices": [
+    {
+     "id": "core2-v1.0",
+     "status": "proven",
+     "proofs": [
+      "tactility"
+     ]
+    }
+   ],
+   "proofs": [
+    {
+     "device": "core2-v1.0",
+     "name": "tactility",
+     "role": "main",
+     "seconds": 10,
+     "checks": [
+      "screen",
+      "touch"
+     ],
+     "console": [
+      "Tactility v0.9.0 on M5Stack Core2"
+     ],
+     "log": [],
+     "absent": [],
+     "golden": "tests/golden/core2-v1.0/tactility.png",
+     "notes": "Tactility's own drivers from its devicetree: a tap on Continue leaves the language page."
     }
    ]
   },
@@ -16528,7 +17807,7 @@
      "device": "cores3",
      "name": "blecent",
      "role": "main",
-     "seconds": 3,
+     "seconds": 4,
      "checks": [
       "ble"
      ],
@@ -16601,6 +17880,61 @@
      "absent": [],
      "golden": "tests/golden/dial/uiflow2.png",
      "notes": "A step of the encoder turns to the settings page."
+    }
+   ]
+  },
+  {
+   "id": "m5stack/dial/adafruit-circuitpython-m5stack_dial-en_US-11.0.1.bin",
+   "vendor": "m5stack",
+   "family": "dial",
+   "name": "CircuitPython 11.0.1 (m5stack_dial)",
+   "kind": "circuitpython",
+   "version": "11.0.1",
+   "chips": [
+    "esp32s3"
+   ],
+   "format": "merged-bin",
+   "offset": 0,
+   "file": "adafruit-circuitpython-m5stack_dial-en_US-11.0.1.bin",
+   "url": "https://downloads.circuitpython.org/bin/m5stack_dial/en_US/adafruit-circuitpython-m5stack_dial-en_US-11.0.1.bin",
+   "build": null,
+   "source": "https://circuitpython.org/board/m5stack_dial/",
+   "origin": "downloads.circuitpython.org",
+   "page": "https://circuitpython.org/board/m5stack_dial/",
+   "sha256": "6adbc6434a889c4070d79618266bf633e517088e5da73f8c40e975ecc2c987e0",
+   "size": 1925648,
+   "parts": [],
+   "members": [],
+   "notes": null,
+   "status": "proven",
+   "status_notes": null,
+   "status_link": null,
+   "devices": [
+    {
+     "id": "dial",
+     "status": "proven",
+     "proofs": [
+      "circuitpython"
+     ]
+    }
+   ],
+   "proofs": [
+    {
+     "device": "dial",
+     "name": "circuitpython",
+     "role": "main",
+     "seconds": 8,
+     "checks": [
+      "screen",
+      "console"
+     ],
+     "console": [],
+     "log": [
+      "usb host: configured"
+     ],
+     "absent": [],
+     "golden": "tests/golden/dial/circuitpython.png",
+     "notes": "CircuitPython's own drivers (displayio, FourWire) and pin map: the GC9A01 driven with MX set and the source direction (SS) clear, where M5GFX does the opposite."
     }
    ]
   },
@@ -16935,6 +18269,80 @@
      "absent": [],
      "golden": "tests/golden/stackchan/esphome.png",
      "notes": "ESPHome's satellite: StackChan's face, starting."
+    }
+   ]
+  },
+  {
+   "id": "m5stack/stackchan/m5stack-stackchan-3d1e866a42eb-Tactility.bin",
+   "vendor": "m5stack",
+   "family": "stackchan",
+   "name": "Tactility 0.9.0 (m5stack-stackchan)",
+   "kind": "tactility",
+   "version": "0.9.0",
+   "chips": [
+    "esp32s3"
+   ],
+   "format": "app-bin",
+   "offset": 131072,
+   "file": "m5stack-stackchan-3d1e866a42eb-Tactility.bin",
+   "url": "https://cdn.tactilityproject.org/firmware/stable/m5stack-stackchan-3d1e866a42eb-Tactility.bin",
+   "build": null,
+   "source": "https://tactilityproject.org",
+   "origin": "cdn.tactilityproject.org",
+   "page": "https://tactilityproject.org",
+   "sha256": "2f6483e5e558dcd85af7a783b55559500a2d602b1d28475e8c610ab976f76e4d",
+   "size": 4534896,
+   "parts": [
+    {
+     "offset": 0,
+     "url": "https://cdn.tactilityproject.org/firmware/stable/m5stack-stackchan-3d1e866a42eb-bootloader.bin",
+     "file": "m5stack-stackchan-3d1e866a42eb-bootloader.bin",
+     "sha256": "edc2619a42c496f85671a8a016ba8cbf61d17442009466c2aa2adb355555b21e"
+    },
+    {
+     "offset": 32768,
+     "url": "https://cdn.tactilityproject.org/firmware/stable/m5stack-stackchan-3d1e866a42eb-partition-table.bin",
+     "file": "m5stack-stackchan-3d1e866a42eb-partition-table.bin",
+     "sha256": "ac21d123c85787f4600d4f74e011435e70077ef4c2a54745503bb2521ead1eb2"
+    },
+    {
+     "offset": 61440,
+     "url": "https://cdn.tactilityproject.org/firmware/stable/m5stack-stackchan-3d1e866a42eb-ota_data_initial.bin",
+     "file": "m5stack-stackchan-3d1e866a42eb-ota_data_initial.bin",
+     "sha256": "7d2c7ac4888bfd75cd5f56e8d61f69595121183afc81556c876732fd3782c62f"
+    }
+   ],
+   "members": [],
+   "notes": null,
+   "status": "proven",
+   "status_notes": null,
+   "status_link": null,
+   "devices": [
+    {
+     "id": "stackchan",
+     "status": "proven",
+     "proofs": [
+      "tactility"
+     ]
+    }
+   ],
+   "proofs": [
+    {
+     "device": "stackchan",
+     "name": "tactility",
+     "role": "main",
+     "seconds": 10,
+     "checks": [
+      "screen",
+      "console"
+     ],
+     "console": [
+      "Tactility v0.9.0 on"
+     ],
+     "log": [],
+     "absent": [],
+     "golden": "tests/golden/stackchan/tactility.png",
+     "notes": "Tactility's own drivers from its devicetree, the INA226 on the base among them."
     }
    ]
   },
@@ -17346,6 +18754,118 @@
    ]
   },
   {
+   "id": "m5stack/stickc/adafruit-circuitpython-m5stack_stick_c-en_US-11.0.1.bin",
+   "vendor": "m5stack",
+   "family": "stickc",
+   "name": "CircuitPython 11.0.1 (m5stack_stick_c)",
+   "kind": "circuitpython",
+   "version": "11.0.1",
+   "chips": [
+    "esp32"
+   ],
+   "format": "merged-bin",
+   "offset": 0,
+   "file": "adafruit-circuitpython-m5stack_stick_c-en_US-11.0.1.bin",
+   "url": "https://downloads.circuitpython.org/bin/m5stack_stick_c/en_US/adafruit-circuitpython-m5stack_stick_c-en_US-11.0.1.bin",
+   "build": null,
+   "source": "https://circuitpython.org/board/m5stack_stick_c/",
+   "origin": "downloads.circuitpython.org",
+   "page": "https://circuitpython.org/board/m5stack_stick_c/",
+   "sha256": "c7ec6b1c7a8bb7fb04b1d98f087ca2856b286867954ed0c99a9b0f607b0fe4b1",
+   "size": 1801904,
+   "parts": [],
+   "members": [],
+   "notes": null,
+   "status": "proven",
+   "status_notes": null,
+   "status_link": null,
+   "devices": [
+    {
+     "id": "stickc",
+     "status": "proven",
+     "proofs": [
+      "circuitpython"
+     ]
+    }
+   ],
+   "proofs": [
+    {
+     "device": "stickc",
+     "name": "circuitpython",
+     "role": "main",
+     "seconds": 8,
+     "checks": [
+      "screen",
+      "console"
+     ],
+     "console": [
+      "Board ID:m5stack_stick_c",
+      "Hello World!"
+     ],
+     "log": [],
+     "absent": [],
+     "golden": "tests/golden/stickc/circuitpython.png",
+     "notes": "CircuitPython's own drivers (displayio, FourWire) and pin map: the ST7735S with its rails on the AXP192."
+    }
+   ]
+  },
+  {
+   "id": "m5stack/stickc/adafruit-circuitpython-m5stack_stick_c_plus-en_US-11.0.1.bin",
+   "vendor": "m5stack",
+   "family": "stickc",
+   "name": "CircuitPython 11.0.1 (m5stack_stick_c_plus)",
+   "kind": "circuitpython",
+   "version": "11.0.1",
+   "chips": [
+    "esp32"
+   ],
+   "format": "merged-bin",
+   "offset": 0,
+   "file": "adafruit-circuitpython-m5stack_stick_c_plus-en_US-11.0.1.bin",
+   "url": "https://downloads.circuitpython.org/bin/m5stack_stick_c_plus/en_US/adafruit-circuitpython-m5stack_stick_c_plus-en_US-11.0.1.bin",
+   "build": null,
+   "source": "https://circuitpython.org/board/m5stack_stick_c_plus/",
+   "origin": "downloads.circuitpython.org",
+   "page": "https://circuitpython.org/board/m5stack_stick_c_plus/",
+   "sha256": "46fa7d83348b1179edbfa461087f567e5a6e41c99821c846ac97546da78addf5",
+   "size": 1801952,
+   "parts": [],
+   "members": [],
+   "notes": null,
+   "status": "proven",
+   "status_notes": null,
+   "status_link": null,
+   "devices": [
+    {
+     "id": "stickc-plus",
+     "status": "proven",
+     "proofs": [
+      "circuitpython"
+     ]
+    }
+   ],
+   "proofs": [
+    {
+     "device": "stickc-plus",
+     "name": "circuitpython",
+     "role": "main",
+     "seconds": 8,
+     "checks": [
+      "screen",
+      "console"
+     ],
+     "console": [
+      "Board ID:m5stack_stick_c_plus",
+      "Hello World!"
+     ],
+     "log": [],
+     "absent": [],
+     "golden": "tests/golden/stickc-plus/circuitpython.png",
+     "notes": "CircuitPython's own drivers (displayio, FourWire) and pin map: the ST7789V2 with its rails on the AXP192."
+    }
+   ]
+  },
+  {
    "id": "m5stack/stickc_plus2/m5burner_stickc_plus2_userdemo_v0.1.bin",
    "vendor": "m5stack",
    "family": "stickc_plus2",
@@ -17504,6 +19024,62 @@
      "absent": [],
      "golden": "tests/golden/stickc-plus2/uiflow1.png",
      "notes": "UIFlow1's Wi-Fi set-up page."
+    }
+   ]
+  },
+  {
+   "id": "m5stack/stickc_plus2/adafruit-circuitpython-m5stack_stick_c_plus2-en_US-11.0.1.bin",
+   "vendor": "m5stack",
+   "family": "stickc_plus2",
+   "name": "CircuitPython 11.0.1 (m5stack_stick_c_plus2)",
+   "kind": "circuitpython",
+   "version": "11.0.1",
+   "chips": [
+    "esp32"
+   ],
+   "format": "merged-bin",
+   "offset": 0,
+   "file": "adafruit-circuitpython-m5stack_stick_c_plus2-en_US-11.0.1.bin",
+   "url": "https://downloads.circuitpython.org/bin/m5stack_stick_c_plus2/en_US/adafruit-circuitpython-m5stack_stick_c_plus2-en_US-11.0.1.bin",
+   "build": null,
+   "source": "https://circuitpython.org/board/m5stack_stick_c_plus2/",
+   "origin": "downloads.circuitpython.org",
+   "page": "https://circuitpython.org/board/m5stack_stick_c_plus2/",
+   "sha256": "e6708c5e20422ebbf88c858cc9f794e562683fe50e73c6480a026246673660ed",
+   "size": 1988656,
+   "parts": [],
+   "members": [],
+   "notes": null,
+   "status": "proven",
+   "status_notes": null,
+   "status_link": null,
+   "devices": [
+    {
+     "id": "stickc-plus2",
+     "status": "proven",
+     "proofs": [
+      "circuitpython"
+     ]
+    }
+   ],
+   "proofs": [
+    {
+     "device": "stickc-plus2",
+     "name": "circuitpython",
+     "role": "main",
+     "seconds": 8,
+     "checks": [
+      "screen",
+      "console"
+     ],
+     "console": [
+      "Board ID:m5stack_stick_c_plus2",
+      "Hello World!"
+     ],
+     "log": [],
+     "absent": [],
+     "golden": "tests/golden/stickc-plus2/circuitpython.png",
+     "notes": "CircuitPython's own drivers (displayio, FourWire) and pin map: the ST7789V2 and the hold line."
     }
    ]
   },
@@ -18490,6 +20066,61 @@
    ]
   },
   {
+   "id": "m5stack/tab5/adafruit-circuitpython-m5stack_tab5-en_US-11.0.1.bin",
+   "vendor": "m5stack",
+   "family": "tab5",
+   "name": "CircuitPython 11.0.1 (m5stack_tab5)",
+   "kind": "circuitpython",
+   "version": "11.0.1",
+   "chips": [
+    "esp32p4"
+   ],
+   "format": "merged-bin",
+   "offset": 0,
+   "file": "adafruit-circuitpython-m5stack_tab5-en_US-11.0.1.bin",
+   "url": "https://downloads.circuitpython.org/bin/m5stack_tab5/en_US/adafruit-circuitpython-m5stack_tab5-en_US-11.0.1.bin",
+   "build": null,
+   "source": "https://circuitpython.org/board/m5stack_tab5/",
+   "origin": "downloads.circuitpython.org",
+   "page": "https://circuitpython.org/board/m5stack_tab5/",
+   "sha256": "8e368f28ab4748b9d6cfa58fb99f8d6b962f1d20bb4480e0c9c11e4c474b34d9",
+   "size": 1461248,
+   "parts": [],
+   "members": [],
+   "notes": null,
+   "status": "proven",
+   "status_notes": null,
+   "status_link": null,
+   "devices": [
+    {
+     "id": "tab5",
+     "status": "proven",
+     "proofs": [
+      "circuitpython"
+     ]
+    }
+   ],
+   "proofs": [
+    {
+     "device": "tab5",
+     "name": "circuitpython",
+     "role": "main",
+     "seconds": 8,
+     "checks": [
+      "screen",
+      "console"
+     ],
+     "console": [],
+     "log": [
+      "sleeping false inverted false madctl 0x00 colmod 0x55"
+     ],
+     "absent": [],
+     "golden": "tests/golden/tab5/circuitpython.png",
+     "notes": "CircuitPython's own drivers (displayio, FourWire) and pin map: the ILI9881C on MIPI-DSI, whose table ends on a vendor page, the P4's high-speed USB port without a host."
+    }
+   ]
+  },
+  {
    "id": "magiclick/magiclick_2p4/v2.6.0_magiclick-2p4.zip",
    "vendor": "magiclick",
    "family": "magiclick_2p4",
@@ -19198,6 +20829,93 @@
    ]
   },
   {
+   "id": "movecall/cuican/esp-claw-edge_agent.bin",
+   "vendor": "movecall",
+   "family": "cuican",
+   "name": "ESP-Claw v0.2.0 (movecall_cuican_esp32s3)",
+   "kind": "esp-claw",
+   "version": "0.2.0",
+   "chips": [
+    "esp32s3"
+   ],
+   "format": "app-bin",
+   "offset": 131072,
+   "file": "esp-claw-edge_agent.bin",
+   "url": "https://v0-2-0.versions.esp-claw.com/firmware/master/movecall_cuican_esp32s3/Serial%20JTAG/edge_agent.bin",
+   "build": null,
+   "source": "https://github.com/espressif/esp-claw",
+   "origin": "v0-2-0.versions.esp-claw.com",
+   "page": "https://github.com/espressif/esp-claw",
+   "sha256": "cbc92d2a08e5fbf32222c2b7afa61f94b9932a4824623cd964e53533035fef63",
+   "size": 3636592,
+   "parts": [
+    {
+     "offset": 0,
+     "url": "https://v0-2-0.versions.esp-claw.com/firmware/master/movecall_cuican_esp32s3/Serial%20JTAG/bootloader/bootloader.bin",
+     "file": "esp-claw-bootloader.bin",
+     "sha256": "ca9c06bd88a4d6661451e82971de3736fc3aa629fab4bec220400cbe8fd9764b"
+    },
+    {
+     "offset": 36864,
+     "url": "https://v0-2-0.versions.esp-claw.com/firmware/master/movecall_cuican_esp32s3/Serial%20JTAG/partition_table/partition-table.bin",
+     "file": "esp-claw-partition-table.bin",
+     "sha256": "e1f04f61df72359d3f9c5db3eeab34277be796ea198052f33113639d21688427"
+    },
+    {
+     "offset": 65536,
+     "url": "https://v0-2-0.versions.esp-claw.com/firmware/master/movecall_cuican_esp32s3/Serial%20JTAG/ota_data_initial.bin",
+     "file": "esp-claw-ota_data_initial.bin",
+     "sha256": "7d2c7ac4888bfd75cd5f56e8d61f69595121183afc81556c876732fd3782c62f"
+    },
+    {
+     "offset": 4022272,
+     "url": "https://v0-2-0.versions.esp-claw.com/firmware/master/movecall_cuican_esp32s3/Serial%20JTAG/system.bin",
+     "file": "esp-claw-system.bin",
+     "sha256": "41d4088296a4120fa3a5b07e60444345d9af9b1163e292e0fb09b5fc5b024bc3"
+    },
+    {
+     "offset": 6684672,
+     "url": "https://v0-2-0.versions.esp-claw.com/firmware/master/movecall_cuican_esp32s3/Serial%20JTAG/storage.bin",
+     "file": "esp-claw-storage.bin",
+     "sha256": "52d2d7111ec96b4803f6f0323834d77cb6a5bb0cc455a85b6230f853b527a9c6"
+    }
+   ],
+   "members": [],
+   "notes": null,
+   "status": "proven",
+   "status_notes": null,
+   "status_link": null,
+   "devices": [
+    {
+     "id": "movecall-cuican",
+     "status": "proven",
+     "proofs": [
+      "esp-claw"
+     ]
+    }
+   ],
+   "proofs": [
+    {
+     "device": "movecall-cuican",
+     "name": "esp-claw",
+     "role": "main",
+     "seconds": 10,
+     "checks": [
+      "screen",
+      "console"
+     ],
+     "console": [
+      "App Claw runtime started",
+      "URL=http://192.168.4.1/"
+     ],
+     "log": [],
+     "absent": [],
+     "golden": "tests/golden/movecall-cuican/esp-claw.png",
+     "notes": "ESP-Claw's agent on esp_board_manager's own description of the board: the GC9A01 through LVGL and the ES8311; its access point and provisioning page come up."
+    }
+   ]
+  },
+  {
    "id": "movecall/moji/v2.6.0_movecall-moji-esp32s3.zip",
    "vendor": "movecall",
    "family": "moji",
@@ -19256,6 +20974,93 @@
    ]
   },
   {
+   "id": "movecall/moji/esp-claw-edge_agent.bin",
+   "vendor": "movecall",
+   "family": "moji",
+   "name": "ESP-Claw v0.2.0 (movecall_moji_esp32s3)",
+   "kind": "esp-claw",
+   "version": "0.2.0",
+   "chips": [
+    "esp32s3"
+   ],
+   "format": "app-bin",
+   "offset": 131072,
+   "file": "esp-claw-edge_agent.bin",
+   "url": "https://v0-2-0.versions.esp-claw.com/firmware/master/movecall_moji_esp32s3/Serial%20JTAG/edge_agent.bin",
+   "build": null,
+   "source": "https://github.com/espressif/esp-claw",
+   "origin": "v0-2-0.versions.esp-claw.com",
+   "page": "https://github.com/espressif/esp-claw",
+   "sha256": "4a42244c3a9ab7fb9130228c600cc5b98e8191c9ecb8492b6186dba5a150f2eb",
+   "size": 3636592,
+   "parts": [
+    {
+     "offset": 0,
+     "url": "https://v0-2-0.versions.esp-claw.com/firmware/master/movecall_moji_esp32s3/Serial%20JTAG/bootloader/bootloader.bin",
+     "file": "esp-claw-bootloader.bin",
+     "sha256": "4aa6e52fff43abe10372132a8cda8075010a049a55dbadc7c6d9742341b1ee00"
+    },
+    {
+     "offset": 36864,
+     "url": "https://v0-2-0.versions.esp-claw.com/firmware/master/movecall_moji_esp32s3/Serial%20JTAG/partition_table/partition-table.bin",
+     "file": "esp-claw-partition-table.bin",
+     "sha256": "46a6c00b7e1e00a9880e2c0dc458da5f1c33fe62d13ae838dfb8f944fa431024"
+    },
+    {
+     "offset": 65536,
+     "url": "https://v0-2-0.versions.esp-claw.com/firmware/master/movecall_moji_esp32s3/Serial%20JTAG/ota_data_initial.bin",
+     "file": "esp-claw-ota_data_initial.bin",
+     "sha256": "7d2c7ac4888bfd75cd5f56e8d61f69595121183afc81556c876732fd3782c62f"
+    },
+    {
+     "offset": 10616832,
+     "url": "https://v0-2-0.versions.esp-claw.com/firmware/master/movecall_moji_esp32s3/Serial%20JTAG/system.bin",
+     "file": "esp-claw-system.bin",
+     "sha256": "479c921cea97c988572eaebfc536d11d910e57dae11fcd2cbb2a6219789f8980"
+    },
+    {
+     "offset": 13279232,
+     "url": "https://v0-2-0.versions.esp-claw.com/firmware/master/movecall_moji_esp32s3/Serial%20JTAG/storage.bin",
+     "file": "esp-claw-storage.bin",
+     "sha256": "2c35120e1a9a644b56799debed00c46993a8115158dae6fe5945a94fbfff7e08"
+    }
+   ],
+   "members": [],
+   "notes": null,
+   "status": "proven",
+   "status_notes": null,
+   "status_link": null,
+   "devices": [
+    {
+     "id": "movecall-moji",
+     "status": "proven",
+     "proofs": [
+      "esp-claw"
+     ]
+    }
+   ],
+   "proofs": [
+    {
+     "device": "movecall-moji",
+     "name": "esp-claw",
+     "role": "main",
+     "seconds": 10,
+     "checks": [
+      "screen",
+      "console"
+     ],
+     "console": [
+      "App Claw runtime started",
+      "URL=http://192.168.4.1/"
+     ],
+     "log": [],
+     "absent": [],
+     "golden": "tests/golden/movecall-moji/esp-claw.png",
+     "notes": "ESP-Claw's agent on esp_board_manager's own description of the board: the GC9A01 through LVGL and the ES8311; its access point and provisioning page come up."
+    }
+   ]
+  },
+  {
    "id": "movecall/moji2/v2.6.0_movecall-moji2-esp32c5.zip",
    "vendor": "movecall",
    "family": "moji2",
@@ -19310,6 +21115,93 @@
      "absent": [],
      "golden": "tests/golden/movecall-moji2/xiaozhi.png",
      "notes": "The round Wi-Fi setup screen; BOOT starts the audio test."
+    }
+   ]
+  },
+  {
+   "id": "movecall/moji2/esp-claw-edge_agent.bin",
+   "vendor": "movecall",
+   "family": "moji2",
+   "name": "ESP-Claw v0.2.0 (movecall_moji2_esp32c5)",
+   "kind": "esp-claw",
+   "version": "0.2.0",
+   "chips": [
+    "esp32c5"
+   ],
+   "format": "app-bin",
+   "offset": 131072,
+   "file": "esp-claw-edge_agent.bin",
+   "url": "https://v0-2-0.versions.esp-claw.com/firmware/master/movecall_moji2_esp32c5/Serial%20JTAG/edge_agent.bin",
+   "build": null,
+   "source": "https://github.com/espressif/esp-claw",
+   "origin": "v0-2-0.versions.esp-claw.com",
+   "page": "https://github.com/espressif/esp-claw",
+   "sha256": "c5f2af6de35ea90d6fce3827c78b9d50182bee15c36fd0a85d80918fddc1020f",
+   "size": 4039376,
+   "parts": [
+    {
+     "offset": 8192,
+     "url": "https://v0-2-0.versions.esp-claw.com/firmware/master/movecall_moji2_esp32c5/Serial%20JTAG/bootloader/bootloader.bin",
+     "file": "esp-claw-bootloader.bin",
+     "sha256": "fbf5dcbef69c2fea6b3431e4daacd710696abdb7e3f0792c13b6cb1b54386e4e"
+    },
+    {
+     "offset": 36864,
+     "url": "https://v0-2-0.versions.esp-claw.com/firmware/master/movecall_moji2_esp32c5/Serial%20JTAG/partition_table/partition-table.bin",
+     "file": "esp-claw-partition-table.bin",
+     "sha256": "46a6c00b7e1e00a9880e2c0dc458da5f1c33fe62d13ae838dfb8f944fa431024"
+    },
+    {
+     "offset": 65536,
+     "url": "https://v0-2-0.versions.esp-claw.com/firmware/master/movecall_moji2_esp32c5/Serial%20JTAG/ota_data_initial.bin",
+     "file": "esp-claw-ota_data_initial.bin",
+     "sha256": "7d2c7ac4888bfd75cd5f56e8d61f69595121183afc81556c876732fd3782c62f"
+    },
+    {
+     "offset": 10616832,
+     "url": "https://v0-2-0.versions.esp-claw.com/firmware/master/movecall_moji2_esp32c5/Serial%20JTAG/system.bin",
+     "file": "esp-claw-system.bin",
+     "sha256": "692fe91588aef12c106d93377cf256b2cedfface0a8881a1a5d877f537c80890"
+    },
+    {
+     "offset": 13279232,
+     "url": "https://v0-2-0.versions.esp-claw.com/firmware/master/movecall_moji2_esp32c5/Serial%20JTAG/storage.bin",
+     "file": "esp-claw-storage.bin",
+     "sha256": "a9cbff03050509f9a904f7a84c0b9e5e3c217acfa0d87ccbc71db5d355bfa4eb"
+    }
+   ],
+   "members": [],
+   "notes": null,
+   "status": "proven",
+   "status_notes": null,
+   "status_link": null,
+   "devices": [
+    {
+     "id": "movecall-moji2",
+     "status": "proven",
+     "proofs": [
+      "esp-claw"
+     ]
+    }
+   ],
+   "proofs": [
+    {
+     "device": "movecall-moji2",
+     "name": "esp-claw",
+     "role": "main",
+     "seconds": 10,
+     "checks": [
+      "screen",
+      "console"
+     ],
+     "console": [
+      "App Claw runtime started",
+      "URL=http://192.168.4.1/"
+     ],
+     "log": [],
+     "absent": [],
+     "golden": "tests/golden/movecall-moji2/esp-claw.png",
+     "notes": "ESP-Claw's agent on esp_board_manager's own description of the board: the display through LVGL and the codec on the ESP32-C5; its access point and provisioning page come up."
     }
    ]
   },
@@ -21222,6 +23114,93 @@
      "absent": [],
      "golden": null,
      "notes": "Without the Sense board the AT server starts and finds no camera."
+    }
+   ]
+  },
+  {
+   "id": "seeed/xiao_esp32s3_sense/esp-claw-xiao_esp32s3_sense-edge_agent.bin",
+   "vendor": "seeed",
+   "family": "xiao_esp32s3_sense",
+   "name": "ESP-Claw v0.2.0 (xiao_esp32s3_sense)",
+   "kind": "esp-claw",
+   "version": "0.2.0",
+   "chips": [
+    "esp32s3"
+   ],
+   "format": "app-bin",
+   "offset": 131072,
+   "file": "esp-claw-xiao_esp32s3_sense-edge_agent.bin",
+   "url": "https://v0-2-0.versions.esp-claw.com/firmware/master/xiao_esp32s3_sense/Serial%20JTAG/edge_agent.bin",
+   "build": null,
+   "source": "https://github.com/espressif/esp-claw",
+   "origin": "v0-2-0.versions.esp-claw.com",
+   "page": "https://github.com/espressif/esp-claw",
+   "sha256": "1a2b6c26cf01f065c6573ec39d6f76db8be2029fdda2899125344cc6da9b3cae",
+   "size": 3714784,
+   "parts": [
+    {
+     "offset": 0,
+     "url": "https://v0-2-0.versions.esp-claw.com/firmware/master/xiao_esp32s3_sense/Serial%20JTAG/bootloader/bootloader.bin",
+     "file": "esp-claw-xiao_esp32s3_sense-bootloader.bin",
+     "sha256": "9ca083dd417e5eea3b7fb610854d702582494b3f23d469c5a95370ce97fd179e"
+    },
+    {
+     "offset": 36864,
+     "url": "https://v0-2-0.versions.esp-claw.com/firmware/master/xiao_esp32s3_sense/Serial%20JTAG/partition_table/partition-table.bin",
+     "file": "esp-claw-xiao_esp32s3_sense-partition-table.bin",
+     "sha256": "e1f04f61df72359d3f9c5db3eeab34277be796ea198052f33113639d21688427"
+    },
+    {
+     "offset": 65536,
+     "url": "https://v0-2-0.versions.esp-claw.com/firmware/master/xiao_esp32s3_sense/Serial%20JTAG/ota_data_initial.bin",
+     "file": "esp-claw-xiao_esp32s3_sense-ota_data_initial.bin",
+     "sha256": "7d2c7ac4888bfd75cd5f56e8d61f69595121183afc81556c876732fd3782c62f"
+    },
+    {
+     "offset": 4022272,
+     "url": "https://v0-2-0.versions.esp-claw.com/firmware/master/xiao_esp32s3_sense/Serial%20JTAG/system.bin",
+     "file": "esp-claw-xiao_esp32s3_sense-system.bin",
+     "sha256": "74e549a2c83a04863ceeb1899fd392542bb9d9b9b416de0ba2cf854f46f53151"
+    },
+    {
+     "offset": 6684672,
+     "url": "https://v0-2-0.versions.esp-claw.com/firmware/master/xiao_esp32s3_sense/Serial%20JTAG/storage.bin",
+     "file": "esp-claw-xiao_esp32s3_sense-storage.bin",
+     "sha256": "026316af64a20b5cbabd5be1502e98c489a7fe6ec84538da24441ee20ac9b6ea"
+    }
+   ],
+   "members": [],
+   "notes": null,
+   "status": "proven",
+   "status_notes": null,
+   "status_link": null,
+   "devices": [
+    {
+     "id": "xiao-esp32s3-sense-ov2640",
+     "status": "proven",
+     "proofs": [
+      "esp-claw"
+     ]
+    }
+   ],
+   "proofs": [
+    {
+     "device": "xiao-esp32s3-sense-ov2640",
+     "name": "esp-claw",
+     "role": "main",
+     "seconds": 10,
+     "checks": [
+      "camera"
+     ],
+     "console": [
+      "App Claw runtime started",
+      "URL=http://192.168.4.1/",
+      "Successfully initialized camera device"
+     ],
+     "log": [],
+     "absent": [],
+     "golden": null,
+     "notes": "ESP-Claw's agent on esp_board_manager's own description of the board: the OV2640 on the DVP port and the PDM microphone; its access point and provisioning page come up."
     }
    ]
   },
@@ -28283,6 +30262,93 @@
      "absent": [],
      "golden": "tests/golden/esp32-s3-rlcd-4.2/xiaozhi.png",
      "notes": null
+    }
+   ]
+  },
+  {
+   "id": "waveshare/esp32_s3_rlcd_4_2/esp-claw-edge_agent.bin",
+   "vendor": "waveshare",
+   "family": "esp32_s3_rlcd_4_2",
+   "name": "ESP-Claw v0.2.0 (waveshare_ESP32_S3_RLCD_4_2)",
+   "kind": "esp-claw",
+   "version": "0.2.0",
+   "chips": [
+    "esp32s3"
+   ],
+   "format": "app-bin",
+   "offset": 131072,
+   "file": "esp-claw-edge_agent.bin",
+   "url": "https://v0-2-0.versions.esp-claw.com/firmware/master/waveshare_ESP32_S3_RLCD_4_2/Serial%20JTAG/edge_agent.bin",
+   "build": null,
+   "source": "https://github.com/espressif/esp-claw",
+   "origin": "v0-2-0.versions.esp-claw.com",
+   "page": "https://github.com/espressif/esp-claw",
+   "sha256": "213d9d0752f499162b2becb385874f55309a238859cb2a8ad6535aad79b0e744",
+   "size": 3323440,
+   "parts": [
+    {
+     "offset": 0,
+     "url": "https://v0-2-0.versions.esp-claw.com/firmware/master/waveshare_ESP32_S3_RLCD_4_2/Serial%20JTAG/bootloader/bootloader.bin",
+     "file": "esp-claw-bootloader.bin",
+     "sha256": "1df95bc0ac7f0f2f34f794d1dfa84fe22f7afd68ebc43b4447bb82417b0b6389"
+    },
+    {
+     "offset": 36864,
+     "url": "https://v0-2-0.versions.esp-claw.com/firmware/master/waveshare_ESP32_S3_RLCD_4_2/Serial%20JTAG/partition_table/partition-table.bin",
+     "file": "esp-claw-partition-table.bin",
+     "sha256": "46a6c00b7e1e00a9880e2c0dc458da5f1c33fe62d13ae838dfb8f944fa431024"
+    },
+    {
+     "offset": 65536,
+     "url": "https://v0-2-0.versions.esp-claw.com/firmware/master/waveshare_ESP32_S3_RLCD_4_2/Serial%20JTAG/ota_data_initial.bin",
+     "file": "esp-claw-ota_data_initial.bin",
+     "sha256": "7d2c7ac4888bfd75cd5f56e8d61f69595121183afc81556c876732fd3782c62f"
+    },
+    {
+     "offset": 10616832,
+     "url": "https://v0-2-0.versions.esp-claw.com/firmware/master/waveshare_ESP32_S3_RLCD_4_2/Serial%20JTAG/system.bin",
+     "file": "esp-claw-system.bin",
+     "sha256": "e374a60e50795d06fc5c8388b8d45208c4fe71c051b06535a82c6b8c3e45099a"
+    },
+    {
+     "offset": 13279232,
+     "url": "https://v0-2-0.versions.esp-claw.com/firmware/master/waveshare_ESP32_S3_RLCD_4_2/Serial%20JTAG/storage.bin",
+     "file": "esp-claw-storage.bin",
+     "sha256": "a1fae346efa20cac65c5364337945f89704962343a217d35430cf90b7b171f1d"
+    }
+   ],
+   "members": [],
+   "notes": null,
+   "status": "proven",
+   "status_notes": null,
+   "status_link": null,
+   "devices": [
+    {
+     "id": "esp32-s3-rlcd-4.2",
+     "status": "proven",
+     "proofs": [
+      "esp-claw"
+     ]
+    }
+   ],
+   "proofs": [
+    {
+     "device": "esp32-s3-rlcd-4.2",
+     "name": "esp-claw",
+     "role": "main",
+     "seconds": 10,
+     "checks": [
+      "screen",
+      "console"
+     ],
+     "console": [
+      "App Claw runtime started",
+      "URL=http://192.168.4.1/"
+     ],
+     "log": [],
+     "absent": [],
+     "golden": "tests/golden/esp32-s3-rlcd-4.2/esp-claw.png",
+     "notes": "ESP-Claw's agent on esp_board_manager's own description of the board: the ST7305 reflective glass; its access point and provisioning page come up."
     }
    ]
   },

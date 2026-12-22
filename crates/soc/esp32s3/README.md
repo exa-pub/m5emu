@@ -20,7 +20,7 @@ in the [catalog](../../../docs/catalog.md).
 
 ## Known discrepancies
 
-- LEDC fades are not modelled: a pin whose duty is faded carries no PWM signal for the board.
+- A reset of the CPU alone keeps only the GPIOs, LEDC and MCPWM running, not every peripheral.
 - Reserved addresses of the peripheral bus (between the last register block and RTC FAST memory,
   and up to 0x6100_0000) read 0 and drop writes instead of raising an exception (a guess: the
   mask ROM polls a UART there when firmware set its console to none, and works on the chip).
@@ -30,11 +30,11 @@ in the [catalog](../../../docs/catalog.md).
   the pixel clock. An always-out data phase on a GDMA descriptor ring (the HUB75 drivers) streams
   at the pixel clock in steps of at least 512 words, so its descriptor interrupts come up to a
   step late, and with the channel stopped the lines are taken to hold.
+- Not modelled: TWAI, SPI slaves, the ADC's DMA mode.
 - PSRAM: the die answers only its own line mode's ID probe (quad read-ID 9Fh, octal
   mode-register read) when the part number in the device's description says which it is (R2:
   quad; R8, R8V, R16V: octal) or its `chip.psram` does; the other probe reads all ones (a guess at
   floating lines). A description that names neither answers both.
-- The octal flash of `flash = "octal"` devices answers MXIC's OPI commands.
 - A store to the mask ROM changes nothing and raises no exception (inferred from esp-dsp, which
   rewrites the ROM's FFT table on every S3).
 - Timing is estimated: the cost of a cache miss is derived from the SPI clock
@@ -63,7 +63,7 @@ Evidence by [level](../../../CONTRIBUTING.md#evidence-levels); risks in
   `crates/m5emu/tests/snapshot.rs` at three points on the SenseCAP Watcher.
 - E5 (manual, nightly): its CPU against Espressif's QEMU, 10^6 instructions (`-cpu esp32s3`,
   and its FPU and PIE case by case), see [xtensa-lx7](../../core/xtensa-lx7/README.md#qemu-oracle).
-- E4: 309 proofs ran on it (294 with console checks, 266 with a golden picture). Blocks reached through a model (proofs): EFUSE 309, EXTMEM 309, GPIO 309, I2C_MST 309, INTERRUPT 309, IO_MUX 309, RTC 309, SHA 309, SPI0 309, SPI1 309, SYSTEM 309, SYSTIMER 309, TIMG0 309, UART0 309, UART1 309, USB_SERIAL_JTAG 309, WDEV 309, TIMG1 306, GDMA 290, FE 223, WIFI_MAC 223, WIFI_MAC2 220, I2S0 214, I2C0 194, LEDC 161, SPI3 125, SPI2 123, I2C1 112, I2S1 91, RMT 80, LCD_CAM 78, SDMMC 43, 0x60031000 24, USB_WRAP 18, USB_OTG 17, AES 10, 0x60042000 1, RSA 1, UART2 1. Blocks without a model (register RAM): APB_CTRL 309, APB_SARADC 309, ASSIST_DEBUG 309, BB 309, FE 309, FE2 309, NRX 309, SENSITIVE 309, BT 223, UHCI0 11. Recorded by `scripts/regress.py --coverage` ([coverage](../../../docs/coverage.json)).
+- E4: 327 proofs ran on it (312 with console checks, 280 with a golden picture). Blocks reached through a model (proofs): EFUSE 327, EXTMEM 327, GPIO 327, I2C_MST 327, INTERRUPT 327, IO_MUX 327, RTC 327, SHA 327, SPI0 327, SPI1 327, SYSTEM 327, SYSTIMER 327, TIMG0 327, UART0 327, UART1 327, USB_SERIAL_JTAG 327, WDEV 327, TIMG1 324, GDMA 308, FE 232, WIFI_MAC 232, WIFI_MAC2 229, I2S0 223, I2C0 205, LEDC 172, SPI3 135, SPI2 127, I2C1 114, I2S1 94, LCD_CAM 84, RMT 83, SDMMC 44, USB_WRAP 25, 0x60031000 24, USB_OTG 24, AES 10, 0x60042000 1, RSA 1, UART2 1. Blocks without a model (register RAM): APB_CTRL 327, APB_SARADC 327, ASSIST_DEBUG 327, BB 327, FE 327, FE2 327, NRX 327, SENSITIVE 327, BT 232, UHCI0 11. Recorded by `scripts/regress.py --coverage` ([coverage](../../../docs/coverage.json)).
 - E3: 207 unit and integration tests: the bus (`src/bus/tests.rs`), GDMA (`dma_tests.rs`,
   registers cited), cache, machine, pins, timers; the register truth test (`tests/regtruth.rs`):
   2436 registers its models handle against the esp-pacs SVD with ESP-IDF's access types

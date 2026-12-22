@@ -7,6 +7,7 @@
 #   test_env  the runners' special hardware this board has: tests of other environments are left out
 #   answers   [prompt, answer] pairs typed after a test was picked
 #   options   options for m5emu
+#   board     the board of boards.toml it runs on, <target>-<board> (the bare <target>)
 #   fixture   the app runs all its tests at boot, without a menu
 #   timeout   emulated seconds a test may take (60; a test's own [timeout=N] when longer)
 #   subset    names --subset selects by
@@ -62,7 +63,12 @@ answers = [["select to test 'uart' or 'lp_uart' port", "uart"]]
 
 [[app]]
 path = "esp_driver_uart/test_apps/uart_vfs"
-targets = ["esp32", "esp32s3", "esp32c3", "esp32c5", "esp32c6", "esp32p4"]
+targets = ["esp32", "esp32c3", "esp32c5", "esp32c6", "esp32p4"]
+
+[[app]]
+path = "esp_driver_uart/test_apps/uart_vfs"
+targets = ["esp32s3"]
+sdkconfig = ["CONFIG_SPIRAM_MODE_OCT=y"]
 
 [[app]]
 path = "esp_driver_uart/test_apps/uhci"
@@ -147,11 +153,27 @@ targets = ["esp32", "esp32s3", "esp32c3", "esp32c5", "esp32c6", "esp32p4"]
 
 [[app]]
 path = "esp_driver_sdmmc/test_apps/sdmmc"
-targets = ["esp32", "esp32s3", "esp32p4", "esp32s31"]
+targets = ["esp32", "esp32p4", "esp32s31"]
+
+[[app]]
+path = "esp_driver_sdmmc/test_apps/sdmmc"
+targets = ["esp32s3"]
+board = "sdmmc"
 
 [[app]]
 path = "esp_driver_sdspi/test_apps/sdspi"
-targets = ["esp32", "esp32s3", "esp32c3", "esp32c5", "esp32p4"]
+targets = ["esp32c3", "esp32c5", "esp32p4"]
+
+[[app]]
+path = "esp_driver_sdspi/test_apps/sdspi"
+targets = ["esp32"]
+board = "sdspi"
+
+[[app]]
+path = "esp_driver_sdspi/test_apps/sdspi"
+targets = ["esp32s3"]
+board = "sdspi"
+sdkconfig = ["CONFIG_ESP_CONSOLE_UART_DEFAULT=y"]
 
 [[app]]
 path = "esp_driver_parlio/test_apps/parlio"
@@ -235,30 +257,30 @@ targets = ["esp32", "esp32s3", "esp32c3", "esp32c5", "esp32c6", "esp32p4", "esp3
 
 [[app]]
 path = "freertos/test_apps/freertos"
-targets = ["esp32c3", "esp32c5", "esp32c6", "esp32p4", "esp32s31"]
+targets = ["esp32", "esp32s3", "esp32c3", "esp32c5", "esp32c6", "esp32p4", "esp32s31"]
 config = "default"
 
 [[app]]
 path = "esp_system/test_apps/esp_system_unity_tests"
-targets = ["esp32c3", "esp32c5", "esp32c6", "esp32p4", "esp32s31"]
+targets = ["esp32", "esp32s3", "esp32c3", "esp32c5", "esp32c6", "esp32p4", "esp32s31"]
 config = "default"
 
 [[app]]
 path = "esp_timer/test_apps"
-targets = ["esp32c3", "esp32c5", "esp32c6", "esp32p4", "esp32s31"]
+targets = ["esp32", "esp32s3", "esp32c3", "esp32c5", "esp32c6", "esp32p4", "esp32s31"]
 
 [[app]]
 path = "esp_rom/test_apps/rom_tests"
-targets = ["esp32c3", "esp32c5", "esp32c6", "esp32p4"]
+targets = ["esp32", "esp32s3", "esp32c3", "esp32c5", "esp32c6", "esp32p4"]
 
 [[app]]
 path = "spi_flash/test_apps/esp_flash"
-targets = ["esp32c3", "esp32c5", "esp32c6", "esp32p4", "esp32s31"]
+targets = ["esp32", "esp32s3", "esp32c3", "esp32c5", "esp32c6", "esp32p4", "esp32s31"]
 group = "esp_flash"
 
 [[app]]
 path = "spi_flash/test_apps/flash_mmap"
-targets = ["esp32c3", "esp32c5", "esp32c6", "esp32p4"]
+targets = ["esp32", "esp32s3", "esp32c3", "esp32c5", "esp32c6", "esp32p4"]
 
 [[app]]
 path = "spi_flash/test_apps/mspi_test"
@@ -266,7 +288,7 @@ targets = ["esp32c3", "esp32c5", "esp32c6", "esp32p4"]
 
 [[app]]
 path = "esp_mm/test_apps/mm"
-targets = ["esp32c3", "esp32c5", "esp32c6", "esp32p4", "esp32s31"]
+targets = ["esp32", "esp32s3", "esp32c3", "esp32c5", "esp32c6", "esp32p4", "esp32s31"]
 group = "mmu"
 
 [[app]]
@@ -275,21 +297,21 @@ targets = ["esp32c3", "esp32c5", "esp32c6", "esp32p4"]
 
 [[app]]
 path = "nvs_flash/test_apps"
-targets = ["esp32c3", "esp32c5", "esp32c6", "esp32p4", "esp32s31"]
+targets = ["esp32", "esp32s3", "esp32c3", "esp32c5", "esp32c6", "esp32p4", "esp32s31"]
 config = "default"
 
 [[app]]
 path = "hal/test_apps/crypto"
-targets = ["esp32c3", "esp32c5", "esp32c6", "esp32p4"]
+targets = ["esp32", "esp32s3", "esp32c3", "esp32c5", "esp32c6", "esp32p4"]
 fixture = true
 
 [[app]]
 path = "esp_security/test_apps/crypto_drivers"
-targets = ["esp32c3", "esp32c5", "esp32c6", "esp32p4", "esp32s31"]
+targets = ["esp32", "esp32s3", "esp32c3", "esp32c5", "esp32c6", "esp32p4", "esp32s31"]
 
 [[app]]
 path = "mbedtls/test_apps"
-targets = ["esp32c3", "esp32c5", "esp32c6", "esp32p4"]
+targets = ["esp32", "esp32s3", "esp32c3", "esp32c5", "esp32c6", "esp32p4"]
 config = "default"
 
 [[app]]
@@ -314,21 +336,21 @@ config = "defaults"
 
 [[app]]
 path = "efuse/test_apps"
-targets = ["esp32c3", "esp32c5", "esp32c6", "esp32p4"]
+targets = ["esp32", "esp32s3", "esp32c3", "esp32c5", "esp32c6", "esp32p4"]
 
 [[app]]
 path = "newlib/test_apps/newlib"
-targets = ["esp32c3", "esp32c5", "esp32c6", "esp32p4"]
+targets = ["esp32", "esp32s3", "esp32c3", "esp32c5", "esp32c6", "esp32p4"]
 config = "default"
 
 [[app]]
 path = "heap/test_apps/heap_tests"
-targets = ["esp32c3", "esp32c5", "esp32c6", "esp32p4"]
+targets = ["esp32", "esp32s3", "esp32c3", "esp32c5", "esp32c6", "esp32p4"]
 config = "no_poisoning"
 
 [[app]]
 path = "pthread/test_apps/pthread_unity_tests"
-targets = ["esp32c3", "esp32c5", "esp32c6", "esp32p4"]
+targets = ["esp32", "esp32s3", "esp32c3", "esp32c5", "esp32c6", "esp32p4"]
 
 [[app]]
 path = "esp_event/test_apps"
@@ -366,3 +388,25 @@ targets = ["esp32s31"]
 path = "esp_hal_security/test_apps/crypto"
 targets = ["esp32s31"]
 fixture = true
+
+[[app]]
+path = "esp_psram/test_apps/psram"
+targets = ["esp32"]
+config = "esp32_release"
+
+[[app]]
+path = "esp_psram/test_apps/psram"
+targets = ["esp32s3"]
+config = "esp32s3_octal_release"
+
+[[app]]
+path = "ulp/test_apps/ulp_fsm"
+targets = ["esp32", "esp32s3"]
+
+[[app]]
+path = "ulp/test_apps/ulp_riscv"
+targets = ["esp32s3"]
+
+[[app]]
+path = "perfmon/test_apps"
+targets = ["esp32", "esp32s3"]

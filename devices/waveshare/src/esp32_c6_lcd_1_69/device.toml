@@ -38,7 +38,7 @@ bus = [
 ]
 key = [{ id = "boot", pin = 9 }, { id = "pwr", pin = 18 }]
 # the cell (taken as 3.9 V) through the divider to a third: 3.9 / 3 as an f32
-ladder = [{ pin = 0, idle_v = 1.30000007, guess = "the cell reads 3.9 V" }]
+ladder = [{ pin = 0, idle_v = 1.30000007, assumed = "the cell reads 3.9 V" }]
 
 [[device.wiring.part]]
 id = "codec"
@@ -54,7 +54,7 @@ din = 21
 id = "amp"
 part = "ns4150b"
 after = "codec"
-guess = "the amplifier is always on (no enable pin in the configuration)"
+# the NS4150B's CTRL is pulled up to VSYS (R27): https://files.waveshare.com/wiki/ESP32-C6-LCD-1.69/ESP32-C6-LCD-1.69-Schematic.pdf
 
 [[device.wiring.part]]
 id = "rtc"
@@ -66,8 +66,8 @@ address = 0x51
 id = "imu"
 chip = "qmi8658"
 bus = "i2c"
+# SDO/SA0 to ground: https://files.waveshare.com/wiki/ESP32-C6-LCD-1.69/ESP32-C6-LCD-1.69-Schematic.pdf
 address = 0x6b
-guess = "the address (SA0 high) is as on Waveshare's other boards"
 
 # the 240 x 280 glass: rows 20..300 of the ST7789V2's 240 x 320 RAM, IPS, RGB order
 [[device.wiring.part]]

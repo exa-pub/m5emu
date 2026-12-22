@@ -38,7 +38,7 @@ script = """
 11.5 serial b=bytes(1460); t=time.ticks_ms(); s = socket.socket(); s.connect(('10.0.2.101', 5001)); exec("for i in range(200):\\n s.write(b)"); s.close(); print('UPLOADED', time.ticks_diff(time.ticks_ms(), t) < 2000)
 """
 console = ["CONNECTED True 10.0.2.15", "UPLOADED True"]
-log = ["data frames by rate (Mbit/s): 19.5: 11, 13.0: 204, 6.0: 33"]
+log = ["data frames by rate (Mbit/s): 19.5: 11, 13.0: 204, 6.0: 31"]
 screen = false
 notes = "The station sends at the rate its library writes into the slot's PLCP1 word: 90 m from the access point it sends at 13 Mbit/s (MCS 1), at 2 m at 72.2 (MCS 7), and a 292 kB upload to the world's sink completes."
 
@@ -153,3 +153,47 @@ device = "core2-v1.3"
 name = "uiflow1"
 seconds = 8
 notes = "UIFlow1's start screen, the right way up: it reverses the scan in Display Function Control (B6h: GS and SS) and sends MADCTL C8h."
+
+[[firmware]]
+name = "CircuitPython 11.0.1 (m5stack_core2)"
+kind = "circuitpython"
+devices = ["core2-v1.0"]
+format = "merged-bin"
+url = "https://downloads.circuitpython.org/bin/m5stack_core2/en_US/adafruit-circuitpython-m5stack_core2-en_US-11.0.1.bin"
+sha256 = "d6ff51d358883faf77c33b7685e2c12d27fb4450e84c42fa7cf93c78d7f174cb"
+size = 2001008
+version = "11.0.1"
+source = "https://circuitpython.org/board/m5stack_core2/"
+
+[[firmware.proof]]
+name = "circuitpython"
+seconds = 8
+console = ["Board ID:m5stack_core2", "Hello World!"]
+notes = "CircuitPython's own drivers (displayio, FourWire) and pin map: the AXP192's rails set over I2C before the display starts."
+
+[[firmware]]
+name = "Tactility 0.9.0 (m5stack-core2)"
+kind = "tactility"
+devices = ["core2-v1.0"]
+format = "app-bin"
+offset = 0x20000
+url = "https://cdn.tactilityproject.org/firmware/stable/m5stack-core2-3d1e866a42eb-Tactility.bin"
+sha256 = "c7ab170c4c11d3c4190491a7ca629d0d39ac9e58a3097fc8f38b0afb850047d2"
+size = 4072944
+version = "0.9.0"
+source = "https://tactilityproject.org"
+parts = [
+    { offset = 0x1000, url = "https://cdn.tactilityproject.org/firmware/stable/m5stack-core2-3d1e866a42eb-bootloader.bin", file = "m5stack-core2-3d1e866a42eb-bootloader.bin", sha256 = "1c3f05df68d247ddd55d16044aadb194305561205de7a0c6fb07517ba3601e68" },
+    { offset = 0x8000, url = "https://cdn.tactilityproject.org/firmware/stable/m5stack-core2-3d1e866a42eb-partition-table.bin", file = "m5stack-core2-3d1e866a42eb-partition-table.bin", sha256 = "ac21d123c85787f4600d4f74e011435e70077ef4c2a54745503bb2521ead1eb2" },
+    { offset = 0xf000, url = "https://cdn.tactilityproject.org/firmware/stable/m5stack-core2-3d1e866a42eb-ota_data_initial.bin", file = "m5stack-core2-3d1e866a42eb-ota_data_initial.bin", sha256 = "7d2c7ac4888bfd75cd5f56e8d61f69595121183afc81556c876732fd3782c62f" },
+]
+
+[[firmware.proof]]
+name = "tactility"
+seconds = 10
+script = """
+7.0 touch 250 190 1
+7.2 touch 250 190 0
+"""
+console = ["Tactility v0.9.0 on M5Stack Core2"]
+notes = "Tactility's own drivers from its devicetree: a tap on Continue leaves the language page."

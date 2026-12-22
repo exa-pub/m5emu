@@ -82,7 +82,7 @@ Pins with more than one use, by the class of `scripts/pinshare.py` that explains
 | codec | es8311 | i2c | 0x18 | supply GPIO14 |
 | lcd | st7789 | spi | CS GPIO41 | backlight GPIO42 |
 
-Guesses marked in the data:
+The state the model shows the board in:
 
 - the board is taken to be on USB (GPIO 48 low), so the latch's release does not switch it off
 
@@ -92,4 +92,3 @@ Guesses marked in the data:
 
 - E4: 1 proof on 1 of 1 device ([firmware.toml](firmware.toml)), 1 with console checks, 1 with a golden (recorded here); they reached 2 of 2 modelled parts ([coverage](../../../../docs/coverage.json)).
 - E3: no unit tests.
-- E1: 1 guess marked in the code.

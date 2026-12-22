@@ -54,7 +54,6 @@ Other parts: CH334F (USB 2.0 hub); CH340K (USB-UART, 2 Mbps); SY8088; TF card sl
 ## Known discrepancies
 
 - The QMI8658's address (0x6A) is not in the board code.
-- The glass's mounting is what xiaozhi's swap and mirror imply.
 - The microSD slot, USB hub and UART bridge are not modelled.
 - The shell's sizes are read off a photo and the BOOT key's place is a guess.
 - The speaker's impedance is unverified.
@@ -126,7 +125,6 @@ Guesses marked in the data:
 
 - the address (SA0 low) is not in the board code
 - the echo reference: the schematic is on oshwhub only, not read
-- the glass's mounting is what xiaozhi's swap and mirror imply
 
 ## Correctness
 
@@ -134,4 +132,4 @@ Guesses marked in the data:
 
 - E4: 1 proof on 1 of 1 device ([firmware.toml](firmware.toml)), 1 with console checks, 1 with a golden (recorded here); they reached 6 of 8 modelled parts, not ns4150b, qmi8658 ([coverage](../../../../docs/coverage.json)).
 - E3: no unit tests.
-- E1: 3 guesses marked in the code.
+- E1: 2 guesses marked in the code.

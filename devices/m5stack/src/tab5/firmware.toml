@@ -159,3 +159,21 @@ file = "esp-hosted-c6-2.13.1.bin"
 build = "scripts/esp-hosted/build.sh 2.13.1 esp32c6"
 source = "espressif/esp_hosted 2.13.1 from the ESP Component Registry (its slave/ directory), built with the Docker image espressif/idf:v5.5"
 notes = "for the on-board ESP32-C6 under UIFlow2, whose P4 image carries the ESP-Hosted host; M5Stack publishes no C6 image: built from the registry's esp_hosted 2.13.1 slave/ with its defaults (needs docker)"
+
+[[firmware]]
+name = "CircuitPython 11.0.1 (m5stack_tab5)"
+kind = "circuitpython"
+devices = ["tab5"]
+format = "merged-bin"
+url = "https://downloads.circuitpython.org/bin/m5stack_tab5/en_US/adafruit-circuitpython-m5stack_tab5-en_US-11.0.1.bin"
+sha256 = "8e368f28ab4748b9d6cfa58fb99f8d6b962f1d20bb4480e0c9c11e4c474b34d9"
+size = 1461248
+version = "11.0.1"
+source = "https://circuitpython.org/board/m5stack_tab5/"
+
+[[firmware.proof]]
+name = "circuitpython"
+seconds = 8
+blank = true
+log = ["sleeping false inverted false madctl 0x00 colmod 0x55"]
+notes = "CircuitPython's own drivers (displayio, FourWire) and pin map: the ILI9881C on MIPI-DSI, whose table ends on a vendor page, the P4's high-speed USB port without a host."

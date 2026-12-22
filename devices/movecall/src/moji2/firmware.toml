@@ -20,3 +20,28 @@ script = """
 """
 console = ["Wi-Fi Configuration Mode", "wifi_configuring -> audio_testing"]
 notes = "The round Wi-Fi setup screen; BOOT starts the audio test."
+
+[[firmware]]
+name = "ESP-Claw v0.2.0 (movecall_moji2_esp32c5)"
+kind = "esp-claw"
+format = "app-bin"
+offset = 0x20000
+url = "https://v0-2-0.versions.esp-claw.com/firmware/master/movecall_moji2_esp32c5/Serial%20JTAG/edge_agent.bin"
+file = "esp-claw-edge_agent.bin"
+sha256 = "c5f2af6de35ea90d6fce3827c78b9d50182bee15c36fd0a85d80918fddc1020f"
+size = 4039376
+version = "0.2.0"
+source = "https://github.com/espressif/esp-claw"
+parts = [
+    { offset = 0x2000, url = "https://v0-2-0.versions.esp-claw.com/firmware/master/movecall_moji2_esp32c5/Serial%20JTAG/bootloader/bootloader.bin", file = "esp-claw-bootloader.bin", sha256 = "fbf5dcbef69c2fea6b3431e4daacd710696abdb7e3f0792c13b6cb1b54386e4e" },
+    { offset = 0x9000, url = "https://v0-2-0.versions.esp-claw.com/firmware/master/movecall_moji2_esp32c5/Serial%20JTAG/partition_table/partition-table.bin", file = "esp-claw-partition-table.bin", sha256 = "46a6c00b7e1e00a9880e2c0dc458da5f1c33fe62d13ae838dfb8f944fa431024" },
+    { offset = 0x10000, url = "https://v0-2-0.versions.esp-claw.com/firmware/master/movecall_moji2_esp32c5/Serial%20JTAG/ota_data_initial.bin", file = "esp-claw-ota_data_initial.bin", sha256 = "7d2c7ac4888bfd75cd5f56e8d61f69595121183afc81556c876732fd3782c62f" },
+    { offset = 0xa20000, url = "https://v0-2-0.versions.esp-claw.com/firmware/master/movecall_moji2_esp32c5/Serial%20JTAG/system.bin", file = "esp-claw-system.bin", sha256 = "692fe91588aef12c106d93377cf256b2cedfface0a8881a1a5d877f537c80890" },
+    { offset = 0xcaa000, url = "https://v0-2-0.versions.esp-claw.com/firmware/master/movecall_moji2_esp32c5/Serial%20JTAG/storage.bin", file = "esp-claw-storage.bin", sha256 = "a9cbff03050509f9a904f7a84c0b9e5e3c217acfa0d87ccbc71db5d355bfa4eb" },
+]
+
+[[firmware.proof]]
+name = "esp-claw"
+seconds = 10
+console = ["App Claw runtime started", "URL=http://192.168.4.1/"]
+notes = "ESP-Claw's agent on esp_board_manager's own description of the board: the display through LVGL and the codec on the ESP32-C5; its access point and provisioning page come up."

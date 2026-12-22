@@ -17,3 +17,28 @@ seconds = 6
 console = ["GT1151 touch initialized", "Access Point started with SSID Xiaozhi-", "Alert [gear] Wi-Fi Configuration Mode"]
 log = ["audio out on GPIO5: ", "[emu] host speaker: ", " at 16000 Hz, peak -"]
 notes = "The 4.3\" RGB panel through LCD_CAM's RGB mode (bounce buffers refilled on the AXI DMA's EOF interrupts, frames at VSYNC) shows Wi-Fi configuration mode; the configuration prompt plays through the ES8389 at the board's 16 kHz (`AUDIO_OUTPUT_SAMPLE_RATE`), and the host hears it. The camera is not detected (not modelled)."
+
+[[firmware]]
+name = "ESP-Claw v0.2.0 (esp32_s31_korvo1)"
+kind = "esp-claw"
+format = "app-bin"
+offset = 0x20000
+url = "https://v0-2-0.versions.esp-claw.com/firmware/master/esp32_s31_korvo1/UART/edge_agent.bin"
+file = "esp-claw-edge_agent.bin"
+sha256 = "5dc2c2b7fdf2f59692dd342564560abc8ba54cacc1a8961348527151ebb06dfc"
+size = 4039968
+version = "0.2.0"
+source = "https://github.com/espressif/esp-claw"
+parts = [
+    { offset = 0x2000, url = "https://v0-2-0.versions.esp-claw.com/firmware/master/esp32_s31_korvo1/UART/bootloader/bootloader.bin", file = "esp-claw-bootloader.bin", sha256 = "2cdaf931b902cb9e22dccc99984a474a25f96f7e5d00e5fc5f0410756784fccf" },
+    { offset = 0x9000, url = "https://v0-2-0.versions.esp-claw.com/firmware/master/esp32_s31_korvo1/UART/partition_table/partition-table.bin", file = "esp-claw-partition-table.bin", sha256 = "46a6c00b7e1e00a9880e2c0dc458da5f1c33fe62d13ae838dfb8f944fa431024" },
+    { offset = 0x10000, url = "https://v0-2-0.versions.esp-claw.com/firmware/master/esp32_s31_korvo1/UART/ota_data_initial.bin", file = "esp-claw-ota_data_initial.bin", sha256 = "7d2c7ac4888bfd75cd5f56e8d61f69595121183afc81556c876732fd3782c62f" },
+    { offset = 0xa20000, url = "https://v0-2-0.versions.esp-claw.com/firmware/master/esp32_s31_korvo1/UART/system.bin", file = "esp-claw-system.bin", sha256 = "22798d77dcd1627238e871e3f5755cf6a41218f6d6041830c5fc9e882cbfbd2c" },
+    { offset = 0xcaa000, url = "https://v0-2-0.versions.esp-claw.com/firmware/master/esp32_s31_korvo1/UART/storage.bin", file = "esp-claw-storage.bin", sha256 = "d5fa71a6af4e2918d362170813774bb8ec7199283ba813d0ba8f46651a6a98c3" },
+]
+
+[[firmware.proof]]
+name = "esp-claw"
+seconds = 10
+console = ["App Claw runtime started", "URL=http://192.168.4.1/"]
+notes = "ESP-Claw's agent on esp_board_manager's own description of the board: the S31's SD/MMC host mounts the microSD, the 800 x 480 RGB panel and the ES8389 run; its access point and provisioning page come up."

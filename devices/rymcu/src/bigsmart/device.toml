@@ -83,14 +83,13 @@ address = 0x5d
 addresses = [0x5d]
 size = [240, 320]
 mount = { swap_xy = true, mirror_x = true }
-guess = "the glass's mounting is what xiaozhi's swap and mirror imply"
 
 [[device.wiring.part]]
 id = "imu"
 chip = "qmi8658"
 bus = "i2c"
 address = 0x6a
-guess = "the address (0x6A, as on the SZPI board)"
+# "QMI8658A_I2C_ADD: 0x6a", SA0 left open: https://github.com/rymcu/BigSmart-Open/blob/main/hardware/mainboard/rymcu-bigsmart-mainboard-v4.0.pdf
 
 # PWDN is the expander's P2, high while it is an input (its pull-up)
 [[device.wiring.part]]
@@ -117,7 +116,6 @@ cs = { from = "io.p0", pull = "up" }
 dc = 39
 backlight = { from = "gpio42", active = "low", pull = "up" }
 glass = { base = "ST7789", name = "ST7789-320x240-BigSmart", width = 240, height = 320, swap_xy = true, rows_reversed = true }
-guess = "the glass's mounting is what xiaozhi's swap and mirror imply"
 
 [[device.wiring.part]]
 id = "sd"

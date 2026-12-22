@@ -69,13 +69,15 @@ part = [
 input = [
   { to = "io.p5", from = { from = "tp.int", pull = "up" } },
   { to = "io.p6", from = "ai.sync" },
-  { to = "io.p4", from = "low", guess = "the card detect reads low with a card in" },
-  { to = "io.p0", from = "high", guess = "the charging line reads high" },
-  { to = "io.p1", from = "high", guess = "the standby line reads high" },
-  { to = "io.p2", from = "high", guess = "the VBUS line reads high" },
+  # SD_DET is pulled up (R150), the socket's switch goes to ground: https://github.com/Seeed-Studio/OSHW-SenseCAP-Watcher/blob/main/Hardware/SenseCAP_Watcher_v1.0_SCH.pdf
+  { to = "io.p4", from = "low" },
+  { to = "io.p0", from = "high", assumed = "on the battery: the charger's CHRG reads high" },
+  { to = "io.p1", from = "high", assumed = "on the battery: the charger's STDBY reads high" },
+  { to = "io.p2", from = "high", assumed = "on the battery: VBUS_IN_DET, which VBUS pulls low (Q20), reads high" },
 ]
 key = [
-  { id = "press", expander = "io", input = 3, guess = "the wheel's button reads low while pressed" },
+  # Button_Down_Det is pulled up (R121): the key goes to ground
+  { id = "press", expander = "io", input = 3 },
   { id = "wheel", encoder = [41, 42], guess = "which way A leads when turned clockwise" },
 ]
 strip = [{ id = "led", pin = 40, leds = 1 }]

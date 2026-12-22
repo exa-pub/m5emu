@@ -65,10 +65,12 @@ bus = [
 part = [
   { id = "codec", chip = "es8311", bus = "i2c", address = 0x18, i2s = "i2s", dout = 41, supply = "codecs" },
   # the echo reference: the ES8311's OUTP through the AEC divider into ADC_MIC3_P (ESP-VoCat_SCH_V1_2, block "AEC")
-  { id = "adc", chip = "es7210", bus = "i2c", address = 0x40, i2s = "i2s", echo_of = "codec", echo_inputs = [3], supply = "codecs", guess = "the ES7210 shares the ES8311's switched supply on V1.2" },
+  # Codec_3V3 feeds the ES8311 and the ES7210: https://dl.espressif.com/AE/esp-dev-kits/ESP-VoCat_SCH_V1_2.pdf
+  { id = "adc", chip = "es7210", bus = "i2c", address = 0x40, i2s = "i2s", echo_of = "codec", echo_inputs = [3], supply = "codecs" },
   { id = "touch", chip = "cst816", variant = "cst816t", bus = "i2c", address = 0x15, int = 10, reset = "lcd_reset" },
   { id = "gauge", chip = "bq27220", bus = "i2c", address = 0x55, cell_mah = 1000 },
-  { id = "imu", chip = "bmi270", bus = "i2c", address = 0x68, guess = "the BMI270's address is the driver's default" },
+  # SDO to ground, "IIC ADDR: 0x68": https://dl.espressif.com/AE/esp-dev-kits/ESP-VoCat_SCH_V1_2.pdf
+  { id = "imu", chip = "bmi270", bus = "i2c", address = 0x68 },
   { id = "lcd", chip = "st77916", bus = "lcd", cs = 14, reset = "lcd_reset", backlight = "gpio44" },
   { id = "amp", chip = "ns4150b", after = "codec", enable = "speaker" },
   { id = "sd", part = "microSD", bus = "sd" },

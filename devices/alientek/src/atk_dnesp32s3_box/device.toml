@@ -47,7 +47,7 @@ part = [
   # the amplifier plays while P0.5 is high
   { id = "amp", after = "codec", enable = "io.p5", guess = "the amplifier plays while P0.5 is high (P0.5 reads high at reset because the ES8311 version pulls it up)" },
   # the ST7789V's 240 x 320 mounted landscape (xiaozhi swaps X and Y and mirrors X)
-  { id = "lcd", chip = "st7789", bus = "lcd", cs = 1, dc = 2, backlight = "io.p7", glass = { base = "ST7789", name = "ST7789V-320x240-ATK-BOX", width = 240, height = 320, swap_xy = true, rows_reversed = true }, guess = "the glass's mounting is what xiaozhi's swap and mirror imply" },
+  { id = "lcd", chip = "st7789", bus = "lcd", cs = 1, dc = 2, backlight = "io.p7", glass = { base = "ST7789", name = "ST7789V-320x240-ATK-BOX", width = 240, height = 320, swap_xy = true, rows_reversed = true } },
 ]
 key = [
   { id = "k0", pin = 0 },

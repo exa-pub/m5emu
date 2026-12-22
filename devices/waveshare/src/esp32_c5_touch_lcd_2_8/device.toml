@@ -45,7 +45,7 @@ bus = [
 ]
 key = [
   { id = "boot", pin = 28 },
-  { id = "pwr", latch = true, guess = "the board runs as on USB, so the PWR key changes nothing" },
+  { id = "pwr", latch = true, assumed = "the board runs as on USB, so the PWR key changes nothing" },
 ]
 
 [device.wiring.lines]
@@ -84,8 +84,8 @@ address = 0x51
 id = "imu"
 chip = "qmi8658"
 bus = "i2c"
+# SDO/SA0 to ground: https://raw.githubusercontent.com/waveshareteam/ESP32-C5-Touch-LCD-2.8/main/hardware/schematic/ESP32-C5-Touch-LCD-2.8.pdf
 address = 0x6b
-guess = "the QMI8658's address (SA0 high)"
 
 [[device.wiring.part]]
 id = "env"

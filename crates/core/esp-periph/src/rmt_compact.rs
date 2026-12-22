@@ -3,8 +3,8 @@ use emu_core::ClockDomain;
 
 /// The C3/C6 RMT: the S3's transmitter IP with two TX and two RX channels on a compacted register
 /// map. The TX channels' CONF0 bits and the interrupt bits the model raises (TX_END n, TX_THR
-/// 8+n) are the same, so this only maps offsets onto the shared model; the RX channels read back
-/// what was written.
+/// 8+n) are the same, so this only maps offsets onto the shared model, and the receivers' interrupt
+/// bits (RX_END 2+n, RX_ERR 6+n, RX_THR 10+n; the S3's are at 16, 20 and 24).
 #[derive(emu_snap::Snap)]
 pub struct RmtCompact {
     pub rmt: Rmt,
@@ -13,7 +13,7 @@ pub struct RmtCompact {
 impl RmtCompact {
     pub fn new(cpu_hz: u64) -> Self {
         RmtCompact {
-            rmt: Rmt::new(cpu_hz),
+            rmt: Rmt::new(cpu_hz).with_rx_block(2),
             ram: RegRam::new(),
         }
     }
@@ -21,7 +21,11 @@ impl RmtCompact {
         Some(match off {
             0x00..=0x0c => off,                 // CHnDATA
             0x10 | 0x14 => 0x20 + (off - 0x10), // CH0/1 CONF0 (TX)
+            0x18..=0x24 => 0x30 + (off - 0x18), // CH2/3 CONF0, CONF1 (RX)
             0x28 | 0x2c => 0x50 + (off - 0x28), // CH0/1 STATUS
+            0x30 | 0x34 => 0x60 + (off - 0x30), // CH2/3 STATUS
+            0x50 | 0x54 => 0x90 + (off - 0x50), // CH2/3 RX_CARRIER_RM
+            0x60 | 0x64 => 0xb0 + (off - 0x60), // CH2/3 RX_LIM
             0x38 => 0x70,
             0x3c => 0x74,
             0x40 => 0x78,
@@ -36,15 +40,24 @@ impl RmtCompact {
         })
     }
 }
+/// The receivers' interrupt bits as this map has them, from the shared model's, and back.
+fn to_compact(v: u32) -> u32 {
+    v & 0x3333 | (v >> 16 & 3) << 2 | (v >> 20 & 3) << 6 | (v >> 24 & 3) << 10
+}
+fn from_compact(v: u32) -> u32 {
+    v & 0x3333 | (v >> 2 & 3) << 16 | (v >> 6 & 3) << 20 | (v >> 10 & 3) << 24
+}
 impl Device for RmtCompact {
     fn read(&mut self, off: u32) -> u32 {
         match Self::map(off) {
+            Some(o @ 0x70..=0x78) => to_compact(self.rmt.read(o)),
             Some(o) => self.rmt.read(o),
             None => self.ram.fallback_read(off),
         }
     }
     fn write(&mut self, off: u32, v: u32) -> WriteEffect {
         match Self::map(off) {
+            Some(o @ (0x78 | 0x7c)) => self.rmt.write(o, from_compact(v)),
             Some(o) => self.rmt.write(o, v),
             None => self.ram.fallback_write(off, v),
         }

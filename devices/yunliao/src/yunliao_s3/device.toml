@@ -42,7 +42,7 @@ part = [
   { id = "amp", after = "codec", enable = 17, guess = "the amplifier is not named" },
   # the 2.8" glass: the ST7789's 240 x 320 mounted landscape with its source lines reversed (what
   # xiaozhi's swap of X and Y and mirror of Y need to show the picture upright); no select
-  { id = "lcd", chip = "st7789", bus = "spi", dc = 41, reset = { from = "gpio45", active = "low" }, backlight = 46, glass = { base = "ST7789", name = "ST7789-320x240-Yunliao", width = 240, height = 320, swap_xy = true, cols_reversed = true }, guess = "the glass's mounting is what xiaozhi's swap and mirror imply" },
+  { id = "lcd", chip = "st7789", bus = "spi", dc = 41, reset = { from = "gpio45", active = "low" }, backlight = 46, glass = { base = "ST7789", name = "ST7789-320x240-Yunliao", width = 240, height = 320, swap_xy = true, cols_reversed = true } },
 ]
 # USB is plugged in; the Bluetooth module reports no link
 input = [{ to = "gpio47", from = "high" }, { to = "gpio4", from = "low" }]

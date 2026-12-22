@@ -79,15 +79,18 @@ part = "microSD"
 bus = "sd"
 
 # the 1.14" glass: 135 x 240 at (52, 40) of the ST7789's RAM (xiaozhi's offsets 40 / 53 with X and
-# Y swapped), RGB order, colours inverted as for IPS; drawn landscape as both the LVGL demo (MADCTL
-# 68h) and xiaozhi (swap XY, mirror X) draw on it, which shows RAM column 134 at the top
+# Y swapped), colours inverted as for IPS; drawn landscape as both the LVGL demo (MADCTL
+# 68h) and xiaozhi (swap XY, mirror X) draw on it, which shows RAM column 134 at the top. The filter
+# is BGR: the TFT_eSPI set-up `FNK0102A_1.14_135x240_ST7789.h` says TFT_BGR, and only so do the LVGL
+# demo's icons have their colours (`img_picture_map`: blue sky, yellow sun); xiaozhi sends RGB
+# https://github.com/Freenove/Freenove_Media_Kit_for_ESP32-S3/blob/fce6e8009f6289ce4956e2516fd7dfa863fb9db4/Sketches/Sketch_19_Lvgl_Multifunctionality/lv_img.cpp
 [[common.wiring.part]]
 id = "lcd"
 chip = "st7789"
 bus = "spi"
 dc = 45
 backlight = 2
-glass = { base = "ST7789", name = "ST7789-135x240", width = 135, height = 240, x = 52, y = 40, swap_xy = true, rows_reversed = true }
+glass = { base = "ST7789", name = "ST7789-135x240", width = 135, height = 240, x = 52, y = 40, swap_xy = true, rows_reversed = true, bgr_glass = true }
 
 # The red 1.14" media board from the front, as in Freenove's kit picture but turned a quarter to
 # the left, the way its firmware draws (landscape): the glass at the left, the five-way switch to

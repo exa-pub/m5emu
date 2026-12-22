@@ -81,8 +81,11 @@ Pins with more than one use, by the class of `scripts/pinshare.py` that explains
 Guesses marked in the data:
 
 - an unnamed part in the left slot
-- the board is taken to be on USB and charging, so the latch does not switch it off
 - the controller is taken to be an ST7735S (the offsets are those of its 128 x 160 glasses), mounted half a turn round
+
+The state the model shows the board in:
+
+- the board is taken to be on USB and charging, so the latch does not switch it off
 
 ## Correctness
 
@@ -90,4 +93,4 @@ Guesses marked in the data:
 
 - E4: 1 proof on 1 of 1 device ([firmware.toml](firmware.toml)), 1 with console checks, 1 with a golden (recorded here); they reached 3 of 3 modelled parts ([coverage](../../../../docs/coverage.json)).
 - E3: no unit tests.
-- E1: 4 guesses marked in the code.
+- E1: 3 guesses marked in the code.

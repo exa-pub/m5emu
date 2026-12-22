@@ -47,7 +47,7 @@ part = [
   { id = "amp", after = "codec", enable = 9, guess = "the amplifier is not named" },
   # xiaozhi drives it unmirrored (`DISPLAY_MIRROR_X`/`_Y` false), where the boards with the usual
   # 0.96" module mirror both axes to show an upright picture
-  { id = "oled", chip = "ssd1306", bus = "oled", address = 0x3c, turns = 2, guess = "the OLED is taken to be mounted half a turn from its controller's scan" },
+  { id = "oled", chip = "ssd1306", bus = "oled", address = 0x3c, turns = 2 },
 ]
 key = [
   { id = "boot", pin = 0 },

@@ -52,7 +52,7 @@ key = [
   { id = "m", pin = 4, active = "high" },
 ]
 # the charger's status reads low on USB
-input = [{ to = "gpio48", from = "low", guess = "the board is taken to be on USB (GPIO 48 low), so the latch's release does not switch it off" }]
+input = [{ to = "gpio48", from = "low", assumed = "the board is taken to be on USB (GPIO 48 low), so the latch's release does not switch it off" }]
 
 [device.look]
 width = 44.0

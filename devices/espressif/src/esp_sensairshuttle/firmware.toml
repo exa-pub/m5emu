@@ -21,3 +21,28 @@ script = """
 """
 console = ["Wi-Fi Configuration Mode", "wifi_configuring -> audio_testing"]
 notes = "A touch released on the CST816D starts the audio test. The screen stays black: the emote engine rejects the layout of the image's own assets ('Invalid layout item: missing required fields') and draws nothing, so there is no picture to check."
+
+[[firmware]]
+name = "ESP-Claw v0.2.0 (esp_SensairShuttle)"
+kind = "esp-claw"
+format = "app-bin"
+offset = 0x20000
+url = "https://v0-2-0.versions.esp-claw.com/firmware/master/esp_SensairShuttle/Serial%20JTAG/edge_agent.bin"
+file = "esp-claw-edge_agent.bin"
+sha256 = "40fa330faf28db237a15a17569f7532278c27abf3647f81569b1a9c8d5b763a7"
+size = 4125488
+version = "0.2.0"
+source = "https://github.com/espressif/esp-claw"
+parts = [
+    { offset = 0x2000, url = "https://v0-2-0.versions.esp-claw.com/firmware/master/esp_SensairShuttle/Serial%20JTAG/bootloader/bootloader.bin", file = "esp-claw-bootloader.bin", sha256 = "c8692c5eb4ff5ed2ba3e93e37099e878cb384e11eeb2c1971dd3c932dae6d53b" },
+    { offset = 0x9000, url = "https://v0-2-0.versions.esp-claw.com/firmware/master/esp_SensairShuttle/Serial%20JTAG/partition_table/partition-table.bin", file = "esp-claw-partition-table.bin", sha256 = "46a6c00b7e1e00a9880e2c0dc458da5f1c33fe62d13ae838dfb8f944fa431024" },
+    { offset = 0x10000, url = "https://v0-2-0.versions.esp-claw.com/firmware/master/esp_SensairShuttle/Serial%20JTAG/ota_data_initial.bin", file = "esp-claw-ota_data_initial.bin", sha256 = "7d2c7ac4888bfd75cd5f56e8d61f69595121183afc81556c876732fd3782c62f" },
+    { offset = 0xa20000, url = "https://v0-2-0.versions.esp-claw.com/firmware/master/esp_SensairShuttle/Serial%20JTAG/system.bin", file = "esp-claw-system.bin", sha256 = "758b20a1c9c47cbd342168b5494f0e22035d508e6e8a8f1addeb368d27eaa3db" },
+    { offset = 0xcaa000, url = "https://v0-2-0.versions.esp-claw.com/firmware/master/esp_SensairShuttle/Serial%20JTAG/storage.bin", file = "esp-claw-storage.bin", sha256 = "89d3918a4ef980e10f6e62a65089fed474266cdd78e78bd336633865c23cc445" },
+]
+
+[[firmware.proof]]
+name = "esp-claw"
+seconds = 10
+console = ["App Claw runtime started", "URL=http://192.168.4.1/"]
+notes = "ESP-Claw's agent on esp_board_manager's own description of the board: the 1.83 inch glass drawn without a gap, landscape, which places it on the controller's RAM (xiaozhi draws nothing here); its access point and provisioning page come up."

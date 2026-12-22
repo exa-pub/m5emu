@@ -75,6 +75,9 @@ part = [
   # the servos' power enable VM_EN, driven high and read back; the ring's 12 LEDs from its LED
   # RAM, RGB565, latched through LED_CFG
   { id = "base", chip = "m5ioe1", bus = "i2c", address = 0x6f, leds = 12, strip = "ring" },
+  # the battery's current and voltage through 10 mOhm, A0 pulled up: 0x41
+  # https://m5stack-doc.oss-cn-shenzhen.aliyuncs.com/1205/SCH_Power.pdf (U2)
+  { id = "monitor", chip = "ina226", bus = "i2c", address = 0x41, measures = ["pmic.battery"], shunt_mohm = 10 },
   { id = "imu", chip = "bmi270", bus = "i2c", address = 0x69 },
   { id = "camera", chip = "gc0308", bus = "i2c", address = 0x21, dvp = "dvp" },
   { id = "light", chip = "ltr553", bus = "i2c", address = 0x23 },

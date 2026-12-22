@@ -63,10 +63,10 @@ bus = [
 key = [
   { id = "boot", pin = 9 },
   { id = "plus", pin = 18 },
-  { id = "pwr", latch = true, guess = "the board runs as on USB, so the PWR key changes nothing" },
+  { id = "pwr", latch = true, assumed = "the board runs as on USB, so the PWR key changes nothing" },
 ]
 # the cell (taken as 3.9 V) through the divider to a third: 3.9 / 3 as an f32
-ladder = [{ pin = 0, idle_v = 1.30000007, guess = "the cell reads 3.9 V" }]
+ladder = [{ pin = 0, idle_v = 1.30000007, assumed = "the cell reads 3.9 V" }]
 
 [common.wiring.lines]
 # the NS4150B's CTRL (high = on; held off while the pin floats: a guess)

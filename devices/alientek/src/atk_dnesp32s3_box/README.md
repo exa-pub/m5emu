@@ -54,7 +54,6 @@ Other parts: CH343P (USB-UART bridge)
 
 - The XL9555's P0.5 is taken to read high at reset on the ES8311 version (xiaozhi tells the
   versions apart by it) and to enable the amplifier while high.
-- The glass's mounting is what xiaozhi's swap and mirror imply.
 - Unverified: the amplifier, the mics, the touch controller and the speaker's rating.
 
 ## Wiring
@@ -105,7 +104,6 @@ Lines (asserted when the source is high, or a rail is on, unless marked):
 Guesses marked in the data:
 
 - the amplifier plays while P0.5 is high (P0.5 reads high at reset because the ES8311 version pulls it up)
-- the glass's mounting is what xiaozhi's swap and mirror imply
 
 ## Correctness
 
@@ -113,4 +111,4 @@ Guesses marked in the data:
 
 - E4: 1 proof on 1 of 1 device ([firmware.toml](firmware.toml)), 1 with console checks, 1 with a golden (recorded here); they reached 3 of 3 modelled parts ([coverage](../../../../docs/coverage.json)).
 - E3: no unit tests.
-- E1: 2 guesses marked in the code.
+- E1: 1 guess marked in the code.

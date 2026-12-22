@@ -37,10 +37,10 @@ bus = [
   { id = "spi", kind = "spi", sclk = 1, mosi = 2, miso = 16 },
   { id = "i2s", kind = "i2s", mclk = 19, bclk = 20, ws = 22, dout = 23, din = 21 },
 ]
-key = [
-  { id = "boot", pin = 9 },
-  { id = "pwr", pin = 18, guess = "the PWR key reads low while held (xiaozhi treats it as an ordinary active-low button)" },
-]
+key = [{ id = "boot", pin = 9 }]
+# the PWR key pulls PWRON low and, through the BSS138 T1, lets GPIO18 rise to its pull-up:
+# https://files.waveshare.com/wiki/ESP32-C6-Touch-LCD-1.83/ESP32-C6-Touch-LCD-1.83_Rev1.2.pdf
+input = [{ to = "gpio18", from = { from = "pmic.pwron", active = "low" } }]
 
 [device.wiring.lines]
 powered = "pmic.on"
@@ -129,7 +129,7 @@ pixels = [240, 284]
 touch = [240, 284]
 keys = [
   { id = "boot", label = "BOOT", kind = "push", at = [37.2, 10.2, 0.8, 5.0] },
-  { id = "pwr", label = "PWR", kind = "push", at = [37.2, 29.2, 0.8, 5.0] },
+  { id = "power", label = "PWR", kind = "push", at = [37.2, 29.2, 0.8, 5.0] },
 ]
 ports = [
   { id = "usb", label = "USB-C", kind = "usb-c", at = [37.2, 18.6, 0.6, 7.0] },

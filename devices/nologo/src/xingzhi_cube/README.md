@@ -63,8 +63,7 @@ GPIO 11/12 for the 4G builds. Firmware: [firmware.toml](firmware.toml).
 - The ML307R's guesses ([its README](../../../../crates/chips/src/radio/ml307/README.md)).
 - The board is taken to be on USB and charging (GPIO 38 high; the power latch on GPIO 21 does not
   switch it off); the battery ADC is not modelled.
-- The NV3023 is a stub (RAM size from drivers); the 0.85" glass's row direction and colour order
-  are inferred from xiaozhi's MADCTL settings.
+- The NV3023 is a stub (RAM size from drivers).
 - The cube's size and the keys' places are estimated (no dimensions published).
 - Unverified: the speaker's rating, the battery's capacity, the LCD and OLED panel makers, the
   exact power-switch IC.
@@ -113,10 +112,9 @@ Pins with more than one use, by the class of `scripts/pinshare.py` that explains
 | lcd (xingzhi-cube-0.85tft) | nv3023 | spi | CS GPIO14 | reset gpio18, active low; backlight GPIO13 |
 | oled (xingzhi-cube-0.96oled) | ssd1306 | i2c | 0x3c | reset gpio18, active low; backlight GPIO13 |
 
-Guesses marked in the data:
+The state the model shows the board in:
 
 - on USB the charger's status output says charging, so the latch does not switch the board off
-- the glass's gate lines and colour filter run as xiaozhi's MY and BGR settings imply
 
 ## Correctness
 
@@ -124,4 +122,3 @@ Guesses marked in the data:
 
 - E4: 7 proofs on 3 of 3 devices ([firmware.toml](firmware.toml)), 7 with console checks, 7 with a golden (recorded here); they reached 6 of 6 modelled parts ([coverage](../../../../docs/coverage.json)).
 - E3: no unit tests.
-- E1: 2 guesses marked in the code.

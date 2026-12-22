@@ -258,6 +258,15 @@ impl S31Gpio {
             _ => return None,
         })
     }
+    /// The level of peripheral input signal `sig` as the matrix routes it: GPIO_FUNCn_IN_SEL has
+    /// IN_SEL [7:0], IN_INV_SEL 8 and SIG_IN_SEL 9 (`gpio_reg.h`), the constant inputs are 80h
+    /// (one) and C0h (zero) (`gpio_pins.h`). `None` when it comes through the IO MUX.
+    fn signal_in(&self, sig: usize) -> Option<bool> {
+        let sel = *self.g.func_in_sel.get(sig)?;
+        if sel & 0x200 == 0 { return None; }
+        let level = match sel & 0xff { 0x80 => true, 0xc0 => false, pin => self.g.level(pin as u8) };
+        Some(level ^ (sel & 0x100 != 0))
+    }
 }
 impl Default for S31Gpio { fn default() -> Self { Self::new() } }
 impl Device for S31Gpio {
@@ -272,7 +281,7 @@ impl Device for S31Gpio {
     fn write(&mut self, off: u32, v: u32) -> WriteEffect {
         match off {
             0x1b8..=0x1ec => self.g.set_pin_config(((off - 0xf4) / 4) as u8, v),
-            0xbb8..=0xbec => { if let Some(s) = self.g.func_out_sel.get_mut(((off - 0xaf4) / 4) as usize) { *s = v; } }
+            0xbb8..=0xbec => self.g.set_out_sel(((off - 0xaf4) / 4) as u8, v),
             _ => match Self::map(off) { Some(o) => self.g.write(o, v), None => self.ram.fallback_write(off, v) },
         }
         WriteEffect::NONE
@@ -579,6 +588,9 @@ pub struct Peripherals {
     /// at 0x50, the interrupt words at 0x70, TX_LIM at 0xA0, the symbol memory `RMTMEM` at +0x800,
     /// 48 words per channel), so the S3's model (`esp_periph::Rmt`, four TX channels) as it is
     pub rmt: esp_periph::Rmt,
+    /// the SD/MMC host (0x2034_2000, `register/soc/sdmmc_reg.h`: the P4's registers), whose two
+    /// slots reach their cards through the IO MUX only (`write32`)
+    pub sdmmc: esp_periph::sdmmc::Sdmmc,
     /// LEDC0 and LEDC1 (0x2039_2000, 0x2039_C000): each the P4's LEDC (`ledc_reg.h`: the same
     /// registers to LEDC_CONF at 0x170, 8 channels, 4 timers of 20 bits), channel 0's output
     /// matrix signal 126 and 230 (`LEDCn_LS_SIG_OUT_PAD_OUT0_IDX`); their clocks are
@@ -630,6 +642,7 @@ device_set! { Peripherals; inline always; clock: (clock) CPU_HZ, [(ClockDomain::
     0x348 "AXI_DMA" (axi_dma) => [src::AXI_DMA_OUT0, src::AXI_DMA_OUT0 + 1, src::AXI_DMA_OUT0 + 2, NO_SOURCE, NO_SOURCE, src::AXI_DMA_IN0, src::AXI_DMA_IN0 + 1, src::AXI_DMA_IN0 + 2, NO_SOURCE, NO_SOURCE];
     0x396 "LCD_CAM" (lcd_cam) => [src::LCD_CAM];
     0x355 "RMT" (rmt) => [src::RMT];
+    0x342 "SDMMC" (sdmmc) => [src::SDIO_HOST];
     0x392 "LEDC0" (ledc[0]) => [src::LEDC0];
     0x39c "LEDC1" (ledc[1]) => [src::LEDC0 + 1];
     0x391 "USB_SERIAL_JTAG" (usb) => [src::USB_DEVICE];
@@ -682,7 +695,7 @@ impl Peripherals {
             i2s: [S31I2s::new(), S31I2s::new()], ahb_dma: S31AhbDma::new(), modem: esp32c5::modem::Modem::new(), modem_pwr: ModemPwr::default(), wifi_mac: S31WifiMac::default(), tsens: Default::default(), i2c_ana_mst: Default::default(), efuse: efuse(mac),
             flash0: SpiMemC5(SpiMem::new(false)), flash1: SpiMemC5(SpiMem::new(true)),
             psram0: SpiMemC5(SpiMem::new(false)), psram1: SpiMemC5(SpiMem { psram_mr: esp_periph::spi_mem::MR_S31, ..SpiMem::new(true) }),
-            spi2: GpSpi::new(), spi3: GpSpi::new(), axi_dma: esp32c5::periph::AxiDma::new(), lcd_cam: S31LcdCam::new(), adc: S31Adc::default(), rmt: esp_periph::Rmt::new(CPU_HZ), ledc: [Self::ledc(0), Self::ledc(1)], aes: Aes::new(), sha: Sha::new(), rsa: Rsa::new(), ecc: esp_periph::ecc::Ecc::new(esp_periph::ecc::ECC_C5), intmtx: IntMatrix::new(), hp_sys: HpSys::new(), clkrst: ClkRst::new(), lp: LpAon::new(), pmu: esp_periph::pmu::Pmu::new(esp_periph::pmu::PMU_S31), pau: esp_periph::regdma::Pau::new(esp_periph::regdma::PAU_C5), pmu_events: 0, rng: Rng::new(), ana_mst: esp32c6::periph::AnaMst::new(),
+            spi2: GpSpi::new(), spi3: GpSpi::new(), axi_dma: esp32c5::periph::AxiDma::new(), lcd_cam: S31LcdCam::new(), adc: S31Adc::default(), rmt: esp_periph::Rmt::new(CPU_HZ), sdmmc: esp_periph::sdmmc::Sdmmc::new(), ledc: [Self::ledc(0), Self::ledc(1)], aes: Aes::new(), sha: Sha::new(), rsa: Rsa::new(), ecc: esp_periph::ecc::Ecc::new(esp_periph::ecc::ECC_C5), intmtx: IntMatrix::new(), hp_sys: HpSys::new(), clkrst: ClkRst::new(), lp: LpAon::new(), pmu: esp_periph::pmu::Pmu::new(esp_periph::pmu::PMU_S31), pau: esp_periph::regdma::Pau::new(esp_periph::regdma::PAU_C5), pmu_events: 0, rng: Rng::new(), ana_mst: esp32c6::periph::AnaMst::new(),
             clic: [Clic::new(3), Clic::new(3)], cache: Cache::new(), debug_blocks: RegRam::new(),
             misc: Misc::new(), spi_exec: false, clock: Self::new_clock(), last_status: [0; 4],
         }
@@ -717,9 +730,20 @@ impl Peripherals {
 
     pub fn read32(&mut self, addr: u32) -> u32 {
         if addr == 0x2058_6064 { return self.stalled(0) as u32 | (self.stalled(1) as u32) << 1; }
+        // SDHOST CDETECT: the card detect inputs SD_CARD_DETECT_N_1/2_PAD_IN (126/127,
+        // `gpio_sig_map.h`) as the GPIO matrix routes them
+        if addr == 0x2034_2050 { for s in 0..2 { self.sdmmc.card_detect_n[s] = self.gpio_s31.signal_in(126 + s); } }
         mmio::read32(self, addr)
     }
     pub fn write32(&mut self, addr: u32, v: u32) {
+        // SDHOST CMD.START: slot 0 is on GPIO 24, 25, 20 to 23 as IO MUX function 0, slot 1 on
+        // GPIO 39, 40, 35 to 38 as function 4; no signal of the matrix carries a card's lines
+        // (IDF `esp_hal_sd/esp32s31/include/soc/sdmmc_pins.h`, `sdmmc_periph.c`)
+        if addr == 0x2034_202c && v & (1 << 31) != 0 {
+            let func = |p: &Self, pin: u32| (p.io_mux.read(4 * pin) >> 12) & 7;
+            let on = [(24, 25, 0), (39, 40, 4)].map(|(clk, cmd, f)| func(self, clk) == f && func(self, cmd) == f);
+            self.sdmmc.route(|p| match (p.clk, p.cmd) { (24, 25) if on[0] => Some(0), (39, 40) if on[1] => Some(1), _ => None });
+        }
         // I2Cn CTR.TRANS_START (bit 5), before the command list runs: the controller drives the
         // pads whose GPIO_FUNCn_OUT_SEL_CFG (0xAF4 + 4n) selects its SCL and SDA signals, 68/69
         // for I2C0 and 70/71 for I2C1 (`include/soc/gpio_sig_map.h`, `register/soc/gpio_reg.h`)

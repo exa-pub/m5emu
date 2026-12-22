@@ -12,9 +12,9 @@ docs = ["https://wiki.dfrobot.com/SKU_DFR1154_ESP32_S3_AI_CAM"]
 id = "dfrobot-esp32-s3-ai-camera"
 aliases = ["dfrobot-df-s3-ai-cam", "dfr1154"]
 title = "DFRobot ESP32-S3 AI Camera Module"
-summary = "ESP32-S3R8 (16 MB flash, 8 MB PSRAM), OV3660 camera on DVP, MAX98357 amplifier, PDM microphone, LED, BOOT"
-parts = ["camera", "speaker", "mic", "wifi"]
-components = ["ov3660", "max98357a", "pdm_mic"]
+summary = "ESP32-S3R8 (16 MB flash, 8 MB PSRAM), OV3660 camera on DVP, MAX98357 amplifier, PDM microphone, microSD, LED, BOOT"
+parts = ["camera", "speaker", "mic", "sd", "wifi"]
+components = ["ov3660", "max98357a", "pdm_mic", "sdcard"]
 expansion = []
 
 [device.chip]
@@ -36,6 +36,8 @@ bus = [
   { id = "sccb", kind = "i2c", sda = 8, scl = 9 },
   { id = "i2s", kind = "i2s", bclk = 45, ws = 46, dout = 42 },
   { id = "pdm", kind = "i2s", ws = 38, din = 39 },
+  # the microSD socket (schematic V1.1, U8)
+  { id = "sd_spi", kind = "spi", sclk = 12, mosi = 11, miso = 13 },
   # D0..D7 are the sensor's Y2..Y9: https://github.com/78/xiaozhi-esp32/blob/2aadcead61dca64a8b8d18e8831cb45d7593c2f6/main/boards/dfrobot/df-s3-ai-cam/config.h#L25-L40
   { id = "dvp", kind = "dvp", xclk = 5, pclk = 15, vsync = 1, href = 2, data = [16, 18, 21, 17, 14, 7, 6, 4] },
 ]
@@ -43,6 +45,9 @@ part = [
   { id = "camera", chip = "ov3660", bus = "sccb", address = 0x3c, dvp = "dvp", guess = "the sensor is an OV3660: DFRobot's pages name a GC2145 too, which this image would not detect" },
   { id = "mic", chip = "pdm_mic", i2s = "pdm", din = 39 },
   { id = "amp", chip = "max98357a", i2s = "i2s", dout = 42 },
+  { id = "card", chip = "sdcard", bus = "sd_spi", cs = 10 },
+  # the LTR-308ALS, not modelled (schematic V1.1, U4)
+  { id = "light", part = "ltr-308als", bus = "sccb", int = 48 },
 ]
 key = [{ id = "boot", pin = 0 }]
 

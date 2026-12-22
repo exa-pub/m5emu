@@ -47,10 +47,12 @@ battery = { pin = 0, ratio = 0.5 }
 
 [device.wiring.lines]
 audio_power = "io.p1"
-led = { from = "io.p4", guess = "the LED lights while EXIO4 is high" }
+# the green LED of L2 from 3.3 V to LED_G: lit while EXIO4 is low
+# https://raw.githubusercontent.com/waveshareteam/ESP32-C6-ePaper-1.54/main/04_Schematic/ESP32-C6-ePaper-1.54-Schematic.pdf
+led = { from = "io.p4", active = "low" }
 # the NS4150B plays while the audio's supply is on and its CTRL is high
 speaker = { all = ["audio_power", "io.p3"] }
-"power latch" = { from = "io.p5", guess = "the latch is shown but does not cut the supply" }
+"power latch" = { from = "io.p5", assumed = "the latch is shown but does not cut the supply" }
 
 [[device.wiring.part]]
 id = "io"

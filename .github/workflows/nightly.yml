@@ -6,6 +6,7 @@
 #             (scripts/qemu-oracle.sh, crates/core/xtensa-lx7/README.md)
 #   simd      esp-nn's and esp-dsp's own tests of their vector code (scripts/simd-libs.sh)
 #   drivers   the chip models against their vendors' drivers (tests/driver-oracle/README.md)
+#   idf-tests ESP-IDF's own on-target tests, which pass on real chips (scripts/idf-tests.py)
 name: Nightly
 
 on:
@@ -152,3 +153,47 @@ jobs:
 
       - name: Vendor drivers, compiled natively, against the chip models
         run: sh scripts/driver-oracle.sh
+
+  idf-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [esp32, esp32s3]
+    env:
+      M5EMU_ROM: ${{ github.workspace }}/rom
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Rust toolchain
+        run: rustup toolchain install stable --profile minimal && rustup default stable
+
+      - name: Mask ROMs
+        run: sh scripts/fetch-rom.sh rom
+
+      - name: Built test apps
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            target/idf-tests-cache
+            !target/idf-tests-cache/ccache
+          key: idf-tests-${{ matrix.target }}-${{ hashFiles('scripts/idf-tests.py', 'scripts/idf-tests/apps.toml') }}
+
+      - name: Build
+        run: cargo build --release --locked -p m5emu
+
+      - name: ESP-IDF's test apps
+        # the ESP-IDF image takes 12 GB unpacked, when an app is not in the cache
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android
+          python3 scripts/idf-tests.py ${{ matrix.target }} --subset nightly -j 4
+
+      - name: Logs of a failure
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: idf-tests-${{ matrix.target }}
+          path: target/idf-tests

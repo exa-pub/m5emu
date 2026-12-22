@@ -42,8 +42,8 @@ pub(super) struct Spi2DmaCompletion {
 }
 
 
-/// What the LCD's async FIFO holds ahead of the pixel clock, bytes (16 words and the word on the
-/// way: a guess).
+/// What the LCD's async FIFO holds ahead of the pixel clock, bytes: 16 words and the word on the
+/// way (ESP-IDF esp_lcd_panel_rgb.c LCD_FIFO_PRESERVE_SIZE_PX).
 const LCD_FIFO_BYTES: usize = 17 * 2;
 
 /// Words of an always-out LCD stream moved per step at least: at a 20 MHz pixel clock 25 µs,
@@ -182,6 +182,18 @@ impl SocBus {
 
     /// One GP-SPI2 transaction on the wires: what the board answers.
     fn spi_board_exchange(&mut self, host: u8, transfer: &esp_periph::gpspi::GpSpiTransfer, pins: Option<esp_soc::board::SpiPins>) -> Vec<u8> {
+        let answer = self.spi_board_answer(host, transfer, pins);
+        // the host's own MOSI on the pad its MISO comes from: in full duplex it hears what it sends
+        if transfer.full_duplex && transfer.mosi && transfer.rx_len > 0 && self.spi_looped(host) { return transfer.tx[transfer.pre_len.min(transfer.tx.len())..].to_vec(); }
+        answer
+    }
+    /// The matrix takes `host`'s MISO (FSPIQ 102, SPI3_Q 67) from a pad its MOSI (FSPID 103, SPI3_D
+    /// 68) goes to.
+    fn spi_looped(&self, host: u8) -> bool {
+        let (q, d) = if host == 2 { (102, 103) } else { (67, 68) };
+        self.periph.gpio.input_route(q).is_some_and(|(pin, invert)| !invert && (pin as usize) < 49 && self.periph.gpio.func_out_sel[pin as usize] & 0x3ff == d)
+    }
+    fn spi_board_answer(&mut self, host: u8, transfer: &esp_periph::gpspi::GpSpiTransfer, pins: Option<esp_soc::board::SpiPins>) -> Vec<u8> {
         match pins {
             // the transaction phase by phase, for boards whose devices care about dummy clocks,
             // bit counts or duplex; the default flattens it into `spi_transfer_pins`
@@ -371,7 +383,12 @@ impl SocBus {
         let sel = self.periph.gpio.func_in_sel[if which == 0 { 25 } else { 30 }];
         let pin = (sel & 0x80 != 0).then_some((sel & 0x3f) as u8).filter(|&p| p < 49);
         if pin.is_some() { self.i2s_pins(which, false); }
-        let wire = pin.and_then(|pin| self.board.i2s_input(pin, rate, slots, frames)).unwrap_or_else(|| vec![0; frames * slots as usize]);
+        // a transmitter of the chip on the same pad: its frames, as they went out
+        let looped = pin.is_some_and(|p| matches!(self.periph.gpio.func_out_sel[p as usize] & 0x1ff, 25 | 30));
+        let wire = if looped {
+            let queue = &mut self.i2s_line[which];
+            (0..frames * slots as usize).map(|_| queue.pop_front().unwrap_or(0)).collect()
+        } else { pin.and_then(|pin| self.board.i2s_input(pin, rate, slots, frames)).unwrap_or_else(|| vec![0; frames * slots as usize]) };
         let i2s = if which == 0 { &mut self.periph.i2s0 } else { &mut self.periph.i2s1 };
         let data = i2s.rx_pack(&wire);
         if self.scatter_dma_in(ch, &data, (eof != 0).then_some(eof), false).is_err() {
@@ -435,8 +452,29 @@ impl SocBus {
         bytes.truncate(bytes.len() / bpf * bpf);
         let pin = self.periph.gpio.pin_for_signal(if which == 0 { 25 } else { 30 });
         if pin.is_some() { self.i2s_pins(which, true); }
+        if let Some(pin) = pin { self.i2s_loop(which, pin, &bytes); }
         let i2s = if which == 0 { &mut self.periph.i2s0 } else { &mut self.periph.i2s1 };
         esp_soc::audio::i2s_transmit(i2s, &bytes, pin, &mut *self.board, &mut self.pwm.speaker, self.cycles);
+    }
+
+    /// The frames controller `from` sends on `pin`, for a running receiver whose data input the
+    /// matrix takes from the same pad. The two are taken to share a clock: a frame out is a frame
+    /// in, its slots matched by number.
+    fn i2s_loop(&mut self, from: usize, pin: u8, bytes: &[u8]) {
+        const DATA_IN: [usize; 2] = [25, 30];
+        for to in 0..2 {
+            let sel = self.periph.gpio.func_in_sel[DATA_IN[to]];
+            if sel & 0x80 == 0 || (sel & 0x3f) as u8 != pin { continue; }
+            let units = [&self.periph.i2s0, &self.periph.i2s1];
+            if !units[to].rx_running() { self.i2s_line[to].clear(); continue; }
+            let (samples, slots) = units[from].tx_frames(bytes);
+            let want = units[to].rx_slots() as usize;
+            let queue = &mut self.i2s_line[to];
+            for frame in samples.chunks_exact(slots.max(1) as usize) { queue.extend((0..want).map(|n| frame.get(n).copied().unwrap_or(0))); }
+            // a receiver slower than the line loses the oldest
+            let excess = queue.len().saturating_sub(8192 / want.max(1) * want);
+            queue.drain(..excess);
+        }
     }
 
     /// One DMA descriptor as the engines see it, with its first word, or the fault reading it.
@@ -611,6 +649,29 @@ impl SocBus {
     /// does an unproductive walk longer than `GDMA_DESCRIPTOR_STEP_BUDGET`. Productive copies
     /// yield at the budget and resume from their descriptor positions on the next pump.
     /// Interrupt inputs are marked for re-evaluation only when a channel's state changed.
+    /// The RMT's channels with DMA: symbols into the transmitter's memory as it has room, received
+    /// ones out, the end of a reception as the list's end.
+    pub(super) fn dma_rmt_step(&mut self) {
+        if let Some(room) = self.periph.rmt.dma_room() {
+            if let Some(ch) = self.periph.gdma.out_channel_for(crate::periph::GDMA_PERI_RMT) {
+                let mut c = self.periph.gdma.out[ch];
+                let bytes = c.pull(&mut SdmmcMemory(self), room * 4, false);
+                self.periph.gdma.out[ch] = c;
+                self.irq_dirty = true;
+                self.periph.rmt.dma_symbols(bytes.chunks_exact(4).map(|w| u32::from_le_bytes(w.try_into().unwrap())));
+            }
+        }
+        if let Some((words, end)) = self.periph.rmt.dma_received() {
+            if let Some(ch) = self.periph.gdma.in_channel_for(crate::periph::GDMA_PERI_RMT) {
+                let bytes: Vec<u8> = words.iter().flat_map(|w| w.to_le_bytes()).collect();
+                let mut c = self.periph.gdma.inp[ch];
+                c.push(&mut SdmmcMemory(self), &bytes, 0, end);
+                self.periph.gdma.inp[ch] = c;
+                self.irq_dirty = true;
+            }
+        }
+    }
+
     pub(super) fn dma_m2m_step(&mut self) {
         use crate::periph::{GdmaInCh, GdmaOutCh};
         const OUT_DONE: u32 = 1 << 0;

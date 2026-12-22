@@ -54,7 +54,7 @@ part = [
   { id = "amp", part = "md8002a", after = "codec", enable = { from = "io.p2", active = "low" }, guess = "what P0.2 and the keys on port 1 are is taken from Alientek's BSP, not the xiaozhi code" },
   # the ATK-MD0240 glass: the ST7789V's 240 x 320 mounted landscape (xiaozhi swaps X and Y,
   # mirrors X); P1.0 lights it
-  { id = "lcd", chip = "st7789", bus = "spi", cs = 21, dc = 40, backlight = "io.p8", glass = { base = "ST7789", name = "ST7789V-320x240-MD0240", width = 240, height = 320, swap_xy = true, rows_reversed = true }, guess = "the glass's mounting is what xiaozhi's swap and mirror imply" },
+  { id = "lcd", chip = "st7789", bus = "spi", cs = 21, dc = 40, backlight = "io.p8", glass = { base = "ST7789", name = "ST7789V-320x240-MD0240", width = 240, height = 320, swap_xy = true, rows_reversed = true } },
 ]
 key = [
   { id = "boot", pin = 0 },

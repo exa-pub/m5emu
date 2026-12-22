@@ -486,6 +486,9 @@ def wiring_section(devs):
     guesses = sorted({t["guess"] for d in wired for t in tables(d["wiring"]) if t.get("guess")})
     if guesses:
         lines += ["", "Guesses marked in the data:", ""] + [f"- {g}" for g in guesses]
+    assumed = sorted({t["assumed"] for d in wired for t in tables(d["wiring"]) if t.get("assumed")})
+    if assumed:
+        lines += ["", "The state the model shows the board in:", ""] + [f"- {a}" for a in assumed]
     return "\n".join(lines) + "\n\n"
 
 

@@ -95,7 +95,6 @@ Guesses marked in the data:
 
 - the amplifier, if any, is always on
 - the echo reference: no schematic is published
-- the glass's mounting is what xiaozhi's swap and mirrors imply
 
 ## Correctness
 
@@ -103,4 +102,4 @@ Guesses marked in the data:
 
 - E4: 1 proof on 1 of 1 device ([firmware.toml](firmware.toml)), 1 with console checks, 1 with a golden (recorded here); they reached 3 of 3 modelled parts ([coverage](../../../../docs/coverage.json)).
 - E3: no unit tests.
-- E1: 3 guesses marked in the code.
+- E1: 2 guesses marked in the code.

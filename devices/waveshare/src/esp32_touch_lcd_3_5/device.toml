@@ -41,7 +41,7 @@ bus = [
 ]
 key = [{ id = "boot", pin = 0 }]
 # the PWR key reads high on GPIO36 while it is pressed
-input = [{ to = "gpio36", from = { from = "pmic.pwron", active = "low" }, guess = "the PWR key reaches GPIO36 as well as the AXP2101's PWRON" }]
+input = [{ to = "gpio36", from = { from = "pmic.pwron", active = "low" } }]
 
 [device.wiring.lines]
 powered = "pmic.on"

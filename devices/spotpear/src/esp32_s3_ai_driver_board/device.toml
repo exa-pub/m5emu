@@ -39,7 +39,7 @@ part = [
   # the touch SKUs
   { id = "touch", chip = "cst816", variant = "cst816d", bus = "tp", address = 0x15, int = 12, reset = { from = "gpio6", active = "low" } },
   # the amplifier is not named; GPIO 46 enables it (high = on)
-  { id = "amp", after = "codec", enable = 46, guess = "the amplifier has no model: taken to pass the codec's output unchanged while it is on" },
+  { id = "amp", after = "codec", enable = 46 },
   # GPIO 42 low lights the panel (xiaozhi's DISPLAY_BACKLIGHT_OUTPUT_INVERT)
   { id = "lcd", chip = "gc9a01", bus = "spi", cs = 5, dc = 47, reset = { from = "gpio38", active = "low" }, backlight = { from = "gpio42", active = "low", pull = "up" } },
   { id = "card", chip = "sdcard", bus = "sd" },
@@ -57,12 +57,6 @@ components = ["gc9a01", "cst816", "es8311"]
 
 # The black puck of the BOX-THIN seen from above: the round glass in its lid; power, USB, BOOT and
 # the microSD slot on the side that faces down here (Spotpear's detail photo). Sizes estimated.
-# the Box's GC9A01 glass has its source lines reversed: xiaozhi mirrors X for it
-# (`DISPLAY_MIRROR_X` true, MADCTL 48h with BGR)
-[[device.wiring.part]]
-id = "lcd"
-glass = { base = "GC9A01", name = "GC9A01", width = 240, height = 240, cols_reversed = true }
-
 [device.look]
 width = 44.0
 height = 44.0

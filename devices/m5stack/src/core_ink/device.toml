@@ -52,7 +52,7 @@ part = [
 ]
 key = [{ id = "ext", pin = 5 }, { id = "pwr", pin = 27 }, { id = "up", pin = 37 }, { id = "mid", pin = 38 }, { id = "down", pin = 39 }]
 # what GPIO35 reads: a 3.9 V cell behind the 25.1 k / 5.1 k divider (3.9 × 5.1 / 25.1)
-ladder = [{ pin = 35, idle_v = 0.7924302220344543, guess = "the cell reads 3.9 V" }]
+ladder = [{ pin = 35, idle_v = 0.7924302220344543, assumed = "the cell reads 3.9 V" }]
 
 [device.wiring.lines]
 led = { from = "gpio10", active = "low", pull = "up" }

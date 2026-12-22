@@ -98,6 +98,9 @@ Lines (asserted when the source is high, or a rail is on, unless marked):
 Guesses marked in the data:
 
 - the glass is mounted half a turn from the CO5300's scan and the controller scans 478 x 466, as on the ESP32-S3 sibling
+
+The state the model shows the board in:
+
 - the latch is shown but does not cut the supply
 
 ## Correctness
@@ -106,4 +109,4 @@ Guesses marked in the data:
 
 - E4: 3 proofs on 1 of 1 device ([firmware.toml](firmware.toml)), 3 with console checks, 3 with a golden (recorded here); they reached 3 of 5 modelled parts, not eta6098, ns4150b ([coverage](../../../../docs/coverage.json)).
 - E3: no unit tests.
-- E1: 2 guesses marked in the code.
+- E1: 1 guess marked in the code.

@@ -303,7 +303,7 @@ key = [{ id = "power", pin = 6 }]
 battery = { pin = 8, ratio = 0.333333333 }
 
 [device.wiring.lines]
-"power latch" = { from = "gpio7", guess = "the latch does not cut the supply" }
+"power latch" = { from = "gpio7", assumed = "the latch does not cut the supply" }
 
 [[device.wiring.part]]
 id = "lcd"
@@ -360,4 +360,4 @@ dout = 47
 id = "amp"
 part = "apa2068"
 after = "dac"
-guess = "the APA2068 is taken as always on"
+# its MUTE is pulled down (R43) and its SD up (R41): https://files.waveshare.com/wiki/ESP32-S3-Touch-LCD-1.85/ESP32-S3-Touch-LCD-1.85_V2.1.pdf

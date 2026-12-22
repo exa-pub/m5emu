@@ -30,7 +30,7 @@ bus = [{ id = "qspi", kind = "spi", sclk = 47, mosi = 18 }]
 part = [{ id = "lcd", chip = "rm67162", bus = "qspi", panel = "RM67162", cs = 6, te = 9, reset = { from = "gpio17", active = "low" } }]
 key = [{ id = "boot", pin = 0 }]
 # the battery reads a charged cell through a 1:2 divider
-ladder = [{ pin = 4, idle_v = 1.95, guess = "the battery reads a charged cell through a 1:2 divider" }]
+ladder = [{ pin = 4, idle_v = 1.95, assumed = "the battery reads a charged cell through a 1:2 divider" }]
 
 [common.wiring.lines]
 led = { from = "gpio38", guess = "the LED lights while IO38 is high" }

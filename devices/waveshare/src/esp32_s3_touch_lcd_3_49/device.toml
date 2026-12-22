@@ -78,7 +78,8 @@ key = [{ id = "boot", pin = 0 }, { id = "pwr", pin = 16 }]
 # an expander pin left an input reads its pull-up: NS_MODE off (a guess)
 speaker = "io.p7"
 # BL_EN (R22 pulls it up: on while it floats, a guess)
-bl_en = { from = "io.p1", pull = "up", guess = "an expander pin left an input reads its pull-up: BL_EN on" }
+# R22 pulls BL_EN up to VSYS: https://files.waveshare.com/wiki/ESP32-S3-Touch-LCD-3.49/ESP32-S3-Touch-LCD-3.49-Schematic.pdf
+bl_en = { from = "io.p1", pull = "up" }
 
 [[common.wiring.part]]
 id = "io"

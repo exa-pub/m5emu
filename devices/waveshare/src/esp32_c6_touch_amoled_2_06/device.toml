@@ -39,6 +39,9 @@ bus = [
   { id = "i2s", kind = "i2s", mclk = 19, bclk = 20, ws = 22, dout = 23, din = 21 },
 ]
 key = [{ id = "boot", pin = 9 }]
+# the PWR key pulls PWRON low and, through the BSS138 T1, lets GPIO18 rise to its pull-up:
+# https://github.com/waveshareteam/ESP32-C6-Touch-AMOLED-2.06/blob/main/Schematic/ESP32-C6-Touch-AMOLED-2.06-Schematic-V1.0.pdf
+input = [{ to = "gpio18", from = { from = "pmic.pwron", active = "low" } }]
 
 [device.wiring.lines]
 powered = "pmic.on"
@@ -58,8 +61,8 @@ guess = "the AXP2101's start-up programming (ALDO1..3 on, as on the S3 sibling, 
 id = "imu"
 chip = "qmi8658"
 bus = "i2c"
+# SDO/SA0 to ground: https://github.com/waveshareteam/ESP32-C6-Touch-AMOLED-2.06/blob/main/Schematic/ESP32-C6-Touch-AMOLED-2.06-Schematic-V1.0.pdf
 address = 0x6b
-guess = "the QMI8658's address (SA0 high)"
 
 [[device.wiring.part]]
 id = "rtc"

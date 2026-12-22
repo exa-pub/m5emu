@@ -22,25 +22,28 @@ What an image does in the emulator, on a device:
 
 ## Summary
 
-478 images for 252 devices in 182 families and for 1 boards documented but not emulated yet: 448 proven, 0 partial, 29 firmware bug, 1 not run, 0 not emulated.
+507 images for 252 devices in 182 families and for 1 boards documented but not emulated yet: 477 proven, 0 partial, 29 firmware bug, 1 not run, 0 not emulated.
 
 | SoC | Images | Proven | Partial | Firmware bug | Not run | Not emulated |
 | --- | --- | --- | --- | --- | --- | --- |
-| esp32 | 49 | 48 |  | 1 |  |  |
+| esp32 | 56 | 55 |  | 1 |  |  |
 | esp32c3 | 14 | 12 |  | 2 |  |  |
-| esp32c5 | 13 | 13 |  |  |  |  |
+| esp32c5 | 15 | 15 |  |  |  |  |
 | esp32c6 | 40 | 40 |  |  |  |  |
-| esp32p4 | 52 | 36 |  | 16 |  |  |
-| esp32s3 | 303 | 292 |  | 10 | 1 |  |
-| esp32s31 | 7 | 7 |  |  |  |  |
+| esp32p4 | 53 | 37 |  | 16 |  |  |
+| esp32s3 | 321 | 310 |  | 10 | 1 |  |
+| esp32s31 | 8 | 8 |  |  |  |  |
 
 | Kind | Images | Proven | Partial | Firmware bug | Not run | Not emulated |
 | --- | --- | --- | --- | --- | --- | --- |
+| [circuitpython](#circuitpython) | 14 | 14 |  |  |  |  |
 | [coprocessor](#coprocessor) | 13 | 13 |  |  |  |  |
 | [demo](#demo) | 56 | 55 |  |  | 1 |  |
+| [esp-claw](#esp-claw) | 12 | 12 |  |  |  |  |
 | [esphome](#esphome) | 24 | 23 |  | 1 |  |  |
 | [factory](#factory) | 117 | 117 |  |  |  |  |
 | [sscma](#sscma) | 1 | 1 |  |  |  |  |
+| [tactility](#tactility) | 3 | 3 |  |  |  |  |
 | [uiflow1](#uiflow1) | 8 | 8 |  |  |  |  |
 | [uiflow2](#uiflow2) | 27 | 26 |  | 1 |  |  |
 | [wled](#wled) | 2 | 2 |  |  |  |  |
@@ -49,6 +52,25 @@ What an image does in the emulator, on a device:
 ## By kind
 
 Every image of a kind, by SoC; the family links to the image's details below.
+
+### circuitpython
+
+| SoC | Firmware | Version | Family | Devices | Status |
+| --- | --- | --- | --- | --- | --- |
+| esp32 | CircuitPython 11.0.1 (m5stack_core_basic) | 11.0.1 | [m5stack/basic](#m5stackbasic) | `core-basic` | **proven** |
+| esp32 | CircuitPython 11.0.1 (m5stack_core_fire) | 11.0.1 | [m5stack/basic](#m5stackbasic) | `fire` | **proven** |
+| esp32 | CircuitPython 11.0.1 (m5stack_core2) | 11.0.1 | [m5stack/core2](#m5stackcore2) | `core2-v1.0` | **proven** |
+| esp32 | CircuitPython 11.0.1 (m5stack_stick_c) | 11.0.1 | [m5stack/stickc](#m5stackstickc) | `stickc` | **proven** |
+| esp32 | CircuitPython 11.0.1 (m5stack_stick_c_plus) | 11.0.1 | [m5stack/stickc](#m5stackstickc) | `stickc-plus` | **proven** |
+| esp32 | CircuitPython 11.0.1 (m5stack_stick_c_plus2) | 11.0.1 | [m5stack/stickc_plus2](#m5stackstickc_plus2) | `stickc-plus2` | **proven** |
+| esp32p4 | CircuitPython 11.0.1 (m5stack_tab5) | 11.0.1 | [m5stack/tab5](#m5stacktab5) | `tab5` | **proven** |
+| esp32s3 | CircuitPython 11.0.1 (espressif_esp32s3_box) | 11.0.1 | [espressif/esp32_s3_box](#espressifesp32_s3_box) | `esp32-s3-box` | **proven** |
+| esp32s3 | CircuitPython 11.0.1 (espressif_esp32s3_box_3) | 11.0.1 | [espressif/esp32_s3_box_3](#espressifesp32_s3_box_3) | `esp32-s3-box-3` | **proven** |
+| esp32s3 | CircuitPython 11.0.1 (espressif_esp32s3_box_lite) | 11.0.1 | [espressif/esp32_s3_box_lite](#espressifesp32_s3_box_lite) | `esp32-s3-box-lite` | **proven** |
+| esp32s3 | CircuitPython 11.0.1 (espressif_esp32s3_lcd_ev) | 11.0.1 | [espressif/esp32_s3_lcd_ev_board](#espressifesp32_s3_lcd_ev_board) | `esp32-s3-lcd-ev-board-v1.4` | **proven** |
+| esp32s3 | CircuitPython 11.0.1 (espressif_esp32s3_lcd_ev_v1.5) | 11.0.1 | [espressif/esp32_s3_lcd_ev_board](#espressifesp32_s3_lcd_ev_board) | `esp32-s3-lcd-ev-board` | **proven** |
+| esp32s3 | CircuitPython 11.0.1 (espressif_esp32s3_usb_otg_n8) | 11.0.1 | [espressif/esp32_s3_usb_otg](#espressifesp32_s3_usb_otg) | `esp32-s3-usb-otg` | **proven** |
+| esp32s3 | CircuitPython 11.0.1 (m5stack_dial) | 11.0.1 | [m5stack/dial](#m5stackdial) | `dial` | **proven** |
 
 ### coprocessor
 
@@ -128,6 +150,23 @@ Every image of a kind, by SoC; the family links to the image's details below.
 | esp32s31 | ESP-IDF v6.1 TCP upload (built) | 6.1 | [espressif/esp32_s31_function_coreboard_1](#espressifesp32_s31_function_coreboard_1) | `esp32-s31-function-coreboard-1` | **proven** |
 | esp32s31 | ESP-IDF v6.1 wifi/getting_started/station (built) | 6.1 | [espressif/esp32_s31_function_coreboard_1](#espressifesp32_s31_function_coreboard_1) | `esp32-s31-function-coreboard-1` | **proven** |
 | esp32s31 | ESP-IDF v6.1 wifi/getting_started/station, 2 MB flash (built) | 6.1 | [espressif/esp32_s31_function_coreboard_1](#espressifesp32_s31_function_coreboard_1) | `esp32-s31-function-coreboard-1` | **proven** |
+
+### esp-claw
+
+| SoC | Firmware | Version | Family | Devices | Status |
+| --- | --- | --- | --- | --- | --- |
+| esp32c5 | ESP-Claw v0.2.0 (esp_SensairShuttle) | 0.2.0 | [espressif/esp_sensairshuttle](#espressifesp_sensairshuttle) | `esp-sensairshuttle` | **proven** |
+| esp32c5 | ESP-Claw v0.2.0 (movecall_moji2_esp32c5) | 0.2.0 | [movecall/moji2](#movecallmoji2) | `movecall-moji2` | **proven** |
+| esp32s3 | ESP-Claw v0.2.0 (dfrobot_ai_camera) | 0.2.0 | [dfrobot/esp32_s3_ai_camera](#dfrobotesp32_s3_ai_camera) | `dfrobot-esp32-s3-ai-camera` | **proven** |
+| esp32s3 | ESP-Claw v0.2.0 (dfrobot_k10) | 0.2.0 | [dfrobot/unihiker_k10](#dfrobotunihiker_k10) | `unihiker-k10` | **proven** |
+| esp32s3 | ESP-Claw v0.2.0 (esp_sparkbot) | 0.2.0 | [espressif/sparkbot](#espressifsparkbot) | `esp-sparkbot` | **proven** |
+| esp32s3 | ESP-Claw v0.2.0 (eda_robot_pro) | 0.2.0 | [lceda/eda_robot_pro](#lcedaeda_robot_pro) | `eda-robot-pro` | **proven** |
+| esp32s3 | ESP-Claw v0.2.0 (eda_super_bear) | 0.2.0 | [lceda/eda_super_bear](#lcedaeda_super_bear) | `eda-super-bear` | **proven** |
+| esp32s3 | ESP-Claw v0.2.0 (movecall_cuican_esp32s3) | 0.2.0 | [movecall/cuican](#movecallcuican) | `movecall-cuican` | **proven** |
+| esp32s3 | ESP-Claw v0.2.0 (movecall_moji_esp32s3) | 0.2.0 | [movecall/moji](#movecallmoji) | `movecall-moji` | **proven** |
+| esp32s3 | ESP-Claw v0.2.0 (xiao_esp32s3_sense) | 0.2.0 | [seeed/xiao_esp32s3_sense](#seeedxiao_esp32s3_sense) | `xiao-esp32s3-sense-ov2640` | **proven** |
+| esp32s3 | ESP-Claw v0.2.0 (waveshare_ESP32_S3_RLCD_4_2) | 0.2.0 | [waveshare/esp32_s3_rlcd_4_2](#waveshareesp32_s3_rlcd_4_2) | `esp32-s3-rlcd-4.2` | **proven** |
+| esp32s31 | ESP-Claw v0.2.0 (esp32_s31_korvo1) | 0.2.0 | [espressif/esp32_s31_korvo_1](#espressifesp32_s31_korvo_1) | `esp32-s31-korvo-1` | **proven** |
 
 ### esphome
 
@@ -285,6 +324,14 @@ Every image of a kind, by SoC; the family links to the image's details below.
 | SoC | Firmware | Version | Family | Devices | Status |
 | --- | --- | --- | --- | --- | --- |
 | esp32s3 | SSCMA AT server v2024.01.10 | 2024.01.10 | [seeed/xiao_esp32s3_sense](#seeedxiao_esp32s3_sense) | `xiao-esp32s3-sense`, `xiao-esp32s3-sense-ov3660`, `xiao-esp32s3-sense-ov2640`, `xiao-esp32s3` | **proven** |
+
+### tactility
+
+| SoC | Firmware | Version | Family | Devices | Status |
+| --- | --- | --- | --- | --- | --- |
+| esp32 | Tactility 0.9.0 (m5stack-core2) | 0.9.0 | [m5stack/core2](#m5stackcore2) | `core2-v1.0` | **proven** |
+| esp32s3 | Tactility 0.9.0 (es3c28p) | 0.9.0 | [lcdwiki/es3c28p](#lcdwikies3c28p) | `es3c28p` | **proven** |
+| esp32s3 | Tactility 0.9.0 (m5stack-stackchan) | 0.9.0 | [m5stack/stackchan](#m5stackstackchan) | `stackchan` | **proven** |
 
 ### uiflow1
 
@@ -721,6 +768,7 @@ DFRobot ESP32-S3 AI Camera Module: [firmware.toml](../devices/dfrobot/src/esp32_
 | Firmware | Kind | Version | Chip | Format | Size | SHA-256 | Source | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | [xiaozhi v2.6.0 (dfrobot-df-s3-ai-cam)](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_dfrobot-df-s3-ai-cam.zip) | xiaozhi | 2.6.0 | esp32s3 | zip | 1.6 MB | `33e48131c9eb…` | [GitHub 78/xiaozhi-esp32 release v2.6.0](https://github.com/78/xiaozhi-esp32/releases/tag/v2.6.0) | **proven**: `xiaozhi` keys, audio, wifi-setup, 8 s |
+| [ESP-Claw v0.2.0 (dfrobot_ai_camera)](https://v0-2-0.versions.esp-claw.com/firmware/master/dfrobot_ai_camera/Serial%20JTAG/edge_agent.bin) | esp-claw | 0.2.0 | esp32s3 | app-bin | 3.5 MB | `d8d7227ad430…` | [v0-2-0.versions.esp-claw.com](https://github.com/espressif/esp-claw) | **proven**: `esp-claw` camera, 10 s |
 
 #### dfrobot/unihiker_k10
 
@@ -731,6 +779,7 @@ DFRobot UNIHIKER K10 (行空板 K10): [firmware.toml](../devices/dfrobot/src/uni
 | Firmware | Kind | Version | Chip | Format | Size | SHA-256 | Source | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | [xiaozhi v2.6.0 (dfrobot-df-k10)](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_dfrobot-df-k10.zip) | xiaozhi | 2.6.0 | esp32s3 | zip | 2.7 MB | `708c8203acd8…` | [GitHub 78/xiaozhi-esp32 release v2.6.0](https://github.com/78/xiaozhi-esp32/releases/tag/v2.6.0) | **proven**: `xiaozhi` screen, audio, wifi-setup, camera, 15 s |
+| [ESP-Claw v0.2.0 (dfrobot_k10)](https://v0-2-0.versions.esp-claw.com/firmware/master/dfrobot_k10/Serial%20JTAG/edge_agent.bin) | esp-claw | 0.2.0 | esp32s3 | app-bin | 3.6 MB | `2bcdbdd545a2…` | [v0-2-0.versions.esp-claw.com](https://github.com/espressif/esp-claw) | **proven**: `esp-claw` screen, console, 10 s |
 
 ### DIY (`diy`)
 
@@ -903,6 +952,7 @@ Espressif ESP32-S31-Korvo-1: [firmware.toml](../devices/espressif/src/esp32_s31_
 | Firmware | Kind | Version | Chip | Format | Size | SHA-256 | Source | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | [xiaozhi v2.6.0 (espressif-esp32-s31-korvo-1)](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_espressif-esp32-s31-korvo-1.zip) | xiaozhi | 2.6.0 | esp32s31 | zip | 3.0 MB | `4e4bbd646f46…` | [GitHub 78/xiaozhi-esp32 release v2.6.0](https://github.com/78/xiaozhi-esp32/releases/tag/v2.6.0) | **proven**: `xiaozhi` screen, audio, wifi-setup, 6 s |
+| [ESP-Claw v0.2.0 (esp32_s31_korvo1)](https://v0-2-0.versions.esp-claw.com/firmware/master/esp32_s31_korvo1/UART/edge_agent.bin) | esp-claw | 0.2.0 | esp32s31 | app-bin | 3.9 MB | `5dc2c2b7fdf2…` | [v0-2-0.versions.esp-claw.com](https://github.com/espressif/esp-claw) | **proven**: `esp-claw` screen, console, 10 s |
 
 #### espressif/esp32_s3_box
 
@@ -916,6 +966,7 @@ Espressif ESP32-S3-BOX: [firmware.toml](../devices/espressif/src/esp32_s3_box/fi
 | [Demo V0.5.0 (EN)](https://github.com/espressif/esp-box/releases/download/v0.5.0/ESP-BOX_Demo_EN_V0.5.0.bin) | factory | 0.5.0 | esp32s3 | merged-bin | 11.5 MB | `215cbad083a6…` | [GitHub espressif/esp-box release v0.5.0](https://github.com/espressif/esp-box/releases/tag/v0.5.0) | **proven**: `demo` screen, audio, 12 s |
 | [xiaozhi v2.6.0 (espressif-esp-box)](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_espressif-esp-box.zip) | xiaozhi | 2.6.0 | esp32s3 | zip | 2.7 MB | `71e5e06a8074…` | [GitHub 78/xiaozhi-esp32 release v2.6.0](https://github.com/78/xiaozhi-esp32/releases/tag/v2.6.0) | **proven**: `xiaozhi` screen, wifi-setup, 10 s |
 | [ESPHome voice assistant](https://github.com/esphome/wake-word-voice-assistants/releases/download/26.6.1/esp32-s3-box-esp32s3.factory.bin) | esphome | 26.6.1 | esp32s3 | merged-bin | 4.6 MB | `00633873df70…` | [GitHub esphome/wake-word-voice-assistants release 26.6.1](https://github.com/esphome/wake-word-voice-assistants/releases/tag/26.6.1) | **proven**: `esphome` screen, console, 15 s |
+| [CircuitPython 11.0.1 (espressif_esp32s3_box)](https://downloads.circuitpython.org/bin/espressif_esp32s3_box/en_US/adafruit-circuitpython-espressif_esp32s3_box-en_US-11.0.1.bin) | circuitpython | 11.0.1 | esp32s3 | merged-bin | 2.0 MB | `5ddb8972dddc…` | [downloads.circuitpython.org](https://circuitpython.org/board/espressif_esp32s3_box/) | **proven**: `circuitpython` screen, console, 8 s |
 
 #### espressif/esp32_s3_box_3
 
@@ -931,6 +982,7 @@ Espressif ESP32-S3-BOX-3: [firmware.toml](../devices/espressif/src/esp32_s3_box_
 | [Brookesia chatbot](https://espressif.github.io/esp-brookesia/agent/chatbot/chatbot_esp32s3_espressif_esp_box_3.bin) | demo |  | esp32s3 | merged-bin | 15.3 MB | `f275336cce4f…` | GitHub Pages espressif.github.io | **proven**: `chatbot` screen, console, 12 s |
 | [xiaozhi v2.6.0 (espressif-esp-box-3)](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_espressif-esp-box-3.zip) | xiaozhi | 2.6.0 | esp32s3 | zip | 2.7 MB | `e3caba567b26…` | [GitHub 78/xiaozhi-esp32 release v2.6.0](https://github.com/78/xiaozhi-esp32/releases/tag/v2.6.0) | **proven**: `xiaozhi` screen, audio, wifi-setup, 15 s |
 | [ESPHome voice assistant](https://github.com/esphome/wake-word-voice-assistants/releases/download/26.6.1/esp32-s3-box-3-esp32s3.factory.bin) | esphome | 26.6.1 | esp32s3 | merged-bin | 4.6 MB | `bfa4073f2aa7…` | [GitHub esphome/wake-word-voice-assistants release 26.6.1](https://github.com/esphome/wake-word-voice-assistants/releases/tag/26.6.1) | **proven**: `esphome` screen, console, 34 s |
+| [CircuitPython 11.0.1 (espressif_esp32s3_box_3)](https://downloads.circuitpython.org/bin/espressif_esp32s3_box_3/en_US/adafruit-circuitpython-espressif_esp32s3_box_3-en_US-11.0.1.bin) | circuitpython | 11.0.1 | esp32s3 | merged-bin | 2.0 MB | `2bb7022d298c…` | [downloads.circuitpython.org](https://circuitpython.org/board/espressif_esp32s3_box_3/) | **proven**: `circuitpython` screen, console, 8 s |
 
 ##### `esp32-s3-box-3-tt21100` Espressif ESP32-S3-BOX-3 (TT21100 touch) (esp32s3)
 
@@ -954,6 +1006,7 @@ Espressif ESP32-S3-BOX-Lite: [firmware.toml](../devices/espressif/src/esp32_s3_b
 | [Factory demo 1.2.4](https://espressif.github.io/esp-box/factory_demo-ESP-BOX-Lite-1_2_4.bin) | factory | 1.2.4 | esp32s3 | merged-bin | 14.5 MB | `fa63767cafa1…` | GitHub Pages espressif.github.io | **proven**: `factory` screen, audio, 15 s |
 | [xiaozhi v2.6.0 (espressif-esp-box-lite)](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_espressif-esp-box-lite.zip) | xiaozhi | 2.6.0 | esp32s3 | zip | 2.7 MB | `5ea305349157…` | [GitHub 78/xiaozhi-esp32 release v2.6.0](https://github.com/78/xiaozhi-esp32/releases/tag/v2.6.0) | **firmware bug**: drives the panel as a 320-column landscape controller (esp_lcd_ili9341 with ILI9342 init commands, no axis swap, MADCTL 88h: `main/boards/espressif/esp32-s3-box-lite`), where Espressif's BSP and the factory demo shipped with the board drive a portrait ST7789 with its axes swapped and Y mirrored (esp-bsp `esp-box-lite.c` L321-L322): on that glass the Wi-Fi setup screen comes out turned and its columns past 240 are lost, as here ([note](../devices/espressif/src/esp32_s3_box_lite/README.md)) |
 | [ESPHome voice assistant](https://github.com/esphome/wake-word-voice-assistants/releases/download/26.6.1/esp32-s3-box-lite-esp32s3.factory.bin) | esphome | 26.6.1 | esp32s3 | merged-bin | 4.6 MB | `064fb02c2d16…` | [GitHub esphome/wake-word-voice-assistants release 26.6.1](https://github.com/esphome/wake-word-voice-assistants/releases/tag/26.6.1) | **proven**: `esphome` screen, console, 15 s |
+| [CircuitPython 11.0.1 (espressif_esp32s3_box_lite)](https://downloads.circuitpython.org/bin/espressif_esp32s3_box_lite/en_US/adafruit-circuitpython-espressif_esp32s3_box_lite-en_US-11.0.1.bin) | circuitpython | 11.0.1 | esp32s3 | merged-bin | 2.0 MB | `b312f86a81e4…` | [downloads.circuitpython.org](https://circuitpython.org/board/espressif_esp32s3_box_lite/) | **proven**: `circuitpython` screen, console, 8 s |
 
 #### espressif/esp32_s3_eye
 
@@ -1001,6 +1054,7 @@ Espressif ESP32-S3-LCD-EV-Board (1, 2): [firmware.toml](../devices/espressif/src
 | [xiaozhi v2.6.0 (espressif-esp-s3-lcd-ev-board-1p4)](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_espressif-esp-s3-lcd-ev-board-1p4.zip) | xiaozhi | 2.6.0 | esp32s3 | zip | 3.0 MB | `123f88ba4153…` | [GitHub 78/xiaozhi-esp32 release v2.6.0](https://github.com/78/xiaozhi-esp32/releases/tag/v2.6.0) | **not run** |
 | [xiaozhi v2.6.0 (espressif-esp-s3-lcd-ev-board-1p5)](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_espressif-esp-s3-lcd-ev-board-1p5.zip) | xiaozhi | 2.6.0 | esp32s3 | zip | 3.0 MB | `687984e6db82…` | [GitHub 78/xiaozhi-esp32 release v2.6.0](https://github.com/78/xiaozhi-esp32/releases/tag/v2.6.0) | **proven**: `xiaozhi` screen, wifi-setup, 12 s |
 | [xiaozhi v2.6.0 (espressif-esp-s3-lcd-ev-board-2)](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_espressif-esp-s3-lcd-ev-board-2.zip) | xiaozhi | 2.6.0 | esp32s3 | zip | 3.0 MB | `f216f3b3e4f3…` | [GitHub 78/xiaozhi-esp32 release v2.6.0](https://github.com/78/xiaozhi-esp32/releases/tag/v2.6.0) | **firmware bug**: built for the LCD-EV-Board-2 (sub board 3): with sub board 2 no GT1151 answers at 0x14 (on main board v1.4 nothing answers on GPIO 47/48 either), the touch set-up fails and it restarts ([note](../devices/espressif/src/esp32_s3_lcd_ev_board/README.md)) |
+| [CircuitPython 11.0.1 (espressif_esp32s3_lcd_ev_v1.5)](https://downloads.circuitpython.org/bin/espressif_esp32s3_lcd_ev_v1.5/en_US/adafruit-circuitpython-espressif_esp32s3_lcd_ev_v1.5-en_US-11.0.1.bin) | circuitpython | 11.0.1 | esp32s3 | merged-bin | 2.0 MB | `0b054941e537…` | [downloads.circuitpython.org](https://circuitpython.org/board/espressif_esp32s3_lcd_ev_v1.5/) | **proven**: `circuitpython` screen, console, 8 s |
 
 ##### `esp32-s3-lcd-ev-board-v1.4` Espressif ESP32-S3-LCD-EV-Board (MB v1.4, sub board 2) (esp32s3)
 
@@ -1011,6 +1065,7 @@ Espressif ESP32-S3-LCD-EV-Board (1, 2): [firmware.toml](../devices/espressif/src
 | [xiaozhi v2.6.0 (espressif-esp-s3-lcd-ev-board-1p4)](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_espressif-esp-s3-lcd-ev-board-1p4.zip) | xiaozhi | 2.6.0 | esp32s3 | zip | 3.0 MB | `123f88ba4153…` | [GitHub 78/xiaozhi-esp32 release v2.6.0](https://github.com/78/xiaozhi-esp32/releases/tag/v2.6.0) | **proven**: `xiaozhi` screen, audio, wifi-setup, 15 s |
 | [xiaozhi v2.6.0 (espressif-esp-s3-lcd-ev-board-1p5)](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_espressif-esp-s3-lcd-ev-board-1p5.zip) | xiaozhi | 2.6.0 | esp32s3 | zip | 3.0 MB | `687984e6db82…` | [GitHub 78/xiaozhi-esp32 release v2.6.0](https://github.com/78/xiaozhi-esp32/releases/tag/v2.6.0) | **firmware bug**: on the v1.4 sub-board the build's panel set-up fails (no panel handle) and it restarts: it is built for the v1.5 sub-board ([note](../devices/espressif/src/esp32_s3_lcd_ev_board/README.md)) |
 | [xiaozhi v2.6.0 (espressif-esp-s3-lcd-ev-board-2)](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_espressif-esp-s3-lcd-ev-board-2.zip) | xiaozhi | 2.6.0 | esp32s3 | zip | 3.0 MB | `f216f3b3e4f3…` | [GitHub 78/xiaozhi-esp32 release v2.6.0](https://github.com/78/xiaozhi-esp32/releases/tag/v2.6.0) | **firmware bug**: built for the LCD-EV-Board-2 (sub board 3): with sub board 2 no GT1151 answers at 0x14 (on main board v1.4 nothing answers on GPIO 47/48 either), the touch set-up fails and it restarts ([note](../devices/espressif/src/esp32_s3_lcd_ev_board/README.md)) |
+| [CircuitPython 11.0.1 (espressif_esp32s3_lcd_ev)](https://downloads.circuitpython.org/bin/espressif_esp32s3_lcd_ev/en_US/adafruit-circuitpython-espressif_esp32s3_lcd_ev-en_US-11.0.1.bin) | circuitpython | 11.0.1 | esp32s3 | merged-bin | 2.0 MB | `87e15c8973b5…` | [downloads.circuitpython.org](https://circuitpython.org/board/espressif_esp32s3_lcd_ev/) | **proven**: `circuitpython` screen, console, 8 s |
 
 ##### `esp32-s3-lcd-ev-board-2` Espressif ESP32-S3-LCD-EV-Board-2 (MB v1.5, sub board 3) (esp32s3)
 
@@ -1029,6 +1084,7 @@ Espressif ESP32-S3-USB-OTG: [firmware.toml](../devices/espressif/src/esp32_s3_us
 | Firmware | Kind | Version | Chip | Format | Size | SHA-256 | Source | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | [Factory 1.0.3](https://dl.espressif.com/AE/esp-dev-kits/factory-esp32s3-1.0.3-v4.4.bin) | factory | 1.0.3 | esp32s3 | merged-bin | 3.3 MB | `20dc388f3ce9…` | dl.espressif.com | **proven**: `factory` screen, keys, 10 s |
+| [CircuitPython 11.0.1 (espressif_esp32s3_usb_otg_n8)](https://downloads.circuitpython.org/bin/espressif_esp32s3_usb_otg_n8/en_US/adafruit-circuitpython-espressif_esp32s3_usb_otg_n8-en_US-11.0.1.bin) | circuitpython | 11.0.1 | esp32s3 | merged-bin | 1.8 MB | `e820c7d9f0a2…` | [downloads.circuitpython.org](https://circuitpython.org/board/espressif_esp32s3_usb_otg_n8/) | **proven**: `circuitpython` screen, console, 8 s |
 
 #### espressif/esp_hi
 
@@ -1060,6 +1116,7 @@ Espressif ESP-SensairShuttle: [firmware.toml](../devices/espressif/src/esp_sensa
 | Firmware | Kind | Version | Chip | Format | Size | SHA-256 | Source | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | [xiaozhi v2.6.0 (espressif-esp-sensairshuttle)](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_espressif-esp-sensairshuttle.zip) | xiaozhi | 2.6.0 | esp32c5 | zip | 2.5 MB | `8968c6fe0afb…` | [GitHub 78/xiaozhi-esp32 release v2.6.0](https://github.com/78/xiaozhi-esp32/releases/tag/v2.6.0) | **proven**: `xiaozhi` touch, audio, wifi-setup, 8 s |
+| [ESP-Claw v0.2.0 (esp_SensairShuttle)](https://v0-2-0.versions.esp-claw.com/firmware/master/esp_SensairShuttle/Serial%20JTAG/edge_agent.bin) | esp-claw | 0.2.0 | esp32c5 | app-bin | 3.9 MB | `40fa330faf28…` | [v0-2-0.versions.esp-claw.com](https://github.com/espressif/esp-claw) | **proven**: `esp-claw` screen, console, 10 s |
 
 #### espressif/esp_spot
 
@@ -1098,6 +1155,7 @@ Espressif SparkBot: [firmware.toml](../devices/espressif/src/sparkbot/firmware.t
 | Firmware | Kind | Version | Chip | Format | Size | SHA-256 | Source | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | [xiaozhi v2.6.0 (espressif-esp-sparkbot)](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_espressif-esp-sparkbot.zip) | xiaozhi | 2.6.0 | esp32s3 | zip | 2.6 MB | `477b12c131cf…` | [GitHub 78/xiaozhi-esp32 release v2.6.0](https://github.com/78/xiaozhi-esp32/releases/tag/v2.6.0) | **proven**: `xiaozhi` screen, keys, audio, wifi-setup, camera, 8 s |
+| [ESP-Claw v0.2.0 (esp_sparkbot)](https://v0-2-0.versions.esp-claw.com/firmware/master/esp_sparkbot/Serial%20JTAG/edge_agent.bin) | esp-claw | 0.2.0 | esp32s3 | app-bin | 3.6 MB | `0e79b4948075…` | [v0-2-0.versions.esp-claw.com](https://github.com/espressif/esp-claw) | **proven**: `esp-claw` screen, console, 10 s |
 
 ### FoloToy (`folotoy`)
 
@@ -1387,6 +1445,7 @@ LCDWIKI ES3C28P 2.8" ESP32-S3 Display: [firmware.toml](../devices/lcdwiki/src/es
 | Firmware | Kind | Version | Chip | Format | Size | SHA-256 | Source | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | [xiaozhi v2.6.0 freenove-esp32s3-display-2.8-lcd](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_freenove-esp32s3-display-2.8-lcd.zip) | xiaozhi | 2.6.0 | esp32s3 | zip | 2.6 MB | `d4db2e065278…` | [GitHub 78/xiaozhi-esp32 release v2.6.0](https://github.com/78/xiaozhi-esp32/releases/tag/v2.6.0) | **proven**: `xiaozhi` screen, keys, audio, wifi-setup, 8 s |
+| [Tactility 0.9.0 (es3c28p)](https://cdn.tactilityproject.org/firmware/stable/es3c28p-3d1e866a42eb-Tactility.bin) | tactility | 0.9.0 | esp32s3 | app-bin | 4.1 MB | `5efa4024ada9…` | [cdn.tactilityproject.org](https://tactilityproject.org) | **proven**: `tactility` screen, touch, 10 s |
 
 #### lcdwiki/es3c35p
 
@@ -1420,6 +1479,7 @@ LCEDA Course Example EDA-Robot-Pro (EDA 课程案例): [firmware.toml](../device
 | Firmware | Kind | Version | Chip | Format | Size | SHA-256 | Source | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | [xiaozhi v2.6.0 lceda-course-examples-eda-robot-pro](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_lceda-course-examples-eda-robot-pro.zip) | xiaozhi | 2.6.0 | esp32s3 | zip | 1.7 MB | `7ff89e328e6f…` | [GitHub 78/xiaozhi-esp32 release v2.6.0](https://github.com/78/xiaozhi-esp32/releases/tag/v2.6.0) | **proven**: `xiaozhi` screen, keys, audio, wifi-setup, 8 s |
+| [ESP-Claw v0.2.0 (eda_robot_pro)](https://v0-2-0.versions.esp-claw.com/firmware/master/eda_robot_pro/Serial%20JTAG/edge_agent.bin) | esp-claw | 0.2.0 | esp32s3 | app-bin | 3.4 MB | `4c5ec1a34f7b…` | [v0-2-0.versions.esp-claw.com](https://github.com/espressif/esp-claw) | **proven**: `esp-claw` console, 10 s |
 
 #### lceda/eda_super_bear
 
@@ -1430,6 +1490,7 @@ LCEDA Course Example EDA-Super-Bear (EDA 课程案例): [firmware.toml](../devic
 | Firmware | Kind | Version | Chip | Format | Size | SHA-256 | Source | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | [xiaozhi v2.6.0 lceda-course-examples-eda-super-bear](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_lceda-course-examples-eda-super-bear.zip) | xiaozhi | 2.6.0 | esp32s3 | zip | 1.4 MB | `ac3867ee49f8…` | [GitHub 78/xiaozhi-esp32 release v2.6.0](https://github.com/78/xiaozhi-esp32/releases/tag/v2.6.0) | **proven**: `xiaozhi` keys, audio, wifi-setup, 7 s |
+| [ESP-Claw v0.2.0 (eda_super_bear)](https://v0-2-0.versions.esp-claw.com/firmware/master/eda_super_bear/Serial%20JTAG/edge_agent.bin) | esp-claw | 0.2.0 | esp32s3 | app-bin | 3.4 MB | `0e08f622acb4…` | [v0-2-0.versions.esp-claw.com](https://github.com/espressif/esp-claw) | **proven**: `esp-claw` console, 10 s |
 
 #### lceda/eda_tv_pro
 
@@ -1706,6 +1767,7 @@ M5Stack Basic, Gray, M5GO, Fire: [firmware.toml](../devices/m5stack/src/basic/fi
 | [Core factory test v0.4](https://m5burner-cdn.m5stack.com/firmware/151beb97001ecb71090320eb514d43c6.bin) | factory | 0.4 | esp32 | merged-bin | 1.2 MB | `fe8fb0305384…` | M5Burner | **proven**: `factory` screen, console, 15 s |
 | [UIFlow2.0 v2.5.5-16MB](https://m5burner-cdn.m5stack.com/firmware/d13aa198f7aebe2daeec262ab08e46d9.bin) | uiflow2 | 2.5.5 | esp32 | merged-bin | 16.0 MB | `63841aa3065a…` | M5Burner | **proven**: `uiflow2` screen, 10 s |
 | [UIFlow v1.15.5](https://m5burner-cdn.m5stack.com/firmware/0aaddd0b9dfca7d1e355ff64e675dd58.bin) | uiflow1 | 1.15.5 | esp32 | merged-bin | 12.0 MB | `8558f670ce0d…` | M5Burner | **proven**: `uiflow1` screen, 12 s |
+| [CircuitPython 11.0.1 (m5stack_core_basic)](https://downloads.circuitpython.org/bin/m5stack_core_basic/en_US/adafruit-circuitpython-m5stack_core_basic-en_US-11.0.1.bin) | circuitpython | 11.0.1 | esp32 | merged-bin | 1.8 MB | `5b28ae99d997…` | [downloads.circuitpython.org](https://circuitpython.org/board/m5stack_core_basic/) | **proven**: `circuitpython` screen, console, 8 s |
 
 ##### `core-gray` M5Stack Gray (esp32)
 
@@ -1731,6 +1793,7 @@ M5Stack Basic, Gray, M5GO, Fire: [firmware.toml](../devices/m5stack/src/basic/fi
 | [UIFlow2 v2.5.5 Fire](https://github.com/m5stack/uiflow-micropython/releases/download/2.5.5/uiflow-a61a294-esp32-spiram-16mb-fire-v2.5.5-20261118.bin) | uiflow2 | 2.5.5 | esp32 | merged-bin | 16.0 MB | `a7479f07c0d3…` | [GitHub m5stack/uiflow-micropython release 2.5.5](https://github.com/m5stack/uiflow-micropython/releases/tag/2.5.5) | **proven**: `uiflow2-release` screen, 10 s |
 | [UIFlow1 v1.15.5 Fire](https://m5burner-cdn.m5stack.com/firmware/0d2fae5f7eef1df4b5262269021e814b.bin) | uiflow1 | 1.15.5 | esp32 | merged-bin | 12.0 MB | `a8a01323f7a0…` | M5Burner | **proven**: `uiflow1` screen, 12 s |
 | [UIFlow2.0 Fire v2.5.5](https://m5burner-cdn.m5stack.com/firmware/2c134b13fad7a2dc04bcb80a4ce4ddfc.bin) | uiflow2 | 2.5.5 | esp32 | merged-bin | 16.0 MB | `d2485142c5cb…` | M5Burner | **proven**: `uiflow2` screen, 10 s |
+| [CircuitPython 11.0.1 (m5stack_core_fire)](https://downloads.circuitpython.org/bin/m5stack_core_fire/en_US/adafruit-circuitpython-m5stack_core_fire-en_US-11.0.1.bin) | circuitpython | 11.0.1 | esp32 | merged-bin | 1.9 MB | `6c6b1846ffcb…` | [downloads.circuitpython.org](https://circuitpython.org/board/m5stack_core_fire/) | **proven**: `circuitpython` screen, console, 8 s |
 
 #### m5stack/cardputer
 
@@ -1791,6 +1854,8 @@ M5Stack Core2: [firmware.toml](../devices/m5stack/src/core2/firmware.toml), [REA
 | [UIFlow2 v2.5.5 (GitHub release)](https://github.com/m5stack/uiflow-micropython/releases/download/2.5.5/uiflow-a61a294-esp32-spiram-16mb-core2-v2.5.5-20261118.bin) | uiflow2 | 2.5.5 | esp32 | merged-bin | 16.0 MB | `69a1635b93f9…` | [GitHub m5stack/uiflow-micropython release 2.5.5](https://github.com/m5stack/uiflow-micropython/releases/tag/2.5.5) | **not run** |
 | [Core2 factory test v2.2](https://m5burner-cdn.m5stack.com/firmware/050cf382ce10e7ab39b6a7489a8531dc.bin) | factory | 2.2 | esp32 | merged-bin | 1.5 MB | `4dbddb210d38…` | M5Burner | **proven**: `factory` screen, console, 8 s |
 | [UIFlow_Core2 v1.15.5](https://m5burner-cdn.m5stack.com/firmware/4ae9f9cfc5e1aa1faacfea9cd0b02283.bin) | uiflow1 | 1.15.5 | esp32 | merged-bin | 12.0 MB | `3b389eea45b2…` | M5Burner | **not run** |
+| [CircuitPython 11.0.1 (m5stack_core2)](https://downloads.circuitpython.org/bin/m5stack_core2/en_US/adafruit-circuitpython-m5stack_core2-en_US-11.0.1.bin) | circuitpython | 11.0.1 | esp32 | merged-bin | 1.9 MB | `d6ff51d35888…` | [downloads.circuitpython.org](https://circuitpython.org/board/m5stack_core2/) | **proven**: `circuitpython` screen, console, 8 s |
+| [Tactility 0.9.0 (m5stack-core2)](https://cdn.tactilityproject.org/firmware/stable/m5stack-core2-3d1e866a42eb-Tactility.bin) | tactility | 0.9.0 | esp32 | app-bin | 3.9 MB | `c7ab170c4c11…` | [cdn.tactilityproject.org](https://tactilityproject.org) | **proven**: `tactility` screen, touch, 10 s |
 
 #### m5stack/core_ink
 
@@ -1830,7 +1895,7 @@ M5Stack CoreS3: [firmware.toml](../devices/m5stack/src/cores3/firmware.toml), [R
 | [UIFlow2.0 v2.5.5](https://m5burner-cdn.m5stack.com/firmware/6a13089432603b10caf1a2f555e24944.bin) | uiflow2 | 2.5.5 | esp32s3 | merged-bin | 15.4 MB | `60441fe0dc16…` | M5Burner | **proven**: `coex` serial, ble, 21 s |
 | ESP-IDF v5.5 WiFi + BLE scan (built) | demo | 5.5 | esp32s3 | merged-bin |  |  | built by [scripts/idf-example/build.sh](../scripts/idf-example/build.sh) `v5.5 scripts/idf-example/coex_scan esp32s3`: scripts/idf-example/coex_scan of this repository, built with the Docker image espressif/idf:v5.5 | **proven**: `coex-idf` ble, 7 s |
 | ESP-IDF v5.5 bluetooth/nimble/bleprph (built) | demo | 5.5 | esp32s3 | merged-bin |  |  | built by [scripts/idf-example/build.sh](../scripts/idf-example/build.sh) `v5.5 bluetooth/nimble/bleprph esp32s3`: ESP-IDF v5.5's examples/bluetooth/nimble/bleprph, as the Docker image espressif/idf:v5.5 ships it | **proven**: `bleprph` ble, 6 s |
-| ESP-IDF v5.5 bluetooth/nimble/blecent (built) | demo | 5.5 | esp32s3 | merged-bin |  |  | built by [scripts/idf-example/build.sh](../scripts/idf-example/build.sh) `v5.5 bluetooth/nimble/blecent esp32s3`: ESP-IDF v5.5's examples/bluetooth/nimble/blecent, as the Docker image espressif/idf:v5.5 ships it | **proven**: `blecent` ble, 3 s |
+| ESP-IDF v5.5 bluetooth/nimble/blecent (built) | demo | 5.5 | esp32s3 | merged-bin |  |  | built by [scripts/idf-example/build.sh](../scripts/idf-example/build.sh) `v5.5 bluetooth/nimble/blecent esp32s3`: ESP-IDF v5.5's examples/bluetooth/nimble/blecent, as the Docker image espressif/idf:v5.5 ships it | **proven**: `blecent` ble, 4 s |
 
 ##### `cores3-se` M5Stack CoreS3 SE (esp32s3)
 
@@ -1854,6 +1919,7 @@ M5Stack Dial: [firmware.toml](../devices/m5stack/src/dial/firmware.toml), [READM
 | Firmware | Kind | Version | Chip | Format | Size | SHA-256 | Source | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | [UIFlow2.0 Dial v2.5.5](https://m5burner-cdn.m5stack.com/firmware/0ab02c316e65692098eb287cfbebecd1.bin) | uiflow2 | 2.5.5 | esp32s3 | merged-bin | 8.0 MB | `6860c57639b4…` | M5Burner | **proven**: `uiflow2` screen, keys, 12 s |
+| [CircuitPython 11.0.1 (m5stack_dial)](https://downloads.circuitpython.org/bin/m5stack_dial/en_US/adafruit-circuitpython-m5stack_dial-en_US-11.0.1.bin) | circuitpython | 11.0.1 | esp32s3 | merged-bin | 1.8 MB | `6adbc6434a88…` | [downloads.circuitpython.org](https://circuitpython.org/board/m5stack_dial/) | **proven**: `circuitpython` screen, console, 8 s |
 
 #### m5stack/paper
 
@@ -1878,6 +1944,7 @@ M5Stack StackChan (CoreS3 + Feetech SCS servo neck): [firmware.toml](../devices/
 | [StackChan-UserDemo V1.6.2](https://m5burner-cdn.m5stack.com/firmware/5eb96dafe0492d55cb2ac53e714798e0.bin) | factory | 1.6.2 | esp32s3 | merged-bin | 12.3 MB | `4b4224e9e625…` | M5Burner | **proven**: `userdemo` screen, touch, 10 s |
 | [xiaozhi v2.6.0 (m5stack-stackchan)](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_m5stack-stackchan.zip) | xiaozhi | 2.6.0 | esp32s3 | zip | 2.8 MB | `3c64a1335aee…` | [GitHub 78/xiaozhi-esp32 release v2.6.0](https://github.com/78/xiaozhi-esp32/releases/tag/v2.6.0) | **proven**: `xiaozhi` screen, wifi-setup, 8 s |
 | [ESPHome voice satellite](https://github.com/m5stack/esphome-yaml/releases/download/2026.11.0/stackchan-voice-satellite.factory.bin) | esphome | 2026.11.0 | esp32s3 | merged-bin | 3.1 MB | `a4488b77b9e7…` | [GitHub m5stack/esphome-yaml release 2026.11.0](https://github.com/m5stack/esphome-yaml/releases/tag/2026.11.0) | **proven**: `esphome` screen, console, 12 s |
+| [Tactility 0.9.0 (m5stack-stackchan)](https://cdn.tactilityproject.org/firmware/stable/m5stack-stackchan-3d1e866a42eb-Tactility.bin) | tactility | 0.9.0 | esp32s3 | app-bin | 4.3 MB | `2f6483e5e558…` | [cdn.tactilityproject.org](https://tactilityproject.org) | **proven**: `tactility` screen, console, 10 s |
 
 #### m5stack/stamps3
 
@@ -1900,6 +1967,7 @@ M5StickC, M5StickC Plus: [firmware.toml](../devices/m5stack/src/stickc/firmware.
 | [UIFlow2 v2.5.5 StickC Plus](https://github.com/m5stack/uiflow-micropython/releases/download/2.5.5/uiflow-a61a294-esp32-4mb-stickcplus-v2.5.5-20261118.bin) | uiflow2 | 2.5.5 | esp32 | merged-bin | 4.0 MB | `36f866b3ee9c…` | [GitHub m5stack/uiflow-micropython release 2.5.5](https://github.com/m5stack/uiflow-micropython/releases/tag/2.5.5) | **proven**: `uiflow2-release` screen, console, 10 s |
 | [M5StickC Plus factory test v1.0](https://m5burner-cdn.m5stack.com/firmware/4c032a3757ed3cf2419f4bd7623afd2c.bin) | factory | 1.0 | esp32 | merged-bin | 1.1 MB | `fcbf94c10c4d…` | M5Burner | **proven**: `factory` screen, console, 8 s |
 | [UIFlow2.0 StickC Plus v2.5.5](https://m5burner-cdn.m5stack.com/firmware/48dcd08d6596f7644e33c948a5943f90.bin) | uiflow2 | 2.5.5 | esp32 | merged-bin | 4.0 MB | `6b4f0d8d6743…` | M5Burner | **proven**: `uiflow2` screen, console, 10 s |
+| [CircuitPython 11.0.1 (m5stack_stick_c_plus)](https://downloads.circuitpython.org/bin/m5stack_stick_c_plus/en_US/adafruit-circuitpython-m5stack_stick_c_plus-en_US-11.0.1.bin) | circuitpython | 11.0.1 | esp32 | merged-bin | 1.7 MB | `46fa7d83348b…` | [downloads.circuitpython.org](https://circuitpython.org/board/m5stack_stick_c_plus/) | **proven**: `circuitpython` screen, console, 8 s |
 
 ##### `stickc` M5StickC (esp32)
 
@@ -1908,6 +1976,7 @@ M5StickC, M5StickC Plus: [firmware.toml](../devices/m5stack/src/stickc/firmware.
 | [UIFlow2 v2.5.5 StickC](https://github.com/m5stack/uiflow-micropython/releases/download/2.5.5/uiflow-a61a294-esp32-4mb-stickc-v2.5.5-20261118.bin) | uiflow2 | 2.5.5 | esp32 | merged-bin | 4.0 MB | `e0f18b88ab5e…` | [GitHub m5stack/uiflow-micropython release 2.5.5](https://github.com/m5stack/uiflow-micropython/releases/tag/2.5.5) | **proven**: `uiflow2-release` screen, console, 10 s |
 | [M5StickC factory test v0.0.1](https://m5burner-cdn.m5stack.com/firmware/691fd90c716a33efe43b85d61c8e89a4.bin) | factory | 0.0.1 | esp32 | merged-bin | 1.7 MB | `8bd01902abdc…` | M5Burner | **proven**: `factory` screen, console, 8 s; `ble` screen, console, 30 s |
 | [UIFlow_StickC v1.15.5](https://m5burner-cdn.m5stack.com/firmware/9e8d8663e4a4fd46a3aa60fe1453c0df.bin) | uiflow1 | 1.15.5 | esp32 | merged-bin | 4.0 MB | `e8a30919737f…` | M5Burner | **proven**: `uiflow1` screen, 10 s |
+| [CircuitPython 11.0.1 (m5stack_stick_c)](https://downloads.circuitpython.org/bin/m5stack_stick_c/en_US/adafruit-circuitpython-m5stack_stick_c-en_US-11.0.1.bin) | circuitpython | 11.0.1 | esp32 | merged-bin | 1.7 MB | `c7ec6b1c7a8b…` | [downloads.circuitpython.org](https://circuitpython.org/board/m5stack_stick_c/) | **proven**: `circuitpython` screen, console, 8 s |
 
 #### m5stack/stickc_plus2
 
@@ -1920,6 +1989,7 @@ M5StickC Plus2: [firmware.toml](../devices/m5stack/src/stickc_plus2/firmware.tom
 | [M5StickCPlus2 UserDemo V0.1](https://m5burner-cdn.m5stack.com/firmware/bdbc284c5b9215cc46494bef25be969f.bin) | factory | 0.1 | esp32 | merged-bin | 2.1 MB | `a9f693bba513…` | M5Burner | **proven**: `userdemo` screen, console, 8 s |
 | [UIFlow2.0 StickC Plus2 v2.5.5](https://m5burner-cdn.m5stack.com/firmware/2d2254a124096866bf41f3a7dce4c24d.bin) | uiflow2 | 2.5.5 | esp32 | merged-bin | 8.0 MB | `0186e475227f…` | M5Burner | **proven**: `uiflow2` screen, console, 10 s |
 | [UIFlow_StickC_Plus2 v1.15.5](https://m5burner-cdn.m5stack.com/firmware/c045f5c91bc2e13f952d46a4c4e67507.bin) | uiflow1 | 1.15.5 | esp32 | merged-bin | 4.0 MB | `6b15b72ca60b…` | M5Burner | **proven**: `uiflow1` screen, 10 s |
+| [CircuitPython 11.0.1 (m5stack_stick_c_plus2)](https://downloads.circuitpython.org/bin/m5stack_stick_c_plus2/en_US/adafruit-circuitpython-m5stack_stick_c_plus2-en_US-11.0.1.bin) | circuitpython | 11.0.1 | esp32 | merged-bin | 1.9 MB | `e6708c5e2042…` | [downloads.circuitpython.org](https://circuitpython.org/board/m5stack_stick_c_plus2/) | **proven**: `circuitpython` screen, console, 8 s |
 
 #### m5stack/sticks3
 
@@ -1960,6 +2030,7 @@ M5Stack Tab5: [firmware.toml](../devices/m5stack/src/tab5/firmware.toml), [READM
 | [ESPHome HMI (ILI9881C panel)](https://github.com/m5stack/esphome-yaml/releases/download/2026.11.0/tab5-hmi-ili9881c.factory.bin) | esphome | 2026.11.0 | esp32p4 | merged-bin | 5.4 MB | `2c825bb9d538…` | [GitHub m5stack/esphome-yaml release 2026.11.0](https://github.com/m5stack/esphome-yaml/releases/tag/2026.11.0) | **proven**: `esphome` screen, console, 10 s |
 | [UIFlow2.0 v2.5.5](https://m5burner-cdn.m5stack.com/firmware/de748c1072c12cac101b988672d9b799.bin) | uiflow2 | 2.5.5 | esp32p4 | merged-bin | 15.4 MB | `979fb10cf27a…` | M5Burner | **proven**: `uiflow2` screen, coprocessor, 20 s |
 | ESP32-C6 co-processor: ESP-Hosted 2.13.1 slave | coprocessor | 2.13.1 | esp32c6 | merged-bin |  |  | built by [scripts/esp-hosted/build.sh](../scripts/esp-hosted/build.sh) `2.13.1 esp32c6`: espressif/esp_hosted 2.13.1 from the ESP Component Registry (its slave/ directory), built with the Docker image espressif/idf:v5.5 | **proven**: `factory` (as co-processor of Tab5 UserDemo v0.4) screen, console, 6 s; `uiflow2` (as co-processor of UIFlow2.0 v2.5.5) screen, 20 s |
+| [CircuitPython 11.0.1 (m5stack_tab5)](https://downloads.circuitpython.org/bin/m5stack_tab5/en_US/adafruit-circuitpython-m5stack_tab5-en_US-11.0.1.bin) | circuitpython | 11.0.1 | esp32p4 | merged-bin | 1.4 MB | `8e368f28ab47…` | [downloads.circuitpython.org](https://circuitpython.org/board/m5stack_tab5/) | **proven**: `circuitpython` screen, console, 8 s |
 
 ##### `tab5-p4x` M5Stack Tab5 (v3 chip, ILI9881C panel) (esp32p4)
 
@@ -2098,6 +2169,7 @@ Movecall CuiCan (璀璨 AI 吊坠): [firmware.toml](../devices/movecall/src/cuic
 | Firmware | Kind | Version | Chip | Format | Size | SHA-256 | Source | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | [xiaozhi v2.6.0 movecall-cuican-esp32s3](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_movecall-cuican-esp32s3.zip) | xiaozhi | 2.6.0 | esp32s3 | zip | 2.6 MB | `585d4c86488e…` | [GitHub 78/xiaozhi-esp32 release v2.6.0](https://github.com/78/xiaozhi-esp32/releases/tag/v2.6.0) | **proven**: `xiaozhi` screen, keys, audio, wifi-setup, 7 s |
+| [ESP-Claw v0.2.0 (movecall_cuican_esp32s3)](https://v0-2-0.versions.esp-claw.com/firmware/master/movecall_cuican_esp32s3/Serial%20JTAG/edge_agent.bin) | esp-claw | 0.2.0 | esp32s3 | app-bin | 3.5 MB | `cbc92d2a08e5…` | [v0-2-0.versions.esp-claw.com](https://github.com/espressif/esp-claw) | **proven**: `esp-claw` screen, console, 10 s |
 
 #### movecall/moji
 
@@ -2108,6 +2180,7 @@ Movecall Moji: [firmware.toml](../devices/movecall/src/moji/firmware.toml), [REA
 | Firmware | Kind | Version | Chip | Format | Size | SHA-256 | Source | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | [xiaozhi v2.6.0 movecall-moji-esp32s3](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_movecall-moji-esp32s3.zip) | xiaozhi | 2.6.0 | esp32s3 | zip | 2.6 MB | `2a4a73684056…` | [GitHub 78/xiaozhi-esp32 release v2.6.0](https://github.com/78/xiaozhi-esp32/releases/tag/v2.6.0) | **proven**: `xiaozhi` screen, keys, audio, wifi-setup, 7 s |
+| [ESP-Claw v0.2.0 (movecall_moji_esp32s3)](https://v0-2-0.versions.esp-claw.com/firmware/master/movecall_moji_esp32s3/Serial%20JTAG/edge_agent.bin) | esp-claw | 0.2.0 | esp32s3 | app-bin | 3.5 MB | `4a42244c3a9a…` | [v0-2-0.versions.esp-claw.com](https://github.com/espressif/esp-claw) | **proven**: `esp-claw` screen, console, 10 s |
 
 #### movecall/moji2
 
@@ -2118,6 +2191,7 @@ Movecall Moji 2.0: [firmware.toml](../devices/movecall/src/moji2/firmware.toml),
 | Firmware | Kind | Version | Chip | Format | Size | SHA-256 | Source | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | [xiaozhi v2.6.0 movecall-moji2-esp32c5](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_movecall-moji2-esp32c5.zip) | xiaozhi | 2.6.0 | esp32c5 | zip | 2.3 MB | `eb875d745912…` | [GitHub 78/xiaozhi-esp32 release v2.6.0](https://github.com/78/xiaozhi-esp32/releases/tag/v2.6.0) | **proven**: `xiaozhi` screen, keys, audio, wifi-setup, 8 s |
+| [ESP-Claw v0.2.0 (movecall_moji2_esp32c5)](https://v0-2-0.versions.esp-claw.com/firmware/master/movecall_moji2_esp32c5/Serial%20JTAG/edge_agent.bin) | esp-claw | 0.2.0 | esp32c5 | app-bin | 3.9 MB | `c5f2af6de35e…` | [v0-2-0.versions.esp-claw.com](https://github.com/espressif/esp-claw) | **proven**: `esp-claw` screen, console, 10 s |
 
 ### Nabu Casa (`nabucasa`)
 
@@ -2340,6 +2414,7 @@ Seeed Studio XIAO ESP32-S3 / XIAO ESP32-S3 Sense: [firmware.toml](../devices/see
 | Firmware | Kind | Version | Chip | Format | Size | SHA-256 | Source | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | [SSCMA AT server v2024.01.10](https://files.seeedstudio.com/sscma/firmware/xiao_esp32s3/v2024.01.10/at_server_demo.bin) | sscma | 2024.01.10 | esp32s3 | app-bin | 1.4 MB | `e228457c0ff8…` | files.seeedstudio.com | **proven**: `sscma-sample` serial, camera, 8 s |
+| [ESP-Claw v0.2.0 (xiao_esp32s3_sense)](https://v0-2-0.versions.esp-claw.com/firmware/master/xiao_esp32s3_sense/Serial%20JTAG/edge_agent.bin) | esp-claw | 0.2.0 | esp32s3 | app-bin | 3.5 MB | `1a2b6c26cf01…` | [v0-2-0.versions.esp-claw.com](https://github.com/espressif/esp-claw) | **proven**: `esp-claw` camera, 10 s |
 
 ##### `xiao-esp32s3` Seeed Studio XIAO ESP32-S3 (esp32s3)
 
@@ -2841,6 +2916,7 @@ Waveshare ESP32-S3-RLCD-4.2: [firmware.toml](../devices/waveshare/src/esp32_s3_r
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | [ESP32-S3-RLCD-4.2_FactoryOnly_20261208](https://github.com/waveshareteam/ESP32-S3-RLCD-4.2/raw/main/firmware/ESP32-S3-RLCD-4.2_FactoryOnly_20261208.bin) | factory | 20261208 | esp32s3 | merged-bin | 4.3 MB | `58d633a2bf49…` | [GitHub waveshareteam/ESP32-S3-RLCD-4.2](https://github.com/waveshareteam/ESP32-S3-RLCD-4.2) | **proven**: `factory` screen, ble, 12 s; `ambient` screen, ble, sensors, 14 s |
 | [xiaozhi v2.6.0 s3-rlcd-4.2](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_waveshare-esp32-s3-rlcd-4.2.zip) | xiaozhi | 2.6.0 | esp32s3 | zip | 2.9 MB | `af37c7024c76…` | [GitHub 78/xiaozhi-esp32 release v2.6.0](https://github.com/78/xiaozhi-esp32/releases/tag/v2.6.0) | **proven**: `xiaozhi` screen, audio, wifi-setup, 15 s |
+| [ESP-Claw v0.2.0 (waveshare_ESP32_S3_RLCD_4_2)](https://v0-2-0.versions.esp-claw.com/firmware/master/waveshare_ESP32_S3_RLCD_4_2/Serial%20JTAG/edge_agent.bin) | esp-claw | 0.2.0 | esp32s3 | app-bin | 3.2 MB | `213d9d0752f4…` | [v0-2-0.versions.esp-claw.com](https://github.com/espressif/esp-claw) | **proven**: `esp-claw` screen, console, 10 s |
 
 #### waveshare/esp32_s3_touch_amoled_1_32
 
