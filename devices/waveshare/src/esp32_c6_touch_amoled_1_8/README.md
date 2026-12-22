@@ -140,6 +140,6 @@ Guesses marked in the data:
 
 [Evidence](../../../../CONTRIBUTING.md#evidence-levels) counted by `scripts/catalog.py` (chips: their READMEs):
 
-- E4: 3 proofs on 2 of 2 devices ([firmware.toml](firmware.toml)), 2 with console checks, 3 with a golden (recorded here); they reached 7 of 11 modelled parts, not ns4150b, pcf85063a, qmi8658, sdcard ([coverage](../../../../docs/coverage.json)).
+- E4: 3 proofs on 2 of 2 devices ([firmware.toml](firmware.toml)), 3 with console checks, 3 with a golden (recorded here); they reached 7 of 11 modelled parts, not ns4150b, pcf85063a, qmi8658, sdcard ([coverage](../../../../docs/coverage.json)).
 - E3: no unit tests.
 - E1: 1 guess marked in the code.

@@ -4889,9 +4889,17 @@
      "role": "main",
      "seconds": 15,
      "checks": [
-      "screen"
+      "screen",
+      "audio",
+      "wifi-setup",
+      "camera"
      ],
-     "console": [],
+     "console": [
+      "gc2145: Detected Camera sensor PID=0x2145",
+      "K10AudioCodec: DF-K10 AudioDevice initialized",
+      "WifiConfigurationAp: Access Point started with SSID Xiaozhi-3502",
+      "StateMachine: State: starting -> wifi_configuring"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/unihiker-k10/xiaozhi.png",
@@ -6746,9 +6754,12 @@
      "role": "main",
      "seconds": 15,
      "checks": [
-      "screen"
+      "screen",
+      "audio"
      ],
-     "console": [],
+     "console": [
+      "Adev_Codec: Open codec device OK"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-s3-box/factory.png",
@@ -6798,9 +6809,12 @@
      "role": "main",
      "seconds": 12,
      "checks": [
-      "screen"
+      "screen",
+      "audio"
      ],
-     "console": [],
+     "console": [
+      "Adev_Codec: Open codec device OK"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-s3-box/demo.png",
@@ -6967,9 +6981,13 @@
      "role": "main",
      "seconds": 15,
      "checks": [
-      "screen"
+      "screen",
+      "audio"
      ],
-     "console": [],
+     "console": [
+      "GT911: TouchPad_ID:0x39,0x31,0x31",
+      "Adev_Codec: Open codec device OK"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-s3-box-3/factory.png",
@@ -6981,9 +6999,12 @@
      "role": "main",
      "seconds": 15,
      "checks": [
-      "screen"
+      "screen",
+      "audio"
      ],
-     "console": [],
+     "console": [
+      "Adev_Codec: Open codec device OK"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-s3-box-3-tt21100/factory.png",
@@ -7038,9 +7059,12 @@
      "role": "main",
      "seconds": 10,
      "checks": [
-      "screen"
+      "screen",
+      "console"
      ],
-     "console": [],
+     "console": [
+      "GT911: TouchPad_ID:0x39,0x31,0x31"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-s3-box-3/factory-test.png",
@@ -7095,9 +7119,12 @@
      "role": "main",
      "seconds": 12,
      "checks": [
-      "screen"
+      "screen",
+      "console"
      ],
-     "console": [],
+     "console": [
+      "GT911: TouchPad_ID:0x39,0x31,0x31"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-s3-box-3/lv-demos.png",
@@ -7212,9 +7239,15 @@
      "role": "main",
      "seconds": 15,
      "checks": [
-      "screen"
+      "screen",
+      "audio",
+      "wifi-setup"
      ],
-     "console": [],
+     "console": [
+      "BoxAudioCodec: BoxAudioDevice initialized",
+      "WifiConfigurationAp: Access Point started with SSID Xiaozhi-3502",
+      "StateMachine: State: starting -> wifi_configuring"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-s3-box-3/xiaozhi.png",
@@ -7325,9 +7358,12 @@
      "role": "main",
      "seconds": 15,
      "checks": [
-      "screen"
+      "screen",
+      "audio"
      ],
-     "console": [],
+     "console": [
+      "Adev_Codec: Open codec device OK"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-s3-box-lite/factory.png",
@@ -7467,9 +7503,12 @@
      "role": "main",
      "seconds": 10,
      "checks": [
-      "screen"
+      "screen",
+      "camera"
      ],
-     "console": [],
+     "console": [
+      "camera: Detected OV2640 camera"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-s3-eye/esp-who.png",
@@ -7519,9 +7558,12 @@
      "role": "main",
      "seconds": 12,
      "checks": [
-      "screen"
+      "screen",
+      "camera"
      ],
-     "console": [],
+     "console": [
+      "camera: Detected OV2640 camera"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-s3-eye/factory.png",
@@ -7627,9 +7669,13 @@
      "role": "main",
      "seconds": 15,
      "checks": [
-      "screen"
+      "screen",
+      "audio"
      ],
-     "console": [],
+     "console": [
+      "Adev_Codec: Open codec device OK",
+      "DEV_LCD_TOUCH_SUB_I2C: Successfully initialized LCD touch: lcd_touch"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-s3-korvo-2/chatbot.png",
@@ -7679,13 +7725,19 @@
      "role": "main",
      "seconds": 15,
      "checks": [
-      "screen"
+      "screen",
+      "audio",
+      "wifi-setup"
      ],
-     "console": [],
+     "console": [
+      "BoxAudioCodec: BoxAudioDevice initialized",
+      "WifiConfigurationAp: Access Point started with SSID Xiaozhi-3502",
+      "StateMachine: State: starting -> wifi_configuring"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-s3-korvo-2/xiaozhi.png",
-     "notes": null
+     "notes": "Built for a 280 x 240 ST7789 (`CONFIG_ESP32S3_KORVO2_V3_LCD_ST7789`), not for the kit's own LCD: on that one the Wi-Fi setup screen comes out turned, cut and inverted."
     }
    ]
   },
@@ -7802,9 +7854,12 @@
      "role": "main",
      "seconds": 10,
      "checks": [
-      "screen"
+      "screen",
+      "console"
      ],
-     "console": [],
+     "console": [
+      "bsp_probe: Detect sub_board2 with 480x480 LCD (GC9503), Touch (FT5x06)"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-s3-lcd-ev-board/lvgl-demos.png",
@@ -7881,9 +7936,13 @@
      "role": "main",
      "seconds": 12,
      "checks": [
-      "screen"
+      "screen",
+      "audio"
      ],
-     "console": [],
+     "console": [
+      "bsp_probe: Detect sub_board2 with 480x480 LCD (GC9503), Touch (FT5x06)",
+      "Adev_Codec: Open codec device OK"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-s3-lcd-ev-board/86box.png",
@@ -7938,9 +7997,15 @@
      "role": "main",
      "seconds": 15,
      "checks": [
-      "screen"
+      "screen",
+      "audio",
+      "wifi-setup"
      ],
-     "console": [],
+     "console": [
+      "BoxAudioCodec: BoxAudioDevice initialized",
+      "WifiConfigurationAp: Access Point started with SSID Xiaozhi-3502",
+      "StateMachine: State: starting -> wifi_configuring"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-s3-lcd-ev-board-v1.4/xiaozhi.png",
@@ -8866,9 +8931,12 @@
      "role": "main",
      "seconds": 10,
      "checks": [
-      "screen"
+      "screen",
+      "console"
      ],
-     "console": [],
+     "console": [
+      "wifi:mode : softAP"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/freenove-media-kit-1.14/openai.png",
@@ -9003,9 +9071,12 @@
      "role": "main",
      "seconds": 10,
      "checks": [
-      "screen"
+      "screen",
+      "console"
      ],
-     "console": [],
+     "console": [
+      "wifi:mode : softAP"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/freenove-media-kit-3.5/openai.png",
@@ -9172,9 +9243,13 @@
      "role": "main",
      "seconds": 15,
      "checks": [
-      "screen"
+      "screen",
+      "wifi-setup"
      ],
-     "console": [],
+     "console": [
+      "WifiConfigurationAp: Access Point started with SSID Xiaozhi-3502",
+      "StateMachine: State: starting -> wifi_configuring"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/hu-087/xiaozhi.png",
@@ -9224,9 +9299,15 @@
      "role": "main",
      "seconds": 15,
      "checks": [
-      "screen"
+      "screen",
+      "audio",
+      "wifi-setup"
      ],
-     "console": [],
+     "console": [
+      "Es8311AudioCodec: ES8311 software reset complete",
+      "WifiConfigurationAp: Access Point started with SSID Xiaozhi-3502",
+      "StateMachine: State: starting -> wifi_configuring"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/lc-s3-wifi-1.54tft/xiaozhi.png",
@@ -9390,9 +9471,15 @@
      "role": "main",
      "seconds": 15,
      "checks": [
-      "screen"
+      "screen",
+      "audio",
+      "wifi-setup"
      ],
-     "console": [],
+     "console": [
+      "Es8311AudioCodec: ES8311 software reset complete",
+      "WifiConfigurationAp: Access Point started with SSID Xiaozhi-3502",
+      "StateMachine: State: starting -> wifi_configuring"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/genjutech-s3-1.54tft/xiaozhi.png",
@@ -9890,9 +9977,14 @@
      "role": "main",
      "seconds": 15,
      "checks": [
-      "screen"
+      "screen",
+      "wifi-setup"
      ],
-     "console": [],
+     "console": [
+      "GT911: TouchPad_ID:0x39,0x31,0x31",
+      "WifiConfigurationAp: Access Point started with SSID Xiaozhi-3502",
+      "StateMachine: State: starting -> wifi_configuring"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/jc4827w543/xiaozhi.png",
@@ -11579,9 +11671,18 @@
      "role": "main",
      "seconds": 15,
      "checks": [
-      "screen"
+      "screen",
+      "audio",
+      "wifi-setup",
+      "camera"
      ],
-     "console": [],
+     "console": [
+      "LilygoTCameraPlusS3Board: Get sy6970 chip ID: 0x08",
+      "ov2640: Detected Camera sensor PID=0x26",
+      "Tcamerapluss3AudioCodec: Tcamerapluss3AudioCodec initialized",
+      "WifiConfigurationAp: Access Point started with SSID Xiaozhi-3502",
+      "StateMachine: State: starting -> wifi_configuring"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/t-cameraplus-s3/xiaozhi.png",
@@ -12756,9 +12857,16 @@
      "role": "main",
      "seconds": 15,
      "checks": [
-      "screen"
+      "screen",
+      "audio",
+      "wifi-setup"
      ],
-     "console": [],
+     "console": [
+      "LilygoTDisplays3ProMVSRLoraBoard: Get sy6970 chip ID: 0x08",
+      "Tdisplays3promvsrloraAudioCodec: Tdisplays3promvsrloraAudioCodec initialized",
+      "WifiConfigurationAp: Access Point started with SSID Xiaozhi-3502",
+      "StateMachine: State: starting -> wifi_configuring"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/t-display-s3-pro-mvsrlora/xiaozhi.png",
@@ -13685,9 +13793,15 @@
      "role": "main",
      "seconds": 15,
      "checks": [
-      "screen"
+      "screen",
+      "audio",
+      "wifi-setup"
      ],
-     "console": [],
+     "console": [
+      "Es8311AudioCodec: ES8311 software reset complete",
+      "WifiConfigurationAp: Access Point started with SSID Xiaozhi-3502",
+      "StateMachine: State: starting -> wifi_configuring"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/atoms3-echo-base/xiaozhi.png",
@@ -13989,9 +14103,15 @@
      "role": "main",
      "seconds": 15,
      "checks": [
-      "screen"
+      "screen",
+      "audio",
+      "wifi-setup"
      ],
-     "console": [],
+     "console": [
+      "Es8311AudioCodec: ES8311 software reset complete",
+      "WifiConfigurationAp: Access Point started with SSID Xiaozhi-3502",
+      "StateMachine: State: starting -> wifi_configuring"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/atoms3r-echo-base/xiaozhi.png",
@@ -14905,9 +15025,13 @@
      "role": "main",
      "seconds": 15,
      "checks": [
-      "screen"
+      "screen",
+      "wifi-setup"
      ],
-     "console": [],
+     "console": [
+      "WifiConfigurationAp: Access Point started with SSID Xiaozhi-3502",
+      "StateMachine: State: starting -> wifi_configuring"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/cardputer/xiaozhi.png",
@@ -15678,10 +15802,13 @@
      "seconds": 8,
      "checks": [
       "screen",
+      "touch",
       "audio",
       "wifi-setup"
      ],
      "console": [
+      "CST3530: CST3530 ID=0xCACA",
+      "M5StackCoreP4X: Touch tap: toggling chat state",
       "M5PM1_I2C: M5PM1 initialized at address 0x6E",
       "M5IOE1_I2C: Device found at address 0x4F",
       "st7102: LCD ID: 71 02 00",
@@ -15694,7 +15821,7 @@
      ],
      "absent": [],
      "golden": "tests/golden/corep4x/xiaozhi.png",
-     "notes": "Wi-Fi configuration mode on the ST7102, without the C6's image (M5Stack publishes none; the proof `coprocessor` runs with a built one). The CST3530 does not pass the driver's configuration read yet. I2S0 plays at the board's 24 kHz (`AUDIO_OUTPUT_SAMPLE_RATE`) through the ES8311 and the AW8737A, and the host hears it."
+     "notes": "Wi-Fi configuration mode on the ST7102, without the C6's image (M5Stack publishes none; the proof `coprocessor` runs with a built one). A tap in the middle reaches the board's own tap handler (`OnTap` in xiaozhi's m5stack_corep4x.cc). I2S0 plays at the board's 24 kHz (`AUDIO_OUTPUT_SAMPLE_RATE`) through the ES8311 and the AW8737A, and the host hears it."
     },
     {
      "device": "corep4x",
@@ -15980,9 +16107,18 @@
      "role": "main",
      "seconds": 15,
      "checks": [
-      "screen"
+      "screen",
+      "audio",
+      "wifi-setup",
+      "camera"
      ],
-     "console": [],
+     "console": [
+      "M5StackCoreS3Board: Get chip ID: 0x64",
+      "gc0308: Detected Camera sensor PID=0x9b",
+      "CoreS3AudioCodec: CoreS3AudioCodec initialized",
+      "WifiConfigurationAp: Access Point started with SSID Xiaozhi-3502",
+      "StateMachine: State: starting -> wifi_configuring"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/cores3/xiaozhi.png",
@@ -17342,9 +17478,15 @@
      "role": "main",
      "seconds": 15,
      "checks": [
-      "screen"
+      "screen",
+      "audio",
+      "wifi-setup"
      ],
-     "console": [],
+     "console": [
+      "Es8311AudioCodec: ES8311 software reset complete",
+      "WifiConfigurationAp: Access Point started with SSID Xiaozhi-3502",
+      "StateMachine: State: starting -> wifi_configuring"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/sticks3/xiaozhi.png",
@@ -17446,9 +17588,15 @@
      "role": "main",
      "seconds": 10,
      "checks": [
-      "screen"
+      "screen",
+      "audio",
+      "wifi-setup"
      ],
-     "console": [],
+     "console": [
+      "Es8311AudioCodec: Es8311AudioCodec initialized",
+      "WifiConfigurationAp: Access Point started with SSID Xiaozhi-3502",
+      "StateMachine: State: starting -> wifi_configuring"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/sticks3/xiaozhi-m5burner.png",
@@ -17498,9 +17646,13 @@
      "role": "main",
      "seconds": 8,
      "checks": [
-      "screen"
+      "screen",
+      "audio"
      ],
-     "console": [],
+     "console": [
+      "CST820: Chip ID: 0xb7, Soft Ver: 0x01",
+      "Adev_Codec: Open codec device OK"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/stopwatch/user-demo.png",
@@ -19105,9 +19257,12 @@
      "role": "main",
      "seconds": 15,
      "checks": [
-      "screen"
+      "screen",
+      "audio"
      ],
-     "console": [],
+     "console": [
+      "Es8311AudioCodec: ES8311 software reset complete"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/xingzhi-abs-2.0/xiaozhi.png",
@@ -19216,9 +19371,13 @@
      "role": "main",
      "seconds": 15,
      "checks": [
-      "screen"
+      "screen",
+      "wifi-setup"
      ],
-     "console": [],
+     "console": [
+      "WifiConfigurationAp: Access Point started with SSID Xiaozhi-3502",
+      "StateMachine: State: starting -> wifi_configuring"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/xingzhi-cube-0.85tft/xiaozhi.png",
@@ -19327,9 +19486,13 @@
      "role": "main",
      "seconds": 15,
      "checks": [
-      "screen"
+      "screen",
+      "wifi-setup"
      ],
-     "console": [],
+     "console": [
+      "WifiConfigurationAp: Access Point started with SSID Xiaozhi-3502",
+      "StateMachine: State: starting -> wifi_configuring"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/xingzhi-cube-0.96oled/xiaozhi.png",
@@ -19438,9 +19601,13 @@
      "role": "main",
      "seconds": 15,
      "checks": [
-      "screen"
+      "screen",
+      "wifi-setup"
      ],
-     "console": [],
+     "console": [
+      "WifiConfigurationAp: Access Point started with SSID Xiaozhi-3502",
+      "StateMachine: State: starting -> wifi_configuring"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/xingzhi-cube-1.54tft/xiaozhi.png",
@@ -19490,9 +19657,13 @@
      "role": "main",
      "seconds": 10,
      "checks": [
-      "screen"
+      "screen",
+      "wifi-setup"
      ],
-     "console": [],
+     "console": [
+      "WifiConfigurationAp: Access Point started with SSID TienHuyIoT-3502",
+      "Application: STATE: configuring"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/xingzhi-cube-1.54tft/xiaozhi-vietnam.png",
@@ -19542,9 +19713,16 @@
      "role": "main",
      "seconds": 15,
      "checks": [
-      "screen"
+      "screen",
+      "audio",
+      "wifi-setup"
      ],
-     "console": [],
+     "console": [
+      "Cst816x: Get CST816x chip ID: 0xB6",
+      "Es8311AudioCodec: ES8311 software reset complete",
+      "WifiConfigurationAp: Access Point started with SSID Xiaozhi-3502",
+      "StateMachine: State: starting -> wifi_configuring"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/xingzhi-metal-1.54/xiaozhi.png",
@@ -20186,9 +20364,13 @@
      "role": "main",
      "seconds": 10,
      "checks": [
-      "screen"
+      "screen",
+      "audio"
      ],
-     "console": [],
+     "console": [
+      "GT911: TouchPad_ID:0x39,0x31,0x31",
+      "Adev_Codec: Open codec device OK"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/rymcu-bigsmart/brookesia.png",
@@ -21136,9 +21318,15 @@
      "role": "main",
      "seconds": 10,
      "checks": [
-      "screen"
+      "screen",
+      "audio",
+      "wifi-setup"
      ],
-     "console": [],
+     "console": [
+      "Es8311AudioCodec: ES8311 software reset complete",
+      "WifiConfigurationAp: Access Point started with SSID Xiaozhi-3502",
+      "StateMachine: State: starting -> wifi_configuring"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/sp-esp32-s3-1.28-box/factory.png",
@@ -21188,9 +21376,15 @@
      "role": "main",
      "seconds": 10,
      "checks": [
-      "screen"
+      "screen",
+      "audio",
+      "wifi-setup"
      ],
-     "console": [],
+     "console": [
+      "Es8311AudioCodec: ES8311 software reset complete",
+      "WifiConfigurationAp: Access Point started with SSID Xiaozhi-3502",
+      "StateMachine: State: starting -> wifi_configuring"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/sp-esp32-s3-1.54-muma/factory.png",
@@ -21399,9 +21593,15 @@
      "role": "main",
      "seconds": 15,
      "checks": [
-      "screen"
+      "screen",
+      "audio",
+      "wifi-setup"
      ],
-     "console": [],
+     "console": [
+      "Es8311AudioCodec: ES8311 software reset complete",
+      "WifiConfigurationAp: Access Point started with SSID Xiaozhi-3502",
+      "StateMachine: State: starting -> wifi_configuring"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/sp-esp32-s3-1.28-box/xiaozhi.png",
@@ -21451,9 +21651,15 @@
      "role": "main",
      "seconds": 15,
      "checks": [
-      "screen"
+      "screen",
+      "audio",
+      "wifi-setup"
      ],
-     "console": [],
+     "console": [
+      "Es8311AudioCodec: ES8311 software reset complete",
+      "WifiConfigurationAp: Access Point started with SSID Xiaozhi-3502",
+      "StateMachine: State: starting -> wifi_configuring"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/sp-esp32-s3-1.54-muma/xiaozhi.png",
@@ -21503,9 +21709,18 @@
      "role": "main",
      "seconds": 15,
      "checks": [
-      "screen"
+      "screen",
+      "audio",
+      "wifi-setup",
+      "camera"
      ],
-     "console": [],
+     "console": [
+      "spotpear_lcd_3_5: GT911 touch candidate found at 0x5D",
+      "ov5640: Detected Camera sensor PID=0x5640",
+      "BoxAudioCodec: BoxAudioDevice initialized",
+      "WifiConfigurationAp: Access Point started with SSID Xiaozhi-3502",
+      "spotpear_lcd_3_5: Touch panel initialized successfully"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/spotpear-tv/factory.png",
@@ -21555,9 +21770,12 @@
      "role": "main",
      "seconds": 10,
      "checks": [
-      "screen"
+      "screen",
+      "console"
      ],
-     "console": [],
+     "console": [
+      "CST816S: IC id: 180"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-c5-touch-lcd-1.69/factory.png",
@@ -21903,7 +22121,10 @@
       "screen",
       "touch"
      ],
-     "console": [],
+     "console": [
+      "PCF85063A: PCF85063A initialized successfully",
+      "bsp_board: ES8311 ready"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-c5-touch-lcd-2.8/factory.png",
@@ -22013,9 +22234,13 @@
      "seconds": 11.5,
      "checks": [
       "screen",
-      "touch"
+      "touch",
+      "audio"
      ],
-     "console": [],
+     "console": [
+      "bsp_c5_3_5: AXP2101 ready",
+      "Adev_Codec: Open codec device OK"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-c5-touch-lcd-3.5/factory.png",
@@ -22124,9 +22349,13 @@
      "role": "main",
      "seconds": 8,
      "checks": [
-      "screen"
+      "screen",
+      "audio"
      ],
-     "console": [],
+     "console": [
+      "PCF85063A: PCF85063A initialized successfully",
+      "Adev_Codec: Open codec device OK"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-c6-epaper-1.54/factory.png",
@@ -22695,9 +22924,12 @@
      "role": "main",
      "seconds": 10,
      "checks": [
-      "screen"
+      "screen",
+      "audio"
      ],
-     "console": [],
+     "console": [
+      "Adev_Codec: Open codec device OK"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-c6-touch-amoled-1.32/factory.png",
@@ -22747,9 +22979,15 @@
      "role": "main",
      "seconds": 10,
      "checks": [
-      "screen"
+      "screen",
+      "audio",
+      "wifi-setup"
      ],
-     "console": [],
+     "console": [
+      "Es8311AudioCodec: Es8311AudioCodec initialized",
+      "WifiConfigurationAp: Access Point started with SSID Xiaozhi-3502",
+      "Application: STATE: configuring"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-c6-touch-amoled-1.32/xiaozhi-2.0.4.png",
@@ -22859,9 +23097,12 @@
      "checks": [
       "screen",
       "touch",
-      "keys"
+      "keys",
+      "audio"
      ],
-     "console": [],
+     "console": [
+      "Adev_Codec: Open codec device OK"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-c6-touch-amoled-1.43/factory.png",
@@ -22969,9 +23210,12 @@
      "role": "main",
      "seconds": 8,
      "checks": [
-      "screen"
+      "screen",
+      "audio"
      ],
-     "console": [],
+     "console": [
+      "Adev_Codec: Open codec device OK"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-c6-touch-amoled-1.8/factory.png",
@@ -23137,9 +23381,12 @@
      "role": "main",
      "seconds": 10,
      "checks": [
-      "screen"
+      "screen",
+      "audio"
      ],
-     "console": [],
+     "console": [
+      "Adev_Codec: Open codec device OK"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-c6-touch-amoled-2.06/factory.png",
@@ -23189,9 +23436,12 @@
      "role": "main",
      "seconds": 10,
      "checks": [
-      "screen"
+      "screen",
+      "audio"
      ],
-     "console": [],
+     "console": [
+      "Adev_Codec: Open codec device OK"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-c6-touch-amoled-2.06/xiaozhi-251028.png",
@@ -23482,9 +23732,14 @@
      "role": "main",
      "seconds": 10,
      "checks": [
-      "screen"
+      "screen",
+      "audio"
      ],
-     "console": [],
+     "console": [
+      "CST816S: IC id: 180",
+      "PCF85063A: PCF85063A initialized successfully",
+      "Adev_Codec: Open codec device OK"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-c6-touch-lcd-1.54/brookesia.png",
@@ -23615,9 +23870,14 @@
      "role": "main",
      "seconds": 10,
      "checks": [
-      "screen"
+      "screen",
+      "audio"
      ],
-     "console": [],
+     "console": [
+      "CST816S: IC id: 182",
+      "QMI8658: QMI8658 initialized successfully",
+      "Adev_Codec: Open codec device OK"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-c6-touch-lcd-1.83/factory.png",
@@ -23724,9 +23984,13 @@
      "role": "main",
      "seconds": 10,
      "checks": [
-      "screen"
+      "screen",
+      "console"
      ],
-     "console": [],
+     "console": [
+      "PCF85063A: PCF85063A initialized successfully",
+      "bsp_board: ES8311 ready"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-c6-touch-lcd-2.8/factory.png",
@@ -23741,7 +24005,10 @@
       "screen",
       "touch"
      ],
-     "console": [],
+     "console": [
+      "PCF85063A: PCF85063A initialized successfully",
+      "bsp_board: ES8311 ready"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-c6-touch-lcd-2.8/touch.png",
@@ -26645,9 +26912,13 @@
      "role": "main",
      "seconds": 10,
      "checks": [
-      "screen"
+      "screen",
+      "audio"
      ],
-     "console": [],
+     "console": [
+      "PCF85063A: PCF85063A initialized successfully",
+      "Adev_Codec: Open codec device OK"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-s3-epaper-1.54-v2/factory.png",
@@ -26756,9 +27027,15 @@
      "role": "main",
      "seconds": 15,
      "checks": [
-      "screen"
+      "screen",
+      "audio",
+      "wifi-setup"
      ],
-     "console": [],
+     "console": [
+      "Es8311AudioCodec: ES8311 software reset complete",
+      "WifiConfigurationAp: Access Point started with SSID Xiaozhi-3502",
+      "StateMachine: State: starting -> wifi_configuring"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-s3-epaper-1.54-v1/xiaozhi.png",
@@ -26808,9 +27085,15 @@
      "role": "main",
      "seconds": 15,
      "checks": [
-      "screen"
+      "screen",
+      "audio",
+      "wifi-setup"
      ],
-     "console": [],
+     "console": [
+      "Es8311AudioCodec: ES8311 software reset complete",
+      "WifiConfigurationAp: Access Point started with SSID Xiaozhi-3502",
+      "StateMachine: State: starting -> wifi_configuring"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-s3-epaper-1.54-v2/xiaozhi.png",
@@ -26947,9 +27230,15 @@
      "role": "main",
      "seconds": 10,
      "checks": [
-      "screen"
+      "screen",
+      "audio",
+      "wifi-setup"
      ],
-     "console": [],
+     "console": [
+      "Es8311AudioCodec: Es8311AudioCodec initialized",
+      "WifiConfigurationAp: Access Point started with SSID Xiaozhi-3502",
+      "StateMachine: State: starting -> wifi_configuring"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-s3-epaper-3.97/xiaozhi-xs.png",
@@ -27415,9 +27704,13 @@
      "seconds": 8,
      "checks": [
       "screen",
-      "keys"
+      "keys",
+      "audio"
      ],
-     "console": [],
+     "console": [
+      "QMI8658: QMI8658 initialized successfully",
+      "Adev_Codec: Open codec device OK"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-s3-rgb-matrix/imu.png",
@@ -27791,9 +28084,15 @@
      "role": "main",
      "seconds": 15,
      "checks": [
-      "screen"
+      "screen",
+      "audio",
+      "wifi-setup"
      ],
-     "console": [],
+     "console": [
+      "BoxAudioCodec: BoxAudioDevice initialized",
+      "WifiConfigurationAp: Access Point started with SSID Xiaozhi-3502",
+      "StateMachine: State: starting -> wifi_configuring"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-s3-rlcd-4.2/xiaozhi.png",
@@ -27843,9 +28142,12 @@
      "role": "main",
      "seconds": 10,
      "checks": [
-      "screen"
+      "screen",
+      "audio"
      ],
-     "console": [],
+     "console": [
+      "Adev_Codec: Open codec device OK"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-s3-touch-amoled-1.32/factory.png",
@@ -27956,7 +28258,9 @@
       "screen",
       "touch"
      ],
-     "console": [],
+     "console": [
+      "bsp_1_43c: ES8311 + ES7210 ready"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-s3-touch-amoled-1.43c/factory.png",
@@ -28006,9 +28310,15 @@
      "role": "main",
      "seconds": 10,
      "checks": [
-      "screen"
+      "screen",
+      "audio",
+      "wifi-setup"
      ],
-     "console": [],
+     "console": [
+      "BoxAudioCodec: BoxAudioDevice initialized",
+      "WifiConfigurationAp: Access Point started with SSID Xiaozhi-3502",
+      "StateMachine: State: starting -> wifi_configuring"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-s3-touch-amoled-1.43c/xiaozhi-2.2.6.png",
@@ -28117,9 +28427,14 @@
      "role": "main",
      "seconds": 10,
      "checks": [
-      "screen"
+      "screen",
+      "audio"
      ],
-     "console": [],
+     "console": [
+      "CST9217: Chip Type: 0x9217, ProjectID: 0x6854",
+      "QMI8658: QMI8658 initialized successfully",
+      "Adev_Codec: Open codec device OK"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-s3-touch-amoled-1.75/factory.png",
@@ -28188,9 +28503,14 @@
      "role": "main",
      "seconds": 10,
      "checks": [
-      "screen"
+      "screen",
+      "console"
      ],
-     "console": [],
+     "console": [
+      "CST9217: Chip Type: 0x9217, ProjectID: 0x6854",
+      "QMI8658: QMI8658 initialized successfully",
+      "DEV_LCD_TOUCH_SUB_I2C: Successfully initialized LCD touch: lcd_touch"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-s3-touch-amoled-1.75c/factory.png",
@@ -28240,9 +28560,16 @@
      "role": "main",
      "seconds": 15,
      "checks": [
-      "screen"
+      "screen",
+      "audio",
+      "wifi-setup"
      ],
-     "console": [],
+     "console": [
+      "CST9217: Chip Type: 0x9217, ProjectID: 0x6854",
+      "BoxAudioCodec: BoxAudioDevice initialized",
+      "WifiConfigurationAp: Access Point started with SSID Xiaozhi-3502",
+      "WaveshareEsp32s3TouchAMOLED1inch75: Touch panel initialized successfully"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-s3-touch-amoled-1.75/xiaozhi.png",
@@ -28517,9 +28844,13 @@
      "role": "main",
      "seconds": 10,
      "checks": [
-      "screen"
+      "screen",
+      "audio"
      ],
-     "console": [],
+     "console": [
+      "PCF85063A: PCF85063A initialized successfully",
+      "Adev_Codec: Open codec device OK"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-s3-touch-amoled-2.06/factory.png",
@@ -28532,9 +28863,13 @@
      "seconds": 11,
      "checks": [
       "screen",
-      "touch"
+      "touch",
+      "audio"
      ],
-     "console": [],
+     "console": [
+      "PCF85063A: PCF85063A initialized successfully",
+      "Adev_Codec: Open codec device OK"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-s3-touch-amoled-2.06/vibration.png",
@@ -28584,9 +28919,15 @@
      "role": "main",
      "seconds": 15,
      "checks": [
-      "screen"
+      "screen",
+      "audio",
+      "wifi-setup"
      ],
-     "console": [],
+     "console": [
+      "BoxAudioCodec: BoxAudioDevice initialized",
+      "WifiConfigurationAp: Access Point started with SSID Xiaozhi-3502",
+      "WaveshareEsp32s3TouchAMOLED2inch06: Touch panel initialized successfully"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-s3-touch-amoled-2.06/xiaozhi.png",
@@ -28636,9 +28977,14 @@
      "role": "main",
      "seconds": 10,
      "checks": [
-      "screen"
+      "screen",
+      "console"
      ],
-     "console": [],
+     "console": [
+      "CST9217: Chip Type: 0x9220, ProjectID: 0x6854",
+      "PCF85063A: PCF85063A initialized successfully",
+      "DEV_LCD_TOUCH_SUB_I2C: Successfully initialized LCD touch: lcd_touch"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-s3-touch-amoled-2.16/factory.png",
@@ -29121,9 +29467,14 @@
      "role": "main",
      "seconds": 10,
      "checks": [
-      "screen"
+      "screen",
+      "audio"
      ],
-     "console": [],
+     "console": [
+      "CST816S: IC id: 180",
+      "PCF85063A: PCF85063A initialized successfully",
+      "Adev_Codec: Open codec device OK"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-s3-touch-lcd-1.54/brookesia.png",
@@ -29178,9 +29529,16 @@
      "role": "main",
      "seconds": 15,
      "checks": [
-      "screen"
+      "screen",
+      "audio",
+      "wifi-setup"
      ],
-     "console": [],
+     "console": [
+      "CST816S: IC id: 180",
+      "BoxAudioCodec: BoxAudioDevice initialized",
+      "WifiConfigurationAp: Access Point started with SSID Xiaozhi-3502",
+      "waveshare_esp32_s3_touch_lcd_1_54: Touch panel initialized successfully"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-s3-touch-lcd-1.54/xiaozhi.png",
@@ -29230,9 +29588,14 @@
      "role": "main",
      "seconds": 10,
      "checks": [
-      "screen"
+      "screen",
+      "audio"
      ],
-     "console": [],
+     "console": [
+      "CST816S: IC id: 182",
+      "QMI8658: QMI8658 initialized successfully",
+      "Adev_Codec: Open codec device OK"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-s3-touch-lcd-1.83/factory.png",
@@ -29282,9 +29645,16 @@
      "role": "main",
      "seconds": 15,
      "checks": [
-      "screen"
+      "screen",
+      "audio",
+      "wifi-setup"
      ],
-     "console": [],
+     "console": [
+      "CST816S: IC id: 182",
+      "BoxAudioCodec: BoxAudioDevice initialized",
+      "WifiConfigurationAp: Access Point started with SSID Xiaozhi-3502",
+      "WaveshareEsp32s3TouchLCD1inch83: Touch panel initialized successfully"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-s3-touch-lcd-1.83/xiaozhi.png",
@@ -29365,7 +29735,9 @@
       "screen",
       "touch"
      ],
-     "console": [],
+     "console": [
+      "CST816: IC id: 180"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-s3-touch-lcd-1.85/music.png",
@@ -29473,9 +29845,13 @@
      "role": "main",
      "seconds": 10,
      "checks": [
-      "screen"
+      "screen",
+      "audio"
      ],
-     "console": [],
+     "console": [
+      "CST816: IC id: 180",
+      "Adev_Codec: Open codec device OK"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-s3-touch-lcd-1.85c/factory.png",
@@ -29525,9 +29901,15 @@
      "role": "main",
      "seconds": 10,
      "checks": [
-      "screen"
+      "screen",
+      "audio",
+      "wifi-setup"
      ],
-     "console": [],
+     "console": [
+      "BoxAudioCodec: BoxAudioDevice initialized",
+      "WifiConfigurationAp: Access Point started with SSID Xiaozhi-3502",
+      "StateMachine: State: starting -> wifi_configuring"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-s3-touch-lcd-1.85c/xiaozhi-2.2.6.png",
@@ -29716,9 +30098,15 @@
      "role": "main",
      "seconds": 15,
      "checks": [
-      "screen"
+      "screen",
+      "audio",
+      "wifi-setup"
      ],
-     "console": [],
+     "console": [
+      "BoxAudioCodec: BoxAudioDevice initialized",
+      "WifiConfigurationAp: Access Point started with SSID Xiaozhi-3502",
+      "StateMachine: State: starting -> wifi_configuring"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-s3-touch-lcd-1.85c/xiaozhi.png",
@@ -29833,9 +30221,15 @@
      "role": "main",
      "seconds": 10,
      "checks": [
-      "screen"
+      "screen",
+      "audio",
+      "wifi-setup"
      ],
-     "console": [],
+     "console": [
+      "BoxAudioCodec: BoxAudioDevice initialized",
+      "WifiConfigurationAp: Access Point started with SSID Xiaozhi-3502",
+      "Application: STATE: configuring"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-s3-touch-lcd-3.49/xiaozhi-1.9.1.png",
@@ -29885,9 +30279,15 @@
      "role": "main",
      "seconds": 15,
      "checks": [
-      "screen"
+      "screen",
+      "audio",
+      "wifi-setup"
      ],
-     "console": [],
+     "console": [
+      "BoxAudioCodec: BoxAudioDevice initialized",
+      "WifiConfigurationAp: Access Point started with SSID Xiaozhi-3502",
+      "StateMachine: State: starting -> wifi_configuring"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-s3-touch-lcd-3.49/xiaozhi.png",
@@ -29937,9 +30337,15 @@
      "role": "main",
      "seconds": 15,
      "checks": [
-      "screen"
+      "screen",
+      "audio",
+      "wifi-setup"
      ],
-     "console": [],
+     "console": [
+      "BoxAudioCodec: BoxAudioDevice initialized",
+      "WifiConfigurationAp: Access Point started with SSID Xiaozhi-3502",
+      "StateMachine: State: starting -> wifi_configuring"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-s3-touch-lcd-3.49-v2/xiaozhi.png",
@@ -29989,9 +30395,13 @@
      "role": "main",
      "seconds": 10,
      "checks": [
-      "screen"
+      "screen",
+      "audio"
      ],
-     "console": [],
+     "console": [
+      "bsp_3_5: AXP2101 ready",
+      "Adev_Codec: Open codec device OK"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-s3-touch-lcd-3.5/factory.png",
@@ -30041,9 +30451,13 @@
      "role": "main",
      "seconds": 10,
      "checks": [
-      "screen"
+      "screen",
+      "audio"
      ],
-     "console": [],
+     "console": [
+      "bsp_3_5b: AXP2101 ready",
+      "Adev_Codec: Open codec device OK"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-s3-touch-lcd-3.5b/factory.png",
@@ -30317,9 +30731,14 @@
      "role": "main",
      "seconds": 10,
      "checks": [
-      "screen"
+      "screen",
+      "audio"
      ],
-     "console": [],
+     "console": [
+      "GT911: TouchPad_ID:0x39,0x31,0x31",
+      "QMI8658: QMI8658 initialized successfully",
+      "Adev_Codec: Open codec device OK"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-s3-touch-lcd-4b/factory.png",
@@ -30369,9 +30788,16 @@
      "role": "main",
      "seconds": 15,
      "checks": [
-      "screen"
+      "screen",
+      "audio",
+      "wifi-setup"
      ],
-     "console": [],
+     "console": [
+      "GT911: TouchPad_ID:0x39,0x31,0x31",
+      "BoxAudioCodec: BoxAudioDevice initialized",
+      "WifiConfigurationAp: Access Point started with SSID Xiaozhi-3502",
+      "WaveshareEsp32s3TouchLCD4b: Touch panel initialized successfully"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-s3-touch-lcd-4b/xiaozhi.png",
@@ -30421,9 +30847,14 @@
      "role": "main",
      "seconds": 10,
      "checks": [
-      "screen"
+      "screen",
+      "audio"
      ],
-     "console": [],
+     "console": [
+      "GT911: TouchPad_ID:0x39,0x31,0x31",
+      "PCF85063A: PCF85063A initialized successfully",
+      "Adev_Codec: Open codec device OK"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-s3-touch-lcd-7c/factory.png",
@@ -30528,9 +30959,13 @@
      "role": "main",
      "seconds": 10,
      "checks": [
-      "screen"
+      "screen",
+      "audio"
      ],
-     "console": [],
+     "console": [
+      "bsp_3_5: AXP2101 ready",
+      "Adev_Codec: Open codec device OK"
+     ],
      "log": [],
      "absent": [],
      "golden": "tests/golden/esp32-touch-lcd-3.5/factory.png",

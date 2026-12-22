@@ -55,8 +55,8 @@ LED); PMS150G-U6 (small helper MCU (U7))
   ([docs](https://docs.m5stack.com/en/core/AtomS3R)); Atomic Echo Base 24.0 x 24.0 x 14.1 mm, 6.5 g
 - 3D models: [AtomS3R STL](https://github.com/m5stack/M5_Hardware/tree/master/Products/C126_AtomS3R/Structures),
   [Echo Base STL](https://github.com/m5stack/M5_Hardware/tree/master/Products/A149_Atomic_Voice_Base/Structures)
-- inputs: screen-press user button (G41) and reset; BMI270 at 0x68 on SYS I2C (G45/G0; no BMM150
-  listed for this AtomS3R, only for CAM/M12); MHS153IRCT IR transmitter (G47)
+- inputs: screen-press user button (G41) and reset; BMI270 at 0x68 on SYS I2C (G45/G0; the BMM150
+  behind it is gone from the C126-V1B, [docs](https://docs.m5stack.com/en/core/AtomS3R)); MHS153IRCT IR transmitter (G47)
 
 ## Known discrepancies
 
@@ -113,5 +113,5 @@ Lines (asserted when the source is high, or a rail is on, unless marked):
 
 [Evidence](../../../../CONTRIBUTING.md#evidence-levels) counted by `scripts/catalog.py` (chips: their READMEs):
 
-- E4: 3 proofs on 1 of 1 device ([firmware.toml](firmware.toml)), 1 with console checks, 3 with a golden (recorded here); they reached 5 of 7 modelled parts, not gc9107, ns4150b ([coverage](../../../../docs/coverage.json)).
+- E4: 3 proofs on 1 of 1 device ([firmware.toml](firmware.toml)), 2 with console checks, 3 with a golden (recorded here); they reached 5 of 7 modelled parts, not gc9107, ns4150b ([coverage](../../../../docs/coverage.json)).
 - E3: no unit tests.

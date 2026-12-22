@@ -177,7 +177,7 @@ pub struct Peripherals {
     pub io_mux: RegRam,
     pub wifi: Box<crate::wifi::WifiMac>,
     pub fe_iq: crate::wifi::FeIq,
-    pub i2c_mst: crate::wifi::I2cMst,
+    pub i2c_mst: esp_periph::regi2c::I2cMst,
     pub ledc: Ledc,
     pub i2s: esp_periph::I2s,
 }
@@ -186,6 +186,7 @@ pub struct Peripherals {
 device_set! { Peripherals; inline always; clock: (clock) CPU_HZ, [(ClockDomain::Systimer, 10), (ClockDomain::Apb, 2), (ClockDomain::RtcSlow, 1067), (ClockDomain::Cpu, 1)];
     // IDF v5.5.5 components/soc/esp32c3/include/soc/interrupts.h: ETS_RWBLE_INTR_SOURCE = 8.
     0x31 "BLE_LC" optional (ble_lc) => [8];
+    0x42 "BLE_LC" alias (ble_lc) delta 0x1000 => [];
     0x40 "APB_SARADC" (adc) => [];
     0x06 "FE_IQ" (fe_iq) @ 0x140..=0x177 => [];
     0x33 "WIFI_MAC" (wifi) => [];
@@ -245,6 +246,7 @@ impl DeviceSet for Peripherals {
                 && self.rtc.ram.read(0x88) & (1 << 11) == 0
                 && self.rtc.ram.read(0x8c) & (1 << 22) == 0;
         }
+        if block == 0x42 { self.ble_lc.lp_hz = esp_soc::ble::lc::lp_clock_hz(self.system.ram.read(0x20), self.system.ram.read(0x24)); }
         if block == 0x40 { self.adc.now_cycles = self.clock.cycles(); }
         if (0x33..=0x35).contains(&block) { self.wifi.now_cycles = self.clock.cycles(); }
         if block == 0x06 { self.fe_iq.now_cycles = self.clock.cycles(); }

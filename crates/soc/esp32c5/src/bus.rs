@@ -457,6 +457,7 @@ impl SocBus {
     /// Execute a pending SPI1 command against the flash or PSRAM array.
     fn run_spi(&mut self) {
         self.periph.spi_exec = false;
+        self.periph.spi1.0.missed = self.periph.sampling_missed();
         self.periph.spi1.0.execute(&mut self.flash, &mut self.psram);
         for (mem, off, len) in std::mem::take(&mut self.periph.spi1.0.dirty) {
             self.pages.written(if mem == esp_periph::spi_mem::DirtyMem::Flash { SRC_FLASH } else { SRC_PSRAM }, off, len);

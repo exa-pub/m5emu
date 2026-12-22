@@ -55,15 +55,15 @@ components = ["axp2101", "cst816", "st7789", "es8311", "es7210", "ns4150b", "pcf
 # The AXP2101's DCDC1 is the 3.3 V rail of the SoC and every chip; ALDO1 is A3V3, the analog
 # supply of the ES7210 (and of the ES8311's AVDD), which xiaozhi switches on as "MIC". The ES8311's
 # ASDOUT is not connected: the microphones reach the SoC only through the ES7210. The SD slot is
-# wired for both SPI and the SDMMC host in one-bit mode; only the SPI side is modelled. Not
-# modelled: the QMI8658's INT1, INT2 (GPIO11, 21).
+# wired for both SPI (CS on GPIO42) and the SDMMC host in one-bit mode, which the vendor's firmware
+# uses; only that side is modelled. Not modelled: the QMI8658's INT1, INT2 (GPIO11, 21).
 [device.wiring]
 outputs = ["speaker"]
 load = { base_ma = 100, terms = [{ of = "backlight", ma = 60 }] }
 bus = [
   { id = "i2c", kind = "i2c", sda = 15, scl = 14 },
   { id = "spi", kind = "spi", sclk = 6, mosi = 7 },
-  { id = "sd_spi", kind = "spi", sclk = 2, mosi = 1, miso = 3 },
+  { id = "sd", kind = "sdmmc", clk = 2, cmd = 1, data = [3, 255, 255, 255] },
   { id = "i2s", kind = "i2s", mclk = 16, bclk = 9, ws = 45, dout = 8, din = 10 },
 ]
 key = [{ id = "boot", pin = 0 }]
@@ -151,5 +151,4 @@ backlight = "gpio40"
 [[device.wiring.part]]
 id = "sd"
 chip = "sdcard"
-bus = "sd_spi"
-cs = 42
+bus = "sd"

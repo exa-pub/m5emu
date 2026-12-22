@@ -54,12 +54,12 @@ the verdict, branches, snapshots, coverage and mutation.
 
 A proof must fail when what it claims breaks, so its verdict is strict: the run must reach its
 end; console lines are the firmware's, never the emulator's; a golden must tell a working screen
-from a dead one. Do not weaken a check to make a proof pass: a proof that fails strictly is a
-model bug to fix or a proof to strengthen.
+from a dead one; `scripts/complaints.toml` must explain what the firmware complains of. A proof
+that fails strictly is a model bug to fix or a proof to strengthen, never a check to weaken.
 
-Before delivering a change to the core, a SoC, a chip or a device, run the proofs of what it
-touches and say what failed. A change meant to alter a picture comes with its golden, written
-with `--update` and looked at. A new device comes with a proof.
+Before delivering a change, run the proofs of what it touches and say what
+failed. A change that alters a picture comes with its golden, written
+with `--update` and looked at. A new device needs a proof.
 
 ## Evidence levels
 

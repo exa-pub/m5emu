@@ -120,5 +120,5 @@ Lines (asserted when the source is high, or a rail is on, unless marked):
 
 [Evidence](../../../../CONTRIBUTING.md#evidence-levels) counted by `scripts/catalog.py` (chips: their READMEs):
 
-- E4: 6 proofs on 1 of 1 device ([firmware.toml](firmware.toml)), 5 with console checks, 4 with a golden (recorded here); they reached 6 of 7 modelled parts, not ns4150b ([coverage](../../../../docs/coverage.json)).
+- E4: 6 proofs on 1 of 1 device ([firmware.toml](firmware.toml)), 6 with console checks, 4 with a golden (recorded here); they reached 6 of 7 modelled parts, not ns4150b ([coverage](../../../../docs/coverage.json)).
 - E3: no unit tests.

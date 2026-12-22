@@ -14,6 +14,8 @@ notes = "esp-brookesia GitHub Pages image"
 [[firmware.proof]]
 name = "chatbot"
 seconds = 15
+console = ["Adev_Codec: Open codec device OK", "DEV_LCD_TOUCH_SUB_I2C: Successfully initialized LCD touch: lcd_touch"]
+qr = "inverted: WIFI:T:nopass;S:ESP-AP-3502;P:;;"
 
 [[firmware]]
 name = "xiaozhi v2.6.0 (espressif-esp32s3-korvo2-v3)"
@@ -28,6 +30,8 @@ notes = "image: merged-binary.bin (10052877 bytes, sha256 4d04b90c34cb328f..., m
 [[firmware.proof]]
 name = "xiaozhi"
 seconds = 15
+console = ["BoxAudioCodec: BoxAudioDevice initialized", "WifiConfigurationAp: Access Point started with SSID Xiaozhi-3502", "StateMachine: State: starting -> wifi_configuring"]
+notes = "Built for a 280 x 240 ST7789 (`CONFIG_ESP32S3_KORVO2_V3_LCD_ST7789`), not for the kit's own LCD: on that one the Wi-Fi setup screen comes out turned, cut and inverted."
 
 [[firmware]]
 name = "xiaozhi v2.6.0 (espressif-esp32s3-korvo2-v3-rndis)"

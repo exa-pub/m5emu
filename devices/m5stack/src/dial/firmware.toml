@@ -17,6 +17,7 @@ notes = "M5Burner UIFlow2.0, category dial"
 [[firmware.proof]]
 name = "uiflow2"
 seconds = 12
+console = ["WiFi initialized"]
 script = """
 8.0 knob cw 1
 """

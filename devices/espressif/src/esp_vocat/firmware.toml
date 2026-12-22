@@ -15,6 +15,7 @@ notes = "esp-brookesia GitHub Pages; v1.0 build next to it"
 [[firmware.proof]]
 name = "chatbot"
 seconds = 10
+qr = "inverted: WIFI:T:nopass;S:ESP-AP-3502;P:;;"
 console = ["set_qrcode_data: WIFI:T:nopass;S:ESP-AP-3502"]
 notes = "The chatbot opens its provisioning access point and shows its QR code (the SD card it looks for is absent)."
 
@@ -31,6 +32,7 @@ devices = ["esp-vocat-v1.0"]
 [[firmware.proof]]
 name = "chatbot"
 seconds = 10
+qr = "inverted: WIFI:T:nopass;S:ESP-AP-3502;P:;;"
 console = ["set_qrcode_data: WIFI:T:nopass;S:ESP-AP-3502"]
 notes = "The chatbot opens its provisioning access point and shows its QR code."
 

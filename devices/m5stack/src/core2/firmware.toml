@@ -17,11 +17,13 @@ notes = "M5Burner's build of UIFlow2 for Core2, Core2 v1.1 and Tough. Boots to i
 device = "core2-v1.3"
 name = "uiflow2"
 seconds = 10
+qr = "https://uiflow2.m5stack.com/"
 
 [[firmware.proof]]
 device = "core2-v1.1"
 name = "uiflow2"
 seconds = 10
+qr = "https://uiflow2.m5stack.com/"
 
 [[firmware.proof]]
 device = "core2-v1.3"
@@ -112,6 +114,7 @@ notes = "The same version as the M5Burner image, built separately."
 device = "core2-v1.3"
 name = "uiflow2-release"
 seconds = 10
+qr = "https://uiflow2.m5stack.com/"
 notes = "UIFlow2's start page."
 
 [[firmware]]
@@ -132,6 +135,7 @@ status_notes = "on core2-v1.1 the LCD stays dark: the image drives only an AXP19
 device = "core2-v1.0"
 name = "factory"
 seconds = 8
+console = ["touch: FT6336 ready", "Addr:0x34 - Name:Axp", "Addr:0x68 - Name:IMU6886"]
 
 [[firmware]]
 name = "UIFlow_Core2 v1.15.5"

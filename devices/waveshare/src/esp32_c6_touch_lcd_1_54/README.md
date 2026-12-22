@@ -120,5 +120,5 @@ The state the model shows the board in:
 
 [Evidence](../../../../CONTRIBUTING.md#evidence-levels) counted by `scripts/catalog.py` (chips: their READMEs):
 
-- E4: 5 proofs on 2 of 2 devices ([firmware.toml](firmware.toml)), 4 with console checks, 4 with a golden (recorded here); they reached 6 of 8 modelled parts, not eta6098, ns4150b ([coverage](../../../../docs/coverage.json)).
+- E4: 5 proofs on 2 of 2 devices ([firmware.toml](firmware.toml)), 5 with console checks, 4 with a golden (recorded here); they reached 6 of 8 modelled parts, not eta6098, ns4150b ([coverage](../../../../docs/coverage.json)).
 - E3: no unit tests.

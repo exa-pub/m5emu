@@ -23,7 +23,7 @@ HUB75 LED matrix shift driver.
 
 [Evidence](../../../../../CONTRIBUTING.md#evidence-levels) counted by `scripts/catalog.py` (other bullets are kept):
 
-- E4: 4 proofs reached it (3 with console checks, 4 with a golden picture) on 1 device, of 6 on devices that carry it ([coverage](../../../../../docs/coverage.json)).
+- E4: 4 proofs reached it (4 with console checks, 4 with a golden picture) on 1 device, of 6 on devices that carry it ([coverage](../../../../../docs/coverage.json)).
 - E3: 4 unit tests of the shared model ([hub75](../hub75.rs)); none for this variant.
 - E2: the facts under *For the model* cite pinned drivers or datasheets.
 - E1: 1 entry under [Known discrepancies](#known-discrepancies).

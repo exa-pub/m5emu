@@ -26,7 +26,7 @@ FT6236, FT5336/FT5x06, FT3267, FT3068, FT3168 and FT6146 as a `Variant`.
 
 [Evidence](../../../../../CONTRIBUTING.md#evidence-levels) counted by `scripts/catalog.py` (other bullets are kept):
 
-- E4: 30 proofs reached it (17 with console checks, 25 with a golden picture) on 14 devices, of 35 on devices that carry it ([coverage](../../../../../docs/coverage.json)).
+- E4: 30 proofs reached it (21 with console checks, 25 with a golden picture) on 14 devices, of 35 on devices that carry it ([coverage](../../../../../docs/coverage.json)).
 - E3: 5 unit tests here; not reviewed whether their expected values come from the datasheet or from the model.
 - E3 (robustness): `tests/fuzz.rs` sends it any I2C transaction without a panic.
 - E2: the facts under *For the model* cite pinned drivers or datasheets.

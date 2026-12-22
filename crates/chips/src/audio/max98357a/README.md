@@ -22,7 +22,7 @@ Modelled in m5emu: [mod.rs](mod.rs).
 
 [Evidence](../../../../../CONTRIBUTING.md#evidence-levels) counted by `scripts/catalog.py` (other bullets are kept):
 
-- E4: 30 proofs reached it (24 with console checks, 27 with a golden picture) on 21 devices, of 38 on devices that carry it ([coverage](../../../../../docs/coverage.json)).
+- E4: 30 proofs reached it (28 with console checks, 27 with a golden picture) on 21 devices, of 38 on devices that carry it ([coverage](../../../../../docs/coverage.json)).
 - E3: 1 unit test of the shared model ([i2s_amp](../i2s_amp)); none for this variant.
 - E2: the facts under *For the model* cite pinned drivers or datasheets.
 - E1: 2 entries under [Known discrepancies](#known-discrepancies).

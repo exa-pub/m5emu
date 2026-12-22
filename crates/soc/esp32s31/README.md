@@ -61,7 +61,7 @@ Evidence by [level](../../../CONTRIBUTING.md#evidence-levels); risks in
   stay in `tests/regtruth.known`; the RTC and timer-group watchdogs bite.
 - E3 (robustness): `tests/register_fuzz.rs`, random register traffic into the peripherals.
 - E1: 7 guesses in the code; the entries under Known discrepancies.
-- Gaps: TSENS and PMS blocks answer from their descriptions only (R8); evidence is thin.
+- Gaps: the PMS block answers from its description only (R8); evidence is thin.
 
 ## Datasheets
 

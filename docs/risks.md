@@ -25,6 +25,9 @@ and code comments cite them; a risk that is closed leaves the list.
   fails on silicon ([emu-core](../crates/core/emu-core/README.md#known-discrepancies)).
 - **R19** The NAT's TCP drops partial overlaps whole and its retransmission never backs off
   ([world](../crates/world/README.md#known-discrepancies)).
+- **R20** A complaint is explained by its message, so one about a part this board does not have (an
+  I2C address that does not acknowledge, a card that times out) hides the same message about a
+  part wired wrongly; `python3 scripts/complaints.py --class environment` lists them.
 - **R21** The wiring of about 85 devices is confirmed only by the project whose firmware proves them
   (xiaozhi's board files) and of a few by nothing but one source: `scripts/wiring_sources.py`
   counts 85 % of the wired SoC pins confirmed, 37 % by two sources.

@@ -67,6 +67,8 @@ pub struct Panel {
     pub version: u64,
     pub frames: u64,
     pub pixels_written: u64,
+    /// the RAM the pixels went to: first and last column, first and last row
+    pub drawn: Option<[usize; 4]>,
     pub resets: u64,
 }
 
@@ -76,7 +78,7 @@ impl Panel {
         // DCS power-on defaults: sleep in, display off, 18-bit pixels, window = whole RAM
         Panel { spec, gram: vec![0; w * h], madctl: 0, colmod: 0x66, inverted: false, sleeping: !spec.awake_at_reset, on: spec.on_at_reset || spec.awake_at_reset, te_on: false, idle: false, partial_on: false, partial: (0, h as u16 - 1), scroll: None, brightness: spec.brightness_reset, little_endian: false, ctrl_display: 0, dc: true, cmd: 0, args: [0; 16], argn: 0,
                   x0: 0, x1: w as u16 - 1, y0: 0, y1: h as u16 - 1, xc: 0, yc: 0, pix: [0; 3], pixn: 0, shift: 0, nbits: 0, hdr: [0; 4], hdrn: 0, qspi: Qspi::Header,
-                  out: Vec::new(), out_pos: 0, rxc: 0, ryc: 0, read_index: 0, ext: Default::default(), bank: None, banked: Default::default(), version: 0, frames: 0, pixels_written: 0, resets: 0 }
+                  out: Vec::new(), out_pos: 0, rxc: 0, ryc: 0, read_index: 0, ext: Default::default(), bank: None, banked: Default::default(), version: 0, frames: 0, pixels_written: 0, drawn: None, resets: 0 }
     }
 
     /// Hardware or software reset: registers to their power-on values; the RAM keeps its contents.
@@ -227,7 +229,11 @@ impl Panel {
         let px = self.glass_order(px);
         let (col, row) = self.map(self.xc, self.yc);
         let (w, h) = (self.spec.mem_width, self.spec.mem_height);
-        if col < w && row < h { self.gram[row * w + col] = px; self.pixels_written += 1; }
+        if col < w && row < h {
+            self.gram[row * w + col] = px; self.pixels_written += 1;
+            let d = self.drawn.get_or_insert([col, col, row, row]);
+            *d = [d[0].min(col), d[1].max(col), d[2].min(row), d[3].max(row)];
+        }
         if self.xc >= self.x1 { self.xc = self.x0; if self.yc >= self.y1 { self.yc = self.y0; } else { self.yc += 1; } } else { self.xc += 1; }
     }
     /// On BGR glass the first colour sent lands on the blue stripe unless MADCTL.BGR is set; on
@@ -427,6 +433,12 @@ impl Display for Panel {
         // glass is described wrong
         if self.on && self.inverted != self.spec.ips { s += " (a negative picture)"; }
         if self.on && (self.madctl & 0x08 != 0) != self.spec.bgr_glass { s += " (red and blue exchanged)"; }
+        // the firmware's own windows tell where the glass is: a glass elsewhere shows a shifted picture
+        let sp = &self.spec;
+        let glass = [sp.x_offset, sp.x_offset + sp.width - 1, sp.y_offset, sp.y_offset + sp.height - 1];
+        if let Some(d) = self.drawn.filter(|&d| d != glass) {
+            s += &format!("; drawn columns {}..{} rows {}..{}, glass columns {}..{} rows {}..{}", d[0], d[1], d[2], d[3], glass[0], glass[1], glass[2], glass[3]);
+        }
         s + &format!("; {} of {} cells of its RAM non-zero", self.gram.iter().filter(|&&px| px != 0).count(), self.gram.len())
     }
     fn reset(&mut self) { Panel::reset(self) }

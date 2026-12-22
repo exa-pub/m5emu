@@ -770,53 +770,30 @@ impl SocBus {
         self.irq_dirty = true;
     }
 
-    /// LCD RGB output: the scan runs through the frame at the pixel clock (sync pulse, VSYNC, back
-    /// porch, active lines, front porch), takes the active pixels from the GDMA out-channel bound to
-    /// the LCD (trigger 5) and gives the board each completed frame. The async FIFO is kept full
-    /// ahead of the pixel clock, in the blanking too, so a DMA restart in the VSYNC interrupt (the
-    /// RGB driver skips LCD_FIFO_PRESERVE_SIZE_PX pixels then) leaves the picture where it was.
+    /// LCD RGB output: consume the GDMA out-channel bound to LCD (trigger 5) at the panel's pixel
+    /// rate. The LCD engine's async FIFO (17 pixels) is kept full ahead of the pixel clock; a
+    /// complete frame goes to the board and raises LCD_VSYNC, then the vertical blanking passes with
+    /// the first pixels of the next frame waiting in the FIFO. That is where the RGB driver restarts
+    /// the DMA, behind those pixels (`LCD_FIFO_PRESERVE_SIZE_PX`, IDF v5.5 esp_lcd_panel_rgb.c
+    /// L917-926): AFIFO_RESET keeps them while the engine runs.
     pub(super) fn dma_lcd_step(&mut self, cycles: u64) {
         if !self.periph.lcd_cam.lcd_running() { return; }
         let (ha, va, bpp, frame_cycles) = self.periph.lcd_cam.lcd_geometry();
         let frame_bytes = (ha * va * bpp) as usize;
-        if frame_bytes == 0 || frame_cycles == 0 { return; }
-        let (vsync_end, first_line, line, first_pixel) = self.periph.lcd_cam.lcd_blanking();
-        let frame_px = u64::from(va).max((self.periph.lcd_cam.lcd_ctrl >> 21 & 0x3ff) as u64 + 1) * line;
-        self.periph.lcd_cam.lcd_acc += cycles;
-        loop {
-            let acc = self.periph.lcd_cam.lcd_acc;
-            let ended = acc >= frame_cycles;
-            let at = if ended { frame_px } else { (u128::from(acc) * u128::from(frame_px) / u128::from(frame_cycles)) as u64 };
-            if at >= vsync_end.min(frame_px) && !self.periph.lcd_cam.lcd_vsynced {
-                self.periph.lcd_cam.lcd_vsynced = true;
-                self.periph.lcd_cam.int_raw |= 1 << 0;                                // LCD_VSYNC_INT: the pulse's end
-                self.irq_dirty = true;
-            }
-            // the active pixels the scan has passed, whole lines and the part of the current one
-            let scanned = if ended { frame_bytes } else {
-                let active = at.saturating_sub(first_line);
-                let px = (active / line * u64::from(ha) + (active % line).saturating_sub(first_pixel).min(u64::from(ha))).min(u64::from(ha) * u64::from(va));
-                px as usize * bpp as usize
-            };
-            let due = scanned.saturating_sub(self.periph.lcd_cam.lcd_line.len());
-            if !ended && due != 0 && due < 512 { return; }
-            self.lcd_take(due);
-            if !ended { return; }
-            // a scan that found no data at all shows nothing new
-            if !self.periph.lcd_cam.lcd_line.is_empty() {
-                let mut frame = std::mem::take(&mut self.periph.lcd_cam.lcd_line);
-                frame.resize(frame_bytes, 0);
-                self.board.lcd_frame(ha, va, &frame);
-                self.periph.lcd_cam.lcd_frames += 1;
-            }
-            self.periph.lcd_cam.lcd_acc -= frame_cycles;
-            self.periph.lcd_cam.lcd_vsynced = false;
-        }
-    }
-
-    /// `due` bytes of the scan: through the FIFO, topped up from the DMA.
-    fn lcd_take(&mut self, due: usize) {
+        if frame_bytes == 0 { return; }
         const FIFO_BYTES: usize = LCD_FIFO_BYTES;
+        let blank_cycles = self.periph.lcd_cam.lcd_blanking(frame_cycles);
+        let active_cycles = (frame_cycles - blank_cycles).max(1);
+        let cam = &mut self.periph.lcd_cam;
+        cam.lcd_acc += cycles;
+        let blanked = cam.lcd_acc.min(cam.lcd_blank);
+        cam.lcd_acc -= blanked; cam.lcd_blank -= blanked;
+        // whole pieces of 512 bytes, or what is left of the frame: never past its end, so that the
+        // interrupt is served before the next frame's pixels are asked for
+        let left = frame_bytes.saturating_sub(cam.lcd_line.len());
+        let due = ((cam.lcd_acc as u128 * frame_bytes as u128 / active_cycles as u128) as usize).min(left);
+        if due < 512.min(left) { return; }
+        cam.lcd_acc -= ((due as u128 * active_cycles as u128 / frame_bytes as u128) as u64).min(cam.lcd_acc);
         let log = self.periph.lcd_cam.lcd_log;
         // 1) top the FIFO up from DMA so that it holds `due` + lookahead bytes
         if let Some(ch) = self.periph.gdma.out_channel_for(5) {
@@ -848,12 +825,17 @@ impl SocBus {
                 want -= take;
             }
         }
-        // 2) the panel consumes `due` bytes from the FIFO; once data flows, what the DMA is late with
-        // is lost to the scan (guess: it reads as black)
-        let cam = &mut self.periph.lcd_cam;
-        let n = due.min(cam.lcd_fifo.len());
-        cam.lcd_line.extend(cam.lcd_fifo.drain(..n));
-        if !cam.lcd_line.is_empty() && n < due { cam.lcd_line.resize(cam.lcd_line.len() + due - n, 0); }
+        // 2) the panel consumes `due` bytes from the FIFO
+        let n = due.min(self.periph.lcd_cam.lcd_fifo.len());
+        for _ in 0..n { let b = self.periph.lcd_cam.lcd_fifo.pop_front().unwrap(); self.periph.lcd_cam.lcd_line.push(b); }
+        if self.periph.lcd_cam.lcd_line.len() >= frame_bytes {
+            let frame = std::mem::take(&mut self.periph.lcd_cam.lcd_line);
+            self.board.lcd_frame(ha, va, &frame[..frame_bytes]);
+            self.periph.lcd_cam.lcd_blank = blank_cycles;
+            self.periph.lcd_cam.lcd_frames += 1;
+            self.periph.lcd_cam.int_raw |= 1 << 0;                                    // LCD_VSYNC_INT
+            self.irq_dirty = true;
+        }
     }
 
     /// An i80 (Intel 8080) transaction of LCD_CAM, started by LCD_START with RGB mode off

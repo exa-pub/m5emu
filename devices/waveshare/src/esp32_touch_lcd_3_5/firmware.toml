@@ -14,6 +14,7 @@ notes = "flash 16 MB (image header)"
 [[firmware.proof]]
 name = "factory"
 seconds = 10
+console = ["bsp_3_5: AXP2101 ready", "Adev_Codec: Open codec device OK"]
 notes = "The launcher's first page."
 
 [[firmware]]

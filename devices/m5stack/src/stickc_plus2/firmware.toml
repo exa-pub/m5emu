@@ -16,6 +16,7 @@ notes = "M5Burner, category stickc; the bootloader at 0x1000"
 [[firmware.proof]]
 name = "userdemo"
 seconds = 8
+console = ["mic init ok"]
 
 [[firmware]]
 name = "UIFlow2.0 StickC Plus2 v2.5.5"
@@ -32,6 +33,7 @@ notes = "M5Burner UIFlow2.0 StickC Plus2"
 device = "stickc-plus2"
 name = "uiflow2"
 seconds = 10
+console = ["WiFi initialized"]
 notes = "UIFlow2's start page."
 
 [[firmware]]

@@ -16,6 +16,7 @@ notes = "Boots to its menu."
 device = "stickc-plus"
 name = "uiflow2-release"
 seconds = 10
+console = ["WiFi initialized"]
 notes = "UIFlow2's start page."
 
 [[firmware]]
@@ -33,6 +34,7 @@ notes = "Boots to its menu."
 device = "stickc"
 name = "uiflow2-release"
 seconds = 10
+console = ["WiFi initialized"]
 notes = "UIFlow2's start page."
 
 [[firmware]]
@@ -102,6 +104,7 @@ notes = "M5Burner catalogue (https://m5burner-api.m5stack.com/api/firmware)"
 device = "stickc-plus"
 name = "uiflow2"
 seconds = 10
+console = ["WiFi initialized"]
 notes = "UIFlow2's start page."
 
 [[firmware]]

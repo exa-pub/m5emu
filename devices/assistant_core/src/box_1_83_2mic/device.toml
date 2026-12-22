@@ -73,8 +73,9 @@ chip = "ns4150b"
 after = "codec"
 enable = "speaker"
 
-# the 1.83" glass: 284 rows of the NV3030B's 240 x 320 RAM from row 36, mounted landscape with its
-# source lines the other way (what xiaozhi's swap with MY alone puts upright), normally black (the
+# the 1.83" glass: the first 284 rows of the NV3030B's 240 x 320 RAM (xiaozhi's offset of 36 counts
+# from the other end, as it sets MADCTL.MY), mounted landscape with its source lines the other way
+# (what xiaozhi's swap with MY alone puts upright), normally black (the
 # board's table ends with INVON)
 [[device.wiring.part]]
 id = "lcd"
@@ -84,7 +85,7 @@ cs = 14
 dc = 8
 reset = { from = "gpio18", active = "low" }
 backlight = 13
-glass = { base = "NV3030B", name = "NV3030B-284x240", width = 240, height = 284, y = 36, swap_xy = true, cols_reversed = true, ips = true }
+glass = { base = "NV3030B", name = "NV3030B-284x240", width = 240, height = 284, swap_xy = true, cols_reversed = true, ips = true }
 
 # The box's front. No drawing or photo with dimensions was found: a cube around the 1.83" glass
 # (about 35.5 x 30 mm active at 284:240), the keys on its top edge; all estimates.
