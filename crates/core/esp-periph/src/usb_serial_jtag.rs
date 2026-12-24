@@ -82,5 +82,8 @@ impl Device for UsbSerialJtag {
     fn irq_sources(&self) -> u64 { self.irq() as u64 }
     fn clock(&self) -> Option<ClockDomain> { Some(ClockDomain::Cpu) }
     fn tick(&mut self, cycles: u64) { UsbSerialJtag::tick(self, cycles) }
+    /// The next SOF, while its interrupt is enabled: a read of the raw bit has device time delivered.
+    fn has_deadline(&self) -> bool { true }
+    fn next_deadline(&self) -> Option<u64> { if self.int_ena & 1 << 1 != 0 { self.cycles_until_sof() } else { None } }
     fn debug(&mut self, on: bool) { self.dbg = on; }
 }

@@ -871,7 +871,7 @@ impl<S: Soc> Machine<S> {
             }
             let quantum = if APPROXIMATE {
                 // An instruction can overrun the deadline by at most CPI-1 cycles.
-                self.idle_budget(u64::from(max_quantum) * u64::from(cpi), &on)
+                self.time_budget(u64::from(max_quantum) * u64::from(cpi), &on, self.bus.next_event())
                     .min(self.bus.cpu_cycles_in(self.max_cycles - self.bus.cycles())).div_ceil(u64::from(cpi)).max(1)
             } else {
                 // A sleeping peer's local timer bounds the entire round. Advancing only that
@@ -1100,9 +1100,13 @@ impl<S: Soc> Machine<S> {
     /// Positive idle advance bounded by device work, enabled cores' wakeups and host actions.
     /// Callers settle actions already due and check their own stop bound before using this.
     /// `limit` and the result are CPU cycles; device and script times are converted.
-    fn idle_budget(&self, limit: u64, on: &[bool]) -> u64 {
+    fn idle_budget(&self, limit: u64, on: &[bool]) -> u64 { self.time_budget(limit, on, self.bus.next_deadline()) }
+    /// `idle_budget` with the device work named by the caller. A round that cores run is cut at
+    /// `SocBus::next_event`: how its instructions and stalls interleave must not depend on when the
+    /// bus delivers device time.
+    fn time_budget(&self, limit: u64, on: &[bool], device: Option<u64>) -> u64 {
         let mut budget = limit.min(u32::MAX as u64 >> 1);
-        if let Some(delta) = self.bus.next_deadline() { budget = budget.min(self.bus.cpu_cycles_in(delta).max(1)); }
+        if let Some(delta) = device { budget = budget.min(self.bus.cpu_cycles_in(delta).max(1)); }
         for (core, &enabled) in self.cores.iter().zip(on) {
             if enabled { if let Some(delta) = core.cycles_until_wake() { budget = budget.min(delta.max(1)); } }
         }

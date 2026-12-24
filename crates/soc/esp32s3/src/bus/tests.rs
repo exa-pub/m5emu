@@ -770,15 +770,12 @@ fn quiet_backstop_keeps_the_original_cadence_for_active_devices() {
             ssid: "test".into(), bssid: [0; 6], channel: 1, psk: None, rssi_dbm: world::wifi::DEFAULT_RSSI_DBM, rate: world::wifi::DEFAULT_RATE, mcs: world::wifi::DEFAULT_MCS, profile: Default::default()
         }, false)), None)),
         ("network", |p| p.wifi.air.attach(None, Some(world::net::VirtualNet::new(false)))),
-        ("aes", |p| p.aes.dma_pending = true),
-        ("sha", |p| p.sha.dma_pending = true),
         ("spi-dma", |p| p.spi2.dma_tx_pending = Some(8)),
         ("spi-transfer", |p| p.spi2.write(0, 1 << 24)),
         ("rmt-done", |p| p.rmt.done.push((0, Vec::new()))),
         ("gpio", |p| p.gpio.changes.push((0, true))),
         ("gpio-input", |p| p.gpio.input_changes.push((0, true))),
         ("watchdog", |p| p.rtc.ram.write(0x98, 1 << 31)),
-        ("usb-sof", |p| p.usb.int_ena = 1 << 1),
     ];
     for &(name, activate) in cases {
         let mut bus = bus_at_240(1024, 1024, [0; 6]);
@@ -793,19 +790,32 @@ fn quiet_backstop_keeps_the_original_cadence_for_active_devices() {
     bus.periph.gdma.inp[0].running = true;
     bus.refresh_tick_budget();
     assert_eq!(bus.tick_budget, QUIET_TICK_DEFER, "gdma-in alone is passive");
+    bus.periph.usb.int_ena = 1 << 1;
+    bus.periph.usb.tick(59_000);
+    bus.refresh_tick_budget();
+    assert_eq!(bus.tick_budget, 1000, "the SOF interrupt every 250 us is a deadline");
+    bus.periph.usb.int_ena = 0;
+    for (name, pend) in [("aes", (|p| &mut p.aes.dma_pending) as fn(&mut Peripherals) -> &mut bool), ("sha", |p| &mut p.sha.dma_pending)] {
+        *pend(&mut bus.periph) = true;
+        bus.refresh_tick_budget();
+        assert_eq!(bus.tick_budget, 1, "{name}: done at the next delivery");
+        *pend(&mut bus.periph) = false;
+        bus.refresh_tick_budget();
+    }
     // Real MMIO writes must switch the cap immediately in both directions.
     let mut bus = bus_at_240(1024, 1024, [0; 6]);
-    bus.write32(0x6003_8010, 2).unwrap();
+    bus.write32(0x6000_f024, 1 << 2).unwrap();               // I2S0 TX_CONF TX_START
     assert_eq!(bus.tick_budget, MAX_TICK_DEFER);
-    bus.write32(0x6003_8010, 0).unwrap();
+    bus.write32(0x6000_f024, 0).unwrap();
     assert_eq!(bus.tick_budget, QUIET_TICK_DEFER);
 }
 
 #[test]
 fn periodic_tick_only_requests_irq_refresh_for_events() {
     let mut bus = bus_at_240(1024, 1024, [0; 6]);
-    bus.periph.usb.int_ena = 2; // active SOF keeps the original periodic backstop
+    bus.periph.usb.int_ena = 2;
     for _ in 0..4 {
+        bus.tick_budget = MAX_TICK_DEFER;
         assert_eq!(Bus::tick(&mut bus, MAX_TICK_DEFER), 0);
         assert_eq!(bus.tick_pending, 0, "quiet flush still advances time");
     }
@@ -815,8 +825,10 @@ fn periodic_tick_only_requests_irq_refresh_for_events() {
     assert_eq!(Bus::tick(&mut bus, 1), 1);
     assert!(bus.periph.usb.irq());
     bus.irq_dirty = false;
+    bus.tick_budget = MAX_TICK_DEFER;
     assert_eq!(Bus::tick(&mut bus, MAX_TICK_DEFER), 0, "unchanged asserted source");
     bus.irq_dirty = true;
+    bus.tick_budget = MAX_TICK_DEFER;
     assert_eq!(Bus::tick(&mut bus, MAX_TICK_DEFER), 1, "preserve prior dirty flag");
 }
 

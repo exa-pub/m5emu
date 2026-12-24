@@ -183,8 +183,9 @@ fn table_sources_ticks_deadlines_and_debug() {
     assert_eq!((c.a.ticks, c.b.ticks, c.wide.ticks), (3, 15, 45), "each device gets its own domain's ticks");
     Dispatch::tick(&mut c, 2);
     assert_eq!((c.a.ticks, c.b.ticks, c.wide.ticks), (3, 15, 47), "the alias entry does not tick the device twice");
-    // deadlines: (ticks - 1) * divider, minimum over the timers
-    assert_eq!(c.cycles_until_deadline(), ((4 - 1) * 15).min((7 - 1) * 3));
+    // deadlines: the 47 cycles so far are 2 into a tick of 15 and 2 into one of 3
+    assert_eq!(c.cycles_until_deadline(), (4 * 15 - 2).min(7 * 3 - 2));
+    assert_eq!(c.cycles_until_deadline_after(5), 7 * 3 - 2 - 5, "asked later, the same moment");
     c.a.deadline = None; c.b.deadline = None;
     assert_eq!(c.cycles_until_deadline(), u32::MAX);
     Dispatch::debug(&mut c, "timg", true);

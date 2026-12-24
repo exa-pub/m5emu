@@ -103,6 +103,11 @@ pub struct SocBus {
     /// batch when a timer is due, a peripheral register is accessed, or the active-device
     /// backstop expires. Quiet devices allow a longer backstop.
     tick_pending: u32, tick_budget: u32,
+    /// cycles from the last delivery to the next thing a device does, without the bounds of
+    /// `tick_budget` (`next_event`; u64::MAX: nothing)
+    event_in: u64,
+    /// `cadence_active` as `refresh_tick_budget` found it
+    cadence: bool,
     /// `M5EMU_EAGER_DEVICES`: device time is delivered at every round, as `esp_soc::devtime` does
     #[snap(skip)]
     eager: bool,
@@ -185,7 +190,7 @@ impl SocBus {
             rtc_fast: vec![0; 8192], rtc_slow: vec![0; 8192], flash: vec![0xff; flash_size], psram: vec![0; psram_size],
             mmu: [MMU_INVALID; MMU_ENTRIES], periph: Peripherals::new(mac), board: Box::new(crate::board::NoBoard), uart_pins: false, cycles: 0, cpu_clock: esp_soc::cpu_clock::CpuClock::new(crate::periph::CPU_HZ), last_fault: None, spi_dma_fault: [None; 2], irq_dirty: false, gpio_events: None, debug: Default::default(), board_edges: true, i2s_line: Default::default(),
             spi2_timing: true, spi_scheduled: [None, None], spi_pins: [None, None], spi_idle_high: [false; 2], reported_out: 0, reported_enable: 0,
-            tlb: vec![TlbEntry::EMPTY; TLB_SIZE], page_ver: Vec::new(), ver_base: [0; 7], flash_epoch: BUS_EPOCHS.fetch_add(1, std::sync::atomic::Ordering::Relaxed) << 32, code_blk: Vec::new(), tick_pending: 0, tick_budget: 0, eager: std::env::var_os("M5EMU_EAGER_DEVICES").is_some(), defer_mmio: false, mmio_deferred: false, vq_violations: 0,
+            tlb: vec![TlbEntry::EMPTY; TLB_SIZE], page_ver: Vec::new(), ver_base: [0; 7], flash_epoch: BUS_EPOCHS.fetch_add(1, std::sync::atomic::Ordering::Relaxed) << 32, code_blk: Vec::new(), tick_pending: 0, tick_budget: 0, event_in: 0, cadence: false, eager: std::env::var_os("M5EMU_EAGER_DEVICES").is_some(), defer_mmio: false, mmio_deferred: false, vq_violations: 0,
             approximate_cache: None, approximate_cache_pending: 0, approximate_cache_fast_internal: false, approximate_cache_inline: false,
             approximate_cache_yield_miss: false,
             cache_resource: CacheResource::default(),
@@ -436,6 +441,12 @@ impl SocBus {
     /// Time until deferred device work must run. The bounded fallback covers devices without
     /// an explicit timer deadline.
     pub fn next_deadline(&self) -> u64 { self.tick_budget.saturating_sub(self.tick_pending).max(1) as u64 }
+    /// `next_deadline` without the bounds on how long device work may be put off; for devices that
+    /// move without naming a deadline, a step of `MAX_TICK_DEFER` from now.
+    pub fn next_event(&self) -> Option<u64> {
+        let event = (self.event_in != u64::MAX).then(|| self.event_in.saturating_sub(u64::from(self.tick_pending)).max(1));
+        if self.cadence { Some(event.map_or(u64::from(MAX_TICK_DEFER), |e| e.min(u64::from(MAX_TICK_DEFER)))) } else { event }
+    }
 
     /// Size the per-page version table to the buffers. Call after replacing `flash` or `psram`.
     pub fn rebuild_page_table(&mut self) {
@@ -568,7 +579,7 @@ impl SocBus {
         let vbase = self.ver_base[src as usize];
         let (first, last) = (off >> VPAGE_SHIFT, (off + len - 1) >> VPAGE_SHIFT);
         for p in first..=last { let i = vbase as usize + p; if i < self.page_ver.len() { self.page_ver[i] = self.page_ver[i].wrapping_add(1); } }
-        if off & VPAGE_MASK < emu_core::bus::PREV_PAGE_BYTES as usize && first > 0 { let i = vbase as usize + first - 1; self.page_ver[i] = self.page_ver[i].wrapping_add(1); }
+        if off & VPAGE_MASK < emu_core::bus::PREV_PAGE_BYTES as usize && first > 0 { if let Some(v) = self.page_ver.get_mut(vbase as usize + first - 1) { *v = v.wrapping_add(1); } }
         self.touched((vbase as usize + first).saturating_sub(1), vbase as usize + last);
     }
 
@@ -604,6 +615,8 @@ impl SocBus {
         self.vq_backstop(addr);
         self.periph_write_inner(addr, v);
         self.refresh_tick_budget();   // the write may have armed something
+        // a DMA channel started or stopped does its first step at the next round
+        if (addr - PERIPH_BASE) >> 12 == 0x3f { self.tick_budget = 1; }
     }
     fn periph_write_inner(&mut self, addr: u32, v: u32) {
         if (MMU_TABLE..MMU_TABLE + (MMU_ENTRIES as u32) * 4).contains(&addr) {
@@ -998,54 +1011,40 @@ impl SocBus {
         p.i2s0.tx_running() || p.i2s1.tx_running() || p.i2s0.rx_running() || p.i2s1.rx_running()
             || p.lcd_cam.cam_active() || p.lcd_cam.lcd_running() || p.lcd_cam.i80_busy()
             // EX157: a running GDMA IN channel is passive. Its only producers are the camera
-            // (capture or VSYNC enabled), AES (dma_pending) and mem-to-mem (needs the OUT side running),
-            // all listed here, so an armed-but-idle receive channel does not hold the cadence.
+            // (capture or VSYNC enabled), AES (due at once) and mem-to-mem (needs the OUT side running),
+            // all listed here or a deadline, so an armed-but-idle receive channel does not hold the cadence.
             || p.gdma.out.iter().any(|c| c.running)
             || p.wifi.air.has_ap() || p.wifi.air.net().is_some() || !p.wifi.tx_pending.is_empty() || !p.wifi.tx_completing.is_empty()
-            || p.aes.dma_pending || p.sha.dma_pending
             || p.spi2.has_pending_transfer() || p.spi2.dma_tx_pending.is_some()
             || p.spi3.has_pending_transfer() || p.spi3.dma_tx_pending.is_some()
             || p.rmt.ch.iter().any(|c| c.running) || !p.rmt.done.is_empty()
             || !p.gpio.changes.is_empty() || !p.gpio.input_changes.is_empty()
             || p.rtc.ram.read(0x98) & (1 << 31) != 0
-            || p.usb.int_ena & (1 << 1) != 0
     }
 
     /// Refresh the cached deadline after host-side device configuration changes.
     /// Pending elapsed cycles are retained and count toward the new threshold.
     pub fn refresh_tick_budget(&mut self) {
-        let cap = if self.periph.sleep.asleep { ASLEEP_TICK_DEFER } else if self.cadence_active() { MAX_TICK_DEFER } else { QUIET_TICK_DEFER };
-        let mut budget = self.periph.cycles_until_timer().clamp(1, cap);
-        if self.periph.sleep.asleep {
-            // everything but the RTC domain and the board stands still, what was due included
-            if let Some(deadline) = self.board.next_deadline() {
-                let until = u64::from(self.tick_pending).saturating_add(deadline.saturating_sub(self.cycles)).clamp(1, u64::from(cap));
-                budget = budget.min(until as u32);
-            }
-            self.tick_budget = budget;
-            return;
+        let asleep = self.periph.sleep.asleep;
+        self.cadence = !asleep && self.cadence_active();
+        let cap = if asleep { ASLEEP_TICK_DEFER } else if self.cadence { MAX_TICK_DEFER } else { QUIET_TICK_DEFER };
+        // from the last delivery to a bus cycle
+        let (pending, now) = (u64::from(self.tick_pending), self.cycles);
+        let to = |deadline: u64| pending.saturating_add(deadline.saturating_sub(now));
+        let mut until = match self.periph.cycles_until_timer() { u32::MAX => u64::MAX, cycles => u64::from(cycles) };
+        if let Some(deadline) = self.board.next_deadline() { until = until.min(to(deadline)); }
+        // asleep, everything but the RTC domain and the board stands still, what was due included
+        if !asleep {
+            for (deadline, _) in self.spi_scheduled.iter().flatten() { until = until.min(to(*deadline)); }
+            if let Some(deadline) = self.periph.lcd_cam.i80_until { until = until.min(to(deadline)); }
+            // AES and SHA take all of their data at the next delivery
+            if self.periph.aes.dma_pending || self.periph.sha.dma_pending { until = 0; }
+            // the idle time that ends a UHCI packet
+            let u = &self.periph.uhci_rx;
+            if u.open { until = until.min(to(u.last_cycle.saturating_add(u.idle_cycles))); }
         }
-        for (deadline, _) in self.spi_scheduled.iter().flatten() {
-            let until = u64::from(self.tick_pending).saturating_add(deadline.saturating_sub(self.cycles));
-            budget = budget.min(until.clamp(1, u64::from(MAX_TICK_DEFER)) as u32);
-        }
-        if let Some(deadline) = self.periph.lcd_cam.i80_until {
-            let until = u64::from(self.tick_pending).saturating_add(deadline.saturating_sub(self.cycles));
-            budget = budget.min(until.clamp(1, u64::from(MAX_TICK_DEFER)) as u32);
-        }
-        // the idle time that ends a UHCI packet
-        let u = &self.periph.uhci_rx;
-        if u.open {
-            let until = u64::from(self.tick_pending).saturating_add(u.last_cycle.saturating_add(u.idle_cycles).saturating_sub(self.cycles));
-            budget = budget.min(until.clamp(1, u64::from(cap)) as u32);
-        }
-        if let Some(deadline) = self.board.next_deadline() {
-            let until_deadline = u64::from(self.tick_pending)
-                .saturating_add(deadline.saturating_sub(self.cycles))
-                .clamp(1, u64::from(cap));
-            budget = budget.min(until_deadline as u32);
-        }
-        self.tick_budget = budget;
+        self.event_in = until.max(1);
+        self.tick_budget = self.event_in.min(u64::from(cap)) as u32;
     }
 
     /// Deliver the deferred cycles to the device models now.

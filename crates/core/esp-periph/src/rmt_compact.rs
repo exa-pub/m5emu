@@ -74,17 +74,10 @@ impl Device for RmtCompact {
     fn tick(&mut self, cycles: u64) {
         self.rmt.tick(cycles)
     }
-    /// A channel mid-transmission raises TX_END/TX_THR from its own symbol clock: while one
-    /// runs, time may only be skipped one symbol at a time (the shortest WS2812 symbol is
-    /// 0.4 µs; 32 cycles is under that at any RMT divider the led_strip driver uses).
     fn has_deadline(&self) -> bool {
         true
     }
     fn next_deadline(&self) -> Option<u64> {
-        Some(if self.rmt.is_running() {
-            32
-        } else {
-            u64::MAX
-        })
+        self.rmt.next_deadline()
     }
 }

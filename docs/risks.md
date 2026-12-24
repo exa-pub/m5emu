@@ -27,9 +27,10 @@ and code comments cite them; a risk that is closed leaves the list, and its numb
 - **R10** JIT edges: code-page versions are u32 and wrap; pc 1 marks an empty slot; the RISC-V
   parity test runs without interrupts.
 - **R12** Lazy device time needs every deadline to be early enough. That a device's time is additive
-  is checked (boards: `crates/m5emu/src/board_props.rs`; registers: `lazy_device_time_changes_nothing`
-  of each SoC); a deadline that is late shows only in the eager lockstep of the nightly job, on one
-  image per SoC, and on the ESP32 and S3 active DMA moves in steps of up to 256 cycles.
+  and none acts late is checked by random register writes (`crates/soc/tests/register_fuzz.rs`; for
+  boards `crates/m5emu/src/board_props.rs`). What needs a driver or radio shows only in the
+  nightly's eager lockstep, on one image per SoC. Active DMA of the ESP32 and S3 moves in steps
+  of up to 512 cycles.
 - **R15** Text messages of a page queue without bound until the run loop drains them (uploads are
   bounded); a flushed code cache keeps its pages.
 - **R16** The P4 and S31 crates depend on the C5 and C6 crates for shared IP; the world depends on

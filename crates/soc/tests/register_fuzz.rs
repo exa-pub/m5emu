@@ -109,3 +109,59 @@ fn lazy_time_is_eager_time<B: emu_core::Bus>(make: impl Fn() -> B, windows: &[(u
     }
     assert!(wrong.is_empty(), "{} seeds:\n{}", wrong.len(), wrong.iter().map(|w| w.chars().take(900).collect::<String>()).collect::<Vec<_>>().join("\n"));
 }
+
+/// The writes that arm a comparator of the SYSTIMER at `base`, once or periodically, with its interrupt.
+#[allow(dead_code)]
+fn systimer_alarm(base: u32, r: &mut Rng) -> Vec<(u32, u32)> {
+    let (t, ticks, periodic) = (r.below(3) as u32, 1 + r.below(400) as u32, r.below(2) as u32);
+    // CONF (both units and every comparator on), UNIT0 to 0 through its LOAD, INT_CLR and INT_ENA,
+    // the target and its CONF, COMPn_LOAD
+    vec![(base, 0x6700_0000), (base + 0x0c, 0), (base + 0x10, 0), (base + 0x5c, 1), (base + 0x6c, 7), (base + 0x64, 7),
+         (base + 0x1c + 8 * t, 0), (base + 0x20 + 8 * t, ticks), (base + 0x34 + 4 * t, periodic << 30 | ticks), (base + 0x50 + 4 * t, 1)]
+}
+/// The same for timer 0 of the ESP32's timer group at `base`.
+#[allow(dead_code)]
+fn timg_alarm(base: u32, r: &mut Rng) -> Vec<(u32, u32)> {
+    // LOAD (0) and the alarm, INT_CLR and INT_ENA; CONFIG: EN, INCREASE, AUTORELOAD, DIVIDER, ALARM_EN
+    vec![(base + 0x18, 0), (base + 0x1c, 0), (base + 0x20, 1), (base + 0x10, 1 + r.below(400) as u32), (base + 0x14, 0), (base + 0xa4, 0xf), (base + 0x98, 1),
+         (base, 3 << 30 | (r.below(2) as u32) << 29 | (2 + r.below(4) as u32) << 13 | 1 << 10)]
+}
+
+/// No device acts before the deadline the bus names: the same two buses, looked at after every round
+/// through `sources` (the interrupt sources, which reading does not deliver time for), so that an
+/// interrupt that comes later lazily shows. `alarm` arms a timer (random writes hardly ever do, with
+/// its interrupt on), which the traffic then disturbs or not. `event` is the bus's next device event, where it cuts
+/// rounds (`SocBus::next_event`): it must not depend on when time was last delivered.
+#[allow(dead_code)]
+fn no_deadline_is_late<B: emu_core::Bus>(make: impl Fn() -> B, windows: &[(u32, u32)], alarm: impl Fn(&mut Rng) -> Vec<(u32, u32)>, sources: impl Fn(&B) -> [u32; 4], event: impl Fn(&B) -> Option<u64>) {
+    let first = env_or("M5EMU_REGFUZZ_FIRST", 0);
+    let mut wrong = Vec::new();
+    'seeds: for seed in first..first + env_or("M5EMU_REGFUZZ_LAZY_SEEDS", 48) {
+        let mut lazy = make();
+        std::env::set_var("M5EMU_EAGER_DEVICES", "1");
+        let mut eager = make();
+        std::env::remove_var("M5EMU_EAGER_DEVICES");
+        let mut r = Rng(seed ^ 0xdead);
+        let blocks: Vec<u32> = (0..2).map(|_| address(&mut r, windows) & !0xfff).collect();
+        let mut log = Vec::new();
+        for _ in 0..60 {
+            let mut writes = if r.below(2) == 0 { alarm(&mut r) } else { Vec::new() };
+            for _ in 0..1 + r.below(8) { writes.push((blocks[r.below(2) as usize] + r.below(0x40) as u32 * 4, value(&mut r))); }
+            for (a, v) in writes {
+                log.push(format!("write {a:#010x} {v:#x}"));
+                let _ = (lazy.write32(a, v), eager.write32(a, v));
+            }
+            for i in 0..[1, 20, 200, 1500][r.below(4) as usize] {
+                let round = 1 + r.below(64) as u32;
+                (lazy.tick(round), eager.tick(round));
+                let (x, y, m, n) = (sources(&lazy), sources(&eager), event(&lazy), event(&eager));
+                if x != y || m != n {
+                    wrong.push(format!("seed {seed}: round {i}: sources {x:x?} lazily, {y:x?} eagerly, next event in {m:?} and {n:?}, after {}", log.iter().rev().take(24).rev().cloned().collect::<Vec<_>>().join(", ")));
+                    continue 'seeds;
+                }
+            }
+            log.push("rounds".into());
+        }
+    }
+    assert!(wrong.is_empty(), "{} seeds:\n{}", wrong.len(), wrong.iter().map(|w| w.chars().take(1200).collect::<String>()).collect::<Vec<_>>().join("\n"));
+}

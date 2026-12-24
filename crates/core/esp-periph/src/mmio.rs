@@ -82,8 +82,8 @@ pub trait Dispatch {
     /// domain gained. Configured optional devices tick first; static devices follow table order.
     /// Advance clocked devices and report whether any device interrupt source changed.
     fn tick(&mut self, cycles: u64) -> bool;
-    /// CPU cycles until the earliest timer deadline (conservative by one device tick), or
-    /// `u32::MAX` when nothing is armed.
+    /// CPU cycles until the earliest timer deadline, or `u32::MAX` when nothing is armed. It is exact:
+    /// asked later, it names the same moment.
     fn cycles_until_deadline(&self) -> u32;
     /// `cycles_until_deadline` as it will read once `pending` more CPU cycles have been
     /// delivered, before any deadline: what a bus that defers device time
@@ -367,24 +367,14 @@ macro_rules! device_set {
                 irq_changed
             }
             #[inline$(($hint))?]
-            fn cycles_until_deadline(&self) -> u32 {
-                let mut best = u64::MAX;
-                $( if !(false $(|| stringify!($alias) == "alias")?) && $crate::Device::has_deadline(&self.$($f)+) {
-                    if let Some(t) = $crate::Device::next_deadline(&self.$($f)+) {
-                        let div = $crate::__divider(&Self::CLOCKS, match $crate::Device::clock(&self.$($f)+) { Some(c) => c, None => $crate::__ClockDomain::Cpu });
-                        best = best.min(t.saturating_sub(1).saturating_mul(div));
-                    }
-                } )*
-                best.min(u32::MAX as u64) as u32
-            }
+            fn cycles_until_deadline(&self) -> u32 { $crate::Dispatch::cycles_until_deadline_after(self, 0) }
             fn cycles_until_deadline_after(&self, pending: u64) -> u32 {
                 let mut best = u64::MAX;
                 $( if !(false $(|| stringify!($alias) == "alias")?) && $crate::Device::has_deadline(&self.$($f)+) {
                     if let Some(t) = $crate::Device::next_deadline(&self.$($f)+) {
                         let div = $crate::__divider(&Self::CLOCKS, match $crate::Device::clock(&self.$($f)+) { Some(c) => c, None => $crate::__ClockDomain::Cpu });
-                        let total = self.$clk.cycles();
-                        let gone = (total + pending) / div - total / div;
-                        best = best.min(t.saturating_sub(gone).saturating_sub(1).saturating_mul(div));
+                        // tick t of the device's clock from now, which is into its present tick already
+                        best = best.min(t.saturating_mul(div).saturating_sub(self.$clk.cycles() % div).saturating_sub(pending));
                     }
                 } )*
                 best.min(u32::MAX as u64) as u32

@@ -64,7 +64,8 @@ their turn. `--fast` drops only the pacing.
 - **Lazy device time.** A bus collects the cycles and hands them to its devices only when one
   could act: at the next deadline they named, before a register access, after a host edit
   (`esp_soc::devtime`). This is exact as long as every device's time is additive and no deadline
-  is late; `M5EMU_EAGER_DEVICES=1` delivers every round to check it.
+  is late; `M5EMU_EAGER_DEVICES=1` delivers every round to check it. A round of the cores ends at a
+  device's next event (`SocBus::next_event`), never where time merely gets delivered.
 - **Costs.** The CPU prices control flow, and cache models in front of flash and PSRAM price loads,
   stores and (S3) instruction fetch; `--timing ideal` makes every instruction one cycle.
 - **Exact shortcuts.** One core may run several quanta while the others idle, and busy rounds may
