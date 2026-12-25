@@ -629,7 +629,7 @@ device_set! { Peripherals; clock: (clock) CPU_HZ, [(ClockDomain::Systimer, 15), 
     0x1e "MCPWM0" optional (mcpwm[0]) => [SRC_PWM0];
     0x2c "MCPWM1" optional (mcpwm[1]) => [SRC_PWM1];
     0xc2 "INTERRUPT" (intmatrix) => [];
-    0x04 "GPIO" (gpio) => [SRC_GPIO];
+    0x04 "GPIO" (gpio) => [SRC_GPIO, SRC_GPIO + 1];                      // GPIO, GPIO_NMI
     0x08 "RTC" (rtc) => [];
     0x07 "EFUSE" (efuse) => [];
     0xc0 "SYSTEM" (system) => [SRC_FROM_CPU0, SRC_FROM_CPU0 + 1, SRC_FROM_CPU0 + 2, SRC_FROM_CPU0 + 3];
@@ -810,6 +810,9 @@ impl Peripherals {
         if addr == PERIPH_BASE + 0xc0020 {
             for (group, bit) in [17, 20].iter().enumerate() { if v & (1 << bit) != 0 { self.mcpwm[group] = Mcpwm::new(160 + group as u32 * 6, 9); } }
         }
+        // SYSTEM_CORE_1_CONTROL_0.CONTROL_CORE_1_RESETING: a core that runs starts again also when
+        // the bit is cleared at once (esp-hal's `start_app_core`)
+        if addr == PERIPH_BASE + 0xc0000 && v & (1 << 2) != 0 { self.rtc.app_reset = true; }
         let fx = mmio::write32(self, addr, v);
         if addr == PERIPH_BASE + 0x8120 || addr == PERIPH_BASE + 0xc0020 || (PERIPH_BASE + 0x39000..PERIPH_BASE + 0x3a000).contains(&addr) { self.route_usb_phy(); }
         if (PERIPH_BASE + 0x4154 + 4 * SIG_USB_OTG_IDDIG as u32..=PERIPH_BASE + 0x4154 + 4 * SIG_USB_SRP_BVALID as u32).contains(&addr) { self.usb_otg.set_session(&self.gpio); }

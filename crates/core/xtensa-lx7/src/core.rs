@@ -92,6 +92,14 @@ impl emu_core::Core for Cpu {
         for i in 0..16 { s += &format!("a{:<2}={:08x} ", i, c.get_ar(i)); if i % 8 == 7 { s += "\n"; } }
         s
     }
+    fn attach_debugger(&mut self) { self.debugger = true; }
+    /// `break 1, 14` with the operation in a2 and the parameter in a3, as Espressif's OpenOCD has it
+    /// (https://github.com/espressif/openocd-esp32/blob/213f34c1676111fd44c6b0dbdf9c67f1344b4ed3/src/target/espressif/esp_xtensa_semihosting.c).
+    fn semihosting_request<B: emu_core::Bus>(&self, bus: &mut B) -> Option<(u32, u32)> {
+        let i = crate::decode::decode(self.pc, bus.fetch(self.pc).ok()?);
+        (i.op == crate::decode::Op::Break && (i.imm, i.imm2) == (1, 14)).then(|| (self.get_ar(2), self.get_ar(3)))
+    }
+    fn semihosting_return(&mut self, result: u32) { self.set_ar(2, result); self.pc = self.pc.wrapping_add(3); }
     fn probe_args<B: emu_core::Bus>(&self, bus: &mut B) -> String { format!("a2={:#x} a3={:#x} a4={:#x}", self.arg(bus, 0), self.arg(bus, 1), self.arg(bus, 2)) }
     fn return_address<B: emu_core::Bus>(&self, bus: &mut B) -> u32 { (self.get_ar(self.frame_base(bus)) & 0x3fff_ffff) | (self.pc & 0xc000_0000) }
 }
@@ -111,6 +119,29 @@ impl Cpu {
 mod tests {
     use emu_core::{Bus, ControlEventKind, Core, Fault, FlatRam, StepKind, TlbOperation, Trap};
     use crate::state::{exc, sr, TIMER_INTERRUPT};
+
+    /// A debugger halts the core at `break` without an exception, `break 1, 14` alone is a
+    /// semihosting request, and DCRSET shows firmware that OCD is on.
+    #[test]
+    fn a_debugger_halts_break_and_answers_semihosting() {
+        let base = 0x4037_0000;
+        let mut ram = FlatRam::new(base, 64);
+        // rer a4, a5; break 1, 14; break 1, 15
+        ram.mem[..9].copy_from_slice(&[0x40, 0x65, 0x40, 0xe0, 0x41, 0x00, 0xf0, 0x41, 0x00]);
+        let mut cpu = crate::Cpu::new(0);
+        cpu.pc = base; cpu.set_ar(2, 0x15); cpu.set_ar(3, 0x1234); cpu.set_ar(4, 9); cpu.set_ar(5, 0x10_200c);
+        cpu.step(&mut ram);
+        assert_eq!(cpu.get_ar(4), 0, "no debugger");
+        Core::attach_debugger(&mut cpu);
+        cpu.pc = base;
+        let (_, trap) = cpu.run(&mut ram, 8);
+        assert_eq!((cpu.get_ar(4), trap, cpu.pc, cpu.debugcause), (1, Some(Trap::Debug(base + 3)), base + 3, 0));
+        assert_eq!(cpu.semihosting_request(&mut ram), Some((0x15, 0x1234)));
+        cpu.semihosting_return(7);
+        assert_eq!((cpu.pc, cpu.get_ar(2)), (base + 6, 7));
+        let (_, trap) = cpu.run(&mut ram, 8);
+        assert_eq!((trap, cpu.semihosting_request(&mut ram)), (Some(Trap::Debug(base + 6)), None));
+    }
 
     #[test]
     fn offchip_lines_preserve_core_interrupts_and_track_levels() {

@@ -16,3 +16,6 @@ fn no_device_acts_later_than_with_eager_time() {
     no_deadline_is_late(|| esp32c6::bus::SocBus::new(4 << 20, [0; 6]), &[(0x6000_0000, 0x600D_0000)],
                         |r| systimer_alarm(0x6000_a000, r), |b| esp_periph::mmio::Dispatch::source_status(&b.periph), |_| None);
 }
+
+#[test]
+fn firmware_sees_an_attached_debugger() { debugger_is_seen::<esp32c6::C6>(esp32c6::bus::SocBus::new(4 << 20, [0; 6])); }

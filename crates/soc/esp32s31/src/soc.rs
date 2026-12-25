@@ -26,6 +26,7 @@ impl Soc for S31 {
     /// The second-stage bootloader sits at 0x2000, as on the P4 (the xiaozhi images have it there).
     const BOOTLOADER_OFFSET: usize = 0x2000;
     const ROM_ELF: &'static str = "esp32s31_rev0_rom.elf";
+    const DEBUG_MODE_REGS: &'static [u32] = &[0x2d00_2064, 0x2d00_20ec];
     const CPU_HZ: u64 = periph::CPU_HZ;
     const CORES: usize = 2;
     const IDLE_CHUNK: u64 = 64;
@@ -93,6 +94,9 @@ impl esp_soc::SocBus for SocBus {
         let lcd = self.periph.lcd_deadline(self.dtime.pending()).map(|c| c.max(1));
         timer.into_iter().chain(board).chain(lcd).min()
     }
+    fn core_resets(&self) -> u32 { u32::from(self.periph.lp.core1_pulse) << 1 }
+    fn core_resets_taken(&mut self) { self.periph.lp.core1_pulse = false; }
+    fn core_restarts(&mut self, i: usize) { self.periph.clic[i].reset(); }
     fn irq_dirty(&mut self) -> &mut bool { &mut self.irq_dirty }
     fn refresh_irq(&mut self) -> bool { self.periph.refresh_lines(); true }
     fn misc(&mut self) -> &mut Misc { &mut self.periph.misc }
@@ -129,15 +133,18 @@ impl esp_soc::SocBus for SocBus {
         let p = &mut self.periph;
         p.efuse = old.efuse;
         p.misc.log_unknown = old.misc.log_unknown;
-        // the LP domain (blocks from 0x2070_0000) keeps its registers through a digital reset
-        p.misc.generic = old.misc.generic.into_iter().filter(|&(block, _)| block >= 0x700).collect();
+        // the LP domain (blocks from 0x2070_0000) keeps its registers through a digital reset, not
+        // through a power-on
+        if cause != esp_periph::RST_POWERON {
+            p.misc.generic = old.misc.generic.into_iter().filter(|&(block, _)| block >= 0x700).collect();
+            p.lp = old.lp;
+            p.pmu = old.pmu;
+            p.ana_mst = old.ana_mst;
+        }
         p.usb.connected = old.usb.connected;
-        p.lp = old.lp;
-        if cause != esp_periph::RST_POWERON { p.pmu = old.pmu; }
         p.pmu.digital_reset();
         p.rng.continue_from(&old.rng);
         p.wifi_mac.mac.air = old.wifi_mac.mac.air.surviving_reboot(); p.wifi_mac.mac.log = old.wifi_mac.mac.log;
-        p.ana_mst = old.ana_mst;
         p.lp.sw_reset = false;
         p.lp.wdt = esp32c6::periph::LpSys::new_wdt();        // the watchdog disarmed by the reset
         p.lp.reset_cause = cause;

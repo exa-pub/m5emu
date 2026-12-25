@@ -130,9 +130,12 @@ fn contradictions_in_the_data_are_refused() {
     bad("wiring.bus = [{ id = \"spi\", kind = \"spi\", sclk = 11, mosi = 12 }]\nwiring.part = [{ id = \"sd\", chip = \"sdcard\", bus = \"spi\", cs = 13 }, { id = \"lcd\", chip = \"st7789\", panel = \"ST7789\", bus = \"spi\", cs = 13, dc = 14 }]", "parts sd and lcd: one `cs` on bus spi");
     bad(r#"wiring.key = [{ id = "boot", expander = "io", input = 1 }]"#, "`pin` does not go with `expander`");
     bad(r#"wiring.key = [{ id = "boot", encoder = [3, 4], latch = true }]"#, "exclude each other");
+    bad(r#"wiring.wire = [[9, 10], [10, 11]]"#, "wire [10, 11]: pin 10 twice");
+    bad(r#"wiring.wire = [[9]]"#, "from a pin to another");
     bad(r#"wiring.input = [{ to = "gpio9", from = 3 }, { to = "gpio9", from = 4 }]"#, "input to \"gpio9\" twice");
     // members a part does not follow
     bad(r#"wiring.part = [{ id = "amp", chip = "ns4150b", supply = "gpio3" }]"#, "part amp: `supply`: ns4150b");
+    bad("wiring.bus = [{ id = \"i2s\", kind = \"i2s\", bclk = 11, ws = 12, dout = 13 }]\nwiring.part = [{ id = \"codec\", chip = \"es8311\", bus = \"i2c\", address = 0x18, i2s = \"i2s\", dout = 13 }, { id = \"pa\", chip = \"ns4150b\", after = \"codec\" }]", "part pa: ns4150b is off");
     bad(r#"wiring.part = [{ id = "rtc", int = 3 }]"#, "part rtc: `int`");
     bad(r#"wiring.part = [{ id = "rtc", variant = "bm8563b" }]"#, "`variant`");
     bad(r#"wiring.part = [{ id = "rtc", address = 0x80 }]"#, "0x08 to 0x77");
@@ -318,6 +321,48 @@ fn an_amplifier_s_lines_never_reset_the_codec() {
     assert_eq!(play(&mut board), 1000, "full duty is on");
 }
 
+/// A codec's analog supply silences it both ways and leaves it its registers; its supply takes both.
+#[test]
+fn an_analog_supply_silences_a_codec_that_goes_on_answering() {
+    let run = |member: &str| {
+        let text = AMP_TOML.replacen("din = 11 },\n  { id = \"amp\"", &format!("din = 11, {member} = \"gpio7\" }},\n  {{ id = \"amp\""), 1);
+        assert!(text.contains(member));
+        let family: &'static Family = Box::leak(Box::new(Family::parse(&text).unwrap()));
+        let mut board = build(&family.devices[0], &[]).unwrap();
+        let mut codec = board.i2c_devices().into_iter().find(|d| d.1 == 0x18).unwrap().2;
+        // GPIO 5 is the amplifier's enable
+        board.lines.out_enable |= 1 << 7 | 1 << 5;
+        board.lines.out_level |= 1 << 7 | 1 << 5;
+        board.refresh();
+        // power up, DAC and ADC on, both volumes 0 dB
+        for (r, v) in [(0x00, 0x80), (0x01, 0x3f), (0x0d, 0x01), (0x0e, 0x02), (0x12, 0x00), (0x14, 0x10), (0x32, 0xbf), (0x17, 0xbf)] {
+            assert!(codec.start(false));
+            codec.write(r);
+            codec.write(v);
+            codec.stop();
+        }
+        let heard = |board: &mut crate::Board| {
+            board.mic_input(16_000, &[8000; 64]);
+            let mut s = [1000i16, 1000];
+            board.i2s_output(10, 16_000, 2, &mut s);
+            (s[0] != 0, board.i2s_input(11, 16_000, 2, 16).is_some_and(|s| s.iter().any(|&s| s != 0)))
+        };
+        assert_eq!(heard(&mut board), (true, true), "{member} on");
+        board.lines.out_level &= !(1 << 7);
+        board.refresh();
+        let (off, answers) = (heard(&mut board), codec.start(false));
+        codec.stop();
+        board.lines.out_level |= 1 << 7;
+        board.refresh();
+        assert!(codec.start(false));
+        codec.write(0x32);
+        codec.start(true);
+        (off, answers, codec.read())
+    };
+    assert_eq!(run("analog_supply"), ((false, false), true, 0xbf));
+    assert_eq!(run("supply"), ((false, false), false, 0));
+}
+
 /// A line's pull holds it while nothing drives its pin, a model's enable switches its output, and
 /// the board's load is its base and every term.
 #[test]
@@ -351,4 +396,18 @@ fn a_part_without_its_clock_is_silent_on_the_board() {
     assert!(board.i2s_input(11, 16_000, 2, 4).is_some(), "no pins reported: taken as clocked");
     board.i2s_pins(&I2sPins { unit: 0, tx: false, side: I2sSide { pdm: false, slave: false, loopback: false, rate: 16_000, bck_hz: 512_000 }, clocks: Vec::new() });
     assert!(board.i2s_input(11, 16_000, 2, 4).is_none());
+}
+
+/// A DAC's output is on the pad `analog` names, and what firmware writes to it moves the pad.
+#[test]
+fn an_analog_output_drives_its_pad() {
+    let dac = "[[device]]\nid = \"a\"\nwiring.part = [{ id = \"dac\", chip = \"mcp4725\", bus = \"i2c\", address = 0x60 }]\nwiring.analog = [{ pin = 5, from = \"dac.vout\" }]";
+    let family: &'static Family = Box::leak(Box::new(Family::parse(&TOML.replacen("[[device]]\nid = \"a\"", dac, 1)).unwrap()));
+    let mut board = build(&family.devices[0], HOOKS).unwrap();
+    board.i2c_controllers = 1;
+    assert_eq!((board.analog_levels(), board.analog_changes()), (vec![(5, 1.65)], vec![(5, 1.65)]), "half scale at first");
+    let (_, _, mut chip) = board.i2c_devices().into_iter().find(|e| e.1 == 0x60).unwrap();
+    assert!(chip.start(false) && chip.write(0x04) && chip.write(0x00));
+    chip.stop();
+    assert_eq!((board.analog_changes(), board.analog_changes()), (vec![(5, 0.825)], vec![]));
 }

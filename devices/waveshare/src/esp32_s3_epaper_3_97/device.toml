@@ -70,6 +70,9 @@ address = 0x18
 i2s = "i2s"
 dout = 48
 din = 21
+# AVDD on ALDO1, PVDD and DVDD on the 3.3 V rail:
+# https://files.waveshare.com/wiki/ESP32-S3-ePaper-3.97/ESP32-S3_e-Paper-3.97-schematic.pdf
+analog_supply = "pmic.aldo1"
 
 [[device.wiring.part]]
 id = "rtc"

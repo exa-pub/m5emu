@@ -36,7 +36,7 @@ hears from the device), 10.0.2.101 takes everything, 10.0.2.102 echoes, and 10.0
 - Power save: the station's receiver is taken to be on all the time, whatever the firmware does to
   the radio.
 - Sensors from the world (`world ambient`, `pose`, `battery`): values are sampled every 50 ms while
-  they change; a microphone's sensitivity is taken as -26 dBFS at 94 dB SPL.
+  they change; a sound clips above 94 dB SPL, full scale for the host.
 - WiFi access point profiles ([world/ap-profiles.md](../../docs/world/ap-profiles.md)):
   - `openwrt-ath9k` runs what Linux v6.12 does, with the simplifications in
     [world/rate-control.md](../../docs/world/rate-control.md).

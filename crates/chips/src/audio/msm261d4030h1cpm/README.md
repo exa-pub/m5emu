@@ -10,10 +10,11 @@ Modelled in m5emu: [mod.rs](mod.rs).
   (m5emu does this for the SPM1423).
 - m5emu: modelled by the generic PDM microphone in [pdm_mic](../pdm_mic/mod.rs): a capture path in
   the channel SELECT picks, on while enabled; the SoC's I2S model does the decimation.
+  Sensitivity and noise are those of the MSM261D4030H1R (a guess), the level [audio/air.rs](../air.rs)'s.
 
 ## Known discrepancies
 
-- Which clock edge carries which channel and the sensitivity are not modelled.
+- Which clock edge carries which channel is not modelled.
 
 ## Correctness
 

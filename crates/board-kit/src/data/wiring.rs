@@ -227,6 +227,8 @@ pub struct DataWiring {
     #[snap(skip)] forced: Vec<Option<bool>>,
     /// the hooks' inputs: (hook, input, line)
     #[snap(skip)] pub(crate) hook_inputs: Vec<(usize, &'static str, CLine)>,
+    /// analog pads and the output that drives each
+    #[snap(skip)] analog: Vec<(u8, CLine)>,
     /// keys of a keyboard controller's matrix: (key, the chip's key input, row, column)
     #[snap(skip)] pub(crate) keypad: Vec<(&'static str, std::sync::Arc<dyn Fn(u8, u8, bool) + Send + Sync>, u8, u8)>,
     /// the display fitted has an IPS glass, as `inputs` was last told
@@ -249,6 +251,8 @@ pub struct RailLines {
     pub audio_in_reset: Vec<CLine>,
     pub audio_out: Vec<CLine>,
     pub audio_out_reset: Vec<CLine>,
+    pub audio_in_analog: Vec<CLine>,
+    pub audio_out_analog: Vec<CLine>,
     pub backlight: Option<CLine>,
     /// the backlight while no line says: full with a display, none without
     pub backlight_default: f64,
@@ -277,11 +281,11 @@ impl DataWiring {
         let mut w = DataWiring { forced: vec![None; named.len()], names: c.names().to_vec(), named, power: c.parts.power.clone(), expander: c.parts.expander.clone(), touch: c.parts.touch.clone(),
                                  rtc: c.parts.rtc.clone(), ints: Vec::new(), outs: Vec::new(), hooks, held, key_ids: c.keys.clone(), toggles: Vec::new(), hook_keys, latch, rails, outputs, enables, monitors,
                                  inputs, camera, ext, uart_supply: Vec::new(), coprocessor: None, seen: Default::default(), touch_int: Vec::new(), gates: Vec::new(), load, watched: 0,
-                                 hook_inputs: Vec::new(), keypad: Vec::new(), ips: std::sync::atomic::AtomicBool::new(true) };
+                                 hook_inputs: Vec::new(), analog: Vec::new(), keypad: Vec::new(), ips: std::sync::atomic::AtomicBool::new(true) };
         let mut lines: Vec<&CLine> = Vec::new();
         let r = &w.rails;
         lines.extend(r.powered.iter().chain(&r.panel_power).chain(&r.panel_reset).chain(&r.card_power).chain(&r.touch_reset).chain(&r.audio_in).chain(&r.audio_in_reset)
-            .chain(&r.audio_out).chain(&r.audio_out_reset).chain(&r.backlight));
+            .chain(&r.audio_out).chain(&r.audio_out_reset).chain(&r.audio_in_analog).chain(&r.audio_out_analog).chain(&r.backlight));
         lines.extend(w.outputs.iter().map(|o| &o.1));
         lines.extend(w.enables.iter().map(|e| &e.1));
         lines.extend(w.inputs.iter().map(|i| &i.1));
@@ -299,6 +303,8 @@ impl DataWiring {
         (self.ints, self.outs, self.uart_supply, self.coprocessor, self.touch_int, self.gates) = (ints, outs, uart_supply, coprocessor, touch_int, gates);
         self
     }
+    /// The analog pads chips of the board drive.
+    pub(crate) fn with_analog(mut self, analog: Vec<(u8, CLine)>) -> Self { self.analog = analog; self }
     fn seen(&self) -> Lines { self.seen.lock().unwrap().clone() }
     /// The hooks' inputs and the keys of keyboard controllers.
     pub(crate) fn with_hooks(mut self, hook_inputs: Vec<(usize, &'static str, CLine)>, keypad: Vec<(&'static str, std::sync::Arc<dyn Fn(u8, u8, bool) + Send + Sync>, u8, u8)>) -> Self {
@@ -403,6 +409,8 @@ impl Wiring for DataWiring {
             touch_reset: !none(&r.touch_reset),
             audio_in_power: all(&r.audio_in) && none(&r.audio_in_reset),
             audio_out_power: all(&r.audio_out) && none(&r.audio_out_reset),
+            audio_in_analog: all(&r.audio_in_analog),
+            audio_out_analog: all(&r.audio_out_analog),
             backlight: r.backlight.as_ref().map_or(r.backlight_default, |l| self.value(l, lines)),
             outputs: self.outputs.iter().map(|(n, l)| (*n, self.value(l, lines))).collect(),
         }
@@ -461,6 +469,9 @@ impl Wiring for DataWiring {
         if self.latch.contains(&id) { return true; }
         if let Some((_, f, row, col)) = self.keypad.iter().find(|k| k.0 == id) { f(*row, *col, down); return true; }
         match self.hook_keys.iter().find(|k| k.0 == id) { Some(&(_, h)) => self.hooks[h].key(id, down), None => false }
+    }
+    fn analog(&self) -> Vec<(u8, f32)> {
+        self.analog.iter().filter_map(|(pin, l)| match self.out(l.src.as_ref()?)? { Out::Mv(mv) => Some((*pin, mv as f32 / 1000.0)), _ => None }).collect()
     }
     fn ext_lines(&self) -> Vec<(u8, bool)> {
         let seen = self.seen();

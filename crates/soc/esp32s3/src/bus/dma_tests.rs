@@ -60,6 +60,20 @@ fn finite_i2s_work_can_read_a_nonempty_ring() {
     assert_eq!(bus.periph.i2s0.pcm, [0x1234, 0, 0x1234, 0], "both slots of two frames");
 }
 
+/// esp-hal leaves OUT_AUTO_WRBACK off, checks the owner and starts the same list again.
+#[test]
+fn crypto_descriptors_keep_their_owner_without_auto_writeback() {
+    for writeback in [false, true] {
+        let mut bus = bus_with_out(7, 64, 0);
+        bus.write32(DESC, 1 << 31 | 1 << 30 | 64 << 12 | 64).unwrap();
+        bus.periph.gdma.out[0].conf0 = u32::from(writeback) << 2;
+        bus.periph.gdma.out[0].conf1 = 1 << 12;
+        bus.periph.sha.block_num = 1;
+        bus.sha_dma_step();
+        assert_eq!((bus.periph.sha.blocks, bus.read32(DESC).unwrap() >> 31), (1, u32::from(!writeback)));
+    }
+}
+
 #[test]
 fn crypto_cycles_do_not_hash_or_encrypt_partial_input() {
     for peripheral in [6, 7] {
@@ -712,4 +726,18 @@ fn camera_sees_its_frames_only_through_the_pins_the_matrix_routes() {
     let DvpSeen::Data(Some(lut)) = dvp_seen(&gpio, &dvp) else { panic!("a table") };
     assert_eq!(lut[0b0000_0001], 0b1100_0010);
     assert_eq!(lut[0b1000_0000], 0b0100_0000);
+}
+
+/// A receive list that ended exactly with the data shows nothing until more data arrives.
+#[test]
+fn data_after_the_end_of_a_receive_list_raises_dscr_empty() {
+    let mut bus = SocBus::new(1024, 1024, [0; 6]);
+    arm_aes_input(&mut bus, 8, 0);
+    bus.periph.gdma.inp[0].peri_sel = 3;
+    assert!(bus.scatter_dma_in(0, &[7; 8], Some(8), false).is_ok());
+    let r = bus.periph.gdma.inp[0];
+    assert_eq!((r.running, r.int_raw), (false, 0b11), "IN_DONE and IN_SUC_EOF");
+    let ch = bus.periph.gdma.in_channel_for(3).expect("still the I2S's channel");
+    assert!(bus.scatter_dma_in(ch, &[7; 8], Some(8), false).is_err());
+    assert_eq!(bus.periph.gdma.inp[0].int_raw, 0b1_0011, "IN_DSCR_EMPTY");
 }

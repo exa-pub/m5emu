@@ -20,6 +20,7 @@ use std::io::{Seek, SeekFrom, Write};
 /// straight on the line (the board's `speaker` pin) hears its mean level instead
 /// (`I2s::tx_line_levels`, `PinSpeaker::line`).
 pub fn i2s_transmit(i2s: &mut esp_periph::I2s, bytes: &[u8], pin: Option<u8>, board: &mut dyn BoardModel, speaker: &mut crate::pinaudio::PinSpeaker, now: u64) {
+    i2s.brought(bytes.len() as u32 / i2s.bytes_per_frame.max(1));
     if pin.is_some() && pin == speaker.pin {
         let levels = i2s.tx_line_levels(bytes);
         i2s.frames_out += levels.len() as u64;

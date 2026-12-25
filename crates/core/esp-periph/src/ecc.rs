@@ -21,6 +21,8 @@ pub struct EccLayout {
     pub stride: u32,
 }
 pub const ECC_C6: EccLayout = EccLayout { key_bits: 1, mod_base: None, mode: (5, 7), verified: 8, stride: 0x20 };
+/// The P4 before revision 3; from then on it has the C5's
+/// ([ecc_mult_reg.h](https://github.com/espressif/esp-idf/blob/bd705822bf0032c862422c999a8ef7d89bdff617/components/soc/esp32p4/register/hw_ver3/soc/ecc_mult_reg.h#L64-L204)).
 pub const ECC_P4: EccLayout = EccLayout { key_bits: 1, mod_base: Some(3), mode: (4, 0xf), verified: 29, stride: 0x20 };
 pub const ECC_C5: EccLayout = EccLayout { key_bits: 2, mod_base: Some(4), mode: (5, 0xf), verified: 29, stride: 0x30 };
 
@@ -135,6 +137,7 @@ pub struct Ecc { layout: EccLayout, conf: u32, int_raw: bool, int_ena: bool, mem
 
 impl Ecc {
     pub fn new(layout: EccLayout) -> Self { Ecc { layout, conf: if layout.mod_base.is_none() { 1 << 31 } else { 0 }, int_raw: false, int_ena: false, mem: vec![0; 6 * 12], ram: RegRam::new() } }
+    pub fn reset(&mut self) { *self = Ecc::new(self.layout); }
     fn words(&self) -> usize { (self.layout.stride / 4) as usize }
     fn get(&self, i: usize, words: usize) -> N { let s = self.words(); self.mem[i * s..i * s + words].to_vec() }
     /// A result into operand memory `i`, the rest of which reads zero.

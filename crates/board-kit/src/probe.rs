@@ -158,6 +158,8 @@ fn observe(b: &mut Board, soc: &mut SocView) -> BTreeMap<String, Value> {
     o.insert("rails.touch_reset".into(), json!(r.touch_reset));
     o.insert("rails.audio_in_power".into(), json!(r.audio_in_power));
     o.insert("rails.audio_out_power".into(), json!(r.audio_out_power));
+    o.insert("rails.audio_in_analog".into(), json!(r.audio_in_analog));
+    o.insert("rails.audio_out_analog".into(), json!(r.audio_out_analog));
     o.insert("rails.backlight".into(), round(r.backlight));
     o.insert("rails.outputs".into(), json!(r.outputs.iter().map(|(n, v)| json!([n, round(*v)])).collect::<Vec<_>>()));
     o.insert("powered".into(), json!(BoardModel::powered(b)));

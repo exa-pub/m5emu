@@ -15,7 +15,7 @@
 //! (`BOARD_STEP`) and at every read of GPIO_IN, and the next deadline of theirs bounds device
 //! time. A Wi-Fi co-processor on the SD host (`esp_soc::coproc`) runs in turns with this machine.
 
-use crate::periph::{Peripherals, CLIC_BASE, CLIC_END, PERIPH_BASE, PERIPH_END, TCP_BASE, TCP_END};
+use crate::periph::{Peripherals, CLIC_BASE, CLIC_END, CLINT_BASE, CLINT_END, PERIPH_BASE, PERIPH_END, TCP_BASE, TCP_END};
 use emu_core::bus::{FastMem, TlbEntry};
 use emu_core::pagemap::PageMap;
 use riscv_rv32::bus::{Bus, Fault};
@@ -73,8 +73,8 @@ pub struct SocBus {
     /// a co-processor on the board (`attach_coprocessor`), its enable pin, and when it next runs
     pub coproc: Option<(Box<dyn esp_soc::coproc::Coprocessor>, u8)>,
     coproc_next_ns: u64,
-    /// the level of its enable last seen, where the board drives it (`coproc::BOARD_ENABLE`)
-    coproc_board_enable: bool,
+    /// the level of its enable last seen
+    coproc_enable: bool,
     /// the board's chips run in emulated time (`BoardModel::uses_gpio_edges`)
     board_edges: bool,
     /// the PWM signals the pins carry as the board last heard of them, and the board's speaker on
@@ -136,7 +136,7 @@ impl SocBus {
             flash: vec![0xff; flash_size], psram: vec![0; psram_size],
             flash_mmu: vec![0; MMU_ENTRIES], psram_mmu: vec![0; MMU_ENTRIES], flash_mmu_index: 0, psram_mmu_index: 0,
             periph: Peripherals::new(mac, rev), board: Box::new(esp_soc::NoBoard), core: 0,
-            cycles: 0, last_fault: None, irq_dirty: true, lines_stale: true, gpio_events: None, debug: Default::default(), pc_hist: None, rev, coproc: None, coproc_next_ns: 0, coproc_board_enable: true, board_edges: false, pwm: esp_soc::board::PwmPins::new(crate::periph::P4Gpio::PINS, crate::periph::CPU_HZ), board_at: 0,
+            cycles: 0, last_fault: None, irq_dirty: true, lines_stale: true, gpio_events: None, debug: Default::default(), pc_hist: None, rev, coproc: None, coproc_next_ns: 0, coproc_enable: true, board_edges: false, pwm: esp_soc::board::PwmPins::new(crate::periph::P4Gpio::PINS, crate::periph::CPU_HZ), board_at: 0,
             pages: PageMap::new(&[0; 7]), dtime: Default::default(), cpu_clock: esp_soc::cpu_clock::CpuClock::new(crate::periph::CPU_HZ), i2s_loop: Default::default(),
         }.with_pages()
     }
@@ -204,7 +204,7 @@ impl SocBus {
         // the LP I2C controller reaches the same chips, where its pads are theirs: a third
         // endpoint of each (every chip has its pins, so a controller reaches only its own bus)
         for (bus, address, device) in self.board.i2c_devices() { if bus == 0 { self.periph.lp_i2c.attach(address, device); } }
-        self.irq_dirty |= { let (up, down) = self.board.board_pulls(); self.periph.gpio.set_board_pulls(up, down) };
+        self.irq_dirty |= { let (up, down) = self.board.board_pulls(); self.periph.gpio.set_board_pulls(up, down) | self.periph.gpio.set_board_wires(self.board.board_wires()) };
         for (pin, level) in self.board.input_levels() { self.irq_dirty |= self.periph.gpio.set_input(pin, level); }
     }
 
@@ -236,7 +236,7 @@ impl SocBus {
     #[inline]
     fn is_periph(addr: u32) -> bool {
         ((PERIPH_BASE..PERIPH_END).contains(&addr) && !(LP_ROM_LOW..LP_RAM_HIGH).contains(&addr))
-            || (CLIC_BASE..CLIC_END).contains(&addr) || (TCP_BASE..TCP_END).contains(&addr)
+            || (CLIC_BASE..CLIC_END).contains(&addr) || (CLINT_BASE..CLINT_END).contains(&addr) || (TCP_BASE..TCP_END).contains(&addr)
     }
 
     /// A register read: the devices see their time first, and their next deadline follows what
@@ -354,8 +354,9 @@ impl SocBus {
         if self.board_edges && matches!(a, 0x500E_003C | 0x500E_0040) { self.irq_dirty |= esp_soc::gpio::deliver_board_inputs(&mut *self.board, &mut self.periph.gpio, &mut self.gpio_events, self.cycles); }
         let w = match a {
             CLIC_BASE..=0x2080_1FFF => self.periph.clic[self.core].read(a - CLIC_BASE),
+            CLINT_BASE..=0x2001_FFFF => self.periph.clint[self.core ^ (a >> 16 & 1) as usize].read(a & 0xffff),
             0x3FF1_0000..=0x3FF1_FFFF => self.periph.cache.read(a - 0x3FF1_0000),
-            TCP_BASE..=0x3FF1_FFFF => self.periph.tcp.read(a - TCP_BASE),
+            TCP_BASE..=0x3FF1_FFFF => { let v = self.periph.tcp.read(a - TCP_BASE); self.periph.misc.with_debugger(a, v) }
             0x5008_C37C => self.flash_mmu[self.flash_mmu_index as usize % MMU_ENTRIES],
             0x5008_C380 => self.flash_mmu_index,
             0x5008_E37C => self.psram_mmu[self.psram_mmu_index as usize % MMU_ENTRIES],
@@ -374,6 +375,7 @@ impl SocBus {
         };
         match a {
             CLIC_BASE..=0x2080_1FFF => self.periph.clic[self.core].write(a - CLIC_BASE, v),
+            CLINT_BASE..=0x2001_FFFF => self.periph.clint[self.core ^ (a >> 16 & 1) as usize].write(a & 0xffff, v),
             0x3FF1_0000..=0x3FF1_FFFF => self.periph.cache.write(a - 0x3FF1_0000, v),
             TCP_BASE..=0x3FF1_FFFF => self.periph.tcp.write(a - TCP_BASE, v),
             0x5008_C37C => { let i = self.flash_mmu_index as usize % MMU_ENTRIES; if self.flash_mmu[i] != v & 0x3fff { self.flash_mmu[i] = v & 0x3fff; self.mmu_changed(); } }
@@ -381,6 +383,7 @@ impl SocBus {
             0x5008_E37C => { let i = self.psram_mmu_index as usize % MMU_ENTRIES; if self.psram_mmu[i] != v & 0x3fff { self.psram_mmu[i] = v & 0x3fff; self.mmu_changed(); } }
             0x5008_E380 => self.psram_mmu_index = v & 0x3ff,
             _ => {
+                let old_enable = self.periph.gpio.enable;
                 self.periph.write32(a, v);
                 // HP_SYS_CLKRST_ROOT_CLK_CTRL0, LP_AONCLKRST_HP_CLK_CTRL: the CPU clock
                 if matches!(a, 0x500e_6004 | 0x5011_1040) { self.refresh_cpu_clock(); }
@@ -399,7 +402,8 @@ impl SocBus {
                 if self.periph.aes.dma_pending { self.aes_dma_step(); }
                 if self.periph.dsi.out.is_some() { self.send_dsi(); }
                 if self.periph.dma2d.pending() || self.periph.ppa.pending() { self.run_dma2d(); }
-                if !self.periph.gpio.changes.is_empty() { self.deliver_gpio_output(); }
+                // a pad that starts or stops being driven low changes no level, but the board sees it
+                if !self.periph.gpio.changes.is_empty() || old_enable != self.periph.gpio.enable { self.deliver_gpio_output(); }
                 self.spi2_step();
             }
         }
@@ -427,12 +431,15 @@ impl SocBus {
         self.pwm.speaker.gpio(self.cycles, &g.changes);
         self.board.gpio_output_at(self.cycles, &g.changes, g.enable, g.out);
         // the co-processor's enable: pulled up on the board, so high unless driven low
+        // (`coproc::BOARD_ENABLE` is no pin)
         if let Some((cp, pin)) = &mut self.coproc {
-            if g.changes.iter().any(|&(p, _)| p == *pin) {
-                let bit = 1u64 << *pin;
+            let level = |bit: u64| g.enable & bit == 0 || g.out & bit != 0;
+            let high = 1u64.checked_shl(*pin as u32).map(level);
+            if let Some(high) = high.filter(|&h| h != self.coproc_enable) {
+                self.coproc_enable = high;
                 let ns = (self.cycles as u128 * 1_000_000_000 / crate::periph::CPU_HZ as u128) as u64;
                 cp.run_until_ns(ns);
-                cp.set_enable(g.enable & bit == 0 || g.out & bit != 0);
+                cp.set_enable(high);
             }
         }
         g.changes.clear();
@@ -447,7 +454,7 @@ impl SocBus {
         if let Some(s) = self.periph.sdmmc.cards.get_mut(slot as usize) { *s = Some(card); }
         self.coproc = Some((cp, enable_pin));
         // the chip starts enabled; a board that holds it off from power-on says so now
-        self.coproc_board_enable = true;
+        self.coproc_enable = true;
         self.follow_board_enable();
     }
 
@@ -456,11 +463,21 @@ impl SocBus {
     fn follow_board_enable(&mut self) {
         let Some((cp, esp_soc::coproc::BOARD_ENABLE)) = &mut self.coproc else { return };
         let Some(level) = self.board.coprocessor_enable() else { return };
-        if level == self.coproc_board_enable { return; }
-        self.coproc_board_enable = level;
+        if level == self.coproc_enable { return; }
+        self.coproc_enable = level;
         let ns = (self.cycles as u128 * 1_000_000_000 / crate::periph::CPU_HZ as u128) as u64;
         cp.run_until_ns(ns);
         cp.set_enable(level);
+    }
+
+    /// The co-processor restarts now, by a pulse on its enable from outside this chip.
+    pub(crate) fn pulse_coprocessor(&mut self) -> Result<(), String> {
+        let ns = (self.cycles as u128 * 1_000_000_000 / crate::periph::CPU_HZ as u128) as u64;
+        match (&mut self.coproc, self.board.coprocessor()) {
+            (Some((cp, _)), _) => { cp.run_until_ns(ns); cp.pulse_enable() }
+            (None, Some(w)) => Err(format!("the board's {} has no firmware (--coprocessor FILE)", w.soc)),
+            (None, None) => Err("this device has no co-processor".into()),
+        }
     }
 
     /// The co-processor runs in turns with this chip, `COPROC_SLICE_NS` at a time.
@@ -642,9 +659,7 @@ impl SocBus {
         } else {
             self.board.spi_transfer(2, &transfer.tx, transfer.rx_len)
         };
-        // in full duplex the host hears its own MOSI when the matrix takes MISO from that pad
-        let looped = transfer.full_duplex && transfer.mosi && transfer.rx_len > 0 && self.periph.gpio.loops(54, 55);
-        let rx = if looped { transfer.tx[transfer.pre_len.min(transfer.tx.len())..].to_vec() } else { rx };
+        let rx = transfer.heard(&self.periph.gpio, 54, 55, rx);
         // DMA_RX_ENA: the received bytes go into the AXI DMA's list
         if transfer.dma_rx && transfer.rx_len > 0 {
             let mut g = std::mem::take(&mut self.periph.axi_dma.dma.inner.gdma);

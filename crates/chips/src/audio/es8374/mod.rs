@@ -20,7 +20,7 @@
 //! write 0x80 again, so a second enable stays silent here); the mono line out (0x1A), the
 //! PLL, the ALC and the D2SE PGA (0x21 bit 2) are stored but not modelled; register access
 //! auto-increments.
-use super::{AudioChip, Framing, Path, Port, Regs, Src};
+use super::{AudioChip, Framing, Mic, Path, Port, Regs, Src};
 use esp_periph::i2c::I2cDevice;
 
 pub const ADDRESS: u8 = 0x10;
@@ -56,6 +56,8 @@ impl AudioChip for Es8374 {
         let db = (r.get(0x22) & 0x0F) as f32 * 3.0 - r.get(0x25) as f32 * 0.5;
         Path { on, muted: false, gain_db: [db, db], route: [Src::Left, Src::Left], port: self.port(0x10) }
     }
+    /// **Guess**: the datasheet's field for the full-scale input is empty (p. 7).
+    fn microphone(&self) -> Mic { Mic::on_adc(0.0) }
     fn set_reset(&mut self, asserted: bool) { if asserted { self.regs.reset(); } }
 }
 

@@ -19,7 +19,7 @@ use esp_periph::mac_time::MacTimeBlock;
 use esp_periph::{device_set, mmio, Device, DeviceSet, Dispatch, Misc, RegRam, WriteEffect, NO_SOURCE};
 use esp_periph::{Aes, Rsa, Sha, Efuse, Gpio, GpSpi, Ledc, LedcLayout, Rng, SpiMem, Systimer, TimerGroup, Uart, UartLayout, uart::UartPads, UsbSerialJtag};
 use esp_periph::{RST_POWERON, RST_SW_CPU, RST_SW_SYS};
-use esp32c5::periph::{Clic, SpiMemC5};
+use esp32c5::periph::{Clic, Clint, SpiMemC5};
 
 /// The model counts in cycles of a 320 MHz CPU clock (`Kconfig.cpu`: 240 or 320 MHz; ESP-IDF's
 /// default for the S31 is the higher one).
@@ -30,6 +30,11 @@ pub const PERIPH_END: u32 = 0x2082_0000;
 /// registers at 0x1080_1000).
 pub const CLIC_BASE: u32 = 0x1080_0000;
 pub const CLIC_END: u32 = 0x1080_2000;
+/// The CLINT of the core making the access, and at +0x1_0000 the other core's, as on the P4
+/// (esp-pacs `CLINT`, `CLINT_OTHER_CORE`:
+/// <https://github.com/esp-rs/esp-pacs/blob/13ec0a8/esp32s31/src/lib.rs>).
+pub const CLINT_BASE: u32 = 0x1000_0000;
+pub const CLINT_END: u32 = 0x1002_0000;
 
 /// Interrupt sources: the order of `INTERRUPT_CORE0_*_INT_MAP_REG` (`interrupt_core0_reg.h`,
 /// `include/soc/interrupts.h`). Only the first 128 can be raised by a model (the shared
@@ -150,12 +155,12 @@ impl Device for ClkRst {
 /// The RTC watchdog (`esp_periph::rwdt`) is the RTC_WDT block (0x10_1000, `lp_wdt_reg.h`). Each
 /// block has its own storage.
 #[derive(emu_snap::Snap)]
-pub struct LpAon { pub rams: [RegRam; 4], pub reset_cause: u32, pub sw_reset: bool, pub slow_ticks: u64, pub time_latch: u64, pub wdt: esp_periph::rwdt::Rwdt,
+pub struct LpAon { pub rams: [RegRam; 4], pub reset_cause: u32, pub sw_reset: bool, /** HPCORE1_SW_RESET was written */ pub core1_pulse: bool, pub slow_ticks: u64, pub time_latch: u64, pub wdt: esp_periph::rwdt::Rwdt,
                    /// the LP timer's alarms
                    pub alarms: esp_periph::pmu::LpAlarms }
 impl Default for LpAon { fn default() -> Self { Self::new() } }
 impl LpAon {
-    pub fn new() -> Self { LpAon { rams: Default::default(), reset_cause: RST_POWERON, sw_reset: false, slow_ticks: 0, time_latch: 0, wdt: esp32c6::periph::LpSys::new_wdt(), alarms: Default::default() } }
+    pub fn new() -> Self { LpAon { rams: Default::default(), reset_cause: RST_POWERON, sw_reset: false, core1_pulse: false, slow_ticks: 0, time_latch: 0, wdt: esp32c6::periph::LpSys::new_wdt(), alarms: Default::default() } }
     /// Advance the RTC counter, its alarms and the watchdog by slow-clock ticks.
     pub fn tick_slow(&mut self, ticks: u64, asleep: bool) {
         self.slow_ticks += ticks;
@@ -191,8 +196,9 @@ impl Device for LpAon {
             o if (RTC_TIMER..=RTC_TIMER + 0x44).contains(&o) && self.alarms.write(o - RTC_TIMER, v, self.slow_ticks) => {}
             0x0008 if v & 2 != 0 => { self.reset_cause = RST_SW_SYS; self.sw_reset = true; self.ram_mut(off).write(off, v & !2); }
             // HPCORE0_RESET_CTRL.HPCORE0_SW_RESET: how `esp_restart` and a panic end. Core 0's restarts
-            // the chip here, peripherals included; core 1's does nothing, as it is stalled by then.
+            // the chip here, peripherals included; HPCORE1_RESET_CTRL.HPCORE1_SW_RESET that core alone.
             0x103c if v & 1 << 20 != 0 => { if !self.sw_reset { self.reset_cause = RST_SW_CPU; self.sw_reset = true; } self.ram_mut(off).fallback_write(off, v & !(1 << 20)); }
+            0x1040 => { self.core1_pulse |= v & 1 << 20 != 0; self.ram_mut(off).fallback_write(off, v & !(1 << 20)); }
             o if o == RTC_TIMER + 0x10 => { if v & (1 << 27) != 0 { self.time_latch = self.slow_ticks; } self.ram_mut(off).write(off, v); }
             o if (RTC_WDT..=RTC_WDT + 0x18).contains(&o) => { self.wdt.write(o - RTC_WDT, v); }
             o if o == RTC_WDT + 0x30 => if v & (1 << 31) != 0 { self.wdt.int_raw = false; },   // LP_WDT_INT_CLR
@@ -260,9 +266,6 @@ impl S31Gpio {
             0x34 => 0x20, 0x38 => 0x24, 0x3c => 0x28, 0x40 => 0x2c, 0x44 => 0x30, 0x48 => 0x34,
             0x64 => 0x3c, 0x68 => 0x40,
             0x74 | 0x78 | 0x7c => off - 0x74 + 0x44, 0x80 | 0x84 | 0x88 => off - 0x80 + 0x50,     // STATUS, W1TS, W1TC
-            // GPIO_INT_0 and GPIO_INT_01: what INTR0 (INT_ENA bit 0) reports; ESP-IDF v6.1 uses no other
-            // (`gpio_ll_intr_enable_on_core`), and GPIO_INTR1..3 are not modelled
-            0xa4 => 0x5c, 0xb4 => 0x68,
             0xf4..=0x1b4 => off - 0xf4 + 0x74,
             0x2f4..=0x6f0 => off - 0x2f4 + 0x154,
             0xaf4..=0xbb4 => off - 0xaf4 + 0x554,
@@ -283,6 +286,9 @@ impl Default for S31Gpio { fn default() -> Self { Self::new() } }
 impl Device for S31Gpio {
     fn read(&mut self, off: u32) -> u32 {
         match off {
+            // GPIO_INT_n, and GPIO_INT_n1 with the pads above 31
+            0xa4..=0xb0 => self.g.interrupt_status((off as usize - 0xa4) / 4) as u32,
+            0xb4..=0xc0 => (self.g.interrupt_status((off as usize - 0xb4) / 4) >> 32) as u32,
             // the pin and output-select registers of all 62 pins (`pin[63]`, `func_out_sel_cfg[63]`)
             0x1b8..=0x1ec => self.g.pin_config(((off - 0xf4) / 4) as u8),
             0xbb8..=0xbec => self.g.func_out_sel.get(((off - 0xaf4) / 4) as usize).copied().unwrap_or(0x100),
@@ -291,13 +297,14 @@ impl Device for S31Gpio {
     }
     fn write(&mut self, off: u32, v: u32) -> WriteEffect {
         match off {
+            0xa4..=0xc0 => {}
             0x1b8..=0x1ec => self.g.set_pin_config(((off - 0xf4) / 4) as u8, v),
             0xbb8..=0xbec => self.g.set_out_sel(((off - 0xaf4) / 4) as u8, v),
             _ => match Self::map(off) { Some(o) => self.g.write(o, v), None => self.ram.fallback_write(off, v) },
         }
         WriteEffect::NONE
     }
-    fn irq_sources(&self) -> u64 { self.g.irq() as u64 }
+    fn irq_sources(&self) -> u64 { Device::irq_sources(&self.g) }
 }
 
 /// I2S0/1 (0x2038_7000, `register/soc/i2s_reg.h`): the S3's model (`esp_periph::I2s`), whose
@@ -622,6 +629,7 @@ pub struct Peripherals {
     /// the temperature sensor (`TSENS`, 0x2081_8000), the P4's block
     pub tsens: esp_periph::sar_adc::Tsens,
     pub clic: [Clic; 2],
+    pub clint: [Clint; 2],
     pub cache: Cache,
     /// trace, bus monitor, memory monitors (0x2D00_0000..0x2D00_5000)
     pub debug_blocks: RegRam,
@@ -669,7 +677,7 @@ device_set! { Peripherals; inline always; clock: (clock) CPU_HZ, [(ClockDomain::
     0x580 "TIMG0" (timg[0]) => [src::TG0_T0, src::TG0_T0 + 1, src::TG0_T0 + 2];
     0x581 "TIMG1" (timg[1]) => [src::TG1_T0, src::TG1_T0 + 1, src::TG1_T0 + 2];
     0x582 "IO_MUX" (io_mux) => [];
-    0x583 "GPIO" (gpio_s31) => [src::GPIO];
+    0x583 "GPIO" (gpio_s31) => [src::GPIO, src::GPIO + 1, src::GPIO + 2, src::GPIO + 3];
     0x585 "INTMTX" (intmtx) => [];
     0x586 "HP_SYS" (hp_sys) => [src::FROM_CPU0, src::FROM_CPU0 + 1, src::FROM_CPU0 + 2, src::FROM_CPU0 + 3];
     0x587 "HP_SYS_CLKRST" (clkrst) => [];
@@ -682,7 +690,11 @@ device_set! { Peripherals; inline always; clock: (clock) CPU_HZ, [(ClockDomain::
     0x801 "RTC_WDT" alias (lp) delta 0x10_1000 => [];
     0x813 "LP_I2C_ANA_MST" (ana_mst) => [];
     0x818 "TSENS" (tsens) => [];
-    0x814 "TRNG" (rng) => [];
+    // SW_CRC_RANDOM_DATA and its synchronized copy, which ESP-IDF reads (`WDEV_RND_REG`), and the
+    // conditioned output SW_RANDOM_DATA; the block's other registers read back. SW_DATA_VALID
+    // stays 0: its health tests and the request for a conditioned word are not modelled.
+    0x814 "TRNG" (rng) @ 0x44..=0x4b => [];
+    0x814 "TRNG_SW" alias (rng) @ 0x3c..=0x3f => [];
     0x815 "ADC" (adc) => [];
     0x715 "EFUSE" (efuse) => [];
 }
@@ -695,7 +707,8 @@ impl DeviceSet for Peripherals {
     fn misc_mut(&mut self) -> &mut Misc { &mut self.misc }
     fn pre_access(&mut self, block: u32, off: u32, write: bool) {
         if block == 0x583 && !write && matches!(off, 0x64 | 0x68) { self.show_signals(); }                   // GPIO_IN, IN1
- if block == 0x814 { self.rng.now = self.clock.cycles() as u32; } }
+        if block == 0x814 { self.rng.now = self.clock.cycles() as u32; }
+    }
 }
 
 /// The PCNTs' inputs: `PCNT0_SIG_CH0_IN0_IDX` and on, by channel and then by unit.
@@ -714,7 +727,7 @@ impl Peripherals {
             flash0: SpiMemC5(SpiMem::new(false)), flash1: SpiMemC5(SpiMem::new(true)),
             psram0: SpiMemC5(SpiMem::new(false)), psram1: SpiMemC5(SpiMem { psram_mr: esp_periph::spi_mem::MR_S31, ..SpiMem::new(true) }),
             spi2: GpSpi::new(), spi3: GpSpi::new(), axi_dma: esp32c5::periph::AxiDma::new(), lcd_cam: S31LcdCam::new(), adc: S31Adc::default(), rmt: esp_periph::Rmt::new(CPU_HZ), sdmmc: esp_periph::sdmmc::Sdmmc::new(), ledc: [Self::ledc(0), Self::ledc(1)], aes: Aes::new(), sha: Sha::new(), rsa: Rsa::new(), ecc: esp_periph::ecc::Ecc::new(esp_periph::ecc::ECC_C5), intmtx: IntMatrix::new(), hp_sys: HpSys::new(), clkrst: ClkRst::new(), lp: LpAon::new(), pmu: esp_periph::pmu::Pmu::new(esp_periph::pmu::PMU_S31), pau: esp_periph::regdma::Pau::new(esp_periph::regdma::PAU_C5), pmu_events: 0, rng: Rng::new(), ana_mst: esp32c6::periph::AnaMst::new(),
-            clic: [Clic::new(3), Clic::new(3)], cache: Cache::new(), debug_blocks: RegRam::new(),
+            clic: [Clic::new(3), Clic::new(3)], clint: Default::default(), cache: Cache::new(), debug_blocks: RegRam::new(),
             misc: Misc::new(), spi_exec: false, clock: Self::new_clock(), last_status: [0; 4],
         }
     }
@@ -849,6 +862,7 @@ impl Peripherals {
         }
         if mmio::write32(self, addr, v).contains(WriteEffect::SPI_EXEC) { self.spi_exec = true; }
         if addr == 0x2058_7148 { self.ledc_clocks(v); }
+        if addr == 0x2058_70BC { self.rmt.set_hp_clock(v); }     // RMT_CTRL0
         if (0x2058_7114..=0x2058_711c).contains(&addr) { self.timer_group_clocks(); }
         // HP_SYS_CLKRST_I2Sn_{RX,TX}_CTRL0 and _DIV_CTRL0 (0xE8..0xF4 for I2S0, 0xFC..0x108 for I2S1,
         // `hp_sys_clkrst_reg.h`): clock enable [0], source [2:1] (0 XTAL, 1 APLL, 2 RC_FAST, 3
@@ -981,7 +995,7 @@ impl Peripherals {
         let st = Dispatch::source_status(self);
         self.intmtx.status = st;
         let before = [self.clic[0].pending(), self.clic[1].pending()];
-        for core in 0..2 { let lines = self.intmtx.lines(core, &st); self.clic[core].set_lines(lines); }
+        for core in 0..2 { let lines = self.clint[core].lines(self.intmtx.lines(core, &st)); self.clic[core].set_lines(lines); }
         let changed = st != self.last_status || before != [self.clic[0].pending(), self.clic[1].pending()];
         self.last_status = st;
         changed
@@ -1010,6 +1024,17 @@ mod tests {
             assert_eq!((g.read(status), g.g.irq()), (1 << (pin % 32), true));
             g.write(clear, 1 << (pin % 32));
             assert_eq!((g.read(status), g.g.irq()), (0, false));
+        }
+    }
+    /// INT_ENA's bits 13 to 16 pick GPIO_INT_0 to 3, a source each; esp-hal gives core 1 the second.
+    #[test]
+    fn a_pins_enable_bit_picks_the_interrupt() {
+        let mut g = S31Gpio::new();
+        g.g.set_input(40, true);
+        for n in 0..4 {
+            g.write(0xf4 + 4 * 40, 1 << (13 + n) | 5 << 7);         // high level
+            assert_eq!(g.irq_sources(), 1 << n);
+            for m in 0..4 { assert_eq!((g.read(0xa4 + 4 * m), g.read(0xb4 + 4 * m)), (0, if m == n { 1 << 8 } else { 0 })); }
         }
     }
     #[test]

@@ -65,7 +65,7 @@ fn iq_estimate_is_done_while_started() {
 
 /// A beacon from the access point lands in the ring the way `wDev_ProcessRxSucData` reads it:
 /// 14-bit size and length fields, the 92-byte control header with the frame's length at byte 84,
-/// the frame and its FCS, the receive event, and the last-descriptor address split over +0x08C
+/// the frame, the receive event, and the last-descriptor address split over +0x08C
 /// and +0xC70.
 #[test]
 fn a_beacon_fills_the_next_rx_descriptor() {
@@ -85,13 +85,13 @@ fn a_beacon_fills_the_next_rx_descriptor() {
     assert_eq!(dw0 & 0x3fff, 1700, "the size field is untouched");
     assert_eq!(dw0 >> 30, 3, "has_data, and the owner bit stays");
     let sig_len = m.bus.read32(b0 + 84).unwrap() & 0x3fff;
-    assert_eq!(total, 92 + sig_len, "header + frame + FCS");
+    assert_eq!(total, 92 + (sig_len - 4).next_multiple_of(4), "header + frame, in whole words; the FCS only counts in sig_len");
     assert_eq!(m.bus.read8(b0 + 88).unwrap(), 0, "receive state: good");
     assert_eq!(m.bus.read32(b0).unwrap() >> 28 & 3, 1, "a group frame matches filter 0 only");
     assert_eq!(m.bus.read16(b0 + 92).unwrap(), 0x0080, "frame control: a beacon");
     let frame: Vec<u8> = (0..sig_len - 4).map(|i| m.bus.read8(b0 + 92 + i).unwrap()).collect();
     assert!(frame.windows(8).any(|w| w == b"esp32sim"), "with the SSID in it");
-    assert_eq!(m.bus.read32(b0 + 92 + sig_len - 4).unwrap(), world::wifi::fcs(&frame), "the FCS follows");
+    assert_eq!(m.bus.read32(b0 + total).unwrap(), 0, "nothing is written behind the frame");
 
     assert_eq!(m.bus.read32(MAC + 0xc48).unwrap(), EVENT_RX);
     assert_eq!(Device::irq_sources(&m.bus.periph.wifi_mac), 1, "the MAC's interrupt source is up");

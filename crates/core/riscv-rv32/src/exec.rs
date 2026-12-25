@@ -58,7 +58,7 @@ pub fn step_outcome<B: Bus>(cpu: &mut Cpu, bus: &mut B) -> StepOutcome {
             cpu.waiting = false;
             if cpu.mie_enabled() {
                 cpu.insn_count += 1; cpu.cycle_count += 1;
-                let id = if cpu.clic { line & 0xfff } else { line };
+                let id = line & if cpu.clic { 0xfff } else { 31 };
                 cpu.trap(0x8000_0000 | id, 0, pc);
                 if cpu.clic {
                     cpu.mil = (line >> 16) as u8;
@@ -336,6 +336,7 @@ pub fn exec_insn<B: Bus>(cpu: &mut Cpu, bus: &mut B, i: &Insn, pc: u32) -> Resul
         }
 
         Ecall => { cpu.trap(exc::ECALL_M, 0, pc); return Err(Trap::Exception(exc::ECALL_M)); }
+        Ebreak if cpu.debugger => { cpu.pc = pc; return Err(Trap::Debug(pc)); }
         Ebreak => { cpu.trap(exc::BREAKPOINT, pc, pc); return Err(Trap::Ebreak(pc)); }
         Mret => { cpu.mret(); return Ok(()); }
         Wfi => { cpu.waiting = true; }

@@ -35,7 +35,14 @@ pub struct I2c {
     cur: Option<usize>,
     pins: Option<(u8, u8)>,
     expect_addr: bool,
-    nack: bool,
+    /// The acknowledge last received for a byte written: true = ACK, None since a reset. The later
+    /// chips' SR.RESP_REC reads 1 after an ACK, though their TRMs say "0: ACK; 1: NACK": esp-hal
+    /// takes a completed transfer with the bit clear for a NACK of its last byte, on every chip but
+    /// the classic ESP32 (`check_errors`,
+    /// <https://github.com/esp-rs/esp-hal/blob/e985953ba69e9c3f10d237aa27df217d6da9bc7b/esp-hal/src/i2c/master/low_level/mod.rs#L1002>),
+    /// and works on the chips. After a NACK it is taken to be 0. The classic ESP32's ACK_REC is
+    /// the bit as received (TRM register 21.3), 0 after an ACK.
+    pub acked: Option<bool>,
     pub log: bool,
     pub transactions: u64,
     /// Bus time (`with_bus_time`): the source clock of SCL in Hz, or 0 for a controller whose
@@ -43,10 +50,13 @@ pub struct I2c {
     sclk_hz: u64,
     /// SCL periods the command list now running takes, counted by `run`
     periods: u64,
-    /// A command list on the wire: 16 MHz ticks until it completes, and what then becomes
-    /// visible (the interrupt bits it raises, the command registers with their done bits)
-    busy: Option<(u64, u32, [u32; 8])>,
+    /// The command list on the wire, in 16 MHz ticks
+    busy: Option<Busy>,
 }
+
+/// A command list on the wire: ticks until it completes, and what then becomes visible.
+#[derive(emu_snap::Snap)]
+struct Busy { left: u64, raise: u32, cmd: [u32; 8], acked: Option<bool> }
 
 /// Ticks per second of the clock a timed controller counts its bus time in (`ClockDomain::Systimer`,
 /// 16 MHz on every SoC that has one).
@@ -54,7 +64,7 @@ const TIME_BASE_HZ: u64 = 16_000_000;
 
 impl I2c {
     pub fn new() -> Self {
-        I2c { regs: RegRam::new(), tx: VecDeque::new(), rx: VecDeque::new(), int_raw: 0, int_ena: 0, cmd: [0; 8], devices: Vec::new(), cur: None, pins: None, expect_addr: false, nack: false,
+        I2c { regs: RegRam::new(), tx: VecDeque::new(), rx: VecDeque::new(), int_raw: 0, int_ena: 0, cmd: [0; 8], devices: Vec::new(), cur: None, pins: None, expect_addr: false, acked: None,
               log: false, transactions: 0, sclk_hz: 0, periods: 0, busy: None }
     }
     /// A controller whose command list takes the time it takes on the wire: its SCL clock is
@@ -76,8 +86,9 @@ impl I2c {
     /// A command list is still on the wire.
     pub fn busy(&self) -> bool { self.busy.is_some() }
     fn complete(&mut self) {
-        if let Some((_, raise, cmd)) = self.busy.take() {
+        if let Some(Busy { raise, cmd, acked, .. }) = self.busy.take() {
             self.int_raw |= raise;
+            self.acked = acked;
             for (c, done) in self.cmd.iter_mut().zip(cmd) { *c |= done & (1 << 31); }
         }
     }
@@ -112,7 +123,7 @@ impl I2c {
 
     pub fn read(&mut self, off: u32) -> u32 {
         match off {
-            0x08 => (self.nack as u32) | (self.busy.is_some() as u32) << 4 | ((self.rx.len() as u32 & 0x3f) << 8) | ((self.tx.len() as u32 & 0x3f) << 18),   // SR: resp_rec, bus_busy, rxfifo_cnt, txfifo_cnt
+            0x08 => ((self.acked == Some(true)) as u32) | (self.busy.is_some() as u32) << 4 | ((self.rx.len() as u32 & 0x3f) << 8) | ((self.tx.len() as u32 & 0x3f) << 18),   // SR: resp_rec, bus_busy, rxfifo_cnt, txfifo_cnt
             0x14 => ((self.rx.len() as u32 & 0x1f) << 5) | ((self.tx.len() as u32 & 0x1f) << 15),                        // FIFO_ST: waddr = count, raddr = 0
             0x1c => self.rx.pop_front().unwrap_or(0) as u32,
             0x20 => self.int_raw,
@@ -142,17 +153,16 @@ impl I2c {
         if self.sclk_hz == 0 { self.run(); return; }
         // a start while the previous list is on the wire is taken to follow it
         self.complete();
-        let (raw, cmd) = (self.int_raw, self.cmd);
+        let (raw, cmd, acked) = (self.int_raw, self.cmd, self.acked);
         self.periods = 0;
         self.run();
-        let busy = (self.bus_ticks(), self.int_raw & !raw, self.cmd);
-        self.int_raw = raw;
+        let busy = Busy { left: self.bus_ticks(), raise: self.int_raw & !raw, cmd: self.cmd, acked: self.acked };
+        (self.int_raw, self.acked) = (raw, acked);
         for (c, old) in self.cmd.iter_mut().zip(cmd) { *c = (*c & !(1 << 31)) | (old & (1 << 31)); }
         self.busy = Some(busy);
     }
 
     fn run(&mut self) {
-        self.nack = false;
         self.transactions += 1;
         for i in 0..8 {
             let c = self.cmd[i];
@@ -177,13 +187,14 @@ impl I2c {
                             if self.log { eprintln!("[i2c]   write {:#04x}", b); }
                             match self.cur { Some(k) => self.devices[k].1.write(b), None => false }
                         };
+                        self.acked = Some(ack);
                         if !ack && ack_check {
                             // the master raises NACK_INT and ends the transfer with a STOP, whose
                             // detection raises TRANS_COMPLETE_INT (ESP32-S3 TRM v1.8, 27.4.9
                             // `ack_check_en`, p. 994; 27.7 interrupts, p. 1015). IDF's i2c_master
                             // relies on that second interrupt to finish a read transaction a NACK
                             // cut short (`i2c_isr_receive_handler`, which clears `contains_read`).
-                            self.nack = true; self.int_raw |= INT_NACK | INT_TRANS_COMPLETE; self.cmd[i] |= 1 << 31;
+                            self.int_raw |= INT_NACK | INT_TRANS_COMPLETE; self.cmd[i] |= 1 << 31;
                             self.periods += 1;
                             if let Some(k) = self.cur.take() { self.devices[k].1.stop(); }
                             return;
@@ -236,13 +247,13 @@ impl Device for I2c {
     fn debug(&mut self, on: bool) { self.log = on; }
     fn clock(&self) -> Option<emu_core::ClockDomain> { (self.sclk_hz != 0).then_some(emu_core::ClockDomain::Systimer) }
     fn tick(&mut self, ticks: u64) {
-        if let Some((left, ..)) = &mut self.busy {
-            *left = left.saturating_sub(ticks);
-            if *left == 0 { self.complete(); }
+        if let Some(busy) = &mut self.busy {
+            busy.left = busy.left.saturating_sub(ticks);
+            if busy.left == 0 { self.complete(); }
         }
     }
     fn has_deadline(&self) -> bool { self.sclk_hz != 0 }
-    fn next_deadline(&self) -> Option<u64> { self.busy.as_ref().map(|b| b.0) }
+    fn next_deadline(&self) -> Option<u64> { self.busy.as_ref().map(|b| b.left) }
 }
 
 #[cfg(test)]
@@ -274,10 +285,30 @@ mod tests {
         assert_eq!(c.read(0x60) >> 31, 0, "the STOP is not done yet");
         Device::tick(&mut c, 4651);
         assert!(!c.irq());
+        assert_eq!(c.read(0x08) & 1, 0, "RESP_REC at reset");
         Device::tick(&mut c, 1);
         assert!(c.irq() && !c.busy() && c.read(0x08) & (1 << 4) == 0);
         assert_eq!(c.read(0x60) >> 31, 1, "the STOP is done");
+        assert_eq!(c.read(0x08) & 1, 1, "RESP_REC after an acknowledged transfer");
         assert_eq!(Device::next_deadline(&c), None);
+    }
+    /// esp-hal's `check_errors`: TRANS_COMPLETE with RESP_REC clear is a NACK, also of a byte whose
+    /// acknowledge the command list did not check.
+    #[test]
+    fn resp_rec_tells_the_last_acknowledge() {
+        let mut c = I2c::new();
+        start_write(&mut c);
+        assert_eq!((c.read(0x20) & INT_NACK, c.read(0x08) & 1), (INT_NACK, 0), "nobody at the address");
+        c.write(0x18, 1 << 13);                              // the bytes left in the FIFO
+        c.attach(0x38, Box::new(Ack));
+        start_write(&mut c);
+        assert_eq!(c.read(0x08) & 1, 1);
+        c.write(0x24, !0);
+        c.write(0x18, 1 << 13);
+        c.write(0x1c, 0x72);
+        c.write(0x5c, 1 << 11 | 1);
+        c.write(0x04, 1 << 5);
+        assert_eq!((c.read(0x20), c.read(0x08) & 1), (INT_TRANS_COMPLETE, 0));
     }
     #[test]
     fn without_bus_time_it_completes_at_once() {

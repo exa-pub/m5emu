@@ -210,14 +210,14 @@ impl<S: Soc> Machine<S> {
     }
 
     fn refresh_modeled_core_states(&mut self, on: &mut [bool; 4], trace: bool) -> Option<Stop> {
+        self.take_core_resets();
         for (i, state) in on.iter_mut().enumerate().take(S::CORES) {
             *state = match S::core_state(&self.bus, i) {
                 CoreState::Reset => { self.core_held[i] = true; false }
                 CoreState::Held => false,
                 CoreState::Running => {
                     if self.core_held[i] {
-                        self.core_held[i] = false;
-                        S::reset_core(&mut self.cores[i], i);
+                        self.release_core(i);
                         self.model_ready_at[i] = self.bus.cycles();
                         if trace { eprintln!("          ** core{} released from reset", i); }
                         let facts = LifecycleFacts { kind: LifecycleKind::CoreReset(i), chip: S::NAME, cores: S::CORES, cpu_hz: S::CPU_HZ };

@@ -98,7 +98,7 @@ Pins with more than one use, by the class of `scripts/pinshare.py` that explains
 | touch | cst816 | i2c | 0x15 |  |
 | rtc | pcf85063a | i2c | 0x51 |  |
 | imu | qmi8658 | i2c | 0x6b |  |
-| codec | es8311 | i2c | 0x18 |  |
+| codec | es8311 | i2c | 0x18 | analog supply pmic.aldo1 |
 | adc | es7210 | i2c | 0x40 | supply pmic.aldo1; echo reference: inputs 3 hear codec |
 | amp | ns4150b |  | after codec | enable `speaker` |
 | lcd | st7789 | spi | CS GPIO5 | reset gpio4, active low; backlight gpio6 |

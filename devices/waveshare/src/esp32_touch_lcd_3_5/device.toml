@@ -78,6 +78,9 @@ address = 0x18
 i2s = "i2s"
 dout = 12
 din = 34
+# AVDD on ALDO1, PVDD and DVDD on the 3.3 V rail:
+# https://files.waveshare.com/wiki/ESP32-Touch-LCD-3.5/ESP32-Touch-LCD-3.5_V1.2.pdf
+analog_supply = "pmic.aldo1"
 
 [[device.wiring.part]]
 id = "rtc"

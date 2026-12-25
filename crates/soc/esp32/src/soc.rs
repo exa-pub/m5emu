@@ -135,6 +135,8 @@ impl esp_soc::SocBus for SocBus {
     fn next_deadline(&self) -> Option<u64> { Some(SocBus::next_deadline(self)) }
     fn next_event(&self) -> Option<u64> { SocBus::next_event(self) }
     fn cpu_cycles_in(&self, time: u64) -> u64 { self.cpu_clock.cycles_in(time) }
+    fn core_resets(&self) -> u32 { u32::from(self.periph.rtc.app_reset) << 1 }
+    fn core_resets_taken(&mut self) { self.periph.rtc.app_reset = false; }
     fn irq_dirty(&mut self) -> &mut bool { &mut self.irq_dirty }
     fn refresh_irq(&mut self) -> bool {
         let dirty = self.periph.lines_dirty() || self.periph.intmatrix_dirty;
@@ -224,8 +226,9 @@ impl esp_soc::SocBus for SocBus {
         }
         p.misc.log_unknown = old.misc.log_unknown;
         for i in 0..2 { p.spi[i].jedec = old.spi[i].jedec; p.spi[i].status = old.spi[i].status; }
-        // the RTC domain: registers, the slow clock, host-set ADC values
-        p.rtc = old.rtc;
+        // the RTC domain (registers, the slow clock) survives all but a power-on; what the host set
+        // at the ADC's pads is outside the chip
+        if cause == RST_POWERON { p.rtc.adc_raw = old.rtc.adc_raw; p.rtc.log = old.rtc.log; } else { p.rtc = old.rtc; }
         p.rtc.sw_reset = false;
         p.rtc.set_reset_state(cause);
         p.rtc.reset_cause = RST_POWERON;

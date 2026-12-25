@@ -31,7 +31,7 @@ in the [catalog](../../../docs/catalog.md).
   the pixel clock. An always-out data phase on a GDMA descriptor ring (the HUB75 drivers) streams
   at the pixel clock in steps of at least 512 words, so its descriptor interrupts come up to a
   step late, and with the channel stopped the lines are taken to hold.
-- Not modelled: TWAI, SPI slaves, the ADC's DMA mode.
+- Not modelled: TWAI, touch, SPI slaves, the ADC's DMA mode.
 - GP-SPI: a transfer by DMA takes its clocks at an 80 MHz source, whichever is selected, with its data
   read at the start; one from the data registers ends at once.
 - PSRAM: the die answers only its own line mode's ID probe (quad read-ID 9Fh, octal
@@ -63,7 +63,7 @@ Evidence by [level](../../../CONTRIBUTING.md#evidence-levels); risks in
   `crates/m5emu/tests/snapshot.rs` at three points on the SenseCAP Watcher.
 - E5 (manual, nightly): its CPU against Espressif's QEMU, 10^6 instructions (`-cpu esp32s3`,
   and its FPU and PIE case by case), see [xtensa-lx7](../../core/xtensa-lx7/README.md#qemu-oracle).
-- E4: 328 proofs ran on it (313 with console checks, 279 with a golden picture). Blocks reached through a model (proofs): EFUSE 328, EXTMEM 328, GPIO 328, I2C_MST 328, INTERRUPT 328, IO_MUX 328, RTC 328, SHA 328, SPI0 328, SPI1 328, SYSTEM 328, SYSTIMER 328, TIMG0 328, UART0 328, UART1 328, USB_SERIAL_JTAG 328, WDEV 328, TIMG1 325, GDMA 309, FE 232, WIFI_MAC 232, WIFI_MAC2 229, I2S0 224, I2C0 206, LEDC 173, SPI3 135, SPI2 127, I2C1 114, I2S1 94, LCD_CAM 85, RMT 83, SDMMC 44, USB_WRAP 25, 0x60031000 24, USB_OTG 24, AES 10, 0x60042000 1, RSA 1, UART2 1. Blocks without a model (register RAM): APB_CTRL 328, APB_SARADC 328, ASSIST_DEBUG 328, BB 328, FE 328, FE2 328, NRX 328, SENSITIVE 328, BT 232, UHCI0 11. Recorded by `scripts/regress.py --coverage` ([coverage](../../../docs/coverage.json)).
+- E4: 330 proofs ran on it (315 with console checks, 281 with a golden picture). Blocks reached through a model (proofs): EFUSE 330, EXTMEM 330, GPIO 330, I2C_MST 330, INTERRUPT 330, IO_MUX 330, RTC 330, SHA 330, SPI0 330, SPI1 330, SYSTEM 330, SYSTIMER 330, TIMG0 330, UART0 330, UART1 330, USB_SERIAL_JTAG 330, WDEV 330, TIMG1 327, GDMA 311, FE 233, WIFI_MAC 233, WIFI_MAC2 230, I2S0 226, I2C0 208, LEDC 173, SPI3 135, SPI2 129, I2C1 114, I2S1 94, LCD_CAM 85, RMT 83, SDMMC 44, USB_WRAP 25, 0x60031000 24, USB_OTG 24, AES 10, 0x60042000 1, RSA 1, UART2 1. Blocks without a model (register RAM): APB_CTRL 330, APB_SARADC 330, ASSIST_DEBUG 330, BB 330, FE 330, FE2 330, NRX 330, SENSITIVE 330, BT 233, UHCI0 11. Recorded by `scripts/regress.py --coverage` ([coverage](../../../docs/coverage.json)).
 - E3: 207 unit and integration tests: the bus (`src/bus/tests.rs`), GDMA (`dma_tests.rs`,
   registers cited), cache, machine, pins, timers; the register truth test (`tests/regtruth.rs`):
   2436 registers its models handle against the esp-pacs SVD with ESP-IDF's access types

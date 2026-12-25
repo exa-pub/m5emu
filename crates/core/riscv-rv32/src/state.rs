@@ -75,6 +75,10 @@ pub const MISA_RV32IMAFC: u32 = 0x4000_1125;
 /// interrupt's level, as the 8-bit value the CLIC compares (`clicintctl` with the bits below
 /// NLBITS read as ones), in bits 23:16.
 pub fn clic_irq(id: u32, level: u8, shv: bool) -> u32 { (id & 0xfff) | (shv as u32) << 12 | (level as u32) << 16 }
+/// A core-local interrupt (the CLINT's) presented to a hart without a CLIC: the hart takes it when
+/// its bit in `mie` is set, where the interrupt controller has gated the others already.
+pub fn local_irq(id: u32) -> u32 { LOCAL_IRQ | id }
+const LOCAL_IRQ: u32 = 1 << 31;
 
 #[derive(emu_snap::Snap)]
 #[snap(after_load = "Cpu::forget_code")]
@@ -149,6 +153,9 @@ pub struct Cpu {
     pub ext_ill_csr: bool,
     /// mintstatus also at 0x346 (`csr::MINTSTATUS_P4V1`)
     pub mintstatus_p4v1: bool,
+    /// a debugger is attached with `dcsr.ebreakm` set: `ebreak` halts the core
+    #[snap(skip)]
+    pub debugger: bool,
     /// decoded and compiled blocks (`block.rs`); not architectural, kept across a reset; a
     /// cache, which a snapshot does not hold (the machine flushes it after a load)
     #[snap(skip)]
@@ -178,7 +185,7 @@ impl Cpu {
             mtvec: 0, mepc: 0, mcause: 0, mtval: 0, mie: 0, mscratch: 0,
             insn_count: 0, retired_count: 0, cycle_count: 0, cycle_base: 0, instret_base: 0, waiting: false, irq: None, misa: MISA_RV32IMC, reservation: None, boundary_bloom: 0, csr_other: HashMap::new(),
             clic: false, mtvt: 0, mintthresh: 0, mil: 0, mpil: 0, minhv: false, f: [0; 32], fcsr: 0, jvt: 0, hwlp: [[0; 3]; 2], hwlp_state: 0, hartid: 0, reset_pc: RESET_VECTOR, pie: None, pie_state: 0, ext_ill: 0, ext_ill_csr: false, mintstatus_p4v1: false,
-            blocks: crate::block::BlockCache::new(), jit_trap: None, last_pc: 0,
+            debugger: false, blocks: crate::block::BlockCache::new(), jit_trap: None, last_pc: 0,
         }
     }
     pub fn new_rv32imac() -> Self { let mut c = Cpu::new(); c.misa = MISA_RV32IMAC; c }
@@ -203,10 +210,13 @@ impl Cpu {
     pub fn fflags(&mut self, flags: u32) { if flags != 0 { self.fcsr |= flags & 0x1f; self.fpu_dirty(); } }
 
     /// Whether a CLIC interrupt `irq` (`clic_irq`) may be taken now, `mstatus.MIE` aside: its
-    /// level is above the hart's current level and the threshold. Without a CLIC any line may.
+    /// level is above the hart's current level and the threshold. Without a CLIC any line may, and
+    /// a `local_irq` when `mie` has it.
     #[inline]
     pub fn level_admits(&self, irq: u32) -> bool {
-        !self.clic || { let level = (irq >> 16) as u8; level > self.mil && level > self.mintthresh }
+        if !self.clic { return irq & LOCAL_IRQ == 0 || self.mie & 1 << (irq & 31) != 0; }
+        let level = (irq >> 16) as u8;
+        level > self.mil && level > self.mintthresh
     }
 
     pub fn reset(&mut self) {
@@ -217,7 +227,7 @@ impl Cpu {
         let (insns, retired, cycles, misa, bloom, clic) = (self.insn_count, self.retired_count, self.cycle_count, self.misa, self.boundary_bloom, self.clic);
         let (hartid, reset_pc) = (self.hartid, self.reset_pc);
         let pie = self.pie.as_ref().map(|(v, _)| (*v, Box::default()));
-        let (p4v1, ext_ill_csr) = (self.mintstatus_p4v1, self.ext_ill_csr);
+        let (p4v1, ext_ill_csr, debugger) = (self.mintstatus_p4v1, self.ext_ill_csr, self.debugger);
         let mut blocks = std::mem::take(&mut self.blocks);
         blocks.forget_resume();
         // (the F registers come out of reset undefined; zero is as good as any)
@@ -227,7 +237,7 @@ impl Cpu {
         self.cycle_base = cycles; self.instret_base = retired;
         self.misa = misa; self.boundary_bloom = bloom; self.clic = clic;
         self.hartid = hartid; self.reset_pc = reset_pc; self.pc = reset_pc; self.pie = pie;
-        self.mintstatus_p4v1 = p4v1; self.ext_ill_csr = ext_ill_csr;
+        self.mintstatus_p4v1 = p4v1; self.ext_ill_csr = ext_ill_csr; self.debugger = debugger;
     }
 
     #[inline(always)]

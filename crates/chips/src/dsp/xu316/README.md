@@ -24,7 +24,7 @@ XMOS voice DSP / co-processor, I2S + I2C/SPI.
 
 ## Known discrepancies
 
-- The noise suppression and AGC are a fixed 0 dB; the 40 ms microphone delay of the Voice PE's
+- The noise suppression and AGC are a fixed level (the host's, with an analog microphone's noise); the 40 ms microphone delay of the Voice PE's
   pipeline is not modelled.
 - Satellite1: the XMOS holds each 16 kHz sample for three 48 kHz frames; the model sends sound
   resampled to 48 kHz (the ESP32 keeps every third frame either way).

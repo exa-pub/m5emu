@@ -133,6 +133,11 @@ pub struct SocBus {
     pub air_host: esp_soc::ble::peer::AirHost,
 }
 
+impl esp_soc::rx_ring::RxMemory for SocBus {
+    fn rx_word(&mut self, addr: u32) -> u32 { self.word(addr) }
+    fn rx_store(&mut self, addr: u32, data: &[u8]) -> bool { self.guest_write(addr, data); true }
+}
+
 impl SocBus {
     pub fn new(flash_size: usize, psram_size: usize, mac: [u8; 6]) -> Self {
         let mut b = SocBus {
@@ -168,7 +173,7 @@ impl SocBus {
         for (bus, address, device) in self.board.i2c_devices() {
             if let Some(i2c) = self.periph.i2c.get_mut(bus as usize) { i2c.attach(address, device); }
         }
-        self.irq_dirty |= { let (up, down) = self.board.board_pulls(); self.periph.gpio.g.set_board_pulls(up, down) };
+        self.irq_dirty |= { let (up, down) = self.board.board_pulls(); self.periph.gpio.g.set_board_pulls(up, down) | self.periph.gpio.g.set_board_wires(self.board.board_wires()) };
         for (pin, level) in self.board.input_levels() { self.irq_dirty |= self.periph.gpio.g.set_input(pin, level); }
         self.refresh_tick_budget();
     }
@@ -555,11 +560,13 @@ impl SocBus {
         let pins = self.spi_pins(i, t.cs);
         let mut rx = self.board.spi_exchange(&SpiTransfer { host: i as u8, pins, pre: &t.pre, pre_bits: t.pre_bits, dummy_bits: t.dummy_bits, tx: &tx, tx_bits: t.tx_bits.min(tx.len() * 8),
                                                          rx_bits: t.rx_bits, full_duplex: t.full_duplex, cs_keep: t.cs_keep });
-        // the host's own MOSI (HSPID 10, VSPID 65) on the pad its MISO (HSPIQ 9, VSPIQ 64) comes from:
-        // in full duplex it hears what it sends
+        // the host's own MOSI (HSPID 10, VSPID 65) where its MISO (HSPIQ 9, VSPIQ 64) comes from: in
+        // full duplex it hears what it sends; or a level the chip itself holds that line at
         let (q, d) = if i == 2 { (9, 10) } else { (64, 65) };
         let g = &self.periph.gpio.g;
-        if t.full_duplex && t.rx_bits > 0 && g.input_route(q).is_some_and(|(pin, invert)| !invert && pin < 40 && g.func_out_sel[pin as usize] & 0x3ff == d) { rx = tx.clone(); }
+        let read = t.single_miso && t.rx_bits > 0;
+        if read && t.full_duplex && g.loops(q, d) { rx = tx.clone(); }
+        else if let Some(level) = g.held_line(q).filter(|_| read) { rx = vec![if level { 0xff } else { 0 }; t.rx_bits.div_ceil(8)]; }
         if let Some(desc) = t.rx_dma { self.dma_scatter(desc, &rx); }
         self.periph.spi[i].finish_transfer(&t, &rx);
     }
@@ -709,7 +716,7 @@ impl SocBus {
             self.speaker.line(now, rate, &levels);
             return;
         }
-        if let Some(pin) = line { self.i2s_loop(i, pin, data); }
+        self.i2s_loop(i, data);
         let mut samples = self.periph.i2s[i].samples_of(data);
         if self.periph.i2s[i].serial_out() {
             if let Some(pin) = self.periph.gpio.pin_for_signal(i2s::SIG_DATA_OUT[i]) {
@@ -721,13 +728,12 @@ impl SocBus {
         }
         self.periph.i2s[i].sent(&samples);
     }
-    /// The frames unit `from` sends on `pin` (left, right as `samples_of` has them), for a running
-    /// receiver whose data input the matrix takes from the same pad. The two are taken to share a
+    /// The frames unit `from` sends (left, right as `samples_of` has them), for a running receiver
+    /// whose data input the matrix or a wire takes them to. The two are taken to share a
     /// clock: a frame out is a frame in.
-    fn i2s_loop(&mut self, from: usize, pin: u8, data: &[u8]) {
+    fn i2s_loop(&mut self, from: usize, data: &[u8]) {
         for to in 0..2 {
-            let sel = self.periph.gpio.g.func_in_sel[if to == 0 { 155 } else { 181 }];
-            if sel & 0x80 == 0 || (sel & 0x3f) as u8 != pin { continue; }
+            if !self.periph.gpio.g.loops(if to == 0 { 155 } else { 181 }, i2s::SIG_DATA_OUT[from]) { continue; }
             if !self.periph.i2s[to].rx_running() { self.i2s_line[to].clear(); continue; }
             let channels = self.periph.i2s[from].channels() as usize;
             let samples = self.periph.i2s[from].samples_of(data);
@@ -737,11 +743,9 @@ impl SocBus {
             queue.drain(..excess);
         }
     }
-    /// Receive data from a transmitter of the chip on the same pad (`i2s_loop`), if one drives it.
+    /// Receive data from a transmitter of the chip (`i2s_loop`), if one drives the line.
     fn i2s_looped(&mut self, i: usize, bytes: u32) -> Option<Vec<u8>> {
-        let sel = self.periph.gpio.g.func_in_sel[if i == 0 { 155 } else { 181 }];
-        let pin = (sel & 0x80 != 0).then_some((sel & 0x3f) as usize).filter(|&p| p < 40)?;
-        if !i2s::SIG_DATA_OUT.contains(&(self.periph.gpio.g.func_out_sel[pin] & 0x1ff)) { return None; }
+        if !i2s::SIG_DATA_OUT.iter().any(|&out| self.periph.gpio.g.loops(if i == 0 { 155 } else { 181 }, out)) { return None; }
         let dev = &mut self.periph.i2s[i];
         let frames = if dev.rx_layout().1 == 1 { dev.samples_needed(bytes) } else { (bytes / dev.rx_frame_bytes()) as usize };
         let queue = &mut self.i2s_line[i];
@@ -893,15 +897,9 @@ impl SocBus {
         }
         (n, bytes)
     }
-    /// One received frame into the next descriptor: the 28-byte `wifi_pkt_rx_ctrl` of this chip,
-    /// the frame, its FCS; then the receive events. False when no descriptor could take it.
+    /// One received frame into the ring (`esp_soc::rx_ring`), behind the 28-byte `wifi_pkt_rx_ctrl`
+    /// of this chip; then the receive events. False when the ring has no room for it.
     fn wifi_rx_deliver(&mut self, frame: &[u8], meta: &RxMeta) -> bool {
-        let desc = self.periph.wifi.rx_next;
-        if desc == 0 { return false; }
-        let desc = desc | DMA_ADDR_BASE;
-        let (dw0, buf, next) = (self.word(desc), self.word(desc.wrapping_add(4)), self.word(desc.wrapping_add(8)));
-        let total = 28 + frame.len() + 4;
-        if dw0 & (1 << 31) == 0 || dw0 & (1 << 30) != 0 || buf == 0 || ((dw0 & 0xfff) as usize) < total { return false; }
         let (chan, log) = (meta.channel as u32, self.periph.wifi.air.logs_frames());
         let sig_len = (frame.len() + 4) as u32 & 0xfff;
         // word 0: rssi, rate, legacy length, and the address-filter results (slots 0 and 1 of 0x040.. / 0x000..)
@@ -919,13 +917,10 @@ impl SocBus {
         let ampdu_cnt = meta.ampdu.map_or(0, |(n, _)| n as u32);
         let w2 = (meta.noise_dbm as u8 as u32) | (ampdu_cnt << 8) | (chan << 16) | ((meta.secondary as u32) << 20);   // noise floor (signed dBm)
         let w6 = sig_len | (sig_len << 12);                                               // rx_state 0: no error
-        let mut b = Vec::with_capacity(total);
-        for w in [w0, w1, w2, meta.timestamp_us as u32, 0, 0, w6] { b.extend_from_slice(&w.to_le_bytes()); }
-        b.extend_from_slice(frame);
-        b.extend_from_slice(&world::wifi::fcs(frame).to_le_bytes());
-        self.guest_write(buf, &b);
-        // length recorded; has_data and owner both set, as the hardware leaves them
-        let _ = self.write32(desc, (dw0 & !(0xfff << 12)) | ((total as u32) << 12) | (1 << 30) | (1 << 31));
+        let header: Vec<u8> = [w0, w1, w2, meta.timestamp_us as u32, 0, 0, w6].iter().flat_map(|w| w.to_le_bytes()).collect();
+        let list = esp_soc::rx_ring::RxList { base: DMA_ADDR_BASE, length_bits: 12 };
+        let (first, matched) = (self.periph.wifi.rx_next, w0 & 7 << 28 != 0);
+        let Some(esp_soc::rx_ring::Filled { last: desc, next }) = list.store(self, first, &header, esp_soc::rx_ring::stored_mpdu(frame, matched)) else { return false };
         let w = &mut self.periph.wifi;
         w.rx_last = (desc & 0xf_ffff) | (1 << 24);
         w.rx_next = next & 0xf_ffff;

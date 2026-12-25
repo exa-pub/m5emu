@@ -112,6 +112,8 @@ impl esp_soc::SocBus for SocBus {
     fn next_deadline(&self) -> Option<u64> { Some(SocBus::next_deadline(self)) }
     fn next_event(&self) -> Option<u64> { SocBus::next_event(self) }
     fn cpu_cycles_in(&self, time: u64) -> u64 { self.cpu_clock.cycles_in(time) }
+    fn core_resets(&self) -> u32 { u32::from(self.periph.rtc.app_reset) << 1 }
+    fn core_resets_taken(&mut self) { self.periph.rtc.app_reset = false; }
     fn irq_dirty(&mut self) -> &mut bool { &mut self.irq_dirty }
     // Only the WASM JIT helpers currently stop before deferred device accesses.
     // `ESP32SIM_VQ_NATIVE` opts a native run in; it is only sound with `--no-jit`.
@@ -209,9 +211,12 @@ impl esp_soc::SocBus for SocBus {
         p.misc.log_unknown = old.misc.log_unknown;
         p.spi0.jedec = old.spi0.jedec; p.spi1.jedec = old.spi1.jedec;   // the flash chip is not reset: its ID keeps the --flash-mb capacity
         p.spi1.psram_mode = old.spi1.psram_mode; p.spi1.psram_mr = old.spi1.psram_mr;   // nor is the PSRAM die
-        p.rtc.ram = old.rtc.ram; p.rtc.slow_ticks = old.rtc.slow_ticks;
+        // the RTC domain keeps its registers and its timer, except over a power-on
+        if cause != esp_periph::RST_POWERON {
+            p.rtc.ram = old.rtc.ram; p.rtc.slow_ticks = old.rtc.slow_ticks;
+            p.rtc_io = old.rtc_io;
+        }
         p.rtc.ram.write(0x38, cause | (cause << 6));
-        p.rtc_io = old.rtc_io;
         p.rtc_io.apply(&p.rtc.ram, 0x400, &mut p.gpio);
         p.apply_holds();
         // the watchdog (`p.rtc.wdt`) is the new one: disarmed by the reset; the ROM re-arms it

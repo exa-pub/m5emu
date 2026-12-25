@@ -99,7 +99,11 @@ part = [
   # schematic); the firmware sets AUDIO_INPUT_REFERENCE
   { id = "adc", chip = "es7210", bus = "i2c", address = 0x40, i2s = "i2s", din = 10, echo_of = "codec", echo_inputs = [3] },
   { id = "camera", chip = "ov5640", bus = "i2c", address = 0x3c, dvp = "dvp" },
-  { id = "amp", chip = "ns4150b", after = "codec" },
+  # CTRL has a pull-down (R34), a place for a pull-up (R75, "10K/NC") and two 0 ohm links: R35 to
+  # GPIO 46, the camera's HREF, and R81 to GPIO 42, low while the panel is lit. Neither pin can
+  # serve the amplifier in Spotpear's build, whose config names none (`AUDIO_CODEC_PA_PIN
+  # GPIO_NUM_NC`), as RealDeco's hardware files do not
+  { id = "amp", chip = "ns4150b", after = "codec", enable = "high", guess = "the amplifier is always on, through R75" },
   { id = "lcd", chip = "gc9a01", bus = "spi", cs = 5, dc = 47, backlight = { from = "gpio42", active = "low", pull = "up" } },
   { id = "card", chip = "sdcard", bus = "sd" },
 ]
@@ -143,7 +147,11 @@ input = [{ to = "gpio41", from = "high", assumed = "on USB, so the USB sense div
 part = [
   { id = "codec", chip = "es8311", bus = "i2c", address = 0x18, i2s = "i2s", din = 10, dout = 8 },
   { id = "camera", chip = "gc0308", bus = "i2c", address = 0x21, dvp = "dvp" },
-  { id = "amp", chip = "ns4150b", after = "codec" },
+  # CTRL has a pull-down (R34), a place for a pull-up (R75, "10K/NC") and two 0 ohm links: R35 to
+  # GPIO 46, the camera's HREF, and R81 to GPIO 42, low while the panel is lit. Neither pin can
+  # serve the amplifier in Spotpear's build, whose config names none (`AUDIO_CODEC_PA_PIN
+  # GPIO_NUM_NC`), as RealDeco's hardware files do not
+  { id = "amp", chip = "ns4150b", after = "codec", enable = "high", guess = "the amplifier is always on, through R75" },
   { id = "lcd", chip = "gc9a01", bus = "spi", cs = 5, dc = 47, backlight = { from = "gpio42", active = "low", pull = "up" } },
   { id = "card", chip = "sdcard", bus = "sd" },
 ]

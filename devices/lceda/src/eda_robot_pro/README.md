@@ -40,7 +40,8 @@ touch keys. Pins from xiaozhi's config.h; parts from the LCEDA hardware page.
 
 - The four servos are not modelled (their PWM goes nowhere), nor the battery.
 - The touch key's chip is taken to pull low while touched.
-- The looks are estimated.
+- The looks are estimated; that the OLED sits upside down in the head follows only from xiaozhi's
+  drawing it unmirrored.
 - Builders may fit another module (the README mentions 8 MB modules).
 
 ## Wiring

@@ -10,16 +10,17 @@ Modelled in m5emu: [mod.rs](mod.rs).
   (m5emu does this for the SPM1423).
 - m5emu: modelled by the generic PDM microphone in [pdm_mic](../pdm_mic/mod.rs): a capture path in
   the channel SELECT picks, on while enabled; the SoC's I2S model does the decimation.
+  Sensitivity and noise are the datasheet's (`Variant::microphone`), the level [audio/air.rs](../air.rs)'s.
 
 ## Known discrepancies
 
-- Which clock edge carries which channel and the sensitivity are not modelled.
+- Which clock edge carries which channel is not modelled.
 
 ## Correctness
 
 [Evidence](../../../../../CONTRIBUTING.md#evidence-levels) counted by `scripts/catalog.py` (other bullets are kept):
 
-- E4: 1 proof reached it (1 with console checks, 0 with a golden picture) on 1 device, of 30 on devices that carry it ([coverage](../../../../../docs/coverage.json)).
+- E4: 1 proof reached it (1 with console checks, 0 with a golden picture) on 1 device, of 31 on devices that carry it ([coverage](../../../../../docs/coverage.json)).
 - E3: 1 unit test of the shared model ([pdm_mic](../pdm_mic)); none for this variant.
 - E1: 1 entry under [Known discrepancies](#known-discrepancies).
 

@@ -93,7 +93,7 @@ pub fn build(wiring: &CoprocessorWiring, firmware: &[u8], rom_option: Option<&st
             let link = sdio_slave::link();
             m.bus.periph.sdio = SdioSlave::new(link.clone());
             if esp_soc::DebugFlags::from_env().has("sdio") { esp_periph::Device::debug(&mut m.bus.periph.sdio, true); }
-            m.bus.set_world(clock);
+            m.set_world(clock);
             if let Some((cfg, nat)) = wifi { m.bus.attach_wifi(cfg, nat)?; }
             m.boot_rom();
             enter(&mut m);

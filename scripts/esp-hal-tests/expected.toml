@@ -1,0 +1,604 @@
+# Tests of esp-hal's hil-test that do not pass here, each with why: a part that is not modelled or a
+# known gap of a model. scripts/esp-hal-tests.py fails when a test listed here passes: take it off
+# the list then.
+#   binary, tests (regular expressions of whole names), targets (all when absent), reason
+#   either = true: the result is chance, neither a pass nor a failure is reported
+
+[[expected]]
+binary = "crypto_psram"
+targets = ["esp32c5", "esp32p4", "esp32s31"]
+tests = ["ecc::.*enhanced_security_is_on_by_default"]
+either = true
+reason = "a point multiplication takes no time, so the test compares a few microseconds of its own code"
+
+[[expected]]
+binary = "crypto_psram"
+tests = ["hmac::tests::(digest_after_refused_key|wrong_purpose_is_refused)"]
+reason = "known gap: the HMAC takes an eFuse key whose purpose does not allow the use (QUERY_ERROR stays 0)"
+
+[[expected]]
+binary = "crypto_no_psram"
+targets = ["esp32c3", "esp32c6"]
+tests = ["hmac::tests::(digest_after_refused_key|wrong_purpose_is_refused)"]
+reason = "known gap: the HMAC takes an eFuse key whose purpose does not allow the use (QUERY_ERROR stays 0)"
+
+[[expected]]
+binary = "crypto_psram"
+tests = ["rsa::.*constant_time.*"]
+reason = "known gap: RSA_CONSTANT_TIME and RSA_SEARCH_ENABLE do not change how long an exponentiation takes"
+
+[[expected]]
+binary = "crypto_no_psram"
+targets = ["esp32c3", "esp32c6"]
+tests = ["rsa::.*constant_time.*"]
+reason = "known gap: RSA_CONSTANT_TIME and RSA_SEARCH_ENABLE do not change how long an exponentiation takes"
+
+[[expected]]
+binary = "crypto_psram"
+targets = ["esp32c5", "esp32p4", "esp32s31"]
+tests = ["ecc::tests::test_enhanced_security_off_takes_longer_for_an_alternating_scalar"]
+reason = "known gap: a point multiplication takes the same time whatever the scalar and SECURITY_MODE"
+
+[[expected]]
+binary = "crypto_psram"
+targets = ["esp32s31"]
+tests = [
+  "ecc::tests::test_ecc_affine_point_multiplication",
+  "ecc::tests::test_ecc_affine_point_verification",
+  "ecc::tests::test_ecc_affine_point_verification_jacobian_multiplication",
+  "ecc::tests::test_ecc_affine_point_verification_multiplication",
+  "ecc::tests::test_ecc_mod_operations_sm2",
+  "ecc::tests::test_ecc_mod_operations_sm2_prime",
+  "ecc::tests::test_jacobian_point_verification",
+  "ecc::work_queue_tests::test_ecc_affine_point_verification",
+  "ecc::work_queue_tests::test_ecc_backend_mod_operations_sm2",
+  "ecc::work_queue_tests::test_ecc_backend_mod_operations_sm2_prime",
+]
+reason = "not modelled: the curve SM2 of the ECC (crates/core/esp-periph/src/ecc.rs)"
+
+[[expected]]
+binary = "crypto_psram"
+targets = ["esp32s31"]
+tests = ["sha::.*sm3.*"]
+reason = "not modelled: SM3"
+
+[[expected]]
+binary = "crypto_psram"
+targets = ["esp32s31"]
+tests = [
+  "aes::gcm_tests::test_gcm_backend_dropped_during_operation",
+  "aes::gcm_tests::test_gcm_clears_secrets",
+]
+reason = "known gap: the S31's reset of the AES does not clear its key, as the P4's does"
+
+[[expected]]
+binary = "cordic"
+tests = [".*"]
+reason = "not modelled: the CORDIC"
+
+[[expected]]
+binary = "radio_basic_has_wifi_ble|radio_basic_has_wifi_bredr"
+targets = ["esp32s31"]
+tests = [
+  "ble_controller::.*",
+  "init_tests::init_tests::test_init_and_drop",
+  "init_tests::init_tests::test_create_ble_wifi_drop_ble_wifi_create_wifi_ble",
+]
+reason = "not modelled: Bluetooth of the S31"
+
+[[expected]]
+binary = "crypto_no_psram"
+targets = ["esp32c6"]
+tests = [
+  "ecc::tests::test_ecc_affine_point_verification_jacobian_multiplication",
+  "ecc::tests::test_ecc_jacobian_point_multiplication",
+  "ecc::tests::test_jacobian_point_verification",
+]
+reason = "known gap: a Jacobian result has Z = 1, not silicon's (crates/core/esp-periph/README.md)"
+
+[[expected]]
+binary = "lcd_cam"
+targets = ["esp32p4"]
+tests = [
+  "async_tests::test_i8080_8bit",
+  "blocking_tests::test_i8080_16bit_is_seen_by_pcnt",
+  "blocking_tests::test_i8080_8bit",
+  "blocking_tests::test_i8080_8bit_is_seen_by_pcnt",
+  "camera_tests::test_camera_can_receive_from_rgb",
+  "camera_tests::test_camera_dma_eof",
+  "camera_tests::test_camera_dma_eof_overflow",
+  "camera_tests::test_camera_dma_eof_pending",
+  "camera_tests::test_camera_master_clock_frequency",
+  "camera_tests::test_camera_receives_whole_frame_after_dpi_restart",
+  "camera_tests::test_dpi_vsync_blocking",
+  "dpi_async_tests::test_dpi_vsync",
+]
+reason = "not modelled: the P4's LCD_CAM"
+
+[[expected]]
+binary = "lcd_cam"
+targets = ["esp32s3", "esp32s31"]
+tests = [
+  "blocking_tests::test_i8080_16bit_is_seen_by_pcnt",
+  "blocking_tests::test_i8080_8bit_is_seen_by_pcnt",
+  "camera_tests::test_camera_can_receive_from_rgb",
+  "camera_tests::test_camera_dma_eof",
+  "camera_tests::test_camera_dma_eof_overflow",
+  "camera_tests::test_camera_dma_eof_pending",
+  "camera_tests::test_camera_master_clock_frequency",
+  "camera_tests::test_camera_receives_whole_frame_after_dpi_restart",
+]
+reason = "known gap: what the LCD_CAM drives is not edges on the pads, so neither the pulse counter nor its own camera side sees it"
+
+[[expected]]
+binary = "lcd_cam"
+targets = ["esp32s31"]
+tests = ["async_tests::test_i8080_8bit", "blocking_tests::test_i8080_8bit"]
+reason = "known gap: what the LCD_CAM drives is not edges on the pads, so neither the pulse counter nor its own camera side sees it"
+
+[[expected]]
+binary = "flash_code_in_flash"
+tests = ["test_write_encrypted_does_not_touch_neighbors", "test_write_encrypted_will_encrypt"]
+reason = "not modelled: flash encryption"
+
+[[expected]]
+binary = "flash_code_in_flash"
+targets = ["esp32s3", "esp32c3", "esp32c5", "esp32c6", "esp32p4", "esp32s31"]
+tests = ["test_rom_write_encrypted_accepts_non_32_byte_rows"]
+reason = "not modelled: flash encryption"
+
+[[expected]]
+binary = "flash_code_in_psram"
+tests = [
+  "test_rom_write_encrypted_accepts_non_32_byte_rows",
+  "test_write_encrypted_does_not_touch_neighbors",
+  "test_write_encrypted_will_encrypt",
+]
+reason = "not modelled: flash encryption"
+
+[[expected]]
+binary = "gpio_unstable"
+targets = ["esp32s3", "esp32c3", "esp32c5", "esp32c6", "esp32p4", "esp32s31"]
+tests = ["dedicated_gpio_bundles", "dedicated_gpios"]
+reason = "not modelled: dedicated GPIO"
+
+[[expected]]
+binary = "gpio_unstable"
+targets = ["esp32c5", "esp32c6"]
+tests = ["pad_hold::.*"]
+reason = "known gap: a held pad follows its registers"
+
+[[expected]]
+binary = "gpio_unstable"
+targets = ["esp32p4", "esp32s31"]
+tests = [
+  "pad_hold::creating_a_driver_releases_the_hold_of_an_hp_pad",
+  "pad_hold::creating_a_driver_releases_the_hold_of_an_lp_pad",
+]
+reason = "known gap: a held pad follows its registers"
+
+[[expected]]
+binary = "sdm"
+tests = [".*"]
+reason = "not modelled: sigma-delta outputs"
+
+[[expected]]
+binary = "misc_drivers"
+targets = ["esp32", "esp32s3", "esp32c3", "esp32c6", "esp32p4"]
+tests = ["twai::.*"]
+reason = "not modelled: TWAI"
+
+[[expected]]
+binary = "misc_drivers"
+targets = ["esp32", "esp32s3"]
+tests = ["touch(_async)?::.*"]
+reason = "not modelled: touch sensor"
+
+[[expected]]
+binary = "misc_drivers"
+targets = ["esp32s3", "esp32c3", "esp32c5", "esp32c6", "esp32p4", "esp32s31"]
+tests = ["tsens::ranges_and_repeated_configurations"]
+reason = "known gap: the temperature sensor's code does not depend on its range"
+
+[[expected]]
+binary = "misc_drivers"
+targets = ["esp32s3", "esp32c3", "esp32c5", "esp32c6", "esp32s31"]
+tests = ["assist_debug::.*"]
+reason = "not modelled: the region monitors of ASSIST_DEBUG"
+
+[[expected]]
+binary = "misc_drivers"
+targets = ["esp32c6"]
+tests = ["etm::channel_connects_event_to_task"]
+reason = "not modelled: the event task matrix"
+
+[[expected]]
+binary = "canfd"
+tests = [".*"]
+reason = "not modelled: TWAI FD"
+
+[[expected]]
+binary = "parl_io"
+tests = [".*"]
+reason = "not modelled: PARL_IO"
+
+[[expected]]
+binary = "ppa"
+tests = [
+  "test_blend_rgb_and_options",
+  "test_blend_yuv_gray_and_errors",
+  "test_buffer_layouts",
+  "test_dimension_limits",
+  "test_fill",
+  "test_hardware_error_recovery",
+  "test_mirroring",
+  "test_packed_formats",
+  "test_psram",
+  "test_psram_stack",
+  "test_rgb565_odd_size_and_offset",
+  "test_rgb565_rotation",
+  "test_scaling",
+  "test_srm_input_crop",
+  "test_srm_swaps_alpha_and_rgb2gray",
+  "test_srm_yuv444",
+  "test_srm_yuv_formats_and_standards",
+  "test_unsupported_memory",
+  "test_uyvy422_conversion",
+]
+reason = "known gap: the PPA gives other pixels than the chip for most of esp-hal's pictures; YUV, blending and scaling are partly guesses (crates/soc/esp32p4/src/ppa.rs)"
+
+[[expected]]
+binary = "ppa"
+targets = ["esp32s31"]
+tests = ["test_dma2d_channel_reinitialization"]
+reason = "known gap: the PPA gives other pixels than the chip for most of esp-hal's pictures; YUV, blending and scaling are partly guesses (crates/soc/esp32p4/src/ppa.rs)"
+
+[[expected]]
+binary = "jpeg"
+tests = [
+  "encode_565_byte_orders",
+  "encode_subsampling",
+  "packed_ycbcr422_downsamples_to_ycbcr420",
+  "psram_encode_after_output_exhaustion",
+]
+reason = "not modelled: JPEG"
+
+[[expected]]
+binary = "i2c_busy_poll|i2c_embassy_time"
+targets = ["esp32s3", "esp32c3", "esp32c6", "esp32p4", "esp32s31"]
+tests = [
+  "i2c_slave::async_aborted_read",
+  "i2c_slave::async_cancellation",
+  "i2c_slave::async_consecutive_writes",
+  "i2c_slave::async_hardware_overflow",
+  "i2c_slave::async_interrupted_write",
+  "i2c_slave::async_pending_write",
+  "i2c_slave::async_read_response",
+  "i2c_slave::async_receive_overflow",
+  "i2c_slave::async_reconfiguration",
+  "i2c_slave::async_recovers_after_timeout",
+  "i2c_slave::async_write_read",
+  "i2c_slave::blocking_aborted_read",
+  "i2c_slave::blocking_consecutive_writes",
+  "i2c_slave::blocking_hardware_overflow",
+  "i2c_slave::blocking_interrupted_write",
+  "i2c_slave::blocking_pending_write",
+  "i2c_slave::blocking_read_response",
+  "i2c_slave::blocking_receive_overflow",
+  "i2c_slave::blocking_recovers_after_timeout",
+  "i2c_slave::blocking_write_read",
+  "i2c_slave::pending_requests_from_async",
+  "i2c_slave::pending_requests_from_blocking",
+]
+reason = "not modelled: the I2C controller as a slave"
+
+[[expected]]
+binary = "i2c_busy_poll|i2c_embassy_time"
+targets = ["esp32s3", "esp32p4", "esp32s31"]
+tests = ["i2c_slave::async_i2c1_write_read"]
+reason = "not modelled: the I2C controller as a slave"
+
+[[expected]]
+binary = "i2c_busy_poll|i2c_embassy_time"
+targets = ["esp32c6"]
+tests = ["test_read_with_lp_i2c"]
+reason = "not modelled: the LP I2C controller"
+
+[[expected]]
+binary = "i2c_busy_poll|i2c_embassy_time"
+targets = ["esp32", "esp32p4", "esp32s31"]
+tests = [".*scl_kept_low.*"]
+reason = "known gap: a line held low, by a pad or by SCL_SP_CONF, does not stop a transfer"
+
+[[expected]]
+binary = "i2c_busy_poll|i2c_embassy_time"
+tests = ["test_force_s(cl|da)_low"]
+reason = "known gap: a line held low, by a pad or by SCL_SP_CONF, does not stop a transfer"
+
+[[expected]]
+binary = "i2s"
+targets = ["esp32"]
+tests = ["i2s_parallel_tests::.*"]
+reason = "not modelled: the LCD mode of the ESP32's I2S"
+
+[[expected]]
+binary = "i2s"
+targets = ["esp32s3", "esp32c3", "esp32c5", "esp32c6", "esp32p4", "esp32s31"]
+tests = ["pdm_rx_tests::pdm_rx_init_and_read_i2s0"]
+reason = "not modelled: PDM"
+
+[[expected]]
+binary = "i2s"
+targets = ["esp32s3", "esp32p4", "esp32s31"]
+tests = ["pdm_rx_tests::pdm_rx_init_and_read_i2s1"]
+reason = "not modelled: PDM"
+
+[[expected]]
+binary = "i2s"
+targets = ["esp32p4"]
+tests = ["pdm_rx_tests::pdm_rx_init_and_read_i2s2"]
+reason = "not modelled: PDM"
+
+[[expected]]
+binary = "i2s"
+targets = ["esp32s3", "esp32c5", "esp32c6", "esp32p4", "esp32s31"]
+tests = [".*mclk.*"]
+reason = "known gap: MCLK does not reach a pad for the pulse counter"
+
+[[expected]]
+binary = "i2s"
+targets = ["esp32", "esp32s3", "esp32c5", "esp32c6", "esp32p4", "esp32s31"]
+tests = ["test_i2s_write_one_shot.*"]
+reason = "known gap: WS and DOUT of the I2S are not levels on their pads, for the pulse counter or a DIN on the same pad"
+
+[[expected]]
+binary = "i2s"
+tests = ["test_i2s_read_one_shot.*"]
+reason = "known gap: WS and DOUT of the I2S are not levels on their pads, for the pulse counter or a DIN on the same pad"
+
+[[expected]]
+binary = "i2s"
+targets = ["esp32"]
+tests = ["test_i2s_loopback_async_i2s0", "test_i2s_loopback_async_i2s1"]
+reason = "known gap: a DIN that hears a DOUT starts a few zero samples late"
+
+[[expected]]
+binary = "i2s"
+targets = ["esp32s3", "esp32c3", "esp32c5", "esp32c6", "esp32p4", "esp32s31"]
+tests = [
+  "test_rx_16",
+  "test_rx_16_8_left",
+  "test_rx_32",
+  "test_rx_32_16_left",
+  "test_rx_32_24_left",
+  "test_rx_32_8_left",
+  "test_rx_8",
+  "test_tx_16",
+  "test_tx_16_8_left",
+  "test_tx_32_16_left",
+  "test_tx_32_16_right",
+  "test_tx_32_24_left",
+  "test_tx_32_8_left",
+]
+reason = "known gap: a DIN that hears a DOUT gets samples, not bits, so a receiver of another width than the sender's gets part of each"
+
+[[expected]]
+binary = "spi_unstable"
+tests = ["spi_slave::.*"]
+reason = "not modelled: the SPI controllers as slaves"
+
+[[expected]]
+binary = "spi_unstable"
+tests = [
+  "cancel_stops_basic_async_spi_read",
+  "cancel_stops_basic_async_spi_transfer",
+  "cancel_stops_basic_async_spi_transfer_in_place",
+  "cancel_stops_basic_async_spi_write",
+]
+reason = "known gap: an SPI transfer that takes no time cannot be cancelled (R37)"
+
+[[expected]]
+binary = "embassy_timers_executors"
+targets = ["esp32p4"]
+tests = ["interrupt_spi_dma::.*"]
+reason = "not modelled: SPI3 of the P4 (crates/soc/esp32p4/README.md)"
+
+[[expected]]
+binary = "embassy_timers_executors"
+targets = ["esp32", "esp32s31"]
+tests = ["interrupt_spi_dma::dma_does_not_lock_up_on_core_1"]
+reason = "not traced: SPI over DMA on both cores at once never ends"
+
+[[expected]]
+binary = "spi_unstable"
+targets = ["esp32s3"]
+tests = ["psram_dma::test_psram_tx_stream_buf"]
+reason = "known gap: the receive channel gets no IN_SUC_EOF when the transmit list is esp-hal's stream buffer in PSRAM"
+
+[[expected]]
+binary = "spi_unstable"
+targets = ["esp32s3", "esp32c3", "esp32c5", "esp32c6", "esp32p4", "esp32s31"]
+tests = ["test_dma_retries_after_tx_start_error"]
+reason = "known gap: a transmit descriptor that the CPU owns raises no OUT_DSCR_ERR"
+
+[[expected]]
+binary = "spi_unstable"
+tests = [
+  "qspi_dma::test_spi_reads_correctly_from_gpio_pin_0",
+  "qspi_dma::test_spi_reads_correctly_from_gpio_pin_0_async",
+  "qspi_dma::test_spi_reads_correctly_from_gpio_pin_0_async_with_cpu_fallback",
+  "qspi_dma::test_spi_reads_correctly_from_gpio_pin_0_with_cpu",
+  "qspi_dma::test_spi_reads_correctly_from_gpio_pin_0_with_cpu_async",
+  "qspi_dma::test_spi_reads_correctly_from_gpio_pin_1",
+  "qspi_dma::test_spi_reads_correctly_from_gpio_pin_2",
+  "qspi_dma::test_spi_reads_correctly_from_gpio_pin_3",
+  "qspi_dma::test_spi_writes_and_reads_correctly_pin_0",
+  "qspi_dma::test_spi_writes_and_reads_correctly_pin_1",
+  "qspi_dma::test_spi_writes_and_reads_correctly_pin_2",
+  "qspi_dma::test_spi_writes_and_reads_correctly_pin_3",
+]
+reason = "known gap: MISO and the quad lines read ones, not the level of their pads"
+
+[[expected]]
+binary = "spi_unstable"
+targets = ["esp32", "esp32s3", "esp32c5", "esp32c6", "esp32p4", "esp32s31"]
+tests = ["test_dma_read_dma_transfer_pcnt", "test_dma_read_dma_write_pcnt"]
+reason = "known gap: MISO and the quad lines read ones, not the level of their pads"
+
+[[expected]]
+binary = "spi_unstable"
+targets = ["esp32", "esp32s3", "esp32c5", "esp32c6", "esp32p4", "esp32s31"]
+tests = [
+  "async_dma_transfer_works_with_nothing_to_read",
+  "async_write_after_sync_write_waits_for_flush",
+  "dma_transfer_works_after_half_duplex_operation",
+  "dma_transfer_works_with_nothing_to_read",
+  "half_duplex_operation_resets_size_before_empty_write",
+  "half_duplex_operation_works_after_nonblocking_write",
+  "qspi_dma::test_spi_writes_correctly_to_pin_0",
+  "qspi_dma::test_spi_writes_correctly_to_pin_0_async",
+  "qspi_dma::test_spi_writes_correctly_to_pin_0_with_cpu",
+  "qspi_dma::test_spi_writes_correctly_to_pin_0_with_cpu_async",
+  "qspi_dma::test_spi_writes_correctly_to_pin_1",
+  "qspi_dma::test_spi_writes_correctly_to_pin_1_with_cpu",
+  "qspi_dma::test_spi_writes_correctly_to_pin_2",
+  "qspi_dma::test_spi_writes_correctly_to_pin_2_with_cpu",
+  "qspi_dma::test_spi_writes_correctly_to_pin_3",
+  "qspi_dma::test_spi_writes_correctly_to_pin_3_with_cpu",
+  "test_asymmetric_transfer",
+  "test_asymmetric_transfer_read_more",
+  "test_asymmetric_write",
+  "test_asymmetric_write_transfer",
+  "test_async_asymmetric_transfer",
+  "test_async_asymmetric_transfer_read_more",
+  "test_async_asymmetric_write",
+  "test_async_asymmetric_write_transfer",
+  "test_async_dma_read_dma_transfer_pcnt",
+  "test_async_dma_read_dma_write_pcnt",
+  "test_dma_bus_read_write_pcnt",
+  "transfer_works_after_half_duplex_operation",
+  "write::test_spi_command_address_writes_are_correctly_by_pcnt",
+  "write::test_spi_command_address_writes_are_correctly_by_pcnt_async",
+  "write::test_spi_command_address_writes_are_correctly_by_pcnt_single",
+  "write::test_spi_command_address_writes_are_correctly_by_pcnt_single_async",
+  "write::test_spi_quad_address_dummy_without_data_by_pcnt",
+  "write::test_spi_quad_address_dummy_without_data_by_pcnt_async",
+  "write::test_spi_writes_are_correctly_by_pcnt",
+  "write::test_spi_writes_are_correctly_by_pcnt_async",
+  "write::test_spi_writes_are_correctly_by_pcnt_four_wire",
+  "write::test_spi_writes_are_correctly_by_pcnt_tree_wire",
+  "write::test_spidma_command_address_writes_are_correctly_by_pcnt",
+  "write::test_spidma_command_address_writes_are_correctly_by_pcnt_single",
+  "write::test_spidma_quad_address_dummy_without_data_by_pcnt",
+  "write::test_spidma_quad_address_dummy_without_data_by_pcnt_async",
+  "write::test_spidma_writes_are_correctly_by_pcnt",
+  "write::test_spidma_writes_are_correctly_by_pcnt_four_wire",
+  "write::test_spidma_writes_are_correctly_by_pcnt_tree_wire",
+  "write::test_spidmabus_writes_are_correctly_by_pcnt",
+  "write::test_spidmabus_writes_are_correctly_by_pcnt_four_wire",
+  "write::test_spidmabus_writes_are_correctly_by_pcnt_tree_wire",
+]
+reason = "known gap: the clock and the bits of an SPI transfer are not edges on the pads"
+
+[[expected]]
+binary = "spi_unstable"
+targets = ["esp32s3"]
+tests = [
+  "half_duplex_write_psram::test_spi_writes_are_correctly_by_pcnt",
+  "half_duplex_write_psram::test_spidmabus_writes_are_correctly_by_pcnt",
+]
+reason = "known gap: the clock and the bits of an SPI transfer are not edges on the pads"
+
+[[expected]]
+binary = "uart"
+targets = ["esp32s3", "esp32c3", "esp32c5", "esp32c6", "esp32p4", "esp32s31"]
+tests = ["uhci::.*"]
+reason = "not modelled: UHCI"
+
+[[expected]]
+binary = "uart"
+targets = ["esp32c5", "esp32c6", "esp32p4", "esp32s31"]
+tests = ["lp_uart::.*"]
+reason = "not modelled: the LP UART"
+
+[[expected]]
+binary = "uart"
+targets = ["esp32p4", "esp32s31"]
+tests = ["new_tests::.*"]
+reason = "not modelled: the UARTs of the P4 and S31 above UART1"
+
+[[expected]]
+binary = "uart"
+tests = [".*break_detection.*"]
+reason = "known gap: a break (TXD_BRK) does not reach the receiver"
+
+[[expected]]
+binary = "uart"
+tests = ["test_hw_flow_control"]
+reason = "known gap: RTS and CTS do not hold a transmitter"
+
+[[expected]]
+binary = "uart"
+tests = ["async_tx_rx::cancelling_read_does_not_drop_data"]
+reason = "known gap: RXFIFO_TOUT comes with the last byte, not after the idle time"
+
+[[expected]]
+binary = "usb_serial_jtag"
+tests = ["usb_serial_jtag_tx_timeout"]
+reason = "known gap: the host always empties the IN FIFO, so a write never times out"
+
+[[expected]]
+binary = "radio_basic_has_wifi_ble"
+targets = ["esp32c3"]
+tests = [
+  "esp_now_config::tests::esp_now_survives_controller_drop",
+  "esp_now_config::tests::failed_set_config_keeps_esp_now_running",
+]
+reason = "known gap: the C3's random numbers at WDEV+0x7c, which the Wi-Fi library reads, are 0"
+
+[[expected]]
+binary = "rmt"
+targets = ["esp32"]
+tests = ["rmt_check_regression_4697"]
+reason = "known gap: the clock and the bits of an SPI transfer are not edges on the pads"
+
+[[expected]]
+binary = "rmt"
+targets = ["esp32c3"]
+tests = ["rmt_dividers"]
+reason = "known gap: the C3's receiver gets the first pulse of a transmission 128 CPU cycles short"
+
+[[expected]]
+binary = "radio_basic_has_wifi_ble"
+targets = ["esp32s3"]
+tests = ["sniffer::tests::promiscuous_mode_survives_failed_mode_change"]
+reason = "known gap: the S3's Wi-Fi MAC keeps its interrupt up after the driver stopped it"
+
+[[expected]]
+binary = "misc_non_drivers"
+targets = ["esp32c3", "esp32c5", "esp32c6", "esp32p4", "esp32s31"]
+tests = ["interrupt_nesting::tests::stack_guard_is_monitored_after_nested_interrupts"]
+reason = "not modelled: RISC-V triggers, with which esp-hal guards the stack"
+
+[[expected]]
+binary = "radio_basic_has_wifi_ble|radio_basic_stable_wifi"
+targets = ["esp32c3", "esp32c5", "esp32c6", "esp32s31"]
+tests = ["esp_rtos::tests::stack_guard_is_monitored_after_a_context_switch"]
+reason = "not modelled: RISC-V triggers, with which esp-hal guards the stack"
+
+[[expected]]
+binary = "radio_basic_no_radio"
+tests = ["esp_rtos::tests::stack_guard_is_monitored_after_a_context_switch"]
+reason = "not modelled: RISC-V triggers, with which esp-hal guards the stack"
+
+[[expected]]
+binary = "radio_basic_has_wifi_bredr"
+targets = ["esp32s31"]
+tests = ["esp_rtos::tests::stack_guard_is_monitored_after_a_context_switch"]
+reason = "not modelled: RISC-V triggers, with which esp-hal guards the stack"
+
+[[expected]]
+binary = "adc_efuse"
+targets = ["esp32"]
+tests = ["blocking_raw_sweep", "every_attenuation_scales_readings", "line_calibration_accuracy"]
+reason = "known gap: the SAR ADC of the ESP32 does not read its pads"

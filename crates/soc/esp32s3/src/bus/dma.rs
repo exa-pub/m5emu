@@ -183,15 +183,9 @@ impl SocBus {
     /// One GP-SPI2 transaction on the wires: what the board answers.
     fn spi_board_exchange(&mut self, host: u8, transfer: &esp_periph::gpspi::GpSpiTransfer, pins: Option<esp_soc::board::SpiPins>) -> Vec<u8> {
         let answer = self.spi_board_answer(host, transfer, pins);
-        // the host's own MOSI on the pad its MISO comes from: in full duplex it hears what it sends
-        if transfer.full_duplex && transfer.mosi && transfer.rx_len > 0 && self.spi_looped(host) { return transfer.tx[transfer.pre_len.min(transfer.tx.len())..].to_vec(); }
-        answer
-    }
-    /// The matrix takes `host`'s MISO (FSPIQ 102, SPI3_Q 67) from a pad its MOSI (FSPID 103, SPI3_D
-    /// 68) goes to.
-    fn spi_looped(&self, host: u8) -> bool {
+        // MISO and MOSI: FSPIQ 102 and FSPID 103, SPI3_Q 67 and SPI3_D 68
         let (q, d) = if host == 2 { (102, 103) } else { (67, 68) };
-        self.periph.gpio.input_route(q).is_some_and(|(pin, invert)| !invert && (pin as usize) < 49 && self.periph.gpio.func_out_sel[pin as usize] & 0x3ff == d)
+        transfer.heard(&self.periph.gpio, q, d, answer)
     }
     fn spi_board_answer(&mut self, host: u8, transfer: &esp_periph::gpspi::GpSpiTransfer, pins: Option<esp_soc::board::SpiPins>) -> Vec<u8> {
         match pins {
@@ -383,8 +377,8 @@ impl SocBus {
         let sel = self.periph.gpio.func_in_sel[if which == 0 { 25 } else { 30 }];
         let pin = (sel & 0x80 != 0).then_some((sel & 0x3f) as u8).filter(|&p| p < 49);
         if pin.is_some() { self.i2s_pins(which, false); }
-        // a transmitter of the chip on the same pad: its frames, as they went out
-        let looped = pin.is_some_and(|p| matches!(self.periph.gpio.func_out_sel[p as usize] & 0x1ff, 25 | 30));
+        // a transmitter of the chip on that line: its frames, as they went out
+        let looped = [25, 30].iter().any(|&out| self.periph.gpio.loops(if which == 0 { 25 } else { 30 }, out));
         let wire = if looped {
             let queue = &mut self.i2s_line[which];
             (0..frames * slots as usize).map(|_| queue.pop_front().unwrap_or(0)).collect()
@@ -452,19 +446,18 @@ impl SocBus {
         bytes.truncate(bytes.len() / bpf * bpf);
         let pin = self.periph.gpio.pin_for_signal(if which == 0 { 25 } else { 30 });
         if pin.is_some() { self.i2s_pins(which, true); }
-        if let Some(pin) = pin { self.i2s_loop(which, pin, &bytes); }
+        self.i2s_loop(which, &bytes);
         let i2s = if which == 0 { &mut self.periph.i2s0 } else { &mut self.periph.i2s1 };
         esp_soc::audio::i2s_transmit(i2s, &bytes, pin, &mut *self.board, &mut self.pwm.speaker, self.cycles);
     }
 
-    /// The frames controller `from` sends on `pin`, for a running receiver whose data input the
-    /// matrix takes from the same pad. The two are taken to share a clock: a frame out is a frame
+    /// The frames controller `from` sends, for a running receiver whose data input the matrix or a
+    /// wire takes them to. The two are taken to share a clock: a frame out is a frame
     /// in, its slots matched by number.
-    fn i2s_loop(&mut self, from: usize, pin: u8, bytes: &[u8]) {
-        const DATA_IN: [usize; 2] = [25, 30];
+    fn i2s_loop(&mut self, from: usize, bytes: &[u8]) {
+        const DATA: [u32; 2] = [25, 30];          // I2SnI_SD_IN and I2SnO_SD_OUT
         for to in 0..2 {
-            let sel = self.periph.gpio.func_in_sel[DATA_IN[to]];
-            if sel & 0x80 == 0 || (sel & 0x3f) as u8 != pin { continue; }
+            if !self.periph.gpio.loops(DATA[to], DATA[from]) { continue; }
             let units = [&self.periph.i2s0, &self.periph.i2s1];
             if !units[to].rx_running() { self.i2s_line[to].clear(); continue; }
             let (samples, slots) = units[from].tx_frames(bytes);
@@ -602,7 +595,9 @@ impl SocBus {
         if self.write32_unpriced(r.desc, v).is_err() { return false; }
         r.int_raw |= 1 << 0;                                                  // IN_DONE
         if eof { r.int_raw |= 1 << 1; r.eof_desc = r.desc; r.rx_eof_pos = 0; }                  // IN_SUC_EOF
-        r.desc = next; r.buf_pos = 0;
+        let closed = std::mem::replace(&mut r.desc, next);
+        r.buf_pos = 0;
+        if next == 0 { r.list_ended(closed); }
         true
     }
 
@@ -679,7 +674,6 @@ impl SocBus {
         const OUT_DSCR_ERR: u32 = 1 << 2;
         const OUT_TOTAL_EOF: u32 = 1 << 3;
         const IN_DSCR_ERR: u32 = 1 << 3;
-        const IN_DSCR_EMPTY: u32 = 1 << 4;
         const AUTO_WRBACK: u32 = 1 << 2;
         const MEM_TRANS_EN: u32 = 1 << 4;
         let out_state = |c: &GdmaOutCh| (c.int_raw, c.desc, c.buf_pos, c.running, c.eof_desc);
@@ -700,7 +694,7 @@ impl SocBus {
                 if !od.owner_dma { o.int_raw |= OUT_DSCR_ERR; break; }                 // parked until software hands it over
                 let remaining = od.length.saturating_sub(o.buf_pos);
                 if remaining > 0 || (od.eof && r.desc != 0) {
-                    if r.desc == 0 { r.int_raw |= IN_DSCR_EMPTY; break; }
+                    if r.desc == 0 { r.no_descriptor(); break; }
                     let Ok((in_dw0, id)) = walk.read(self, r.desc) else { r.int_raw |= IN_DSCR_ERR; r.running = false; break };
                     if !id.owner_dma || (remaining > 0 && id.size <= r.buf_pos) { r.int_raw |= IN_DSCR_ERR; break; }
                     let n = remaining.min(id.size.saturating_sub(r.buf_pos));
@@ -729,7 +723,6 @@ impl SocBus {
                 o.desc = od.next;
                 o.buf_pos = 0;
             }
-            if r.desc == 0 { r.running = false; }
             let changed = in_state(&r) != in_before || out_state(&o) != out_before;
             self.periph.gdma.inp[ch] = r;
             self.periph.gdma.out[ch] = o;
@@ -1107,8 +1100,11 @@ impl SocBus {
             let take = (d.length as usize).min(limit - input.len());
             self.append_mapped_bytes(d.buf, take, &mut input).map_err(|(address, fault)|
                 DmaDescriptorFault::BufferRead { descriptor: desc, address, fault })?;
-            self.write32_unpriced(desc, control & !(1 << 31)).map_err(|fault|
-                DmaDescriptorFault::Writeback { descriptor: desc, fault })?;
+            // OUT_AUTO_WRBACK (CONF0 bit 2) hands the descriptor back to the CPU
+            if self.periph.gdma.out[ch].conf0 & (1 << 2) != 0 {
+                self.write32_unpriced(desc, control & !(1 << 31)).map_err(|fault|
+                    DmaDescriptorFault::Writeback { descriptor: desc, fault })?;
+            }
             self.periph.gdma.out[ch].int_raw |= 1 << 0;
             if d.eof {
                 self.periph.gdma.out[ch].int_raw |= 1 << 1;
@@ -1121,7 +1117,10 @@ impl SocBus {
     }
 
     /// Shared camera/crypto receive path. A malformed destination never reports successful EOF.
-    fn scatter_dma_in(&mut self, ch: usize, data: &[u8], eof_bytes: Option<u32>, finish: bool) -> Result<(), ()> {
+    pub(super) fn scatter_dma_in(&mut self, ch: usize, data: &[u8], eof_bytes: Option<u32>, finish: bool) -> Result<(), ()> {
+        let mut r = self.periph.gdma.inp[ch];
+        r.remount(&mut SdmmcMemory(self));
+        self.periph.gdma.inp[ch] = r;
         let mut pos = 0usize;
         let mut walk = DescriptorWalk::new(GDMA_DESCRIPTOR_STEP_BUDGET);
         while pos < data.len() || (finish && self.periph.gdma.inp[ch].rx_eof_pos != 0) {
@@ -1130,7 +1129,7 @@ impl SocBus {
             // but there is no more inlink; CHECK_OWNER is bit 12.
             if r.desc == 0 {
                 // Belt-and-braces: a live receive with no descriptor must still have data left.
-                if pos < data.len() { self.periph.gdma.inp[ch].int_raw |= 1 << 4; }
+                if pos < data.len() { self.periph.gdma.inp[ch].no_descriptor(); }
                 return Err(());
             }
             let (control, d) = walk.read(self, r.desc).map_err(|_| ())?;
@@ -1163,7 +1162,6 @@ impl SocBus {
             // Keep a final full descriptor pending in VS_EOF mode until VSYNC marks it.
             if (eof || (r.buf_pos == d.size && (eof_bytes.is_some() || pos < data.len())))
                 && !self.dma_close_in(&mut r, control, d.next, eof) { return Err(()); }
-            if r.desc == 0 { r.running = false; }
             self.periph.gdma.inp[ch] = r;
         }
         Ok(())

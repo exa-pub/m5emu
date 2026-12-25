@@ -104,7 +104,7 @@ Pins with more than one use, by the class of `scripts/pinshare.py` that explains
 | Part | Chip | Bus | Address, select | Lines |
 | --- | --- | --- | --- | --- |
 | pmic | axp2101 | i2c | 0x34 |  |
-| codec | es8311 | i2c | 0x18 |  |
+| codec | es8311 | i2c | 0x18 | analog supply pmic.aldo1 |
 | rtc | pcf85063a | i2c | 0x51 |  |
 | env | shtc3 | i2c | 0x70 |  |
 | sd | — (microSD) | sd |  |  |

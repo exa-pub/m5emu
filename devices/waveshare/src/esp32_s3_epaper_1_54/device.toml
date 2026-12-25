@@ -45,9 +45,8 @@ holes = [
 # `port_power.cpp`, `externlib/codec_board/board_cfg.txt`; the V1 files are the same) and
 # xiaozhi-esp32's board (`main/boards/waveshare/esp32-s3-epaper-1.54/config.h`). The e-paper's
 # and the audio parts' supplies are P-MOSFETs whose gates are pulled up: off while their pins
-# float. The ES8311's digital side hangs on the 3.3 V rail, so switching A3V3 does not reset its
-# registers; the model takes the amplifier to play only while PAVCC is on and lets the microphone
-# be heard whatever A3V3 does (a simplification). The microSD slot's DAT3/CS is not connected to
+# float. Q6 (GPIO42) switches PAVCC, which is the amplifier's supply, the ES8311's PVDD and DVDD
+# (R59) and, through R72, its AVDD (A3V3). The microSD slot's DAT3/CS is not connected to
 # the SoC: the card runs 1-bit SDMMC. The cell is the ETA6098's, read on GPIO4 through its 1:2
 # divider (xiaozhi `waveshare-s3-epaper-1.54.cc` `BatterygetVoltage`: ADC1 channel 3, twice the
 # reading). Not modelled: the battery latch on GPIO17 (USB keeps the board on), the microSD card
@@ -70,9 +69,10 @@ input = [{ to = "gpio5", from = { from = "rtc.int", pull = "up" } }]
 [common.wiring.lines]
 # the green LED, lit by a low level
 led = { from = "gpio3", active = "low", pull = "up" }
-# the NS4150B plays while PAVCC (Q6, its gate pulled up: low = on) is on and its CTRL is high
-# (R69 pulls it down)
-speaker = { all = [{ from = "gpio42", active = "low", pull = "up" }, "gpio46"] }
+# PAVCC: Q6, its gate pulled up, low = on
+audio_supply = { from = "gpio42", active = "low", pull = "up" }
+# the NS4150B plays while PAVCC is on and its CTRL is high (R69 pulls it down)
+speaker = { all = ["audio_supply", "gpio46"] }
 
 [[common.wiring.part]]
 id = "codec"
@@ -82,6 +82,7 @@ address = 0x18
 i2s = "i2s"
 dout = 45
 din = 16
+supply = "audio_supply"
 
 [[common.wiring.part]]
 id = "rtc"

@@ -29,6 +29,8 @@ pub mod pins;
 pub mod png;
 pub mod protocol;
 pub mod rx_ctrl;
+pub mod rx_ring;
+pub mod semihost;
 pub mod soc;
 pub mod uart;
 pub mod usb_host;

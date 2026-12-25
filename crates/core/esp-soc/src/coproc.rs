@@ -5,9 +5,9 @@
 //!
 //! The enable is a GPIO of the main chip or, with `BOARD_ENABLE`, a line the board drives (an IO
 //! expander's output, `BoardModel::coprocessor_enable`, asked each time the board's parts catch
-//! up). Its rising edge is a power-on reset: the chip's SDIO slave keeps its link to the host
-//! with the card started over, its LP domain clears, and the ROM's variables go back to what the
-//! ROM boots with (`Machine::reboot`).
+//! up). While it is low the chip answers nothing. Its rising edge is a power-on reset: the chip's
+//! SDIO slave keeps its link to the host with the card started over, its LP domain clears, and
+//! the ROM's variables go back to what the ROM boots with (`Machine::reboot`).
 use crate::{Machine, RunUntil, Soc, SocBus as _, Stop};
 
 /// How a co-processor hangs on the board.
@@ -34,6 +34,9 @@ pub trait Coprocessor: emu_snap::Snap {
     fn run_until_ns(&mut self, ns: u64);
     /// Its enable input: low holds the chip in reset, the rising edge starts it.
     fn set_enable(&mut self, high: bool);
+    /// A pulse on its enable from outside: the power-on reset a rising edge gives. Refused while
+    /// the chip does not run.
+    fn pulse_enable(&mut self) -> Result<(), String>;
     fn report(&mut self) -> String { String::new() }
     /// Its chip's end-of-run summary (what its WiFi did, ...), for the main chip's report.
     fn summary(&self) -> String { String::new() }
@@ -97,6 +100,7 @@ impl<S: Soc + 'static> Coprocessor for MachineCoprocessor<S> {
     fn set_enable(&mut self, high: bool) {
         if high == self.enabled { return; }
         self.enabled = high;
+        self.machine.bus.hold_in_reset(!high);
         if high {
             // a power-on reset: the chip starts over from the time its enable rose
             self.machine.bus.request_reset(1);
@@ -105,6 +109,12 @@ impl<S: Soc + 'static> Coprocessor for MachineCoprocessor<S> {
             self.base_ns = self.now_ns;
             self.base_cycles = self.machine.bus.cycles();
         }
+    }
+    fn pulse_enable(&mut self) -> Result<(), String> {
+        if !self.enabled { return Err(format!("the {} is held in reset, or has stopped", S::NAME)); }
+        self.set_enable(false);
+        self.set_enable(true);
+        Ok(())
     }
     fn report(&mut self) -> String { self.machine.flush_console(); String::new() }
     fn summary(&self) -> String {

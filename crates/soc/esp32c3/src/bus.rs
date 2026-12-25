@@ -74,6 +74,11 @@ pub struct SocBus {
     pub cpu_clock: esp_soc::cpu_clock::CpuClock,
 }
 
+impl esp_soc::rx_ring::RxMemory for SocBus {
+    fn rx_word(&mut self, addr: u32) -> u32 { self.sram32(addr) }
+    fn rx_store(&mut self, addr: u32, data: &[u8]) -> bool { self.sram_store(addr, data) }
+}
+
 impl SocBus {
     pub fn new(flash_size: usize, mac: [u8; 6]) -> Self {
         SocBus {
@@ -340,7 +345,7 @@ impl SocBus {
         for (bus, address, device) in self.board.i2c_devices() {
             if bus == 0 { self.periph.i2c.attach(address, device); }
         }
-        { let (up, down) = self.board.board_pulls(); self.periph.gpio.set_board_pulls(up, down) };
+        self.irq_dirty |= { let (up, down) = self.board.board_pulls(); self.periph.gpio.set_board_pulls(up, down) | self.periph.gpio.set_board_wires(self.board.board_wires()) };
         for (pin, level) in self.board.input_levels() { self.periph.gpio.set_input(pin, level); }
         self.periph.gpio.input_changes.clear();
         self.irq_dirty = true;
@@ -386,9 +391,7 @@ impl SocBus {
         } else {
             self.board.spi_transfer(2, &transfer.tx, transfer.rx_len)
         };
-        // in full duplex the host hears its own MOSI when the matrix takes MISO from that pad
-        let looped = transfer.full_duplex && transfer.mosi && transfer.rx_len > 0 && self.periph.gpio.loops(64, 65);
-        let rx = if looped { transfer.tx[transfer.pre_len.min(transfer.tx.len())..].to_vec() } else { rx };
+        let rx = transfer.heard(&self.periph.gpio, 64, 65, rx);
         // DMA_RX_ENA: the received bytes go into the GDMA's list (peripheral 0)
         if transfer.dma_rx && transfer.rx_len > 0 {
             let mut g = std::mem::take(&mut self.periph.gdma.state);
@@ -512,16 +515,9 @@ impl SocBus {
         self.periph.wifi.air.rx_result(ppdu.id, accepted, now_us);
     }
 
-    /// Write one received frame into the next RX descriptor (rx_ctrl header + frame + FCS) and raise the RX event.
+    /// One received frame into the RX ring (`esp_soc::rx_ring`), behind its `rx_ctrl` header, and the RX event.
     fn wifi_rx_deliver(&mut self, frame: &[u8], meta: &RxMeta) -> bool {
-        if self.periph.wifi.rx_next == 0 { return false; }
-        let desc = self.periph.wifi.rx_next | esp_periph::DMA_ADDR_BASE;
-        let dw0 = self.sram32(desc); let buf = self.sram32(desc.wrapping_add(4)); let next = self.sram32(desc.wrapping_add(8));
-        let size = (dw0 & 0xfff) as usize;
-        let total = 48 + frame.len() + 4;
-        if dw0 & (3 << 30) != 1 << 31 || buf == 0 || size < total { return false; }
         let (chan, log) = (meta.channel as u32, self.periph.wifi.air.logs_frames());
-        let mut b = Vec::with_capacity(total);
         let bcast = frame.len() >= 5 && frame[4] & 1 == 1;
         // filter-match nibble: bit 28 is the "accepted by the address filter" bit the blob's RX path
         // requires in the C3 blob; inherited from the S3 model, not measured on C3 silicon.
@@ -532,14 +528,13 @@ impl SocBus {
         let w2: u32 = (meta.ampdu.map_or(0, |(n, _)| n as u32) << 8) | (chan << 16) | (chan << 20);   // ampdu_cnt, channel, secondary
         let w5: u32 = meta.noise_dbm as u8 as u32;                                         // noise floor (signed dBm)
         let w11: u32 = (frame.len() + 4) as u32 & 0xfff;                    // sig_len (incl. FCS), rx_state OK
-        for w in [w0, w1, w2, meta.timestamp_us as u32, 0, w5, 0, 0, 0, 0, 0, w11] { b.extend_from_slice(&w.to_le_bytes()); }
-        b.extend_from_slice(frame); b.extend_from_slice(&world::wifi::fcs(frame).to_le_bytes());
-        if !self.sram_store(buf, &b) { return false; }
-        let ndw0 = (dw0 & !(0xfff << 12)) | ((total as u32) << 12) | (1 << 30) | (1 << 31);   // length; owner AND has_data set (S3-derived, checked with C3 firmware only)
-        self.sram_store(desc, &ndw0.to_le_bytes());
+        let header: Vec<u8> = [w0, w1, w2, meta.timestamp_us as u32, 0, w5, 0, 0, 0, 0, 0, w11].iter().flat_map(|w| w.to_le_bytes()).collect();
+        let list = esp_soc::rx_ring::RxList { base: esp_periph::DMA_ADDR_BASE, length_bits: 12 };
+        let first = self.periph.wifi.rx_next;
+        let Some(esp_soc::rx_ring::Filled { last: desc, next }) = list.store(self, first, &header, esp_soc::rx_ring::stored_mpdu(frame, true)) else { return false };
         let w = &mut self.periph.wifi;
         w.rx_last = (desc & 0xf_ffff) | (1 << 24); w.rx_next = next & 0xf_ffff; w.rx_filled_desc = desc; w.events |= (1 << 14) | (1 << 24);   // RX data (wDev_ProcessFiq tests 0x1004000)   // registers hold masked descriptor addrs; rx_last uses the S3-derived 0x01 prefix
-        if log { let d = world::wifi::describe(frame); if d.contains("auth")||d.contains("assoc") { eprintln!("[wifi] RX AUTH/ASSOC -> desc {:#010x} buf {:#010x} {}", desc, buf, d); } else { eprintln!("[wifi] RX -> desc {:#010x} {}", desc, d); } }
+        if log { let d = world::wifi::describe(frame); if d.contains("auth")||d.contains("assoc") { eprintln!("[wifi] RX AUTH/ASSOC -> desc {:#010x} {}", desc, d); } else { eprintln!("[wifi] RX -> desc {:#010x} {}", desc, d); } }
         self.irq_dirty = true;
         true
     }
@@ -749,6 +744,23 @@ mod tests {
         assert_eq!(bus.tick(64), u32::from(!bus.dtime.lazy()));
         bus.read32(0x6001_6010).unwrap();
         assert_eq!(bus.dtime.pending(), 0, "an access delivers what was collected");
+    }
+
+    /// TX_STOP in a high level with IDLE_OUT_EN: the output goes to its idle level then, not with
+    /// the next transmission, whose receiver would take it for the first edge.
+    #[test]
+    fn a_stopped_rmt_output_goes_idle_at_once() {
+        let mut bus = SocBus::new(4 << 20, [0; 6]);
+        bus.write32(0x6001_6400, 0x7fff | 1 << 15 | 0x7fff << 16 | 1 << 31).unwrap();
+        let conf = 1 << 6 | 1 << 8 | 1 << 16 | 1 << 3;
+        bus.write32(0x6001_6010, conf | 1).unwrap();
+        bus.tick(64);
+        let level = |bus: &SocBus| esp_periph::fabric::PadDevice::level(&bus.periph.rmt.rmt, 0);
+        assert!(level(&bus));
+        bus.write32(0x6001_6010, conf | 1 << 7).unwrap();
+        bus.tick(64);
+        bus.read32(0x6001_6010).unwrap();
+        assert!(!level(&bus));
     }
 
     /// esp-idf's i2s_ll_tx_update / i2s_ll_rx_update set TX_CONF/RX_CONF.UPDATE (bit 8) and spin

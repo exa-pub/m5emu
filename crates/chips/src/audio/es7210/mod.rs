@@ -25,20 +25,19 @@
 //!   ESP32-Korvo's AEC_ADC_MIC3) hear that signal instead of the air (`set_reference_inputs`,
 //!   bit n = MICn+1; [`MIC3`] on every board wired so far).
 //!
-//! Guesses, not from the datasheet: the level of a reference input (the speaker's signal as the
-//! SoC sends it, through that ADC's gain like a microphone's: the boards' dividers are not
-//! modelled); the reset values (in reset, powered down, ADC12 and ADC34
-//! off: the part is silent until a driver starts it; the ID registers read zero), the scale of the input (the host's sound is what the microphone
-//! delivers at the 30 dB the esp_codec_dev driver programs, so other gains scale from there), and
+//! Guesses, not from the datasheet: the level of a reference input (`WIRED_REFERENCE_DB`, then that
+//! ADC's gain like a microphone's: the boards' dividers are not modelled); the reset values (in reset, powered down, ADC12 and ADC34
+//! off: the part is silent until a driver starts it; the ID registers read zero), and
 //! that the clock dividers (0x02..0x05, 0x07), the word length and format of 0x11, the
 //! high-pass filters and the digital volume do not change the samples: the part follows the
 //! clocks the SoC gives it.
-use super::{db, scaled, Air, AudioIn};
+use super::{db, Air, AudioIn, Mic, WIRED_REFERENCE_DB};
 use crate::RegPtr;
 use esp_periph::i2c::I2cDevice;
 
-/// The microphone gain at which the host's sound comes through as it is.
-pub const REFERENCE_GAIN_DB: f64 = 30.0;
+/// The full-scale input at 0 dB: 2 * AVDD / 3.3 V rms, differential
+/// ([datasheet](https://files.waveshare.com/wiki/common/ES7210_DS.pdf), p. 9), in dBV.
+const FULL_SCALE_DBV: f32 = 6.0;
 const GAIN_DB: [f64; 16] = [0.0, 3.0, 6.0, 9.0, 12.0, 15.0, 18.0, 21.0, 24.0, 27.0, 30.0, 33.0, 34.5, 36.0, 37.5, 37.5];
 
 /// The reference-input mask of MIC3, where the boards with an echo reference wire it.
@@ -72,7 +71,7 @@ impl Es7210 {
         let muted = self.regs[if n < 2 { 0x15 } else { 0x14 }] & 3 == 3;
         let gain = self.regs[0x43 + n];
         (self.running() && pair_on && self.regs[0x47 + n] != 0xff && gain & 0x10 != 0)
-            .then(|| if muted { 0.0 } else { db(GAIN_DB[(gain & 0x0f) as usize] - REFERENCE_GAIN_DB) })
+            .then(|| if muted { 0.0 } else { db(GAIN_DB[(gain & 0x0f) as usize]) })
     }
     fn tdm(&self) -> bool { self.regs[0x12] & 0x02 != 0 }
     /// The word length of the serial port, bits.
@@ -80,6 +79,7 @@ impl Es7210 {
     fn convert(&mut self, air: &mut Air, rate: u32, slots: u8, frames: usize, reference: &[i16]) -> Option<Vec<i16>> {
         if !self.running() { return None; }
         let sound = air.take(rate, frames);
+        let (ear, divider) = (Mic::on_adc(FULL_SCALE_DBV).ear(), db(WIRED_REFERENCE_DB as f64) as f32);
         let gains: Vec<Option<f64>> = (0..4).map(|n| self.adc_gain(n)).collect();
         // the ADC each slot carries
         const TDM_ORDER: [usize; 4] = [0, 2, 1, 3];
@@ -89,8 +89,8 @@ impl Es7210 {
         for (i, s) in sound.into_iter().enumerate() {
             for slot in 0..slots {
                 out.push(adc(slot).and_then(|n| {
-                    let input = if self.reference_inputs & (1 << n) != 0 { reference.get(i).copied().unwrap_or(0) } else { s };
-                    gains[n].map(|g| scaled(input, g))
+                    let input = if self.reference_inputs & (1 << n) != 0 { reference.get(i).copied().unwrap_or(0) as f32 * divider } else { air.hear(s, &ear) };
+                    gains[n].map(|g| (input as f64 * g).round().clamp(i16::MIN as f64, i16::MAX as f64) as i16)
                 }).unwrap_or(0));
             }
         }
@@ -159,22 +159,28 @@ mod tests {
         assert_eq!(c.capture(&mut air, 16_000, 2, 4), None, "held in reset");
     }
 
+    /// `heard` is within the noise of `level`: 20 steps, five of its standard deviations at 33 dB.
+    fn near(heard: &[i16], level: &[i16]) { assert!(heard.len() == level.len() && heard.iter().zip(level).all(|(h, l)| (h - l).abs() < 20), "{heard:?}, not about {level:?}"); }
+
     #[test]
     fn two_microphones_at_the_programmed_gain() {
         let mut c = Es7210::new();
         m5unified(&mut c);
         let mut air = Air::default();
-        air.feed(16_000, &[1000, -1000]);
+        air.feed(16_000, &[10_000, -10_000]);
         let s = c.capture(&mut air, 16_000, 2, 2).unwrap();
-        // 33 dB is 3 dB above the reference
-        assert_eq!(s, [1413, 1413, -1413, -1413]);
+        // -38 dBV into 6 dBV, and 33 dB: 11 dB down, each input with a noise of its own
+        near(&s, &[2818, 2818, -2818, -2818]);
+        assert_ne!(s[0], s[1]);
         write(&mut c, 0x15, 0x03);
         air.feed(16_000, &[1000]);
         assert_eq!(c.capture(&mut air, 16_000, 2, 1).unwrap(), [0, 0], "ADC12 muted");
         write(&mut c, 0x15, 0x00);
         write(&mut c, 0x12, 0x02);
-        air.feed(16_000, &[1000]);
-        assert_eq!(c.capture(&mut air, 16_000, 4, 1).unwrap(), [1413, 0, 1413, 0], "TDM (MIC1, MIC3, MIC2, MIC4): MIC3 and MIC4 are off");
+        air.feed(16_000, &[10_000]);
+        let s = c.capture(&mut air, 16_000, 4, 1).unwrap();
+        near(&s, &[2818, 0, 2818, 0]);
+        assert_eq!([s[1], s[3]], [0, 0], "TDM (MIC1, MIC3, MIC2, MIC4): MIC3 and MIC4 are off");
         c.set_powered(false);
         assert_eq!(c.capture(&mut air, 16_000, 2, 1), None);
         c.set_powered(true);
@@ -190,11 +196,13 @@ mod tests {
         for (r, v) in [(0x00, 0x30), (0x01, 0x21), (0x12, 0x02), (0x11, 0x60), (0x40, 0xc3), (0x43, 0x1e), (0x44, 0x1e), (0x45, 0x1e), (0x46, 0x1e),
                        (0x47, 0x08), (0x48, 0x08), (0x49, 0x08), (0x4a, 0x08), (0x06, 0x04), (0x4b, 0x0f), (0x4c, 0x0f), (0x00, 0x71), (0x00, 0x41)] { write(&mut c, r, v); }
         let mut air = Air::default();
-        air.feed(16_000, &[1000]);
-        assert_eq!(c.capture(&mut air, 16_000, 4, 1).unwrap(), [2371, 2371, 2371, 2371], "TDM, all four at 37.5 dB: 7.5 dB above the reference");
+        air.feed(16_000, &[10_000]);
+        near(&c.capture(&mut air, 16_000, 4, 1).unwrap(), &[4732; 4]);       // TDM, all four at 37.5 dB
         write(&mut c, 0x4b, 0xff);
-        air.feed(16_000, &[1000]);
-        assert_eq!(c.capture(&mut air, 16_000, 4, 1).unwrap(), [0, 2371, 0, 2371], "MIC1/2 powered down (slots 0 and 2)");
+        air.feed(16_000, &[10_000]);
+        let s = c.capture(&mut air, 16_000, 4, 1).unwrap();
+        near(&s, &[0, 4732, 0, 4732]);
+        assert_eq!([s[0], s[2]], [0, 0], "MIC1/2 powered down (slots 0 and 2)");
     }
 
     #[test]
@@ -206,9 +214,12 @@ mod tests {
                        (0x47, 0x08), (0x48, 0x08), (0x49, 0x08), (0x4a, 0x08), (0x4b, 0x0f), (0x4c, 0x0f), (0x00, 0x41)] { write(&mut c, r, v); }
         assert_eq!(c.tdm_slot_bits(), Some(16));
         let mut air = Air::default();
-        air.feed(16_000, &[1000]);
-        // 30 dB everywhere: the voice in MIC1, MIC2, MIC4; the speaker's -500 in MIC3, which is slot 1
-        assert_eq!(c.capture_with_reference(&mut air, 16_000, 4, 1, &[-500]).unwrap(), [1000, -500, 1000, 1000]);
+        air.feed(16_000, &[10_000]);
+        // 30 dB everywhere: the voice in MIC1, MIC2, MIC4, 14 dB down; the speaker's -500 in MIC3, slot 1
+        let s = c.capture_with_reference(&mut air, 16_000, 4, 1, &[-500]).unwrap();
+        near(&s, &[1995, -500, 1995, 1995]);
+        assert_eq!(s[1], -500, "a wire has no noise");
+        assert_eq!(c.capture_with_reference(&mut air, 16_000, 4, 1, &[0]).unwrap()[1], 0);
         write(&mut c, 0x12, 0x00);
         assert_eq!(c.tdm_slot_bits(), None, "standard I2S");
     }

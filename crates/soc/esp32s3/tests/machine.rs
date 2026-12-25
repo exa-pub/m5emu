@@ -305,6 +305,7 @@ fn reboot_keeps_what_silicon_keeps() {
     m.bus.periph.systimer.conf = 0xffff;
     m.bus.periph.spi0.jedec[2] = 0x18; m.bus.periph.spi1.jedec[2] = 0x18;   // a 16 MB flash chip
     m.cores[0].pc = IRAM;
+    (m.cores[0].ccount, m.cores[0].threadptr) = (0x1234_5678, 0x3fcd_d6a0);
     m.bus.periph.rtc.reset_cause = esp_periph::RST_SW_CPU;
     let cause = m.reboot();
     assert_eq!(cause, esp_periph::RST_SW_CPU);
@@ -316,6 +317,7 @@ fn reboot_keeps_what_silicon_keeps() {
     assert_eq!((p.spi0.jedec[2], p.spi1.jedec[2]), (0x18, 0x18), "the flash chip keeps its capacity, or IDF finds it smaller than the image header");
     assert!(p.uart[0].tx_out.is_empty() && p.systimer.conf == 0x4600_0000, "digital peripherals are fresh (SYSTIMER CONF at its reset value)");
     assert_eq!(m.cores[0].pc(), RESET); assert_eq!(m.reboots, 1);
+    assert_eq!((m.cores[0].ccount, m.cores[0].threadptr), (0, 0), "the chip clears both");
     assert!(!m.dump_regs().contains("core1:"), "core 1 is back in reset");
 }
 

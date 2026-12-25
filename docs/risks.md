@@ -46,9 +46,9 @@ and code comments cite them; a risk that is closed leaves the list, and its numb
   are not applied ([chips](../crates/chips/README.md#known-discrepancies)).
 - **R31** Chips the [driver oracle](../tests/driver-oracle/README.md) does not cover rest on proofs that
   touch a few registers and on tests that replay a driver.
-- **R32** ESP-IDF's on-target tests (`scripts/idf-tests.py`) cover one chip at a time: those for two
-  boards are not run, nor is the radio tested. What fails is in `scripts/idf-tests/expected.toml`;
-  on the ESP32 and S3, TWAI, touch, the ULPs, SPI slaves and the ADC's DMA have no model.
+- **R32** The on-target tests of ESP-IDF (`scripts/idf-tests.py`) and esp-hal
+  (`scripts/esp-hal-tests.py`) run on one chip: those for two boards are left out, and ESP-IDF's
+  of the radio. What fails, mostly for a part without a model, is in the `expected.toml` of each.
 - **R37** An SPI transfer takes no time except by DMA on the S3, so a driver sees it end too early:
   firmware with a race of its own may hang or crash here and not on a chip. The factory firmware of
   the ESP32-S3-Touch-AMOLED-1.32 hangs with the default timing; a real board's is not known to.

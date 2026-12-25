@@ -13,7 +13,7 @@
 //! (`emu_core::pagemap`), which the RISC-V JIT needs, and delivers device time lazily
 //! (`esp_soc::devtime`, see `docs/jit.md`).
 
-use crate::periph::{Peripherals, CLIC_BASE, CLIC_END, PERIPH_BASE, PERIPH_END};
+use crate::periph::{Peripherals, CLIC_BASE, CLIC_END, CLINT_BASE, CLINT_END, PERIPH_BASE, PERIPH_END};
 use emu_core::bus::{FastMem, TlbEntry};
 use emu_core::pagemap::PageMap;
 use riscv_rv32::bus::{Bus, Fault};
@@ -203,7 +203,7 @@ impl SocBus {
         self.pwm.speaker.attach(&*self.board);
         self.periph.sdmmc.board_cards = self.board.sd_cards();
         for (bus, address, device) in self.board.i2c_devices() { match bus { 0 => self.periph.i2c.attach(address, device), 1 => self.periph.i2c1.attach(address, device), _ => {} } }
-        self.irq_dirty |= { let (up, down) = self.board.board_pulls(); self.periph.gpio_s31.g.set_board_pulls(up, down) };
+        self.irq_dirty |= { let (up, down) = self.board.board_pulls(); self.periph.gpio_s31.g.set_board_pulls(up, down) | self.periph.gpio_s31.g.set_board_wires(self.board.board_wires()) };
         for (pin, level) in self.board.input_levels() { self.irq_dirty |= self.periph.gpio_s31.g.set_input(pin, level); }
     }
 
@@ -238,7 +238,7 @@ impl SocBus {
 
     #[inline]
     fn is_periph(addr: u32) -> bool {
-        (PERIPH_BASE..PERIPH_END).contains(&addr) || (CLIC_BASE..CLIC_END).contains(&addr) || (CACHE_BASE..CACHE_BASE + 0x1000).contains(&addr) || (DEBUG_BASE..DEBUG_END).contains(&addr)
+        (PERIPH_BASE..PERIPH_END).contains(&addr) || (CLIC_BASE..CLIC_END).contains(&addr) || (CLINT_BASE..CLINT_END).contains(&addr) || (CACHE_BASE..CACHE_BASE + 0x1000).contains(&addr) || (DEBUG_BASE..DEBUG_END).contains(&addr)
     }
 
     /// A register read: the devices see their time first, and their next deadline follows what
@@ -324,8 +324,9 @@ impl SocBus {
         if self.board_edges && matches!(a, 0x2058_3064 | 0x2058_3068) { self.irq_dirty |= esp_soc::gpio::deliver_board_inputs(&mut *self.board, &mut self.periph.gpio_s31.g, &mut self.gpio_events, self.cycles); }
         let w = match a {
             CLIC_BASE..=0x1080_1FFF => self.periph.clic[self.core].read(a - CLIC_BASE),
+            CLINT_BASE..=0x1001_FFFF => self.periph.clint[self.core ^ (a >> 16 & 1) as usize].read(a & 0xffff),
             CACHE_BASE..=0x2C00_0FFF => self.periph.cache.read(a - CACHE_BASE),
-            DEBUG_BASE..=0x2D00_4FFF => self.periph.debug_blocks.read(a - DEBUG_BASE),
+            DEBUG_BASE..=0x2D00_4FFF => { let v = self.periph.debug_blocks.read(a - DEBUG_BASE); self.periph.misc.with_debugger(a, v) }
             FLASH_MMU_CONTENT => self.flash_mmu[self.flash_mmu_index as usize % MMU_ENTRIES],
             FLASH_MMU_INDEX => self.flash_mmu_index,
             PSRAM_MMU_CONTENT => self.psram_mmu[self.psram_mmu_index as usize % MMU_ENTRIES],
@@ -346,6 +347,7 @@ impl SocBus {
         };
         match a {
             CLIC_BASE..=0x1080_1FFF => self.periph.clic[self.core].write(a - CLIC_BASE, v),
+            CLINT_BASE..=0x1001_FFFF => self.periph.clint[self.core ^ (a >> 16 & 1) as usize].write(a & 0xffff, v),
             CACHE_BASE..=0x2C00_0FFF => self.periph.cache.write(a - CACHE_BASE, v),
             DEBUG_BASE..=0x2D00_4FFF => self.periph.debug_blocks.write(a - DEBUG_BASE, v),
             FLASH_MMU_CONTENT => { let i = self.flash_mmu_index as usize % MMU_ENTRIES; if self.flash_mmu[i] != v & 0x3fff { self.flash_mmu[i] = v & 0x3fff; self.mmu_changed(); } }
@@ -355,6 +357,7 @@ impl SocBus {
             FLASH_MMU_POWER_CTRL => { if self.flash_mmu_ctrl != v { self.flash_mmu_ctrl = v; self.mmu_changed(); } }
             PSRAM_MMU_POWER_CTRL => { if self.psram_mmu_ctrl != v { self.psram_mmu_ctrl = v; self.mmu_changed(); } }
             _ => {
+                let old_enable = self.periph.gpio_s31.g.enable;
                 self.periph.write32(a, v);
                 // HP_SYS_CLKRST_SOC_CLK_SEL, HP_SYS_CLKRST_CPU_FREQ_CTRL0: the CPU clock
                 if matches!(a, 0x2058_7000 | 0x2058_7004) { self.refresh_cpu_clock(); }
@@ -370,7 +373,8 @@ impl SocBus {
                 if a >> 12 == 0x20343 && self.periph.ahb_dma.dma.inner.gdma.m2m_pending() { let mut g = std::mem::take(&mut self.periph.ahb_dma.dma.inner.gdma); g.m2m_step(self); self.periph.ahb_dma.dma.inner.gdma = g; }
                 if a >> 12 == 0x20348 && self.periph.axi_dma.dma.inner.gdma.m2m_pending() { let mut g = std::mem::take(&mut self.periph.axi_dma.dma.inner.gdma); g.m2m_step(self); self.periph.axi_dma.dma.inner.gdma = g; }
                 // a matrix write may route a pad to a chip select or away from one
-                if !self.periph.gpio_s31.g.changes.is_empty() || ((0x2058_3000..0x2058_4000).contains(&a) && self.spi_cs_pads() != self.reported_cs) {
+                // a pad that starts or stops being driven low changes no level, but the board sees it
+                if !self.periph.gpio_s31.g.changes.is_empty() || old_enable != self.periph.gpio_s31.g.enable || ((0x2058_3000..0x2058_4000).contains(&a) && self.spi_cs_pads() != self.reported_cs) {
                     self.deliver_gpio_output();
                 }
                 if self.periph.sha.dma_pending { self.sha_dma_step(); }
@@ -523,9 +527,7 @@ impl SocBus {
             } else {
                 self.board.spi_transfer(host, &transfer.tx, transfer.rx_len)
             };
-            // in full duplex the host hears its own MOSI when the matrix takes MISO from that pad
-            let looped = transfer.full_duplex && transfer.mosi && transfer.rx_len > 0 && self.periph.gpio_s31.g.loops(if host == 2 { 54 } else { 48 }, if host == 2 { 55 } else { 49 });
-            let rx = if looped { transfer.tx[transfer.pre_len.min(transfer.tx.len())..].to_vec() } else { rx };
+            let rx = transfer.heard(&self.periph.gpio_s31.g, if host == 2 { 54 } else { 48 }, if host == 2 { 55 } else { 49 }, rx);
             // DMA_RX_ENA: the received bytes go into the AXI DMA's list
             if transfer.dma_rx && transfer.rx_len > 0 {
                 let mut g = std::mem::take(&mut self.periph.axi_dma.dma.inner.gdma);

@@ -26,7 +26,7 @@ GalaxyCore VGA camera sensor, DVP, SCCB address 0x21 ([esp32-camera sensor.h](ht
 
 [Evidence](../../../../../CONTRIBUTING.md#evidence-levels) counted by `scripts/catalog.py` (other bullets are kept):
 
-- E4: 13 proofs reached it (13 with console checks, 12 with a golden picture) on 8 devices, of 21 on devices that carry it ([coverage](../../../../../docs/coverage.json)).
+- E4: 13 proofs reached it (13 with console checks, 12 with a golden picture) on 8 devices, of 22 on devices that carry it ([coverage](../../../../../docs/coverage.json)).
 - E3: 3 unit tests here; not reviewed whether their expected values come from the datasheet or from the model.
 - E3 (robustness): `tests/fuzz.rs` sends it any I2C transaction without a panic.
 - E2: the facts under *For the model* cite pinned drivers or datasheets.

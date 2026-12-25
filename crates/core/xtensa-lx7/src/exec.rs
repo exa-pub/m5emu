@@ -9,6 +9,10 @@ pub use emu_core::Trap;
 #[inline(always)]
 fn bit(w: u32) -> u32 { 1 << (w & (NUM_WINDOWS - 1)) }
 
+/// The debug module's register DCRSET on the external register bus
+/// (https://github.com/espressif/esp-idf/blob/v5.5/components/xtensa/include/xtensa/xdm-regs.h#L83).
+const XDM_OCD_DCR_SET: u32 = 0x10_200c;
+
 impl Cpu {
     /// Rotate the register window by `n` frames (may be negative).
     #[inline(always)]
@@ -192,6 +196,27 @@ mod tests {
         for (register, value) in (234..=236).zip([0x1234, 0x5678, 0x9abc]) {
             assert_eq!(cpu.write_ur(register, value), Some(()));
             assert_eq!(cpu.read_ur(register), Some(value));
+        }
+    }
+
+    /// Whatever ran before a reset, software sees the registers of a core just switched on.
+    #[test]
+    fn a_reset_core_is_a_new_one() {
+        for lx6 in [false, true] {
+            let mut new = Cpu { lx6, ..Cpu::new(0xcdcd) };
+            let mut used = Cpu { lx6, ..Cpu::new(0xcdcd) };
+            for n in 0..256 { (used.write_sr(n, !0), used.write_ur(n, !0)); }
+            used.ar.fill(!0); used.fr.fill(!0); used.qr.fill(!0);
+            (used.debugcause, used.interrupt, used.ext_irq_lines, used.waiting) = (!0, !0, !0, true);
+            used.insn_count = 7;
+            used.reset();
+            for n in 0..256 {
+                assert_eq!(used.read_sr(n), new.read_sr(n), "special register {n}");
+                assert_eq!(used.read_ur(n), new.read_ur(n), "user register {n}");
+            }
+            assert_eq!((used.pc, used.ar, used.fr, used.qr), (new.pc, new.ar, new.fr, new.qr));
+            assert!(!used.waiting && used.ext_irq_lines == 0);
+            assert_eq!((used.atomctl, used.insn_count), (0x28, 7), "the emulator's own count goes on");
         }
     }
 }
@@ -512,6 +537,7 @@ pub(crate) fn exec_insn<B: Bus>(cpu: &mut Cpu, bus: &mut B, i: &Insn) -> Result<
         // ------------------------------------------------------------ control
         Ill | IllN => return Err(cpu.raise(exc::ILLEGAL)),
         Nop | NopN | Isync | Rsync | Esync | Dsync | Excw | Memw | Extw => {}
+        Break | BreakN if cpu.debugger => { cpu.pc = pc; return Err(Trap::Debug(pc)); }
         Break | BreakN => return Err(cpu.raise_debug(1 << 3)),
         Syscall => return Err(cpu.raise(exc::SYSCALL)),
         Simcall => { cpu.pc = next; return Err(Trap::Simcall); }
@@ -729,7 +755,8 @@ pub(crate) fn exec_insn<B: Bus>(cpu: &mut Cpu, bus: &mut B, i: &Insn) -> Result<
         Rur | Wur if crate::pie::owns_user_register(immu) && cpu.cpenable & (1 << 3) == 0 => return Err(cpu.raise(exc::COPROCESSOR0_DISABLED + 3)),
         Rur => { if immu == 232 || immu == 233 { cp0!(); } let v = match cpu.read_ur(immu) { Some(v) => v, None => return Err(cpu.raise(exc::ILLEGAL)) }; set!(r, v); }
         Wur => { if immu == 232 || immu == 233 { cp0!(); } let v = ar!(t); if cpu.write_ur(immu, v).is_none() { return Err(cpu.raise(exc::ILLEGAL)); } }
-        Rer => set!(t, 0),
+        // the debug module's DCRSET, whose bit 0 (EnableOCD) an attached debugger holds set
+        Rer => { let v = u32::from(cpu.debugger && ar!(s) == XDM_OCD_DCR_SET); set!(t, v); }
         Wer => {}
 
         // ------------------------------------------------------------ booleans

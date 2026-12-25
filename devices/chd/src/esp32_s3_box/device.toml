@@ -101,6 +101,13 @@ touch = [320, 240]
 keys = [{ id = "boot", label = "BOOT", kind = "push", at = [60.0, -1.2, 6.0, 1.2] }]
 ports = [{ id = "usb", label = "USB-C", kind = "usb-c", at = [33.5, 62.0, 9.0, 0.6] }]
 
+# the touch panel reports the portrait glass's axes: xiaozhi exchanges them
+# https://github.com/78/xiaozhi-esp32/blob/caf76ef1b4d2f449da0a525ee3cacde3b103c429/main/boards/chd/chd-esp32s3-box/chd_esp32s3_box_board.cc#L553-L600
+[[device.wiring.part]]
+id = "touch"
+size = [240, 320]
+mount = { swap_xy = true }
+
 # the 2.8" glass: the ST7789's 240 x 320 mounted landscape, not IPS (xiaozhi exchanges X and Y and
 # mirrors X, inversion off)
 [[device.wiring.part]]
@@ -130,6 +137,13 @@ pixels = [480, 320]
 touch = [480, 320]
 keys = [{ id = "boot", label = "BOOT", kind = "push", at = [74.0, -1.2, 6.0, 1.2] }]
 ports = [{ id = "usb", label = "USB-C", kind = "usb-c", at = [40.5, 66.0, 9.0, 0.6] }]
+
+# the touch panel reports the portrait glass's axes: xiaozhi mirrors X, then exchanges them
+# https://github.com/78/xiaozhi-esp32/blob/caf76ef1b4d2f449da0a525ee3cacde3b103c429/main/boards/chd/chd-esp32s3-box/chd_esp32s3_box_board.cc#L553-L600
+[[device.wiring.part]]
+id = "touch"
+size = [320, 480]
+mount = { swap_xy = true, mirror_x = true }
 
 # the 3.5" glass: the ST7796's 320 x 480 mounted landscape, IPS with a BGR filter (xiaozhi
 # exchanges X and Y, inverts, BGR)

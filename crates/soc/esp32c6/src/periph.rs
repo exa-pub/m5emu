@@ -50,15 +50,28 @@ pub mod src {
 /// The interrupt matrix (`INTMTX`, 0x60010000): 77 peripheral sources, each mapped to one of the
 /// 31 CPU interrupt lines.
 #[derive(emu_snap::Snap)]
-pub struct IntMatrix { pub map: [u32; src::COUNT], ram: RegRam }
+pub struct IntMatrix {
+    pub map: [u32; src::COUNT],
+    /// INT_STATUS_REG_0 to 2: the asserted sources, set as the registers are read
+    pub status: [u32; 4],
+    ram: RegRam,
+}
 impl Default for IntMatrix { fn default() -> Self { Self::new() } }
 impl IntMatrix {
-    pub fn new() -> Self { IntMatrix { map: [0; src::COUNT], ram: RegRam::new() } }
+    pub fn new() -> Self { IntMatrix { map: [0; src::COUNT], status: [0; 4], ram: RegRam::new() } }
     pub fn read(&self, off: u32) -> u32 {
-        match off { off if off < src::COUNT as u32 * 4 => self.map[(off / 4) as usize], _ => self.ram.fallback_read(off) }
+        match off {
+            off if off < src::COUNT as u32 * 4 => self.map[(off / 4) as usize],
+            0x134..=0x13c => self.status[(off as usize - 0x134) / 4],
+            _ => self.ram.fallback_read(off),
+        }
     }
     pub fn write(&mut self, off: u32, v: u32) {
-        match off { off if off < src::COUNT as u32 * 4 => self.map[(off / 4) as usize] = v & 0x1f, _ => self.ram.fallback_write(off, v) }
+        match off {
+            off if off < src::COUNT as u32 * 4 => self.map[(off / 4) as usize] = v & 0x1f,
+            0x134..=0x13c => {}
+            _ => self.ram.fallback_write(off, v),
+        }
     }
 }
 impl Device for IntMatrix {
@@ -303,7 +316,7 @@ pub use esp_periph::rmt_compact::RmtCompact as RmtC6;
 pub struct GdmaC6 { pub gdma: Gdma, ram: RegRam }
 impl Default for GdmaC6 { fn default() -> Self { Self::new() } }
 impl GdmaC6 {
-    pub fn new() -> Self { let mut g = Gdma::new(); g.addr_base = 0x4080_0000; GdmaC6 { gdma: g, ram: RegRam::new() } }
+    pub fn new() -> Self { let mut g = Gdma::new(); g.addr_base = 0x4080_0000; g.fifo_empty = esp_periph::gdma::FIFO_AHB; GdmaC6 { gdma: g, ram: RegRam::new() } }
     fn map(off: u32) -> Option<u32> {
         // the shared (S3) layout per channel: IN conf0 0x00, conf1 0x04, [int 0x08..0x14], fifo 0x18, pop 0x1c,
         // link 0x20, state 0x24, suc_eof 0x28, err_eof 0x2c, dscr 0x30, bf0 0x34, bf1 0x38, pri 0x44, peri_sel 0x48;
@@ -450,7 +463,9 @@ pub struct Peripherals {
     pub ana_mst: AnaMst,
     pub assist_debug: AssistDebug,
     pub rng: Rng,
-    /// the CPU-subsystem window behind the PLIC: user-level PLIC and the CLINT, unmodelled
+    /// CLINT_MINT_SIP: the machine software interrupt, core-local interrupt 3
+    pub msip: bool,
+    /// the CPU-subsystem window behind the PLIC: user-level PLIC and the CLINT's timer, unmodelled
     pub cpu_sub: RegRam,
     /// register RAM behind unmodelled blocks, first-touch logging, pc attribution
     pub misc: Misc,
@@ -492,7 +507,7 @@ device_set! { Peripherals; inline always; clock: (clock) CPU_HZ, [(ClockDomain::
     0x8a "RSA" (rsa) => [src::RSA];
     0x8b "ECC" (ecc) => [76];
     0x90 "IO_MUX" (io_mux) => [];
-    0x91 "GPIO" (gpio) => [src::GPIO];
+    0x91 "GPIO" (gpio) => [src::GPIO, src::GPIO + 1];                // GPIO, GPIO_NMI
     0x96 "PCR" (pcr) => [];
     0xa0 "MODEM_BB" (modem_bb) => [];
     0xa1 "BLE_BB" optional (ble_bb) => [src::BT_MAC];
@@ -524,6 +539,7 @@ impl DeviceSet for Peripherals {
     fn misc_mut(&mut self) -> &mut Misc { &mut self.misc }
     fn pre_access(&mut self, block: u32, off: u32, write: bool) {
         if block == 0x91 && !write && matches!(off, 0x3c | 0x40) { self.show_signals(); }                   // GPIO_IN, IN1
+        if block == 0x10 && !write && (0x134..=0x13c).contains(&off) { self.intmtx.status = self.source_status(); }
         if block == 0x0e { self.adc.now_cycles = self.clock.cycles(); self.show_signals(); self.adc.analog.pads = { let (high, half, _) = self.gpio.analog_levels(); (high, half) }; }
         if block == 0xb2 { self.rng.now = self.clock.cycles() as u32; }
         if block == 0xa3 { self.radio.log_unknown = self.misc.log_unknown; }
@@ -544,7 +560,7 @@ impl Peripherals {
             sha: Sha::new(), aes: Aes::new(), rsa: Rsa::new(), ecc: esp_periph::ecc::Ecc::new(esp_periph::ecc::ECC_C6),
             rmt: RmtC6::new(CPU_HZ), gdma: GdmaC6::new(), spi2: GpSpi::new(), radio: Ieee802154::new(), modem_bb: ModemBb::new(), wifi_mac: WifiMac::new(), wifi_time: MacTimeBlock::new(&esp_periph::mac_time::C6, CPU_HZ), sdio: esp_periph::sdio_slave::SdioSlave::new(esp_periph::sdio_slave::link()), ble_sec: crate::ble_sec::BleSec::new(), modem_lp_timer: crate::modem_lp_timer::ModemLpTimer::new(CPU_HZ / 10 / 100_000, crate::modem_lp_timer::ARM_C6), ble_bb: crate::ble_bb::BleBb::new(CPU_HZ / 10 / 1_000_000),
             intmtx: IntMatrix::new(), intc: Intc::new(), cache: Cache::new(), lpsys: LpSys::new(), pmu: esp_periph::pmu::Pmu::new(esp_periph::pmu::PMU_C6), pau: esp_periph::regdma::Pau::new(esp_periph::regdma::PAU_C6), pmu_events: 0, pcr: Pcr::new(), ana_mst: AnaMst::new(), assist_debug: AssistDebug::new(),
-            rng: Rng::new(), cpu_sub: RegRam::new(),
+            rng: Rng::new(), msip: false, cpu_sub: RegRam::new(),
             misc: Misc::new(), spi_exec: false, clock: Self::new_clock(),
             last_status: [0; 4],
         }
@@ -669,6 +685,12 @@ impl Peripherals {
             self.ledc.external_clock_hz = if conf & 3 != 1 || clock & (1 << 22) == 0 { 0 } else { match (clock >> 20) & 3 { 1 => 80_000_000, 2 => 17_500_000, 3 => 40_000_000, _ => 0 } };
             self.refresh_optional(0x07);
         }
+        // PCR_RMT_SCLK_CONF: DIV_A [5:0], DIV_B [11:6], DIV_NUM [19:12], SEL [21:20], EN [22]
+        // (`rmt_ll_set_group_clock_src`)
+        if addr == PERIPH_BASE + 0x96030 && v & (1 << 22) != 0 {
+            let source = match (v >> 20) & 3 { 1 => 80_000_000, 2 => 17_500_000, 3 => 40_000_000, _ => 0 };
+            self.rmt.rmt.set_group_clock(source, (v >> 12) & 0xff, v & 0x3f, (v >> 6) & 0x3f);
+        }
         // PCR_TIMERGROUPn_{TIMER,WDT}_CLK_CONF (0x40, 0x44; 0x4c, 0x50): SEL [21:20], EN [22]
         // (`timer_ll_set_clock_source`, `mwdt_ll_set_clock_source`)
         if let Some(n) = match addr.wrapping_sub(PERIPH_BASE + 0x96000) { 0x40 | 0x44 => Some(0), 0x4c | 0x50 => Some(1), _ => None } {
@@ -694,13 +716,14 @@ impl Peripherals {
         }
     }
 
-    /// The CPU-subsystem window (0x20001000): the machine-level PLIC is the interrupt controller;
-    /// the user-level PLIC and the CLINT read back what was written.
+    /// The CPU-subsystem window (0x20001000): the machine-level PLIC is the interrupt controller,
+    /// with the CLINT's software interrupt at +0x800. The user-level PLIC and the CLINT's timers read
+    /// back what was written.
     pub fn cpu_sub_read(&mut self, off: u32) -> u32 {
-        if off < 0x400 { self.intc.plic_read(off) } else { self.cpu_sub.read(off) }
+        match off { 0..0x400 => self.intc.plic_read(off), 0x800 => self.msip as u32, _ => self.cpu_sub.read(off) }
     }
     pub fn cpu_sub_write(&mut self, off: u32, v: u32) {
-        if off < 0x400 { self.intc.plic_write(off, v) } else { self.cpu_sub.write(off, v) }
+        match off { 0..0x400 => self.intc.plic_write(off, v), 0x800 => self.msip = v & 1 != 0, _ => self.cpu_sub.write(off, v) }
     }
 
     /// Advance every clocked device by `cycles` CPU cycles (16 MHz systimer, 80 MHz APB-domain
@@ -748,6 +771,12 @@ impl Peripherals {
     /// Which interrupt sources are asserted right now.
     pub fn source_status(&self) -> [u32; 4] { Dispatch::source_status(self) }
 
+    /// The interrupt the hart is offered: a line of the PLIC, or, below every one of them, the
+    /// CLINT's machine software interrupt, which no threshold masks (TRM 1.7.1).
+    pub fn interrupt(&self) -> Option<u32> {
+        self.intc.lines.pending().or(self.msip.then(|| riscv_rv32::state::local_irq(3)))
+    }
+
     /// Refresh the interrupt matrix; returns true if any source changed.
     pub fn refresh_lines(&mut self) -> bool {
         let st = self.source_status();
@@ -755,5 +784,40 @@ impl Peripherals {
         self.last_status = st;
         self.intc.lines.update(&self.intmtx.map, &st);
         changed
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// PCR_RMT_SCLK_CONF: the crystal over 10 makes a frame of 100 ticks last 25 us, and the
+    /// transmitter's STATUS has the C6's fields.
+    #[test]
+    fn the_rmt_runs_from_the_clock_the_pcr_selects() {
+        let mut p = Peripherals::new([0; 6]);
+        p.write32(0x6009_6030, 1 << 22 | 3 << 20 | 9 << 12);
+        p.write32(0x6000_6400, 50 | 1 << 15 | 50 << 16);
+        p.write32(0x6000_6404, 0);
+        p.write32(0x6000_6010, 1 << 16 | 1 << 8 | 1);
+        let us = CPU_HZ / 1_000_000;
+        p.tick(20 * us);
+        assert_eq!((p.read32(0x6000_6038) & 1, p.read32(0x6000_6028) >> 9 & 7), (0, 2));
+        p.tick(6 * us);
+        assert_eq!((p.read32(0x6000_6038) & 1, p.read32(0x6000_6028) & 0x3ffff), (1, 2), "ended, MEM_RADDR_EX past the marker");
+    }
+
+    /// esp-hal's `SoftwareInterrupt::raise` waits until the status word shows the source.
+    #[test]
+    fn the_matrix_shows_the_asserted_sources() {
+        let mut p = Peripherals::new([0; 6]);
+        let status = |p: &mut Peripherals| [0x134, 0x138, 0x13c].map(|o| p.read32(0x6001_0000 + o));
+        assert_eq!(status(&mut p), [0; 3]);
+        p.write32(0x600c_5090, 1);                  // INTPRI_CPU_INTR_FROM_CPU_0
+        assert_eq!(status(&mut p), [1 << src::FROM_CPU0, 0, 0]);
+        p.write32(0x6001_0134, 0);                  // read-only
+        assert_eq!(status(&mut p), [1 << src::FROM_CPU0, 0, 0]);
+        p.write32(0x600c_5090, 0);
+        assert_eq!(status(&mut p), [0; 3]);
     }
 }

@@ -26,6 +26,7 @@ import wiring_firmware  # noqa: E402
 import wiring_probe  # noqa: E402
 import wiring_sources  # noqa: E402
 idf_tests = importlib.import_module("idf-tests")
+esp_hal_tests = importlib.import_module("esp-hal-tests")
 
 BLACK, WHITE, RED = (0, 0, 0), (255, 255, 255), (255, 0, 0)
 
@@ -547,6 +548,30 @@ class IdfTests(unittest.TestCase):
             self.assertTrue(e["tests"] and e["reason"])
 
 
+class EspHalTests(unittest.TestCase):
+    def test_a_frame_of_defmt(self):
+        # seven bytes and a bitmap of the zeros among them; then a run of eight up to a zero; a full run
+        self.assertEqual(esp_hal_tests.rzcobs(bytes([1, 2, 3, 4, 5, 6, 0b10])), bytes([1, 0, 2, 3, 4, 5, 6]))
+        self.assertEqual(esp_hal_tests.rzcobs(bytes(range(1, 9)) + bytes([0x81])), bytes(range(1, 9)) + b"\0")
+        self.assertEqual(esp_hal_tests.rzcobs(b"\x07" * 134 + b"\xff"), b"\x07" * 134)
+
+    def test_the_message_of_a_failure(self):
+        semihosting = "panicked at src/bin/a.rs:1:2:\nassertion failed\n[emu] semihosting exit 101\n"
+        self.assertEqual(esp_hal_tests.message(semihosting, ""), "src/bin/a.rs:1:2: assertion failed")
+        self.assertEqual(esp_hal_tests.message(semihosting, "INFO  x\nERROR panicked at 'a: \nb'\nTRACE y\n"), "panicked at 'a: b'")
+        self.assertEqual(esp_hal_tests.message("[emu] stopped: core 0 halted\n", ""), "stopped: core 0 halted")
+
+    def test_the_lists_name_what_exists(self):
+        load = lambda name: esp_hal_tests.tomllib.loads((esp_hal_tests.DATA / name).read_text())
+        chips = [d["id"] for d in load("boards.toml")["device"]]
+        self.assertEqual(sorted(chips), ["esp32", "esp32c3", "esp32c5", "esp32c6", "esp32p4", "esp32s3", "esp32s31"])
+        for e in load("expected.toml").get("expected", []):
+            self.assertLessEqual(set(e), {"binary", "tests", "targets", "reason", "either"})
+            self.assertTrue(e["reason"] and e["tests"], e)
+            self.assertLessEqual(set(e.get("targets", [])), set(chips), e)
+            for pattern in [e["binary"], *e["tests"]]: esp_hal_tests.re.compile(pattern)
+
+
 class WiringProbe(unittest.TestCase):
     @staticmethod
     def fingerprint(log, chips=None):
@@ -608,6 +633,34 @@ class WiringSources(unittest.TestCase):
             f.write_text(text)
             facts = {(r, v) for r, v, _ in wiring_sources.read_dts([f])}
         self.assertLessEqual({("i2c.sda", 34), ("addr", 0x38), ("touch.reset", 18)}, facts)
+
+    def test_a_touch_panel_s_map_is_read_with_its_function_s_variables(self):
+        text = """
+class Board {
+    void InitializeTouch() {
+        uint16_t width = DISPLAY_HEIGHT;
+        bool mirror_x = DISPLAY_MIRROR_X ? false : true;
+        if (turned) {
+            width = DISPLAY_WIDTH;
+        }
+        esp_lcd_touch_config_t tp_cfg = {
+            .x_max = width, .y_max = DISPLAY_WIDTH - 1,
+            .flags = { .swap_xy = 1, .mirror_x = mirror_x, .mirror_y = false, },
+        };
+        esp_lcd_touch_new_i2c_ft5x06(io, &tp_cfg, &tp);
+    }
+};"""
+        macros = {"DISPLAY_WIDTH": "320", "DISPLAY_HEIGHT": "(240)", "DISPLAY_MIRROR_X": "false"}
+        self.assertEqual(wiring_sources.touch_maps(text, macros), [("touch.map", "240 319 1 1 0", "ft5x06")])
+
+    def test_a_touch_panel_s_map_agrees_with_the_mount(self):
+        look = {"pixels": [320, 240], "touch": [320, 240]}
+        portrait = {"size": [240, 320], "mount": {"swap_xy": True, "mirror_x": True}}
+        self.assertTrue(wiring_sources.touch_agrees("320 240 0 0 0", {}, look))
+        self.assertTrue(wiring_sources.touch_agrees("240 320 1 1 0", portrait, look))
+        self.assertFalse(wiring_sources.touch_agrees("240 320 1 0 0", portrait, look))
+        self.assertFalse(wiring_sources.touch_agrees("240 320 1 1 0", {}, look))
+        self.assertTrue(wiring_sources.touch_agrees("320 240 0 1 1 2", {}, look), "a picture upside down, its touch with it")
 
     def test_the_extract_and_the_wiring_agree(self):
         errors, counts = wiring_sources.check()

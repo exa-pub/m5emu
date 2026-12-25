@@ -42,6 +42,9 @@ pub struct WiringSpec {
     /// levels the board puts on SoC pins (`gpioN`) or on IO expander inputs (`part.pN`)
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub input: Vec<InputSpec>,
+    /// voltages chips of the board put on analog pads (a DAC's output)
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub analog: Vec<AnalogSpec>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub key: Vec<KeySpec>,
     /// resistor ladders of keys on an analog pad
@@ -53,6 +56,9 @@ pub struct WiringSpec {
     /// resistors that pull a pin up or down, besides the I2C buses' pull-ups
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub pull: Vec<PullSpec>,
+    /// SoC pins connected to each other: jumpers, a header's loop-back
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub wire: Vec<Vec<u8>>,
     /// a pad that reads the cell's voltage through a divider
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub battery: Option<BatterySpec>,
@@ -235,6 +241,9 @@ pub struct PartSpec {
     /// supply: asserted while the part is supplied; a chip on I2C answers only then, and forgets
     /// its registers when it goes
     #[serde(default, skip_serializing_if = "Option::is_none")] pub supply: Option<Line>,
+    /// an audio part's analog supply where that rail is not its digital one (an ES8311's AVDD):
+    /// without it the part neither plays nor records, and still answers and keeps its registers
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub analog_supply: Option<Line>,
     /// an amplifier's enable (CTRL, SD_MODE)
     #[serde(default, skip_serializing_if = "Option::is_none")] pub enable: Option<Line>,
     /// a display's backlight: its value 0..1 is the luminance
@@ -422,6 +431,15 @@ pub struct InputSpec {
     #[serde(default, skip_serializing_if = "Option::is_none")] pub guess: Option<String>,
     /// the state of the world the model picks for this value (on USB, a charged cell), not a guess
     #[serde(default, skip_serializing_if = "Option::is_none")] pub assumed: Option<String>,
+}
+
+/// An analog pad `pin` at the voltage of `from`, a chip's analog output (`dac.vout`).
+#[derive(Clone, Debug, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct AnalogSpec {
+    pub pin: u8,
+    pub from: Line,
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub guess: Option<String>,
 }
 
 /// A key of the look: between `pin` and ground (or `active = "high"`: the pin is driven high

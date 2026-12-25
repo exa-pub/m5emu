@@ -155,6 +155,8 @@ pub trait BoardModel: emu_snap::Snap {
     fn pwm_changed(&mut self, _pin: u8, _signal: Option<(f64, f64)>) {}
     /// Sound from the host's microphone: mono samples at `rate`, for whatever on the board listens.
     fn mic_input(&mut self, _rate: u32, _samples: &[i16]) {}
+    /// The run's seed and epoch, before it starts, for what the board's parts draw at random.
+    fn set_world(&mut self, _clock: &world::Clock) {}
     /// Before an I2S transfer (`i2s_input`, `i2s_output`): the mode of the side that moves the
     /// data and the I2S clocks on the pins, so that each part hears only what its clock pins
     /// let it. A SoC that never calls it leaves every part taken as clocked.
@@ -253,9 +255,13 @@ pub trait BoardModel: emu_snap::Snap {
     fn input_levels(&self) -> Vec<(u8, bool)> { Vec::new() }
     /// Voltages the board puts on analog pads (keys on a resistor ladder): (GPIO, volts).
     fn analog_levels(&self) -> Vec<(u8, f32)> { Vec::new() }
+    /// Those a chip of the board drives (a DAC's output) that changed since the last call.
+    fn analog_changes(&mut self) -> Vec<(u8, f32)> { Vec::new() }
     /// The pins resistors on the board pull up (the lines of an I2C bus) and down, as masks:
     /// they read so while nothing drives them, whatever pull the pad has.
     fn board_pulls(&self) -> (u64, u64) { (0, 0) }
+    /// The wires of the board from SoC pin to SoC pin, each as the mask of the pins it connects.
+    fn board_wires(&self) -> Vec<u64> { Vec::new() }
     /// Whether GPIO edge polling is needed. Cached by `attach_board_devices`.
     fn uses_gpio_edges(&self) -> bool { true }
     /// Use instruction-sized, unmodeled quanta for GPIO pulse decoding, overriding timing models.

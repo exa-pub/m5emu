@@ -181,7 +181,7 @@ def uses(dev):
             put(pin, Use("bus", b["id"], f"{b['kind']}.{names[i] if names and i < len(names) else f'dat{i}'}",
                          {"dvp": "in", "sdmmc": "io"}.get(b["kind"], "out"), (), card))
     for p in w.get("part", []):
-        for key in ("cs", "reset", "supply", "enable", "backlight", "pwdn"):
+        for key in ("cs", "reset", "supply", "analog_supply", "enable", "backlight", "pwdn"):
             if key in p:
                 name = net_name(p[key], lines)
                 for pin in gpio_pins(p[key], lines):
@@ -213,6 +213,11 @@ def uses(dev):
         if i["to"].startswith("gpio"):
             src = i["from"] if isinstance(i["from"], str) else ""
             put(int(i["to"][4:]), Use("input", src.split(".")[0], "input", "in"))
+    for pins in w.get("wire", []):
+        for p in pins:
+            put(p, Use("input", "wire", "wire", "in"))
+    for a in w.get("analog", []):
+        put(a["pin"], Use("input", str(a["from"]).split(".")[0], "analog", "in"))
     if "battery" in w:
         put(w["battery"]["pin"], Use("battery", "battery", "battery", "in"))
     if "speaker" in w:

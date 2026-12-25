@@ -253,7 +253,7 @@ impl<const N: usize> UartPads<'_, N> {
         }
     }
     /// The bytes that have left a UART reach the receivers that hear it; whether any did.
-    pub fn deliver(mut self) -> bool {
+    pub fn deliver(self) -> bool {
         let mut any = false;
         for from in 0..N {
             if self.uarts[from].left.is_empty() { continue; }

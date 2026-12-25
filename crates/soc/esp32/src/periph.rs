@@ -245,6 +245,8 @@ pub struct Rtc {
     pub sw_reset: bool,
     /// cause the ROM will read after the reset now pending / last taken
     pub reset_cause: u32,
+    /// the APP CPU was reset: OPTIONS0.SW_APPCPU_RST or DPORT_APPCPU_CTRL_A.APPCPU_RESETTING
+    pub app_reset: bool,
     /// 12-bit raw result returned for SAR ADC conversions, by pad, where the host set one
     pub adc_raw: [Option<u16>; 40],
     /// what the other pads are at (`Gpio::analog_levels`)
@@ -265,7 +267,7 @@ impl Rtc {
     pub fn new() -> Self {
         // RTC_CNTL_WDTCONFIG0..4 and WDTWPROTECT at reset (ESP32 SVD)
         let wdt = esp_periph::rwdt::Rwdt::new_esp32([0x0000_4c80, 0x0001_f400, 0x0001_3880, 0xfff, 0xfff], esp_periph::rwdt::WDT_KEY);
-        let mut r = Rtc { ram: RegRam::new(), slow_ticks: 0, time_latch: 0, sw_reset: false, reset_cause: RST_POWERON, adc_raw: [None; 40], pads: (0, 0, 0), io: RtcIo::new(&rtc_io::ESP32), sleep: Sleep::default(), io_in: 0, log: false, wdt };
+        let mut r = Rtc { ram: RegRam::new(), slow_ticks: 0, time_latch: 0, sw_reset: false, reset_cause: RST_POWERON, app_reset: false, adc_raw: [None; 40], pads: (0, 0, 0), io: RtcIo::new(&rtc_io::ESP32), sleep: Sleep::default(), io_in: 0, log: false, wdt };
         r.set_reset_state(RST_POWERON);
         // WAKEUP_STATE, DIG_PWC, DIG_ISO as at reset (`regspec.txt`): the pads' global hold is off
         // (DG_PAD_FORCE_UNHOLD)
@@ -318,6 +320,7 @@ impl Rtc {
                 // OPTIONS0: SW_SYS_RST (31) resets the chip, SW_PROCPU_RST (5) the PRO CPU and with it the digital core
                 if v & (1 << 31) != 0 { self.sw_reset = true; self.reset_cause = RST_SW_SYS; }
                 else if v & (1 << 5) != 0 { self.sw_reset = true; self.reset_cause = RST_SW_CPU; }
+                self.app_reset |= v & 1 << 4 != 0;
                 self.ram.write(off, v & !((1 << 31) | (1 << 5) | (1 << 4)));
             }
             0x00c => { if v & (1 << 31) != 0 { self.time_latch = self.slow_ticks; } self.ram.write(off, v & !(1 << 31)); }
@@ -784,6 +787,9 @@ impl Peripherals {
                 if v & 1 << 11 != 0 { self.ledc = crate::ledc::Ledc::new(); }
                 self.fabric.dirty = true;
             }
+            // DPORT_APPCPU_CTRL_A.APPCPU_RESETTING: a core that runs starts again also when the bit
+            // is cleared at once (esp-hal's `start_app_core`)
+            0x00 if off == 0x02c && v & 1 != 0 => self.rtc.app_reset = true,
             // the pads' interrupts, the matrix; what counts or is captured
             0x44 if off >= 0x88 => { self.fabric.dirty = true; self.uart_pads().route(); }
             0x48 if (0x400..0x4c0).contains(&off) => { self.rtc.io.apply(&self.rtc.ram, 0x400, &mut self.gpio.g); self.apply_holds(); }

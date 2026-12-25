@@ -227,13 +227,14 @@ impl Chip {
                 }
             }
             Host::Amp(c) => match key { "gain" => c.lock().unwrap().gain(), _ => die(key) },
-            // the sample a full 1000 at every microphone gives in slot n: `slot<n>of<slots>`; -1 off
+            // the sample 1000 at every input gives in slot n, from the wired level that 30 dB of gain
+            // undoes (a microphone's noise would blur it): `slot<n>of<slots>`; -1 off
             Host::Mic(c) => {
                 let (n, of) = key.strip_prefix("slot").and_then(|k| k.split_once("of")).unwrap_or_else(|| die(key));
                 let (n, of): (usize, u8) = (n.parse().unwrap(), of.parse().unwrap());
-                let mut air = Air::default();
-                air.feed(16_000, &[1000]);
-                c.lock().unwrap().capture(&mut air, 16_000, of, 1).map_or(-1.0, |s| s[n] as f64)
+                let mut c = c.lock().unwrap();
+                c.set_reference_inputs(0b1111);
+                c.capture_with_reference(&mut Air::default(), 16_000, of, 1, &[1000]).map_or(-1.0, |s| s[n] as f64)
             }
             _ => die(key),
         }

@@ -47,11 +47,19 @@ fn to_compact(v: u32) -> u32 {
 fn from_compact(v: u32) -> u32 {
     v & 0x3333 | (v >> 2 & 3) << 16 | (v >> 6 & 3) << 20 | (v >> 10 & 3) << 24
 }
+/// A receiver's CONF0: MEM_SIZE is 25:23 here (`rmt_reg.h`), 27:24 in the shared model.
+fn is_rx_conf0(shared: u32) -> bool { matches!(shared, 0x30 | 0x38) }
+fn rx_conf0_to_compact(v: u32) -> u32 { v & !(0x1f << 23) | (v >> 24 & 7) << 23 }
+fn rx_conf0_from_compact(v: u32) -> u32 { v & !(0x1f << 23) | (v >> 23 & 7) << 24 }
 impl Device for RmtCompact {
     fn read(&mut self, off: u32) -> u32 {
         match Self::map(off) {
             Some(o @ 0x70..=0x78) => to_compact(self.rmt.read(o)),
             Some(0xc4) => { let v = self.rmt.read(0xc4); v & 3 | v >> 2 & 4 }         // TX_SIM_EN is bit 2 here, 4 there
+            // a transmitter's STATUS has fields of its own: MEM_RADDR_EX 8:0, STATE 11:9,
+            // APB_MEM_WADDR 20:12, MEM_EMPTY 22 (`rmt_reg.h`)
+            Some(o @ (0x50 | 0x54)) => { let v = self.rmt.read(o); v & 0x1ff | (v >> 22 & 7) << 9 | (v >> 11 & 0x1ff) << 12 | (v >> 25 & 1) << 22 }
+            Some(o) if is_rx_conf0(o) => rx_conf0_to_compact(self.rmt.read(o)),
             Some(o) => self.rmt.read(o),
             None => self.ram.fallback_read(off),
         }
@@ -60,6 +68,7 @@ impl Device for RmtCompact {
         match Self::map(off) {
             Some(o @ (0x78 | 0x7c)) => self.rmt.write(o, from_compact(v)),
             Some(0xc4) => self.rmt.write(0xc4, v & 3 | (v & 4) << 2),
+            Some(o) if is_rx_conf0(o) => self.rmt.write(o, rx_conf0_from_compact(v)),
             Some(o) => self.rmt.write(o, v),
             None => self.ram.fallback_write(off, v),
         }
@@ -79,5 +88,49 @@ impl Device for RmtCompact {
     }
     fn next_deadline(&self) -> Option<u64> {
         self.rmt.next_deadline()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A receiver with both blocks (MEM_SIZE 2 in CONF0 25:23) keeps 49 codes in order: the 49th
+    /// follows the 48th instead of taking the place of the first.
+    #[test]
+    fn a_receivers_memory_is_as_large_as_its_own_field_says() {
+        let mut r = RmtCompact::new(160_000_000);
+        assert_eq!(r.read(0x18), 0x30ff_ff02, "reset value");
+        r.write(0x18, 2 << 23 | 1000 << 8 | 1);
+        r.write(0x1c, 1 << 13 | 1 << 1 | 1);            // MEM_RX_WRAP_EN, MEM_WR_RST, RX_EN
+        assert_eq!(r.read(0x18), 2 << 23 | 1000 << 8 | 1);
+        let config = r.rmt.rx_config(0);
+        let mut events = Vec::new();
+        let mut at = 0;
+        for n in 0..50 {
+            r.rmt.rx[0].edge(true, at, &config, &mut events);
+            r.rmt.rx[0].edge(false, at + (n + 1) * config.unit, &config, &mut events);
+            at += (n + 101) * config.unit;
+        }
+        r.rmt.rx_events(0, events);
+        let highs = [0, 47, 48].map(|n| r.read(0x400 + 4 * (2 * 48 + n)) & 0x7fff);
+        assert_eq!((highs, r.read(0x30) & 0x1ff), ([1, 48, 49], 2 * 48 + 49));
+
+        // the line stays low past the idle threshold: the reception ends, and a pulse after that
+        // starts no other one until RX_EN is set anew
+        let mut events = Vec::new();
+        let pulse = |r: &mut RmtCompact, at: u64, events: &mut Vec<_>| {
+            r.rmt.rx[0].edge(true, at, &config, events);
+            r.rmt.rx[0].edge(false, at + 7 * config.unit, &config, events);
+            r.rmt.rx[0].settle(at + 5000 * config.unit, &config, events);
+        };
+        pulse(&mut r, at + 5000 * config.unit, &mut events);
+        assert_eq!(events.iter().filter(|e| matches!(e, crate::rmt::RxEvent::End)).count(), 1);
+        assert_eq!(r.read(0x30) & 0x1ff, 2 * 48 + 50);
+        r.write(0x1c, 1 << 13);
+        r.write(0x1c, 1 << 13 | 1);
+        events.clear();
+        pulse(&mut r, at + 20_000 * config.unit, &mut events);
+        assert!(events.iter().any(|e| matches!(e, crate::rmt::RxEvent::End)));
     }
 }

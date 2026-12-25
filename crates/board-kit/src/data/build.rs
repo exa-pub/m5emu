@@ -144,6 +144,10 @@ pub fn build(info: &'static DeviceInfo, hooks: &[HookDef]) -> Result<Board, Stri
         stages[i] = Some(st);
     };
     for (i, p) in spec.part.iter().enumerate() {
+        if let Some(l) = opt(&p.analog_supply, "analog_supply", p)? {
+            if p.din.is_some() { rails.audio_in_analog.push(l.clone()); }
+            if p.dout.is_some() { rails.audio_out_analog.push(l); }
+        }
         if p.chip.is_empty() && p.hook.is_none() {
             // a part without a model: its lines are checked; an I2S amplifier's supply, reset and
             // enable decide whether the I2S output it plays is heard, an analog stage's whether
@@ -244,6 +248,7 @@ pub fn build(info: &'static DeviceInfo, hooks: &[HookDef]) -> Result<Board, Stri
         };
         Ok((to, l))
     }).collect::<Result<Vec<_>, String>>()?;
+    let analog = spec.analog.iter().map(|a| Ok((a.pin, c.line(&a.from).map_err(|e| format!("analog pin {}: {e}", a.pin))?))).collect::<Result<Vec<_>, String>>()?;
     let mut held = Vec::new();
     for k in &held_keys {
         // without a pin the key reaches the board only through `key.<id>`
@@ -284,7 +289,7 @@ pub fn build(info: &'static DeviceInfo, hooks: &[HookDef]) -> Result<Board, Stri
         Ok((k.id.as_str(), f, row, col))
     }).collect::<Result<Vec<_>, String>>()?;
     let wiring = DataWiring::new(&c, hook_parts, held, hook_keys, latch, rails, enables, monitors, inputs, camera_lines, ext)?.with_parts(ints, outs, uart_supply, coprocessor, touch_int, gates.iter().map(|g| (g.1.clone(), g.2.clone(), g.3.clone())).collect())
-        .with_hooks(hook_inputs, keypad);
+        .with_hooks(hook_inputs, keypad).with_analog(analog);
     check::unread(spec, has_display)?;
     let mut wiring = wiring;
     wiring.toggles = toggles;
@@ -496,6 +501,7 @@ pub fn build(info: &'static DeviceInfo, hooks: &[HookDef]) -> Result<Board, Stri
     }
     for k in held_keys.iter().filter(|k| !k.toggle) { if let Some(pin) = k.pin { if !spec.pull.iter().any(|p| p.pin == pin) { board = board.with_pull(pin, false); } } }
     for p in &spec.pull { board = board.with_pull(p.pin, p.level.high()); }
+    for w in &spec.wire { board = board.with_wire(w); }
     if let Some(b) = &spec.battery { board = board.with_battery_divider(b.pin, b.ratio); }
     for (_, b) in i2c { board = board.with_i2c(b); }
     for (_, b) in spi { board = board.with_spi(b); }

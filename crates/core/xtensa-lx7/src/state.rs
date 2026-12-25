@@ -144,6 +144,9 @@ pub struct Cpu {
     /// Previous external interrupt input levels, used to detect rising edges.
     pub ext_irq_lines: u32,
     pub insn_count: u64,
+    /// a debugger has enabled OCD mode: `break` halts the core
+    #[snap(skip)]
+    pub debugger: bool,
     /// decoded-instruction cache: direct-mapped on pc, validated by the page write-version; a
     /// snapshot does not hold it (the machine flushes it after a load)
     #[snap(skip)]
@@ -293,7 +296,7 @@ impl Cpu {
             configid: [0xC2ECFAFE, 0x22F86EDF],   // reported by real S3 (informational)
             fr: [0; 16], fcr: 0, fsr: 0,
             qr: [0; 8], accx: [0; 2], qacc_h: [0; 5], qacc_l: [0; 5], sar_byte: 0, fft_bit_width: 0, ua_state: [0; 4], gpio_out: 0,
-            waiting: false, ext_irq_lines: 0, insn_count: 0,
+            waiting: false, ext_irq_lines: 0, insn_count: 0, debugger: false,
             icache: vec![crate::decode::CacheEntry::EMPTY; crate::decode::ICACHE_SIZE],
             blocks: crate::block::BlockCache::new(), boundary_bloom: 0, jit_trap: None, timing_extra: 0, price_control: false, icache_fill: 0, icache_misses: 0, fetch_cache: SharedFetchCache::default(), fetch_memo: (0, 0), fetch_version_addr: 0,
         };
@@ -301,21 +304,45 @@ impl Cpu {
         c
     }
 
-    /// Processor reset state (XEA2): PS.INTLEVEL=15, EXCM=1, WOE=0, UM=0, RING=0.
+    /// Processor reset (XEA2): every register returns to its value at power-on, whatever reset the
+    /// core; what the emulator keeps for itself (counters, prices, caches) stays, and so do PRID and
+    /// the configuration.
+    ///
+    /// The ISA manual (Xtensa ISA Reference Manual, 4/2010, 5.3: <https://0x04.net/~mwk/doc/xtensa.pdf>)
+    /// defines few values: PS (INTLEVEL 15, EXCM), IBREAKENABLE 0, ATOMCTL 0x28. It calls the rest
+    /// "Undefined", but the chips clear what was looked at: CCOUNT, by which the bootloader stamps
+    /// its lines, starts again at every software and watchdog reset of an ESP32
+    /// (<https://github.com/espressif/esp-idf/issues/6831>: "rst:0xc (SW_CPU_RESET)", then
+    /// "I (46) boot:") and an ESP32-S3
+    /// (<https://github.com/espressif/esp-iot-solution/issues/405>: "rst:0x7 (TG0WDT_SYS_RST)",
+    /// "I (26) boot:"), and THREADPTR read 0 on an S3 (chip v0.2) after 72 software, watchdog, panic
+    /// and hang resets with a value in it (measured by the MicroStation project, not by us). No ROM or bootloader code
+    /// writes either one. That the others are cleared too, and THREADPTR on the ESP32, is a guess.
     pub fn reset(&mut self) {
         self.pc = RESET_VECTOR;
-        self.ps = 0x1f;   // INTLEVEL=15 | EXCM
+        self.ar = [0; NUM_AREGS];
         self.windowbase = 0;
         self.windowstart = 1;
+        self.ps = 0x1f;   // INTLEVEL=15 | EXCM
+        (self.sar, self.br, self.scompare1) = (0, 0, 0);
+        (self.lbeg, self.lend, self.lcount) = (0, 0, 0);
+        (self.acclo, self.acchi, self.m) = (0, 0, [0; 4]);
+        (self.epc, self.eps, self.excsave, self.depc) = ([0; 8], [0; 8], [0; 8], 0);
+        (self.exccause, self.excvaddr, self.debugcause) = (0, 0, 0);
         self.vecbase = 0x4000_0000;
-        self.intenable = 0;
-        self.interrupt = 0;
-        self.ext_irq_lines = 0;
-        self.lcount = 0;
-        self.cpenable = 0;
-        self.icountlevel = 0;
+        (self.interrupt, self.intenable, self.ext_irq_lines) = (0, 0, 0);
+        (self.ccount, self.ccompare) = (0, [0; 3]);
+        (self.cpenable, self.threadptr, self.f64, self.misc) = (0, 0, [0; 3], [0; 4]);
+        (self.icount, self.icountlevel) = (0, 0);
+        (self.ibreakenable, self.ibreaka, self.dbreaka, self.dbreakc) = (0, [0; 2], [0; 2], [0; 2]);
         self.memctl = 1;      // observed reset value on ESP32-S3 silicon (rsr.memctl in the ROM reset path)
+        self.atomctl = 0x28;
+        self.ddr = 0;
+        (self.fr, self.fcr, self.fsr) = ([0; 16], 0, 0);
+        (self.qr, self.accx, self.qacc_h, self.qacc_l) = ([0; 8], [0; 2], [0; 5], [0; 5]);
+        (self.sar_byte, self.fft_bit_width, self.ua_state, self.gpio_out) = (0, 0, [0; 4], 0);
         self.waiting = false;
+        self.jit_trap = None;
     }
 
     #[inline(always)]

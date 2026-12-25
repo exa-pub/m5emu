@@ -21,7 +21,7 @@
 //! per step (the table drifts to -45.2 dB at 90); only MIC1/LINE1 feed the PGAs (MIC2/LINE2,
 //! the bypass paths and the HPxCOM outputs are stored, not modelled); the AGC, PLL, filters
 //! and headset detection are not modelled; register access auto-increments within a page.
-use super::{AudioChip, Framing, Paged, Path, Port, Src};
+use super::{AudioChip, Framing, Mic, Paged, Path, Port, Src};
 use esp_periph::i2c::I2cDevice;
 
 pub const ADDRESS: u8 = 0x18;
@@ -116,6 +116,8 @@ impl AudioChip for Tlv320aic3104 {
         Path { on, muted: mutes[0] && mutes[1], gain_db: db, route, port: self.port() }
     }
 
+    /// Full-scale input 0.707 V rms, single-ended (datasheet, p. 8).
+    fn microphone(&self) -> Mic { Mic::on_adc(-3.0) }
     fn set_reset(&mut self, asserted: bool) { if asserted { self.regs.reset(); } }
 }
 

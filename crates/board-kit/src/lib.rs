@@ -28,7 +28,7 @@ use chips::io_expander::IoExpander;
 use chips::power::PowerChip;
 use chips::storage::sdcard::{self, SdCard};
 use chips::led::sk6812::Strip;
-use chips::audio::{Air, AudioIn, AudioOut};
+use chips::audio::{Air, AudioIn, AudioOut, Mic};
 use chips::motion::Magnetometer;
 use chips::{CameraSensor, Environment, EnvironmentSensor, Light, LightSensor, Motion, MotionSensor, RealTimeClock, TouchPanel};
 use esp_periph::i2c::I2cDevice;
@@ -124,13 +124,17 @@ pub struct Rails {
     /// out of reset
     pub audio_in_power: bool,
     pub audio_out_power: bool,
+    /// the analog supply of those parts where it is another: without it they are silent, and keep
+    /// their registers
+    pub audio_in_analog: bool,
+    pub audio_out_analog: bool,
     /// backlight luminance, 0..1
     pub backlight: f64,
     /// what else the board shows or does, by name, 0..1: `led`, `vibration`, `speaker`, ...
     pub outputs: Vec<(&'static str, f64)>,
 }
 impl Default for Rails {
-    fn default() -> Self { Rails { powered: true, panel_power: true, panel_reset: false, card_power: true, touch_reset: false, audio_in_power: true, audio_out_power: true, backlight: 0.0, outputs: Vec::new() } }
+    fn default() -> Self { Rails { powered: true, panel_power: true, panel_reset: false, card_power: true, touch_reset: false, audio_in_power: true, audio_out_power: true, audio_in_analog: true, audio_out_analog: true, backlight: 0.0, outputs: Vec::new() } }
 }
 
 /// The part of a device that is its own: how the outputs of its power chip and of the SoC's
@@ -149,6 +153,8 @@ pub trait Wiring: emu_snap::Snap {
     /// display fitted, for boards where it can be told by a pin. A pin left out is not driven by
     /// the board: it reads what the pad's pulls make it.
     fn inputs(&self, _rails: &Rails, _panel: Option<&chips::display::PanelSpec>) -> Vec<(u8, bool)> { Vec::new() }
+    /// The voltages chips of the board put on analog pads: (pin, V).
+    fn analog(&self) -> Vec<(u8, f32)> { Vec::new() }
     /// The camera's PWDN (active high) and RESETB (asserted = `true`) where something besides
     /// SoC pins drives them — an IO expander's output, a power chip's rail: `(power_down, reset)`,
     /// or'ed with what the pins given to `Board::with_camera` say.
@@ -231,13 +237,15 @@ fn peak(samples: &[i16]) -> u16 { samples.iter().map(|s| s.unsigned_abs()).max()
 fn level(peak: u16) -> String { if peak == 0 { "silent".into() } else { format!("peak {:.1} dBFS", 20.0 * (peak as f64 / 32768.0).log10()) } }
 
 /// A microphone with a digital output and nothing to configure (a PDM microphone, which the
-/// SoC's receiver filters into PCM): every slot carries what it hears.
+/// SoC's receiver filters into PCM), of the usual sensitivity and noise: every slot carries what
+/// it hears.
 #[derive(emu_snap::Snap)]
 pub struct Microphone;
 impl AudioIn for Microphone {
     fn capture(&mut self, air: &mut Air, rate: u32, slots: u8, frames: usize) -> Option<Vec<i16>> {
         let slots = slots.max(1) as usize;
-        Some(air.take(rate, frames).into_iter().flat_map(|s| std::iter::repeat_n(s, slots)).collect())
+        let ear = Mic::DIGITAL.ear();
+        Some(air.take(rate, frames).into_iter().flat_map(|s| std::iter::repeat_n(air.hear(s, &ear).round() as i16, slots)).collect())
     }
 }
 
@@ -272,6 +280,8 @@ pub struct Board {
     pub encoders: Vec<EncoderPort>,
     /// resistors on the board that pull a pin up (`true`) or down, besides the I2C buses'
     pub pulls: Vec<(u8, bool)>,
+    /// wires between SoC pins (`BoardModel::board_wires`)
+    wires: Vec<u64>,
     pub speaker_pin: Option<u8>,
     /// what listens on the SoC's I2S data inputs and what plays its outputs
     pub audio_in: Vec<AudioPort<dyn AudioIn>>,
@@ -303,6 +313,8 @@ pub struct Board {
     edges: Vec<BoardEdge>,
     released: Vec<u8>,
     extra_inputs: Vec<(u8, bool)>,
+    /// what `analog_changes` last said
+    analog: Vec<(u8, f32)>,
     cycle: u64,
     /// the SoC's cycles a second: what turns its cycles into board time (ns)
     cycles_per_second: u64,
@@ -420,8 +432,8 @@ impl Board {
     pub fn new(info: &'static DeviceInfo, wiring: impl Wiring + 'static) -> Self { Self::with_wiring(info, Box::new(wiring)) }
     /// `new` with the wiring boxed.
     pub fn with_wiring(info: &'static DeviceInfo, wiring: Box<dyn Wiring>) -> Self {
-        Board { info, i2c: Vec::new(), spi: Vec::new(), pmic: None, rtc: None, imu: None, env: None, light: None, mag: None, touch: None, display_chip: None, keys: Vec::new(), ladder_keys: Vec::new(), ladders: Vec::new(), battery_pads: Vec::new(), touch_keys: Vec::new(), strips: Vec::new(), led_chips: Vec::new(), encoders: Vec::new(), pulls: Vec::new(), speaker_pin: None, audio_in: Vec::new(), audio_out: Vec::new(), references: Vec::new(), chip_sides: Vec::new(), air: Air::default(), i2s_pins: None, camera: None, expander_lines: Vec::new(), i2c_controllers: 2,
-                wiring, lines: Lines::default(), rails: Rails::default(), edges: Vec::new(), released: Vec::new(), extra_inputs: Vec::new(),
+        Board { info, i2c: Vec::new(), spi: Vec::new(), pmic: None, rtc: None, imu: None, env: None, light: None, mag: None, touch: None, display_chip: None, keys: Vec::new(), ladder_keys: Vec::new(), ladders: Vec::new(), battery_pads: Vec::new(), touch_keys: Vec::new(), strips: Vec::new(), led_chips: Vec::new(), encoders: Vec::new(), pulls: Vec::new(), wires: Vec::new(), speaker_pin: None, audio_in: Vec::new(), audio_out: Vec::new(), references: Vec::new(), chip_sides: Vec::new(), air: Air::default(), i2s_pins: None, camera: None, expander_lines: Vec::new(), i2c_controllers: 2,
+                wiring, lines: Lines::default(), rails: Rails::default(), edges: Vec::new(), released: Vec::new(), extra_inputs: Vec::new(), analog: Vec::new(),
                 cycle: 0, cycles_per_second: UNTOLD_CYCLES_PER_SECOND, state_version: 0, gpio_events: 0, spi_transfers: 0, watched: u64::MAX, advanced_ns: 0, next_step: 0, ext_levels: Vec::new(), display_turns: 0, coprocessor: None,
                 sd_host: Vec::new(), card_power: Arc::new(std::sync::atomic::AtomicBool::new(true)), uarts: Vec::new(), uart_powered: true, usb: None, hub75: None, cold: Vec::new(), part_types: Vec::new() }
     }
@@ -534,6 +546,8 @@ impl Board {
     /// A resistor on the board that pulls `pin` up (`high`) or down: its level while nothing
     /// drives it, whatever pull the pad has.
     pub fn with_pull(mut self, pin: u8, high: bool) -> Self { self.pulls.push((pin, high)); self }
+    /// A wire between SoC pins: they have one level, whichever drives it.
+    pub fn with_wire(mut self, pins: &[u8]) -> Self { self.wires.push(pins.iter().fold(0, |m, p| m | 1 << p)); self }
     /// A rotary encoder `id` (a key of kind `encoder` in the look) on pins `clk` and `dt`.
     pub fn with_encoder(mut self, id: &'static str, clk: u8, dt: u8) -> Self {
         self.encoders.push(EncoderPort { id, clk, dt, levels: (true, true), pending: Default::default(), next_ns: 0 }); self
@@ -1033,6 +1047,7 @@ impl BoardModel for Board {
     }
     fn speaker_pin(&self) -> Option<u8> { self.speaker_pin }
     fn mic_input(&mut self, rate: u32, samples: &[i16]) { self.air.feed(rate, samples); }
+    fn set_world(&mut self, clock: &world::Clock) { self.air.seed(clock.stream(0, "microphone-noise")); }
     fn i2s_pins(&mut self, pins: &esp_soc::board::I2sPins) { self.i2s_pins = Some(pins.clone()); }
     fn i2s_input(&mut self, pin: u8, rate: u32, slots: u8, frames: usize) -> Option<Vec<i16>> {
         use audio_clock::Heard;
@@ -1048,6 +1063,7 @@ impl BoardModel for Board {
             }
             None => port.chip.lock().unwrap().capture(&mut self.air, rate, slots, frames),
         };
+        let out = if self.rails.audio_in_analog { out } else { out.map(|s| vec![0; s.len()]) };
         let out = match heard {
             Heard::Garbled if port.clock.pdm => out.map(|s| audio_clock::pdm_as_words(&s)),
             Heard::Garbled => out.map(|s| audio_clock::words_as_pdm(&s)),
@@ -1070,6 +1086,7 @@ impl BoardModel for Board {
             let mut chip = p.chip.lock().unwrap();
             if referenced && n == 0 { chip.play_tapped(rate, channels, samples, &mut tap); } else { chip.play(rate, channels, samples); }
             drop(chip);
+            if !self.rails.audio_out_analog { samples.fill(0); tap.fill(0); }
             p.frames += samples.len() as u64; p.peak = p.peak.max(peak(samples));
         }
         for (_, _, played) in self.references.iter_mut().filter(|r| r.1 == pin) {
@@ -1093,6 +1110,7 @@ impl BoardModel for Board {
     fn camera_preview(&self, w: u32, h: u32) -> Option<Vec<u8>> { self.camera.as_ref().map(|c| c.preview(w, h)) }
     fn camera_dvp(&self) -> Option<esp_soc::board::DvpPins> { self.camera.as_ref()?.dvp }
     fn encoder(&self) -> Option<(u8, u8)> { self.encoders.first().map(|e| (e.clk, e.dt)) }
+    fn board_wires(&self) -> Vec<u64> { self.wires.clone() }
     /// An I2C bus's lines have their pull-up resistors on the board, and so have the contacts to
     /// ground (keys, encoders: a guess where no schematic says, as firmware that sets no pull of
     /// its own needs one); `with_pull` adds others, and says what a pin has where it differs.
@@ -1220,7 +1238,15 @@ impl BoardModel for Board {
             let mv = if st.battery_present { st.battery_mv } else { 0.0 };
             for &(pin, ratio) in &self.battery_pads { v.push((pin, (mv / 1000.0) as f32 * ratio)); }
         }
+        v.extend(self.wiring.analog());
         v
+    }
+    fn analog_changes(&mut self) -> Vec<(u8, f32)> {
+        let now = self.wiring.analog();
+        if now == self.analog { return Vec::new(); }
+        let changed = now.iter().filter(|l| !self.analog.contains(l)).copied().collect();
+        self.analog = now;
+        changed
     }
     fn input_levels(&self) -> Vec<(u8, bool)> {
         // an open contact drives nothing (`contact`)
@@ -1662,7 +1688,7 @@ look = { width = 10.0, height = 10.0, corner = 1.0, color = "#000", screen = [0.
         assert_eq!(played, [0; 4], "the speaker is silent");
         let heard = b.i2s_input(10, 16_000, 4, 3).unwrap();
         assert_eq!(heard.chunks(4).map(|f| f[1]).collect::<Vec<_>>(), [1000, -2000, 0], "slot 1 (MIC3) carries the DAC, then silence");
-        assert!(heard.chunks(4).all(|f| f[0] == 0 && f[2] == 0 && f[3] == 0), "the microphones hear nothing");
+        assert!(heard.chunks(4).all(|f| [f[0], f[2], f[3]].iter().all(|v| v.abs() < 20)), "the microphones hear their own noise");
     }
 
     #[test]
@@ -1670,12 +1696,13 @@ look = { width = 10.0, height = 10.0, corner = 1.0, color = "#000", screen = [0.
         // the CoreS3's pattern: the AW88298's speaker output into the ES7210's MIC3
         let family: &'static Family = Box::leak(Box::new(Family::parse(TOML).unwrap()));
         let amp = shared(Fixed(live([Src::Right, Src::Zero]), chips::audio::Path::OFF));
-        let codec = shared(Fixed(chips::audio::Path::OFF, live([Src::Left, Src::Right])));
+        let codec = shared(Fixed(chips::audio::Path::OFF, chips::audio::Path { gain_db: [30.0; 2], ..live([Src::Left, Src::Right]) }));
         let mut b = Board::new(&family.devices[0], AlwaysOn).with_audio_chip_in(10, &codec).with_audio_chip_out(11, &amp)
             .with_audio_reference(10, 11, 2).ready();
         let mut played = [5, 700, 5, -700];
         b.i2s_output(11, 16_000, 2, &mut played);
-        assert_eq!(b.i2s_input(10, 16_000, 2, 2).unwrap(), [0, 700, 0, -700], "the right input of a stereo codec");
+        let heard = b.i2s_input(10, 16_000, 2, 2).unwrap();
+        assert_eq!([heard[1], heard[3]], [700, -700], "the right input of a stereo codec, at 30 dB");
     }
 
     #[test]

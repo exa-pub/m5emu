@@ -79,7 +79,8 @@ part = [
   { id = "io", chip = "tca9554", bus = "i2c", address = 0x20 },
   { id = "rtc", chip = "pcf85063a", bus = "i2c", address = 0x51 },
   { id = "imu", chip = "qmi8658", bus = "i2c", address = 0x6b },
-  { id = "codec", chip = "es8311", bus = "i2c", address = 0x18, i2s = "i2s", dout = 6 },
+  # AVDD on ALDO1, PVDD and DVDD on the 3.3 V rail (the schematic, sheet 1)
+  { id = "codec", chip = "es8311", bus = "i2c", address = 0x18, i2s = "i2s", dout = 6, analog_supply = "pmic.aldo1" },
   # the echo reference: the ES8311's OUTP into ADC_MIC3_P through the AEC divider (2.2k, 470 nF,
   # 10k/20k, 220 nF), ESP32-S3-Touch-LCD-4B schematic, block "AEC"
   { id = "adc", chip = "es7210", bus = "i2c", address = 0x40, i2s = "i2s", din = 15, echo_of = "codec", echo_inputs = [3], supply = "pmic.aldo1" },

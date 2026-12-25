@@ -2,12 +2,12 @@
  "schema": 1,
  "generated_by": "python3 scripts/catalog.py",
  "summary": {
-  "images": 510,
+  "images": 513,
   "devices": 252,
   "families": 182,
   "boards_documented": 1,
   "status": {
-   "proven": 480,
+   "proven": 483,
    "partial": 0,
    "firmware-bug": 29,
    "not-run": 1,
@@ -15,8 +15,8 @@
   },
   "soc": {
    "esp32": {
-    "images": 56,
-    "proven": 55,
+    "images": 57,
+    "proven": 56,
     "partial": 0,
     "firmware-bug": 1,
     "not-run": 0,
@@ -47,16 +47,16 @@
     "not-emulated": 0
    },
    "esp32p4": {
-    "images": 53,
-    "proven": 37,
+    "images": 54,
+    "proven": 38,
     "partial": 0,
     "firmware-bug": 16,
     "not-run": 0,
     "not-emulated": 0
    },
    "esp32s3": {
-    "images": 321,
-    "proven": 310,
+    "images": 322,
+    "proven": 311,
     "partial": 0,
     "firmware-bug": 10,
     "not-run": 1,
@@ -115,6 +115,14 @@
    "factory": {
     "images": 117,
     "proven": 117,
+    "partial": 0,
+    "firmware-bug": 0,
+    "not-run": 0,
+    "not-emulated": 0
+   },
+   "microstation": {
+    "images": 3,
+    "proven": 3,
     "partial": 0,
     "firmware-bug": 0,
     "not-run": 0,
@@ -17051,6 +17059,63 @@
    ]
   },
   {
+   "id": "m5stack/core2/core2-v13-0.5.0-full.bin",
+   "vendor": "m5stack",
+   "family": "core2",
+   "name": "MicroStation 0.5.0 (core2-v13)",
+   "kind": "microstation",
+   "version": "0.5.0",
+   "chips": [
+    "esp32"
+   ],
+   "format": "merged-bin",
+   "offset": 0,
+   "file": "core2-v13-0.5.0-full.bin",
+   "url": "https://github.com/exa-pub/microstation/releases/download/v0.5.0/core2-v13-0.5.0-full.bin",
+   "build": null,
+   "source": "https://github.com/exa-pub/microstation",
+   "origin": "GitHub exa-pub/microstation release v0.5.0",
+   "page": "https://github.com/exa-pub/microstation",
+   "sha256": "30d6a2844b3c83975cb544350fd0f094efaeb251e15746063881ee1136c99b99",
+   "size": 3949600,
+   "parts": [],
+   "members": [],
+   "notes": "Rust on esp-hal, without ESP-IDF's drivers: its own I2C, SPI, DMA and Wi-Fi register sequences.",
+   "status": "proven",
+   "status_notes": null,
+   "status_link": null,
+   "devices": [
+    {
+     "id": "core2-v1.3",
+     "status": "proven",
+     "proofs": [
+      "microstation"
+     ]
+    }
+   ],
+   "proofs": [
+    {
+     "device": "core2-v1.3",
+     "name": "microstation",
+     "role": "main",
+     "seconds": 7,
+     "checks": [
+      "screen",
+      "touch"
+     ],
+     "console": [
+      "station: M5Stack Core2 v1.3 (ESP32), version 0.5.0",
+      "wifi:   \"M5EMU\"",
+      "sonic: session 1 listening for \"M5EMU\""
+     ],
+     "log": [],
+     "absent": [],
+     "golden": "tests/golden/core2-v1.3/microstation.png",
+     "notes": "Its scan finds the world's access point; a tap on it opens the page that takes the password as sound and switches the microphone on, a tap on the arrow leads back to the list."
+    }
+   ]
+  },
+  {
    "id": "m5stack/core_ink/m5burner_coreink_factory_test_v1.0.1.bin",
    "vendor": "m5stack",
    "family": "core_ink",
@@ -17249,7 +17314,8 @@
      "status": "proven",
      "proofs": [
       "xiaozhi",
-      "coprocessor"
+      "coprocessor",
+      "coprocessor-restart"
      ]
     }
    ],
@@ -17299,6 +17365,28 @@
      "absent": [],
      "golden": null,
      "notes": "ESP-Hosted's host restarts the C6 with a pulse on its enable (GPIO 42): the C6 boots again through its ROM and bootloader and its slave sends the INIT event over SDIO."
+    },
+    {
+     "device": "corep4x",
+     "name": "coprocessor-restart",
+     "role": "main",
+     "seconds": 30,
+     "checks": [
+      "screen",
+      "coprocessor",
+      "console"
+     ],
+     "console": [
+      "RPC_WRAP: ESP Event: StaScanDone",
+      "sdmmc_io_rw_extended: sdmmc_send_cmd returned 0x107",
+      "H_SDIO_DRV: Unrecoverable host sdio state",
+      "os_wrapper_esp: Restarting host",
+      "rst:0xc (SW_CPU_RESET)"
+     ],
+     "log": [],
+     "absent": [],
+     "golden": "tests/golden/corep4x/coprocessor-restart.png",
+     "notes": "The C6 restarts by itself between two of xiaozhi's Wi-Fi scans (10 s apart). ESP-Hosted's host learns of it when it sends the next request: the card does not answer, and it restarts the P4, which finds the C6 again and is back in its configuration mode at the end."
     }
    ]
   },
@@ -17333,7 +17421,8 @@
      "id": "corep4x",
      "status": "proven",
      "proofs": [
-      "coprocessor"
+      "coprocessor",
+      "coprocessor-restart"
      ]
     }
    ],
@@ -17355,6 +17444,28 @@
      "absent": [],
      "golden": null,
      "notes": "ESP-Hosted's host restarts the C6 with a pulse on its enable (GPIO 42): the C6 boots again through its ROM and bootloader and its slave sends the INIT event over SDIO."
+    },
+    {
+     "device": "corep4x",
+     "name": "coprocessor-restart",
+     "role": "coprocessor",
+     "firmware": "xiaozhi v2.6.0 (m5stack-corep4x)",
+     "seconds": 30,
+     "checks": [
+      "screen",
+      "console"
+     ],
+     "console": [
+      "RPC_WRAP: ESP Event: StaScanDone",
+      "sdmmc_io_rw_extended: sdmmc_send_cmd returned 0x107",
+      "H_SDIO_DRV: Unrecoverable host sdio state",
+      "os_wrapper_esp: Restarting host",
+      "rst:0xc (SW_CPU_RESET)"
+     ],
+     "log": [],
+     "absent": [],
+     "golden": "tests/golden/corep4x/coprocessor-restart.png",
+     "notes": "The C6 restarts by itself between two of xiaozhi's Wi-Fi scans (10 s apart). ESP-Hosted's host learns of it when it sends the next request: the card does not answer, and it restarts the P4, which finds the C6 again and is back in its configuration mode at the end."
     }
    ]
   },
@@ -17903,6 +18014,65 @@
      ],
      "golden": null,
      "notes": "The S3 initiates: the world's sensor advertises the Alert Notification service, the chip's own controller answers its ADV_IND with a CONNECT_IND and runs master connection events; blecent discovers the peer's GATT (Generic Access and the Heart Rate service), finds no Alert Notification characteristics and ends the link."
+    }
+   ]
+  },
+  {
+   "id": "m5stack/cores3/cores3-0.5.0-full.bin",
+   "vendor": "m5stack",
+   "family": "cores3",
+   "name": "MicroStation 0.5.0 (cores3)",
+   "kind": "microstation",
+   "version": "0.5.0",
+   "chips": [
+    "esp32s3"
+   ],
+   "format": "merged-bin",
+   "offset": 0,
+   "file": "cores3-0.5.0-full.bin",
+   "url": "https://github.com/exa-pub/microstation/releases/download/v0.5.0/cores3-0.5.0-full.bin",
+   "build": null,
+   "source": "https://github.com/exa-pub/microstation",
+   "origin": "GitHub exa-pub/microstation release v0.5.0",
+   "page": "https://github.com/exa-pub/microstation",
+   "sha256": "2dc1762451213b01e6ee97e1a777c05d09829e86b68bf73b19a0080e3354883b",
+   "size": 3867136,
+   "parts": [],
+   "members": [],
+   "notes": "Rust on esp-hal, without ESP-IDF's drivers: its own I2C, SPI, DMA and Wi-Fi register sequences.",
+   "status": "proven",
+   "status_notes": null,
+   "status_link": null,
+   "devices": [
+    {
+     "id": "cores3",
+     "status": "proven",
+     "proofs": [
+      "microstation"
+     ]
+    }
+   ],
+   "proofs": [
+    {
+     "device": "cores3",
+     "name": "microstation",
+     "role": "main",
+     "seconds": 7,
+     "checks": [
+      "screen",
+      "touch"
+     ],
+     "console": [
+      "station: M5Stack CoreS3 (ESP32-S3), version 0.5.0",
+      "wifi:   \"M5EMU\"",
+      "sonic: session 1 listening for \"M5EMU\""
+     ],
+     "log": [],
+     "absent": [
+      "AcknowledgeCheckFailed"
+     ],
+     "golden": "tests/golden/cores3/microstation.png",
+     "notes": "As on the Core2. The panel's supply, reset and backlight hang on the AXP2101 and the AW9523B: where esp-hal takes their I2C writes for not acknowledged (SR.RESP_REC), the screen stays dark."
     }
    ]
   },
@@ -20090,8 +20260,10 @@
     },
     {
      "id": "tab5-p4x",
-     "status": "not-run",
-     "proofs": []
+     "status": "proven",
+     "proofs": [
+      "microstation"
+     ]
     },
     {
      "id": "tab5-st7123",
@@ -20140,6 +20312,30 @@
      "absent": [],
      "golden": "tests/golden/tab5/uiflow2.png",
      "notes": "UIFlow2's start page (offline, its web IDE QR code, the tools). It waits for the C6's ESP-Hosted link before it draws: without a co-processor the panel stays white. The C6 runs ESP-Hosted 2.13.1 (built); which slave M5Stack flashes is not published."
+    },
+    {
+     "device": "tab5-p4x",
+     "name": "microstation",
+     "role": "coprocessor",
+     "firmware": "MicroStation 0.5.0 (tab5-p4x)",
+     "seconds": 10,
+     "checks": [
+      "screen",
+      "touch"
+     ],
+     "console": [
+      "station: M5Stack Tab5 (ESP32-P4), version 0.5.0",
+      "wifi: co-processor firmware 2.13.1",
+      "touch: GT911",
+      "wifi:   \"M5EMU\"",
+      "sonic: session 1 listening for \"M5EMU\""
+     ],
+     "log": [],
+     "absent": [
+      "AcknowledgeCheckFailed"
+     ],
+     "golden": "tests/golden/tab5-p4x/microstation.png",
+     "notes": "The scan of the C6, over esp-hal's SDIO host, finds the world's access point; a tap on it opens the page that takes the password as sound and switches the microphone on. That page's QR code holds a random key, so a tap on the arrow leads back to the list, one line on a dark screen. The firmware picks the GT911's address by holding its INT low as it leaves reset."
     }
    ]
   },
@@ -20195,6 +20391,68 @@
      "absent": [],
      "golden": "tests/golden/tab5/circuitpython.png",
      "notes": "CircuitPython's own drivers (displayio, FourWire) and pin map: the ILI9881C on MIPI-DSI, whose table ends on a vendor page, the P4's high-speed USB port without a host."
+    }
+   ]
+  },
+  {
+   "id": "m5stack/tab5/tab5-p4x-0.5.0-full.bin",
+   "vendor": "m5stack",
+   "family": "tab5",
+   "name": "MicroStation 0.5.0 (tab5-p4x)",
+   "kind": "microstation",
+   "version": "0.5.0",
+   "chips": [
+    "esp32p4"
+   ],
+   "format": "merged-bin",
+   "offset": 0,
+   "file": "tab5-p4x-0.5.0-full.bin",
+   "url": "https://github.com/exa-pub/microstation/releases/download/v0.5.0/tab5-p4x-0.5.0-full.bin",
+   "build": null,
+   "source": "https://github.com/exa-pub/microstation",
+   "origin": "GitHub exa-pub/microstation release v0.5.0",
+   "page": "https://github.com/exa-pub/microstation",
+   "sha256": "e2d980cce4da55121c48512e8d1100d98d58149aef7dc67244921b137b371577",
+   "size": 3573200,
+   "parts": [],
+   "members": [],
+   "notes": "Rust on esp-hal, without ESP-IDF's drivers: its own I2C, SPI, DMA and Wi-Fi register sequences.",
+   "status": "proven",
+   "status_notes": null,
+   "status_link": null,
+   "devices": [
+    {
+     "id": "tab5-p4x",
+     "status": "proven",
+     "proofs": [
+      "microstation"
+     ]
+    }
+   ],
+   "proofs": [
+    {
+     "device": "tab5-p4x",
+     "name": "microstation",
+     "role": "main",
+     "seconds": 10,
+     "checks": [
+      "screen",
+      "touch",
+      "coprocessor"
+     ],
+     "console": [
+      "station: M5Stack Tab5 (ESP32-P4), version 0.5.0",
+      "wifi: co-processor firmware 2.13.1",
+      "touch: GT911",
+      "wifi:   \"M5EMU\"",
+      "sonic: session 1 listening for \"M5EMU\""
+     ],
+     "log": [],
+     "absent": [
+      "AcknowledgeCheckFailed"
+     ],
+     "golden": "tests/golden/tab5-p4x/microstation.png",
+     "notes": "The scan of the C6, over esp-hal's SDIO host, finds the world's access point; a tap on it opens the page that takes the password as sound and switches the microphone on. That page's QR code holds a random key, so a tap on the arrow leads back to the list, one line on a dark screen. The firmware picks the GT911's address by holding its INT low as it leaves reset."
     }
    ]
   },
@@ -23390,10 +23648,13 @@
       "Es8311AudioCodec initialized",
       "State: starting -> wifi_configuring"
      ],
-     "log": [],
+     "log": [
+      "[emu] host speaker: ",
+      " at 24000 Hz, peak -"
+     ],
      "absent": [],
      "golden": "tests/golden/spotpear-ball-v3-low/factory.png",
-     "notes": "Spotpear's v3 build for the GC0308 SKU: the microSD on a one-bit SD bus, the GC0308 on the codec's I2C bus, the ES8311, then the Wi-Fi setup screen."
+     "notes": "Spotpear's v3 build for the GC0308 SKU: the microSD on a one-bit SD bus, the GC0308 on the codec's I2C bus, the ES8311, then the Wi-Fi setup screen and its spoken prompt."
     }
    ]
   },
@@ -23440,6 +23701,7 @@
      "seconds": 10,
      "checks": [
       "screen",
+      "audio",
       "wifi-setup",
       "camera"
      ],
@@ -23449,10 +23711,13 @@
       "ES7210: Enable ES7210_INPUT_MIC1",
       "State: starting -> wifi_configuring"
      ],
-     "log": [],
+     "log": [
+      "[emu] host speaker: ",
+      " at 24000 Hz, peak -"
+     ],
      "absent": [],
      "golden": "tests/golden/spotpear-ball-v3/factory.png",
-     "notes": "Spotpear's v3 build for the OV5640 SKU: the microSD, the OV5640, the ES8311 and ES7210, then the Wi-Fi setup screen."
+     "notes": "Spotpear's v3 build for the OV5640 SKU: the microSD, the OV5640, the ES8311 and ES7210, then the Wi-Fi setup screen and its spoken prompt."
     }
    ]
   },
@@ -31415,7 +31680,8 @@
      "id": "esp32-s3-touch-amoled-2.16",
      "status": "proven",
      "proofs": [
-      "factory"
+      "factory",
+      "touch"
      ]
     }
    ],
@@ -31438,6 +31704,23 @@
      "absent": [],
      "golden": "tests/golden/esp32-s3-touch-amoled-2.16/factory.png",
      "notes": "The launcher's first page (Button Test, Squareline, Calculator, DrawPanel), upright on the quarter-turned glass."
+    },
+    {
+     "device": "esp32-s3-touch-amoled-2.16",
+     "name": "touch",
+     "role": "main",
+     "seconds": 9,
+     "checks": [
+      "screen",
+      "touch"
+     ],
+     "console": [
+      "DEV_LCD_TOUCH_SUB_I2C: Successfully initialized LCD touch: lcd_touch"
+     ],
+     "log": [],
+     "absent": [],
+     "golden": "tests/golden/esp32-s3-touch-amoled-2.16/touch.png",
+     "notes": "A tap on the launcher's first icon opens it (Button Test): the touch panel's axes are the CO5300's, a quarter turn from the picture."
     }
    ]
   },

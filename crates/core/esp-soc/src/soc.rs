@@ -17,6 +17,11 @@ pub enum Stop {
     Simcall(u32),
     /// `ebreak` with no handler installed — a panic or an assert in a RISC-V guest
     Ebreak(u32),
+    /// a breakpoint with a debugger attached (`Machine::attach_debugger`) that is no semihosting
+    /// request: the core stands halted at it
+    Debug(u32),
+    /// the guest ended the run by semihosting (SYS_EXIT) with this status
+    Exit(i32),
     /// `--watch`: a word changed value (addr, old, new)
     Watch(u32, u32, u32),
     Exceptions(u64),
@@ -48,6 +53,10 @@ pub trait Soc: 'static {
     const BOOTLOADER_OFFSET: usize = 0;
     /// The mask ROM ELF's file name in espressif/esp-rom-elfs.
     const ROM_ELF: &'static str;
+    /// CORE_n_DEBUG_MODE of each RISC-V core, where firmware sees whether a debugger is attached (bit 1,
+    /// DEBUG_MODULE_ACTIVE), in the SoC's assist_debug_reg.h or bus_monitor_reg.h
+    /// (https://github.com/espressif/esp-idf/blob/v5.5/components/soc/esp32c6/register/soc/assist_debug_reg.h#L735-L749).
+    const DEBUG_MODE_REGS: &'static [u32] = &[];
     const CPU_HZ: u64;
     const CORES: usize;
     /// How far time jumps when every core sleeps (at most; deadlines and limits cut it).
@@ -133,6 +142,12 @@ pub trait SocBus: Bus {
     /// (`cpu_clock::CpuClock::cycles_in`). The cores and the scheduler count CPU cycles; `tick`
     /// turns them into time.
     fn cpu_cycles_in(&self, time: u64) -> u64 { time }
+    /// Cores reset since `core_resets_taken`, a bit each. A reset bit that firmware sets and clears
+    /// between two rounds shows in no `Soc::core_state`, yet the core starts again.
+    fn core_resets(&self) -> u32 { 0 }
+    fn core_resets_taken(&mut self) {}
+    /// Core `i` starts after its reset: what of the core the bus holds (its CLIC) starts anew too.
+    fn core_restarts(&mut self, _i: usize) {}
     fn irq_dirty(&mut self) -> &mut bool;
     /// Arm or disarm device-register deferral for a multi-quantum run (EX133); clears the flag.
     /// Whether `set_defer` is honoured; without it a multi-quantum run is never attempted.
@@ -208,6 +223,13 @@ pub trait SocBus: Bus {
         for (pin, volts) in self.board_ref().analog_levels() { self.analog_set(pin, esp_periph::AnalogSource::Const(volts)); }
     }
     fn board_ref(&self) -> &dyn BoardModel;
+    /// A pulse on the enable of the board's co-processor from outside the main chip, which is not
+    /// told: what a brown-out or a watchdog does to it. The main chip's own drive of the enable
+    /// stays as it is.
+    fn reset_coprocessor(&mut self) -> Result<(), String> { Err("this device has no co-processor".into()) }
+    /// The chip's own enable input, for a co-processor: held low, its lines to the main chip are
+    /// dead.
+    fn hold_in_reset(&mut self, _held: bool) {}
     /// The sound for the host's speaker since the last call: interleaved samples, sample rate,
     /// channels; `None` when nothing played. It is what the SoC's audio outputs (I2S, and a
     /// speaker on a pin where the chip models it) sent, after the parts on their lines made of

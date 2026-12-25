@@ -10,7 +10,8 @@
 //!   arbitration when it tries to start, and sees the bus as busy;
 //! - a start whose WRITE commands need more bytes than the transmit FIFO holds waits for them
 //!   with the FIFO-empty interrupt raised — the engine runs a command list in one go, while
-//!   drivers of the ESP-IDF 3 era start first and fill the FIFO from the interrupt.
+//!   drivers of the ESP-IDF 3 era start first and fill the FIFO from the interrupt;
+//! - SR.ACK_REC is the acknowledge bit as received, where the later chips' RESP_REC is 1 for an ACK.
 use esp_periph::device::{Device, WriteEffect};
 use esp_periph::i2c::{I2c, INT_END_DETECT};
 
@@ -95,7 +96,7 @@ impl std::ops::DerefMut for I2c32 { fn deref_mut(&mut self) -> &mut I2c { &mut s
 impl Device for I2c32 {
     fn read(&mut self, off: u32) -> u32 {
         match off {
-            SR => self.c.read(off) | if self.detached { SR_BUS_BUSY } else { 0 },
+            SR => (self.c.read(off) & !1) | (self.c.acked == Some(false)) as u32 | if self.detached { SR_BUS_BUSY } else { 0 },
             _ if is_command(off) => with_opcode(self.c.read(off), to_classic),
             _ => self.c.read(off),
         }
@@ -169,6 +170,8 @@ mod tests {
         c.write(CTR, CTR_TRANS_START);
         assert!(!c.scl_held);
         assert_eq!(c.read(0x1c), 0x4a);
+        address_then_end(&mut c, 0x35);
+        assert_eq!(c.read(SR) & 1, 1, "ACK_REC is the bit received: nobody pulled it low");
     }
 
     #[test]

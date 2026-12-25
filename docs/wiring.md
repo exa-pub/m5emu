@@ -46,7 +46,7 @@ everywhere else (supplies, resets, enables, latches, `all` / `any`, `gate`, inpu
 output carrying PWM is at the level it has most of the period, high while its duty is above one
 half. A lamp on a PWM pin is the pin itself (`led = 1`), not `{ all = [1] }`. The board reads: the display's `supply`,
 `reset` and `backlight` (no line: full with a display, none without), the card's `supply`, the
-touch panel's `reset`, the audio parts' `supply` and `reset`, an amplifier's `enable` (those of
+touch panel's `reset`, the audio parts' `supply`, `analog_supply` and `reset`, an amplifier's `enable` (those of
 an analog stage, `after`, switch only what comes out of it), a camera's
 `pwdn` and `reset` (plain SoC pins go to the camera port) and its `dvp` bus (the SoC's camera
 interface takes its frames through the pins its GPIO matrix routes from these), a `cs` that is not a SoC pin (a bus
@@ -65,8 +65,9 @@ is the one mounting that shows the vendor's firmware upright and in its colours 
 inversion settle it; the golden shows it).
 
 `scripts/wiring_sources.py --check` compares the wiring with board definitions that others
-published (its extract is `tests/wiring/sources.json`); `scripts/wiring_firmware.py` compares it
-with the pins that the vendors' firmware uses in a run of the proofs.
+published, its touch mounts with theirs (extract: `tests/wiring/sources.json`);
+`scripts/wiring_firmware.py`
+compares it with the pins that the vendors' firmware uses in a run of the proofs.
 
 A hook is a part written in Rust for logic data cannot say: it implements `board_kit::data::Hook`
 (its outputs by name, its inputs, which the part's `chip_inputs` drive from lines, the keys it

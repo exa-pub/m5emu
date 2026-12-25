@@ -183,3 +183,29 @@ script = "0.0 world ble ANS sensor at 3,0 data=0201060302111807096e696d626c65"
 console = ["GAP procedure initiated: connect", "Connection established", "Service discovery complete; status=0", "Peer doesn't support the Supported New Alert Category characteristic", "disconnect; reason=534"]
 absent = ["BLE assert", "reason = 0x3e"]
 notes = "The S3 initiates: the world's sensor advertises the Alert Notification service, the chip's own controller answers its ADV_IND with a CONNECT_IND and runs master connection events; blecent discovers the peer's GATT (Generic Access and the Heart Rate service), finds no Alert Notification characteristics and ends the link."
+
+[[firmware]]
+name = "MicroStation 0.5.0 (cores3)"
+kind = "microstation"
+devices = ["cores3"]
+format = "merged-bin"
+offset = 0x0
+url = "https://github.com/exa-pub/microstation/releases/download/v0.5.0/cores3-0.5.0-full.bin"
+sha256 = "2dc1762451213b01e6ee97e1a777c05d09829e86b68bf73b19a0080e3354883b"
+size = 3867136
+version = "0.5.0"
+source = "https://github.com/exa-pub/microstation"
+notes = "Rust on esp-hal, without ESP-IDF's drivers: its own I2C, SPI, DMA and Wi-Fi register sequences."
+
+[[firmware.proof]]
+name = "microstation"
+seconds = 7
+script = """
+4.0 touch 100 52 1
+4.2 touch 100 52 0
+5.5 touch 15 14 1
+5.7 touch 15 14 0
+"""
+console = ["station: M5Stack CoreS3 (ESP32-S3), version 0.5.0", "wifi:   \"M5EMU\"", "sonic: session 1 listening for \"M5EMU\""]
+absent = ["AcknowledgeCheckFailed"]
+notes = "As on the Core2. The panel's supply, reset and backlight hang on the AXP2101 and the AW9523B: where esp-hal takes their I2C writes for not acknowledged (SR.RESP_REC), the screen stays dark."

@@ -135,7 +135,7 @@ pub const CHIPS: &[&str] = &[
     "aht20", "aw8737a", "aw87559", "aw88298", "aw9523b", "axp192", "axp2101", "axs15231b", "bm8563", "bmi270", "bmm150", "bq27220", "ch32v003",
     "ch32v006", "cst226se", "waveshare_dsi_mcu", "hx6538", "ml307", "nt26", "rndis_4g", "sx1262", "xpt2046", "xu316", "cst3530", "cst816", "cst820", "cst9217", "cst9220", "cw2017", "es7210", "es7243e", "es8156", "es8311", "es8374",
     "es8388", "es8389", "eta6098", "ft3168", "ft5x06", "ft6146", "ft6336u", "gc0308", "gc2145", "gt1151", "gt911", "hi8561", "i2s_amp", "i2s_mic",
-    "icm_42607_p", "ics_43434", "ina226", "ina3221", "inmp441", "ip5306", "lp5562", "lsm6ds3tr_c", "ltr553", "ltr_303als", "m5ioe1", "m5pm1",
+    "icm_42607_p", "ics_43434", "ina226", "ina3221", "inmp441", "ip5306", "lp5562", "lsm6ds3tr_c", "ltr553", "ltr_303als", "m5ioe1", "m5pm1", "mcp4725",
     "max98357a", "microphone", "mp34dt05_a", "mpu6886", "msm261d4030h1cpm", "msm261dhp006", "msm261s4030h0r", "ns4150b", "ns4168", "ov02c10",
     "ov2640", "ov3660", "ov5640", "pca9557", "pcf85063a", "pcf8563", "pcm5100a", "pcm5101a", "pcm5102a", "pcm5122", "pdm_mic", "pi4ioe5v6408",
     "qma6100p", "qmi8658", "rx8130ce", "sc2336", "sc7a20", "sdcard", "sh1106", "sht30", "sht40", "shtc3", "si12t", "si5351", "spd2010", "sph0645lm4h_b",
@@ -345,6 +345,13 @@ pub fn make(p: &PartSpec, panel: Option<PanelSpec>, touch: Option<[u16; 2]>) -> 
         }
         // Waveshare's backlight microcontroller on a DSI display board (its brightness is not followed)
         "waveshare_dsi_mcu" => { let c = shared(chips::display::waveshare_dsi_mcu::WaveshareDsiMcu::new()); Made::of(&c).i2c(&c) }
+        "mcp4725" => {
+            let c = shared(chips::analog::mcp4725::Mcp4725::new());
+            let h = c.clone();
+            let mut m = Made::of(&c).i2c(&c);
+            m.outs = Some((Box::new(move |n| (n == "vout").then(|| Out::Mv(h.lock().unwrap().output_mv()))), &["vout"]));
+            m
+        }
         "si5351" => { let c = shared(chips::clock::si5351::Si5351::new()); Made::of(&c).i2c(&c) }
         "lp5562" => {
             use chips::led::lp5562::Channel;

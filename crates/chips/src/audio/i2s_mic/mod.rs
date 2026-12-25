@@ -11,9 +11,8 @@
 //!
 //! Guesses (listed in the READMEs; the datasheets were not readable here): the data word is
 //! two's complement, MSB first, left-justified in the slot, 24 bits (18 on the SPH0645);
-//! the released slot reads 0; the CHIPEN pin of the INMP441 is the `set_enable` input; the
-//! microphone's sensitivity is not modelled (a full-scale host sample is a full-scale word).
-use super::{AudioChip, Framing, Path, Port, Src};
+//! the released slot reads 0; the CHIPEN pin of the INMP441 is the `set_enable` input.
+use super::{AudioChip, Framing, Mic, Path, Port, Src};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, emu_snap::Snap)]
 pub enum Variant {
@@ -27,6 +26,18 @@ pub enum Variant {
 impl Variant {
     /// Valid bits of the data word (guess, see the module documentation).
     pub fn bits(self) -> u8 { if self == Variant::Sph0645lm4hB { 18 } else { 24 } }
+    /// Sensitivity and signal-to-noise ratio from the datasheets: INMP441 p. 4
+    /// (https://invensense.tdk.com/wp-content/uploads/2015/02/INMP441.pdf), ICS-43434 p. 4
+    /// (https://invensense.tdk.com/wp-content/uploads/2016/02/DS-000069-ICS-43434-v1.2.pdf),
+    /// SPH0645LM4H-B p. 2 (https://cdn-shop.adafruit.com/product-files/3421/i2S+Datasheet.PDF);
+    /// the MSM261S4030H0R's are the default's own.
+    pub fn microphone(self) -> Mic {
+        match self {
+            Variant::Ics43434 | Variant::Sph0645lm4hB => Mic::digital(-26.0, 65.0),
+            Variant::Inmp441 => Mic::digital(-26.0, 61.0),
+            Variant::Generic | Variant::Msm261s4030h0r => Mic::DIGITAL,
+        }
+    }
 }
 
 #[derive(emu_snap::Snap)]
@@ -59,6 +70,7 @@ impl AudioChip for I2sMic {
         let route = if self.right { [Src::Zero, Src::Left] } else { [Src::Left, Src::Zero] };
         Path { on: self.enabled, muted: false, gain_db: [0.0; 2], route, port: Port { framing: Framing::I2s, bits: self.variant.bits(), master: false } }
     }
+    fn microphone(&self) -> Mic { self.variant.microphone() }
     fn set_reset(&mut self, asserted: bool) { self.enabled = !asserted; }
 }
 

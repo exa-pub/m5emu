@@ -183,7 +183,7 @@ impl SocBus {
         for (bus, address, device) in self.board.i2c_devices() {
             if bus == 0 { self.periph.i2c.attach(address, device); }
         }
-        self.irq_dirty |= { let (up, down) = self.board.board_pulls(); self.periph.gpio.0.set_board_pulls(up, down) };
+        self.irq_dirty |= { let (up, down) = self.board.board_pulls(); self.periph.gpio.0.set_board_pulls(up, down) | self.periph.gpio.0.set_board_wires(self.board.board_wires()) };
         for (pin, level) in self.board.input_levels() {
             self.irq_dirty |= self.periph.gpio.0.set_input(pin, level);
         }
@@ -448,9 +448,7 @@ impl SocBus {
             } else {
                 self.board.spi_transfer(2, &transfer.tx, transfer.rx_len)
             };
-            // in full duplex the host hears its own MOSI when the matrix takes MISO from that pad
-            let looped = transfer.full_duplex && transfer.mosi && transfer.rx_len > 0 && self.periph.gpio.0.loops(57, 58);
-            let rx = if looped { transfer.tx[transfer.pre_len.min(transfer.tx.len())..].to_vec() } else { rx };
+            let rx = transfer.heard(&self.periph.gpio.0, 57, 58, rx);
             // DMA_RX_ENA: the received bytes also go through the AHB DMA in-channel bound to SPI2,
             // the descriptor closed with SUC_EOF when the transaction ends, as on the C6 and the S3
             if transfer.dma_rx && transfer.rx_len > 0 {

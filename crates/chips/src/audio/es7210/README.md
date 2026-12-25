@@ -16,14 +16,15 @@ Everest Semiconductor four-channel audio ADC, I2C + I2S/TDM. I2C address 0x40-0x
 
 ## Known discrepancies
 
-- On the CoreS3 the microphones come through the chip at the gain firmware programs, taken to be
-  unchanged at 30 dB (the level the reference driver sets). The reset values are guesses.
+- The microphones come through at the gain firmware programs, from the level of
+  [audio/air.rs](../air.rs); an input wired to the speaker, at a guessed level. The reset values are
+  guesses.
 
 ## Correctness
 
 [Evidence](../../../../../CONTRIBUTING.md#evidence-levels) counted by `scripts/catalog.py` (other bullets are kept):
 
-- E4: 143 proofs reached it (142 with console checks, 134 with a golden picture) on 74 devices, of 177 on devices that carry it ([coverage](../../../../../docs/coverage.json)).
+- E4: 147 proofs reached it (146 with console checks, 138 with a golden picture) on 74 devices, of 181 on devices that carry it ([coverage](../../../../../docs/coverage.json)).
 - E3: 4 unit tests here; not reviewed whether their expected values come from the datasheet or from the model.
 - E3 (robustness): `tests/fuzz.rs` sends it any I2C transaction without a panic.
 - E2: the facts under *For the model* cite pinned drivers or datasheets.

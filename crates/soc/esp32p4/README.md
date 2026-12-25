@@ -54,11 +54,13 @@ flowchart LR
   the CSI-2 host are configured open loop and not modelled beyond their registers.
 - The board's parts catch up with device time when one is due, at least every 100 µs and at
   every read of GPIO_IN, so what an expander drives after an I2C write follows within 100 µs.
-- v3 runs on the registers of silicon before v3: the differences of `hw_ver3` are not modelled
-  (the 2D-DMA's channel counts aside), and v3 is counted at 360 MHz, not 400.
-- Not modelled: SPI3 (its transfers never end), SPI slaves, the ETM, PARLIO, BitScrambler, the LP
-  core, H.264, JPEG, the Ethernet MAC, the DW-GDMA's memory copies, the GDMA's CRC, the ADC's DMA mode. The PPA and 2D-DMA take no time. USB OTG HS is the shared DWC2 model
-  (device mode and register read-back).
+- v3 runs on the registers of silicon before v3: the differences of `hw_ver3` are not modelled (the
+  2D-DMA's channel counts, the random number generator and the ECC accelerator aside), and v3 is
+  counted at 360 MHz, not 400.
+- Not modelled: SPI3 (its transfers never end), SPI slaves, the ETM, PARLIO, the CLINT's timer, the
+  trace encoder, BitScrambler, the LP core, H.264, JPEG, the Ethernet MAC, the DW-GDMA's memory
+  copies, the GDMA's CRC, the ADC's DMA mode. The PPA and 2D-DMA take no time. USB OTG HS is the
+  shared DWC2 model (device mode and register read-back).
 
 ## Correctness
 
@@ -76,7 +78,7 @@ Evidence by [level](../../../CONTRIBUTING.md#evidence-levels); risks in
 - E5 (manual, nightly): its CPU against Espressif's QEMU, 10^6 instructions (`-M esp32p4`,
   and Zcmp, Zcmt and Zcb on `-M virt`; not the PIE and the hardware loops), see
   [the QEMU oracle](../../core/xtensa-lx7/README.md#qemu-oracle).
-- E4: 46 proofs ran on it (45 with console checks, 43 with a golden picture). Blocks reached through a model (proofs): ADC 46, CRYPTO 46, DSI 46, EFUSE 46, FLASH_SPI0 46, FLASH_SPI1 46, GPIO 46, HP_SYS 46, HP_SYS_CLKRST 46, INTMTX 46, IO_MUX 46, LP_ADC 46, LP_CLKRST 46, LP_GPIO 46, LP_I2C_ANA_MST 46, LP_SYS 46, LP_TIMER 46, LP_WDT 46, PSRAM_MSPI0 46, PSRAM_MSPI1 46, SDMMC 46, SYSTIMER 46, TIMG0 46, TIMG1 46, UART0 46, USB_SERIAL_JTAG 46, DMAC 44, LP_IOMUX 44, LEDC 41, USB2 41, AHB_DMA 39, I2C1 39, DMA2D 38, UART1 26, I2S0 23, I2S1 16, PMU 13, I2C0 11, AXI_DMA 8, PPA 6, REGDMA 5, SPI2 4, LP_I2C 2, RMT 2, CSI 1, ISP 1, LP_TSENSOR 1. Blocks without a model (register RAM): KEYMNG 46, LP_ANALOG_PERI 46, LP_PERI 46, LP_UART 46, PMU 33, USB_WRAP 32, UART2 29, UART3 29, UART4 29, 0x50126000 19, REGDMA 11, EMAC 5, AXI_ICM 4, USB11 2, JPEG 1, USBPHY 1. Recorded by `scripts/regress.py --coverage` ([coverage](../../../docs/coverage.json)).
+- E4: 48 proofs ran on it (47 with console checks, 45 with a golden picture). Blocks reached through a model (proofs): ADC 48, CRYPTO 48, DSI 48, EFUSE 48, FLASH_SPI0 48, FLASH_SPI1 48, GPIO 48, HP_SYS 48, HP_SYS_CLKRST 48, INTMTX 48, IO_MUX 48, LP_ADC 48, LP_CLKRST 48, LP_I2C_ANA_MST 48, LP_SYS 48, LP_TIMER 48, LP_WDT 48, PSRAM_MSPI0 48, PSRAM_MSPI1 48, SDMMC 48, SYSTIMER 48, TIMG0 48, TIMG1 48, UART0 48, USB_SERIAL_JTAG 48, LP_GPIO 47, DMAC 46, LP_IOMUX 46, LEDC 42, USB2 42, AHB_DMA 41, I2C1 40, DMA2D 38, PMU 37, UART1 26, I2S0 25, I2S1 16, I2C0 12, REGDMA 11, 0x50126000 9, AXI_DMA 8, PPA 6, SPI2 4, LP_I2C 2, RMT 2, CSI 1, ISP 1, LP_TSENSOR 1. Blocks without a model (register RAM): LP_ANALOG_PERI 48, LP_PERI 48, KEYMNG 47, LP_UART 47, USB_WRAP 33, UART2 29, UART3 29, UART4 29, 0x50126000 21, PMU 11, REGDMA 6, EMAC 5, AXI_ICM 4, USB11 2, JPEG 1, USBPHY 1. Recorded by `scripts/regress.py --coverage` ([coverage](../../../docs/coverage.json)).
 - E3: 21 tests, few per model: DSI 2, CSI 2, 2D-DMA 3, PPA 4 (its output is bounded), the
   peripherals 7; `tests/coherence.rs`; `tests/register_fuzz.rs`, random register traffic into
   the peripherals. The register truth test (`tests/regtruth.rs`): 3548 registers its models

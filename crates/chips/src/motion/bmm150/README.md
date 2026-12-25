@@ -27,7 +27,7 @@ Modelled in m5emu: [mod.rs](mod.rs), standalone or behind the BMI270's auxiliary
 
 [Evidence](../../../../../CONTRIBUTING.md#evidence-levels) counted by `scripts/catalog.py` (other bullets are kept):
 
-- E4: none: 19 proofs on devices that carry it, and none reached it ([coverage](../../../../../docs/coverage.json)).
+- E4: none: 20 proofs on devices that carry it, and none reached it ([coverage](../../../../../docs/coverage.json)).
 - E3: 3 unit tests here; not reviewed whether their expected values come from the datasheet or from the model.
 - E3 (robustness): `tests/fuzz.rs` sends it any I2C transaction without a panic.
 - E2: the facts under *For the model* cite pinned drivers or datasheets.

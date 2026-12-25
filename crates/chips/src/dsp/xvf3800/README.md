@@ -11,6 +11,12 @@ XMOS voice DSP / co-processor, I2S + I2C.
   I2C the framing is assumed to match the XU316 one (see [XU316](../xu316/README.md)), (unverified).
 - Seeed ships I2S master (48 kHz) and I2S slave (16 kHz) firmwares ([xmos_firmwares/i2s](https://github.com/respeaker/reSpeaker_XVF3800_USB_4MIC_ARRAY/blob/c410f94ba366ebb7eab0db27d8f309b072d8a203/xmos_firmwares/i2s)).
 
+## Known discrepancies
+
+- The I2C framing, the version answered (2.0.6) and the chip as an I2S slave are guesses.
+- The voice processing is a fixed level, an assumed one: 94 dB SPL reaches full scale, with an
+  analog microphone's noise. No echo cancelling, noise suppression or beam is modelled.
+
 ## Correctness
 
 [Evidence](../../../../../CONTRIBUTING.md#evidence-levels) counted by `scripts/catalog.py` (other bullets are kept):
@@ -19,7 +25,7 @@ XMOS voice DSP / co-processor, I2S + I2C.
 - E3: 1 unit test here; not reviewed whether their expected values come from the datasheet or from the model.
 - E3 (robustness): `tests/fuzz.rs` sends it any I2C transaction without a panic.
 - E2: the facts under *For the model* cite pinned drivers or datasheets.
-- E1: 2 guesses marked in the code; none listed under Known discrepancies yet.
+- E1: 2 entries under [Known discrepancies](#known-discrepancies).
 - The model is a stub: it answers enough for firmware to go on, nothing more.
 
 ## Datasheets

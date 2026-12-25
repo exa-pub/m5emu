@@ -7,6 +7,7 @@
 //! `MotionSensor`, `RealTimeClock`, `TouchPanel`, `IoExpander`, `EnvironmentSensor`, `LightSensor`,
 //! `AudioChip` with `AudioIn` and `AudioOut`, `CameraSensor`), through which the generic board
 //! offers web controls for any chip of that kind.
+pub mod analog;
 pub mod audio;
 pub mod camera;
 pub mod clock;

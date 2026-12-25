@@ -17,7 +17,7 @@ use esp_periph::{fabric::{Clocks, Fabric, Part}, pcnt::Pcnt};
 use esp_periph::{device_set, mmio, Device, DeviceSet, Dispatch, Misc, RegRam, WriteEffect, NO_SOURCE};
 use esp_periph::{Aes, Rsa, Sha, Efuse, Gpio, GpSpi, Ledc, LedcLayout, Mcpwm, Rng, SpiMem, Systimer, TimerGroup, Uart, UartLayout, uart::UartPads, UsbSerialJtag};
 use esp_periph::{RST_POWERON, RST_SW_CPU, RST_SW_SYS};
-use esp32c5::periph::{Clic, SpiMemC5};
+use esp32c5::periph::{Clic, Clint, SpiMemC5};
 
 /// The model counts in cycles of the 360 MHz CPU clock of silicon before v3 (`Kconfig.cpu`).
 pub const CPU_HZ: u64 = 360_000_000;
@@ -42,6 +42,9 @@ pub const PERIPH_END: u32 = 0x5013_0000;
 /// registers at 0x2080_1000).
 pub const CLIC_BASE: u32 = 0x2080_0000;
 pub const CLIC_END: u32 = 0x2080_2000;
+/// The CLINT of the core making the access, and at +0x1_0000 the other core's (TRM table 2.8-2).
+pub const CLINT_BASE: u32 = 0x2000_0000;
+pub const CLINT_END: u32 = 0x2002_0000;
 /// The CPU's own blocks (`DR_REG_HPCPUTCP_BASE`): trace, bus monitor, the cache controller at +0x10000.
 pub const TCP_BASE: u32 = 0x3FF0_0000;
 pub const TCP_END: u32 = 0x3FF2_0000;
@@ -177,12 +180,12 @@ pub fn uart_sclk_hz(clkrst: &ClkRst, n: usize) -> u64 {
 /// (0x2000, the RTC counter latched by `UPDATE` bit 28 into 0x14/0x18) and LP_WDT (0x6000, the
 /// RTC watchdog, `esp_periph::rwdt`). Each block has its own storage.
 #[derive(emu_snap::Snap)]
-pub struct LpAon { pub rams: [RegRam; 4], pub reset_cause: u32, pub sw_reset: bool, pub slow_ticks: u64, pub time_latch: u64, pub wdt: esp_periph::rwdt::Rwdt,
+pub struct LpAon { pub rams: [RegRam; 4], pub reset_cause: u32, pub sw_reset: bool, /** HPCORE1_SW_RESET was written */ pub core1_pulse: bool, pub slow_ticks: u64, pub time_latch: u64, pub wdt: esp_periph::rwdt::Rwdt,
                    /// the LP timer's alarms
                    pub alarms: esp_periph::pmu::LpAlarms }
 impl Default for LpAon { fn default() -> Self { Self::new() } }
 impl LpAon {
-    pub fn new() -> Self { LpAon { rams: Default::default(), reset_cause: RST_POWERON, sw_reset: false, slow_ticks: 0, time_latch: 0, wdt: esp32c6::periph::LpSys::new_wdt(), alarms: Default::default() } }
+    pub fn new() -> Self { LpAon { rams: Default::default(), reset_cause: RST_POWERON, sw_reset: false, core1_pulse: false, slow_ticks: 0, time_latch: 0, wdt: esp32c6::periph::LpSys::new_wdt(), alarms: Default::default() } }
     /// Advance the RTC counter, its alarms and the watchdog by slow-clock ticks.
     pub fn tick_slow(&mut self, ticks: u64, asleep: bool) {
         self.slow_ticks += ticks;
@@ -212,8 +215,12 @@ impl Device for LpAon {
             o if (0x2000..=0x2044).contains(&o) && self.alarms.write(o - 0x2000, v, self.slow_ticks) => {}
             0x0008 if v & 2 != 0 => { self.reset_cause = RST_SW_SYS; self.sw_reset = true; self.ram_mut(off).write(off, v & !2); }
             // HPCPU_RESET_CTRL0.HPCORE0_SW_RESET: how `esp_restart` and a panic end. Core 0's restarts
-            // the chip here, peripherals included; core 1's does nothing, as it is stalled by then.
-            0x1014 if v & 1 << 13 != 0 => { if !self.sw_reset { self.reset_cause = RST_SW_CPU; self.sw_reset = true; } self.ram_mut(off).fallback_write(off, v & !(1 << 13)); }
+            // the chip here, peripherals included; HPCORE1_SW_RESET (29) that core alone.
+            0x1014 => {
+                if v & 1 << 13 != 0 && !self.sw_reset { self.reset_cause = RST_SW_CPU; self.sw_reset = true; }
+                self.core1_pulse |= v & 1 << 29 != 0;
+                self.ram_mut(off).fallback_write(off, v & !(1 << 13 | 1 << 29));
+            }
             0x2010 => { if v & (1 << 28) != 0 { self.time_latch = self.slow_ticks; } self.ram_mut(off).write(off, v); }
             0x0008 | 0x0164 | 0x1010 => self.ram_mut(off).write(off, v),
             0x6000..=0x6018 => { self.wdt.write(off - 0x6000, v); }
@@ -334,16 +341,20 @@ impl Device for LpAdc {
 /// The P4's GPIO matrix (`register/hw_ver1/soc/gpio_struct.h`): the S3's words up to 0x70, then
 /// 57 pin registers from 0x74, the input selections from 0x158 and the output selections from
 /// 0x558 (the S3 has 49 pins, its selections from 0x154 and 0x554). 55 pads (GPIO 0-54) on the
-/// shared model; the second interrupt-status word of core 0 is at 0x60 (the S3's at 0x68).
+/// shared model. Its four interrupts have their status words at 0x5C, 0x64, 0x63C and 0x644, each
+/// with the high pads' word behind it.
 #[derive(emu_snap::Snap)]
 pub struct P4Gpio { pub g: Gpio, ram: esp_periph::RegRam }
 impl P4Gpio {
     pub const PINS: u8 = 55;
     pub fn new() -> Self { let mut g = Gpio::with_pins(Self::PINS).with_quiet_signals(58, 61); g.constant_one = 0x3f; P4Gpio { g, ram: esp_periph::RegRam::new() } }
+    /// The interrupt whose status word is at `off`.
+    fn interrupt(off: u32) -> usize { if off < 0x63c { (off as usize - 0x5c) / 8 } else { 2 + (off as usize - 0x63c) / 8 } }
     pub fn read(&mut self, off: u32) -> u32 {
         match off {
-            0x60 => self.g.read(0x68),
-            0x00..=0x70 => self.g.read(off),
+            0x5c | 0x64 | 0x63c | 0x644 => self.g.interrupt_status(Self::interrupt(off)) as u32,
+            0x60 | 0x68 | 0x640 | 0x648 => (self.g.interrupt_status(Self::interrupt(off)) >> 32) as u32,
+            0x00..=0x58 => self.g.read(off),
             0x74..=0x154 => self.g.pin_config(((off - 0x74) / 4) as u8),
             0x158..=0x554 => self.g.read(off - 4),
             0x558..=0x638 => self.g.func_out_sel.get(((off - 0x558) / 4) as usize).copied().unwrap_or(0x100),
@@ -352,8 +363,8 @@ impl P4Gpio {
     }
     pub fn write(&mut self, off: u32, v: u32) {
         match off {
-            0x60 => {}
-            0x00..=0x70 => self.g.write(off, v),
+            0x5c..=0x68 | 0x63c..=0x648 => {}
+            0x00..=0x58 => self.g.write(off, v),
             0x74..=0x154 => self.g.set_pin_config(((off - 0x74) / 4) as u8, v),
             0x158..=0x554 => self.g.write(off - 4, v),
             0x558..=0x638 => self.g.set_out_sel(((off - 0x558) / 4) as u8, v),
@@ -367,15 +378,14 @@ impl std::ops::DerefMut for P4Gpio { fn deref_mut(&mut self) -> &mut Gpio { &mut
 impl Device for P4Gpio {
     fn read(&mut self, off: u32) -> u32 { P4Gpio::read(self, off) }
     fn write(&mut self, off: u32, v: u32) -> WriteEffect { P4Gpio::write(self, off, v); WriteEffect::NONE }
-    fn irq_sources(&self) -> u64 { self.g.irq() as u64 }
+    fn irq_sources(&self) -> u64 { Device::irq_sources(&self.g) }
 }
 
 /// RMT (0x500A_2000): the S3's register map (`register/soc/rmt_reg.h`, IDF v5.5: CHnDATA at 0,
 /// TX CONF0 of channels 0..3 at 0x20, STATUS at 0x50, INT_RAW/ST/ENA/CLR at 0x70..0x7C, TX_LIM at
 /// 0xA0, SYS_CONF at 0xC0, the same fields and interrupt bits) and 48 words of symbol memory per
-/// channel at 0x800 (`RMTMEM`), so the S3's transmitter model. Its clock is taken as 80 MHz
-/// (PLL_F80M, ESP-IDF's default RMT source), before the channel's divider; SYS_CONF's own
-/// divider is not modelled.
+/// channel at 0x800 (`RMTMEM`), so the S3's transmitter model. Its clock comes from HP_SYS_CLKRST
+/// (`Rmt::set_hp_clock`).
 #[derive(emu_snap::Snap)]
 pub struct P4Rmt(pub esp_periph::Rmt);
 impl Device for P4Rmt {
@@ -462,6 +472,7 @@ pub struct Peripherals {
     /// the temperature sensor (`LP_TSENSOR`, 0x5012_F000)
     pub tsens: esp_periph::sar_adc::Tsens,
     pub clic: [Clic; 2],
+    pub clint: [Clint; 2],
     /// the SD/MMC host (slot 1 is wired to the Wi-Fi co-processor on most boards)
     pub sdmmc: esp_periph::sdmmc::Sdmmc,
     /// the MIPI-DSI host and bridge, the AXI DMA that feeds it frames, the 2D-DMA (`dsi.rs`)
@@ -531,13 +542,17 @@ device_set! { Peripherals; inline always; clock: (clock) CPU_HZ, [(ClockDomain::
     0xc1 "MCPWM1" (mcpwm[1]) => [src::PWM0 + 1];
     0xd6 "INTMTX" (intmtx) => [];
     0xde "ADC" (adc) => [];
-    0xe0 "GPIO" (gpio) => [src::GPIO];
+    0xe0 "GPIO" (gpio) => [src::GPIO, src::GPIO + 1, src::GPIO + 2, src::GPIO + 3];
     0xe1 "IO_MUX" (io_mux) => [];
     0xe2 "SYSTIMER" (systimer) => [src::SYSTIMER_T0, src::SYSTIMER_T1, src::SYSTIMER_T2];
     0xe5 "HP_SYS" (hp_sys) => [src::FROM_CPU0, src::FROM_CPU0 + 1, src::FROM_CPU0 + 2, src::FROM_CPU0 + 3];
     0xe6 "HP_SYS_CLKRST" (clkrst) => [];
     // LP_SYSTEM_REG_RNG_DATA_REG, the hardware random number (`WDEV_RND_REG`, `soc/wdev_reg.h`)
     0x110 "LP_SYS_RNG" (rng) @ 0x1a4..=0x1a7 => [];
+    // RNG_DATA of v3 silicon's generator block, which ESP-IDF reads there (`WDEV_RND_REG`,
+    // https://github.com/espressif/esp-idf/blob/bd705822bf0032c862422c999a8ef7d89bdff617/components/soc/esp32p4/register/hw_ver3/soc/trng_reg.h);
+    // v1's headers know no such block. Its CFG, RSTN and DATE registers read back.
+    0x126 "LP_TRNG" alias (rng) @ 0x4..=0x7 => [];
     0x110 "LP_SYS" (lp) => [src::LP_TIMER0];
     0x82 "REGDMA" (pau) => [112];
     0x115 "PMU" (pmu) => [src::PMU0];
@@ -565,7 +580,7 @@ impl DeviceSet for Peripherals {
     fn misc_mut(&mut self) -> &mut Misc { &mut self.misc }
     fn pre_access(&mut self, block: u32, off: u32, write: bool) {
         if block == 0xe0 && !write && matches!(off, 0x3c | 0x40) { self.show_signals(); }                   // GPIO_IN, IN1
-        if block == 0x110 && off == 0x1a4 { self.rng.now = self.clock.cycles() as u32; }
+        if matches!((block, off), (0x110, 0x1a4) | (0x126, 4)) { self.rng.now = self.clock.cycles() as u32; }
         if block == 0x127 { self.show_signals(); self.lp_adc.analog.pads = { let (high, half, _) = self.gpio.analog_levels(); (high, half) }; }
     }
 }
@@ -587,8 +602,8 @@ impl Peripherals {
             efuse: efuse(mac, rev.0, rev.1),
             flash0: SpiMemC5(SpiMem::new(false)), flash1: SpiMemC5(SpiMem::new(true)),
             psram0: SpiMemC5(SpiMem::new(false)), psram1: SpiMemC5(SpiMem { psram_mr: esp_periph::spi_mem::MR_HEX, ..SpiMem::new(true) }),
-            spi2: GpSpi::new(), rmt: P4Rmt(esp_periph::Rmt::new(CPU_HZ)), aes: Aes::new(), sha: Sha::new(), rsa: Rsa::new(), ecc: esp_periph::ecc::Ecc::new(esp_periph::ecc::ECC_P4), intmtx: IntMatrix::new(), hp_sys: HpSys::new(), clkrst: ClkRst::new(), ledc: Self::ledc(), mcpwm: [Self::mcpwm(0), Self::mcpwm(1)], lp: LpAon::new(), pmu: esp_periph::pmu::Pmu::new(esp_periph::pmu::PMU_P4), pau: esp_periph::regdma::Pau::new(esp_periph::regdma::PAU_P4), pmu_events: 0, rng: Rng::new(), ana_mst: esp32c6::periph::AnaMst::new(), tsens: Default::default(), sdmmc: esp_periph::sdmmc::Sdmmc::new(), dsi: crate::dsi::Dsi::new(), gdma: crate::dsi::DwGdma::new(CPU_HZ), dma2d: crate::dma2d::Dma2d::new(rev.0 >= 3), ppa: Default::default(), csi: Default::default(), isp: Default::default(), adc: Adc::default(), lp_adc: LpAdc::default(), usb2: esp_periph::Dwc2::new(),
-            clic: [Clic::new(3), Clic::new(3)], cache: Cache::new(), tcp: RegRam::new(),
+            spi2: GpSpi::new(), rmt: P4Rmt(esp_periph::Rmt::new(CPU_HZ)), aes: Aes::new(), sha: Sha::new(), rsa: Rsa::new(), ecc: esp_periph::ecc::Ecc::new(if rev.0 >= 3 { esp_periph::ecc::ECC_C5 } else { esp_periph::ecc::ECC_P4 }), intmtx: IntMatrix::new(), hp_sys: HpSys::new(), clkrst: ClkRst::new(), ledc: Self::ledc(), mcpwm: [Self::mcpwm(0), Self::mcpwm(1)], lp: LpAon::new(), pmu: esp_periph::pmu::Pmu::new(esp_periph::pmu::PMU_P4), pau: esp_periph::regdma::Pau::new(esp_periph::regdma::PAU_P4), pmu_events: 0, rng: Rng::new(), ana_mst: esp32c6::periph::AnaMst::new(), tsens: Default::default(), sdmmc: esp_periph::sdmmc::Sdmmc::new(), dsi: crate::dsi::Dsi::new(), gdma: crate::dsi::DwGdma::new(CPU_HZ), dma2d: crate::dma2d::Dma2d::new(rev.0 >= 3), ppa: Default::default(), csi: Default::default(), isp: Default::default(), adc: Adc::default(), lp_adc: LpAdc::default(), usb2: esp_periph::Dwc2::new(),
+            clic: [Clic::new(3), Clic::new(3)], clint: Default::default(), cache: Cache::new(), tcp: RegRam::new(),
             misc: Misc::new(), spi_exec: false, clock: Self::new_clock(), last_status: [0; 5],
         }
     }
@@ -759,6 +774,8 @@ impl Peripherals {
         if addr == 0x500E_609C {
             let c = self.clkrst.read(0x9c);
             self.ledc.external_clock_hz = if c & 4 == 0 { 0 } else { match c & 3 { 0 => 40_000_000, 1 => 17_500_000, 2 => 80_000_000, _ => 0 } };
+            // the RMT's in the same register, from bit 3 on
+            self.rmt.0.set_hp_clock(v);
         }
         if addr == 0x500E_60C4 && v & (1 << 29) != 0 {
             let hz = self.ledc.external_clock_hz;
@@ -768,6 +785,15 @@ impl Peripherals {
         // HP_RST_EN1 bits 24 and 25 reset MCPWM0 and MCPWM1 (`HP_SYS_CLKRST_REG_RST_EN_PWMn`)
         if addr == 0x500E_60C4 {
             for n in 0..2 { if v & (1 << (24 + n)) != 0 { self.mcpwm[n] = Self::mcpwm(n); } }
+        }
+        // HP_RST_EN2 resets the crypto blocks, whose keys and operands go with it: CRYPTO 14 (all),
+        // AES 16, SHA 18, RSA 21, ECC 22 (`HP_SYS_CLKRST_REG_RST_EN_*`)
+        if addr == 0x500E_60C8 {
+            let reset = |bit: u32| v & (1 << 14 | 1 << bit) != 0;
+            if reset(16) { self.aes = Aes::new(); }
+            if reset(18) { self.sha = Sha::new(); }
+            if reset(21) { self.rsa = Rsa::new(); }
+            if reset(22) { self.ecc.reset(); }
         }
         if addr == 0x500E_6094 || addr == 0x500E_60C4 { self.mcpwm_clocks(); }
         if addr == 0x500E_6094 || addr == 0x500E_6098 { self.timer_group_clocks(); }
@@ -875,7 +901,7 @@ impl Peripherals {
         let st = [s4[0], s4[1], s4[2], s4[3], ((self.dma2d.irq_bits() >> 5) as u32 & 3) << (src::DMA2D_IN2 - 128)];
         self.intmtx.status = st;
         let before = [self.clic[0].pending(), self.clic[1].pending()];
-        for core in 0..2 { let lines = self.intmtx.lines(core, &st); self.clic[core].set_lines(lines); }
+        for core in 0..2 { let lines = self.clint[core].lines(self.intmtx.lines(core, &st)); self.clic[core].set_lines(lines); }
         let changed = st != self.last_status || before != [self.clic[0].pending(), self.clic[1].pending()];
         self.last_status = st;
         changed
@@ -892,6 +918,29 @@ mod tests {
         lp.write(0x1014, 1 << 13);
         assert_eq!((lp.sw_reset, lp.reset_cause), (true, RST_SW_CPU));
         assert_eq!(lp.read(0x1014) & 1 << 13, 0, "the bit is a strobe");
+    }
+    /// A point on P-192, checked with WORK_MODE 2 where each revision has it, its coordinates in
+    /// the operand memories after K.
+    #[test]
+    fn the_ecc_registers_are_those_of_the_revision() {
+        let (x, y) = ([0x82ff_1012, 0xf4ff_0afd, 0x43a1_8800, 0x7cbf_20eb, 0xb030_90f6, 0x188d_a80e], [0x1e79_4811, 0x73f9_77a1, 0x6b24_cdd5, 0x6310_11ed, 0xffc8_da78, 0x0719_2b95]);
+        for (rev, stride, mode) in [((1, 0), 0x20, 2 << 4), ((3, 0), 0x30, 2 << 5)] {
+            let mut p = Peripherals::new([0; 6], rev);
+            for (n, v) in [x, y].iter().enumerate() { for (k, &w) in v.iter().enumerate() { p.ecc.write(0x100 + (n as u32 + 1) * stride + 4 * k as u32, w); } }
+            p.ecc.write(0x1c, mode | 1);
+            assert_eq!(p.ecc.read(0x1c) >> 29 & 1, 1, "revision {rev:?}");
+        }
+    }
+    /// esp-hal ends an AES-GCM operation with a reset of the block and expects no key in it.
+    #[test]
+    fn a_reset_of_the_aes_block_clears_its_key() {
+        let mut p = Peripherals::new([0; 6], (3, 0));
+        let key = |p: &mut Peripherals| esp_periph::Device::read(&mut p.aes, 0);
+        esp_periph::Device::write(&mut p.aes, 0, 0xa55a_5aa5);
+        p.write32(0x500e_60c8, 1 << 18);
+        assert_eq!(key(&mut p), 0xa55a_5aa5);
+        p.write32(0x500e_60c8, 1 << 16);
+        assert_eq!(key(&mut p), 0);
     }
     /// `adc_oneshot_read` on ADC2 channel 3 (GPIO 52): EN_PAD and START in MEAS2_CTRL2, then DONE
     /// and DATA; a host-set raw code comes back as it is, START low drops DONE.
@@ -963,6 +1012,34 @@ mod tests {
         p.refresh_lines();
         assert_ne!(p.intmtx.status[src::RMT / 32] & 1 << (src::RMT % 32), 0);
         assert_eq!(p.rmt.0.done.pop(), Some((0, vec![true, false])), "a long high is a one, a short high a zero");
+    }
+
+    /// Each of INT_ENA's bits 13 to 16 has a source and status words of its own; esp-hal gives core 1
+    /// the second.
+    #[test]
+    fn a_pins_enable_bit_picks_the_interrupt() {
+        let mut p = Peripherals::new([0; 6], (3, 0));
+        let gpio = PERIPH_BASE + 0xe0000;
+        for (n, status) in [0x5c, 0x64, 0x63c, 0x644].into_iter().enumerate() {
+            for pin in [23u32, 40] {
+                p.write32(gpio + 0x74 + 4 * pin, 1 << (13 + n) | 5 << 7);            // high level
+                p.gpio.set_input(pin as u8, true);
+                p.refresh_lines();
+                for other in 0..4 { assert_eq!(p.intmtx.status[(src::GPIO + other) / 32] >> ((src::GPIO + other) % 32) & 1, (other == n) as u32, "interrupt {n}, source {other}"); }
+                assert_eq!((p.read32(gpio + status), p.read32(gpio + status + 4)), if pin < 32 { (1 << pin, 0) } else { (0, 1 << (pin - 32)) });
+                p.write32(gpio + 0x74 + 4 * pin, 0);
+            }
+        }
+    }
+    /// `rng_ll_enable` and `esp_random` for v3 silicon.
+    #[test]
+    fn the_v3_random_numbers_come_from_the_trng_block() {
+        let mut p = Peripherals::new([0; 6], (3, 0));
+        let trng = PERIPH_BASE + 0x126000;
+        p.write32(trng, 0x3ff);
+        assert_eq!(p.read32(trng), 0x3ff, "CFG");
+        let words: std::collections::HashSet<u32> = (0..8).map(|_| p.read32(trng + 4)).collect();
+        assert_eq!(words.len(), 8);
     }
 
     #[test]

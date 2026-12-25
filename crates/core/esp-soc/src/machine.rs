@@ -11,10 +11,11 @@ use emu_core::{Bus, Core, CostModel, LifecycleFacts, LifecycleKind, MemoryAccess
 use std::collections::{BTreeMap, HashMap};
 
 mod modeled;
+mod stdout;
 mod web;
 
 #[derive(Clone, Debug, emu_snap::Snap)]
-pub enum ScriptAction { Gpio(u8, bool), Serial(String), Uart(usize, String), Stop, Touch(u16, u16, bool), Poke(u32, u32), Ble(String), Analog(u8, esp_periph::AnalogSource),
+pub enum ScriptAction { CoprocessorReset, Gpio(u8, bool), Serial(String), Uart(usize, String), Stop, Touch(u16, u16, bool), Poke(u32, u32), Ble(String), Analog(u8, esp_periph::AnalogSource),
     /// Sound for the board's microphones, as the page sends it: rate and mono samples.
     Mic(u32, Vec<i16>),
     /// A command for the board, as the page sends it inside `{"t":"board","cmd":…}`.
@@ -39,9 +40,6 @@ pub static CONSOLE_BYTES: std::sync::atomic::AtomicU64 = std::sync::atomic::Atom
 /// per-source backlogs the web UI replays to a late client, and what goes to stdout.
 /// `Console::all` grows to this many bytes, then drops all but its last half.
 pub const CONSOLE_KEPT: usize = 1 << 20;
-/// How long a console stays silent before the start of a line it wrote is printed, in emulated
-/// milliseconds: far more than between two bytes at any baud a console uses, or a scheduler tick.
-const CONSOLE_QUIET_MS: u64 = 50;
 
 #[derive(emu_snap::Snap)]
 pub struct Console {
@@ -53,10 +51,8 @@ pub struct Console {
     pub prefix: bool,
     /// keep the text instead of printing it (the WebAssembly build has no stdout worth writing to)
     pub capture: bool,
-    /// per stream (USB, UART0, UART1, UART2), the start of a line not yet printed: stdout gets
-    /// whole lines, so that two consoles a firmware writes the same text to at different paces do
-    /// not cut into each other's lines; a stream quiet for `CONSOLE_QUIET_MS` (a prompt) has its
-    /// partial line printed
+    /// per stream (USB, UART0, UART1, UART2), the text not yet printed: stdout gets whole lines
+    /// (`machine/stdout.rs`)
     pub pending: [Vec<u8>; 4],
     /// the cycle each stream last had something
     pub heard_at: [u64; 4],
@@ -168,6 +164,9 @@ pub struct Machine<S: Soc> {
     pub observers: Vec<Box<dyn Observer<S>>>,
     #[snap(skip)]
     probes: Wants,
+    /// the debugger on the chip's cores, which answers their semihosting calls (`attach_debugger`)
+    #[snap(skip)]
+    debugger: Option<crate::semihost::Semihost>,
     prev_irq: Vec<u32>,
     pub exceptions: u64,
     pub interrupts: u64,
@@ -271,7 +270,7 @@ impl<S: Soc> Machine<S> {
             bb_max: std::env::var("ESP32SIM_BB").ok().and_then(|v| v.parse().ok()).unwrap_or(BB_DEFAULT).min(4096), bb_stats: [0; 8], pause_at: u64::MAX, resume_count: 0,
             bus, symbols: BTreeMap::new(),
             dbg: Debug { stop_on_unimplemented: true, stop_after_exceptions: u64::MAX },
-            observers: Vec::new(), probes: Wants::NONE, prev_irq: vec![0; S::CORES],
+            observers: Vec::new(), probes: Wants::NONE, debugger: None, prev_irq: vec![0; S::CORES],
             exceptions: 0, interrupts: 0, irq_hist: vec![[0; 32]; S::CORES],
             script: Script { events: Vec::new(), pos: 0, log: true, knob_next: 0, uart0_seen: Vec::new(), wait_mark: None, ended: false }, max_cycles: u64::MAX,
             ambient: Default::default(), ambient_phase: 0, ambient_missing: Vec::new(),
@@ -434,6 +433,19 @@ impl<S: Soc> Machine<S> {
         Ok(entry)
     }
 
+    /// The run's seed and epoch, for the chip and its board. Called once, before the run starts.
+    pub fn set_world(&mut self, clock: &world::Clock) {
+        self.bus.set_world(clock);
+        self.bus.board().set_world(clock);
+    }
+
+    /// Restart the board's co-processor from outside (`SocBus::reset_coprocessor`).
+    pub fn reset_coprocessor(&mut self) -> Result<(), String> {
+        self.bus.reset_coprocessor().map_err(|e| format!("coprocessor: {e}"))?;
+        *self.bus.irq_dirty() = true;
+        Ok(())
+    }
+
     /// Cold boot from the mask ROM reset vector (needs ROM + flash image with bootloader).
     pub fn boot_rom(&mut self) { S::reset_core(&mut self.cores[0], 0); }
 
@@ -449,6 +461,7 @@ impl<S: Soc> Machine<S> {
         // boot's app left in `heap_tlsf_table_ptr` would otherwise point into its old heap)
         for (addr, data) in &self.rom_ram_init { let _ = self.bus.load_bytes(*addr, data); }
         for (i, c) in self.cores.iter_mut().enumerate() { S::reset_core(c, i); if i > 0 { self.core_held[i] = true; } }
+        if self.debugger.is_some() { self.bus.misc().debug_mode = S::DEBUG_MODE_REGS; }
         self.reboots += 1;
         self.model_ready_at.fill(self.bus.cycles());
         if let Some(model) = &mut self.cost {
@@ -485,11 +498,12 @@ impl<S: Soc> Machine<S> {
         self.drain_console();
     }
 
-    /// The board's supply came or went since the last look: the front-end that owns the run loop
-    /// stops or starts the chip.
+    /// Once a millisecond: a voltage a chip of the board changed reaches the ADC, and where the
+    /// board's supply came or went the front-end that owns the run loop stops or starts the chip.
     pub(crate) fn check_power(&mut self) {
         let step = (S::CPU_HZ / 1000).max(1);
         self.power_at = (self.bus.cycles() / step + 1) * step;
+        for (pin, volts) in self.bus.board().analog_changes() { self.bus.analog_set(pin, esp_periph::AnalogSource::Const(volts)); }
         let powered = self.bus.board_ref().powered();
         if powered == self.host.powered { return; }
         self.host.powered = powered;
@@ -517,19 +531,16 @@ impl<S: Soc> Machine<S> {
         let mut o = std::io::stdout();
         let (mask, prefix, capture) = (self.console.mask, self.console.prefix, self.console.capture);
         let now = self.bus.cycles();
-        let mut emit = |bit: u32, tag: &str, d: Vec<u8>, all: &mut Vec<u8>, pending: &mut Vec<u8>, heard_at: &mut u64| {
+        let mut emit = |stream: usize, bit: u32, tag: &str, d: Vec<u8>, all: &mut Vec<u8>, pending: &mut Vec<u8>, heard_at: &mut u64| {
             if !d.is_empty() { *heard_at = now; }
             all.extend_from_slice(&d);
             if mask & bit == 0 || capture { return; }
-            // whole lines only, while the stream keeps writing; what is left waits for its end
-            let quiet = end || now.saturating_sub(*heard_at) >= S::CPU_HZ / 1000 * CONSOLE_QUIET_MS;
             pending.extend_from_slice(&d);
-            let cut = if quiet || pending.len() > 4096 { pending.len() } else { pending.iter().rposition(|&b| b == b'\n').map_or(0, |p| p + 1) };
-            if cut == 0 { return; }
-            let text: Vec<u8> = pending.drain(..cut).collect();
-            let mut n = text.len();
-            if prefix { for line in text.split_inclusive(|&b| b == b'\n') { let _ = o.write_all(tag.as_bytes()); let _ = o.write_all(line); n += tag.len(); } } else { let _ = o.write_all(&text); }
-            CONSOLE_BYTES.fetch_add(n as u64, std::sync::atomic::Ordering::Relaxed);
+            let quiet_ms = now.saturating_sub(*heard_at) / (S::CPU_HZ / 1000).max(1);
+            let text = stdout::STDOUT.take(stream, prefix.then_some(tag), pending, quiet_ms, end);
+            if text.is_empty() { return; }
+            let _ = o.write_all(&text);
+            CONSOLE_BYTES.fetch_add(text.len() as u64, std::sync::atomic::Ordering::Relaxed);
             let _ = o.flush();
         };
         for (i, d) in streams.into_iter().enumerate() {
@@ -545,7 +556,7 @@ impl<S: Soc> Machine<S> {
             }
             if let Some(w) = &self.web { if !d.is_empty() { w.send_text(&format!("{{\"t\":\"serial\",\"src\":\"{}\",\"data\":\"{}\"}}", src, crate::web::json_escape(&String::from_utf8_lossy(&d)))); } }
             let (bit, tag) = [(1, "[usb]  "), (2, "[uart0] "), (4, "[uart1] "), (4, "[uart2] ")][i];
-            emit(bit, tag, d, &mut self.console.all, &mut self.console.pending[i], &mut self.console.heard_at[i]);
+            emit(i, bit, tag, d, &mut self.console.all, &mut self.console.pending[i], &mut self.console.heard_at[i]);
         }
         // the end of everything printed, as the backlogs keep it: a long run does not grow without bound
         if self.console.all.len() > CONSOLE_KEPT { let cut = self.console.all.len() - CONSOLE_KEPT / 2; self.console.all.drain(..cut); }
@@ -631,10 +642,32 @@ impl<S: Soc> Machine<S> {
             Some(Trap::Exception(_)) => { self.exceptions += 1; }
             Some(Trap::Interrupt(irq)) => { self.interrupts += 1; self.irq_hist[core][(irq & 31) as usize] += 1; }
             Some(Trap::Unimplemented(p, raw)) => { if self.dbg.stop_on_unimplemented { return Some(Stop::Unimplemented(p, raw)); } }
+            Some(Trap::Debug(p)) => return self.debug_halt(core, p),
             Some(Trap::Simcall) => return Some(Stop::Simcall(pc)),
             Some(Trap::Ebreak(p)) => { self.exceptions += 1; if !self.cores[core].has_trap_handler() { return Some(Stop::Ebreak(p)); } }
         }
         None
+    }
+
+    /// A core halted at a breakpoint: a semihosting request is answered and the core goes on, any
+    /// other breakpoint ends the run.
+    #[cold]
+    fn debug_halt(&mut self, core: usize, pc: u32) -> Option<Stop> {
+        let cpu = &mut self.cores[core];
+        let (Some(host), Some((op, param))) = (&mut self.debugger, cpu.semihosting_request(&mut self.bus)) else { return Some(Stop::Debug(pc)); };
+        match host.call(&mut self.bus, op, param) {
+            crate::semihost::Answer::Return(v) => { cpu.semihosting_return(v); None }
+            crate::semihost::Answer::Exit(status) => Some(Stop::Exit(status)),
+        }
+    }
+
+    /// Put a debugger on every core, as a probe on JTAG is: breakpoints halt instead of raising an
+    /// exception, firmware that asks whether one is there is told so, and semihosting calls get
+    /// `cmdline` and a console.
+    pub fn attach_debugger(&mut self, cmdline: &str) {
+        self.debugger = Some(crate::semihost::Semihost { cmdline: cmdline.into() });
+        for c in &mut self.cores { c.attach_debugger(); }
+        self.bus.misc().debug_mode = S::DEBUG_MODE_REGS;
     }
 
     /// Observe sleeping PCs without advancing their instruction or device clocks.
@@ -774,12 +807,13 @@ impl<S: Soc> Machine<S> {
             self.refresh_irq();
             if self.bus.sw_reset() { self.drain_console(); return Stop::SwReset; }
             if self.bus.cycles() >= self.max_cycles { self.drain_console(); return Stop::Halted; }
+            self.take_core_resets();
             for (i, state) in on.iter_mut().enumerate().take(S::CORES) {
                 *state = match S::core_state(&self.bus, i) {
                     CoreState::Reset => { self.core_held[i] = true; false }
                     CoreState::Held => false,
                     CoreState::Running => {
-                        if self.core_held[i] { self.core_held[i] = false; S::reset_core(&mut self.cores[i], i); if trace { eprintln!("          ** core{} released from reset", i); } }
+                        if self.core_held[i] { self.release_core(i); if trace { eprintln!("          ** core{} released from reset", i); } }
                         true
                     }
                 };
@@ -1067,7 +1101,7 @@ impl<S: Soc> Machine<S> {
                 // batch-s1: the accesses may have moved a device deadline or a core's run state. Re-bound
                 // from this round's start (core 0 already counted it in `n`); the loop top would re-plan.
                 open = false;
-                if (0..S::CORES).any(|i| on[i] != (S::core_state(&self.bus, i) == CoreState::Running)) { break; }
+                if self.bus.core_resets() != 0 || (0..S::CORES).any(|i| on[i] != (S::core_state(&self.bus, i) == CoreState::Running)) { break; }
                 k = self.bb_quanta(k * q, *n - q);
                 self.bus.set_defer(true);
             }
@@ -1187,6 +1221,23 @@ impl<S: Soc> Machine<S> {
 
     /// Device time, interrupt lines, scripts, web, real-time pacing after a scheduling round.
     #[inline]
+    /// Core `i` comes out of reset. The interrupt lines asserted already are still up, which only
+    /// their next change would tell it otherwise.
+    fn release_core(&mut self, i: usize) {
+        self.core_held[i] = false;
+        S::reset_core(&mut self.cores[i], i);
+        self.bus.core_restarts(i);
+        self.present_irqs();
+    }
+    /// A core whose reset was pulsed starts anew when it next runs.
+    #[inline]
+    fn take_core_resets(&mut self) {
+        let resets = self.bus.core_resets();
+        if resets == 0 { return; }
+        self.bus.core_resets_taken();
+        for (i, held) in self.core_held.iter_mut().enumerate() { *held |= resets >> i & 1 != 0; }
+    }
+
     fn after_round(&mut self, cycles: u64) -> bool {
         // device models only change state when they run, so the lines are re-derived after a
         // flush or a register write and never on a fixed cadence
@@ -1254,6 +1305,7 @@ impl<S: Soc> Machine<S> {
                 ScriptAction::Touch(x, y, d) => { self.bus.touch_input(x, y, d); }
                 ScriptAction::Poke(a, v) => { let _ = self.bus.write32_unpriced(a, v); }
                 ScriptAction::Mic(rate, samples) => self.bus.mic_input(rate, &samples),
+                ScriptAction::CoprocessorReset => if let Err(error) = self.reset_coprocessor() { eprintln!("[script] refused: {error}"); },
                 ScriptAction::Board(cmd) => {
                     if let Err(e) = self.bus.board_command(&cmd) { eprintln!("[script] refused: board: {e}"); }
                     *self.bus.irq_dirty() = true;
@@ -1379,7 +1431,7 @@ impl<S: Soc> Machine<S> {
     // ------------------------------------------------------------------ scripts
     /// Parse a script: one action per line, `<seconds> <cmd> [args]`.
     ///   press <pin> [ms]   release <pin>   gpio <pin> <0|1>   serial <text...>   key <text with \xNN escapes>   knob <cw|ccw> [detents]   touch <x> <y> <0|1>   poke <addr> <value>
-    ///   mic <hz> <seconds> [amplitude]   micwav <file.wav> [gain]   board <json>   stop
+    ///   mic <hz> <seconds> [amplitude]   micwav <file.wav> [gain]   board <json>   coprocessor reset   stop
     /// Pins are numbers or the board's names (`btn1`, `sw`, ...); buttons/encoder are active-low with pull-ups (release = 1).
     pub fn load_script(&mut self, text: &str) -> Result<(), String> {
         let hz = S::CPU_HZ as f64;
@@ -1473,6 +1525,9 @@ impl<S: Soc> Machine<S> {
                     if !self.bus.ble_enabled() { return Err(format!("line {}: BLE requires --ble and the application ELF", ln + 1)); }
                     ev.push((c, ScriptAction::Ble(rest.to_string())));
                 },
+                // coprocessor reset: the board's second chip restarts, the main chip is not told
+                "coprocessor" if rest != "reset" => return Err(format!("line {}: coprocessor reset", ln + 1)),
+                "coprocessor" => ev.push((c, ScriptAction::CoprocessorReset)),
                 "stop" if !rest.is_empty() => return Err(format!("line {}: stop takes nothing", ln + 1)),
                 "stop" => ev.push((c, ScriptAction::Stop)),
                 "waituart0" => { let mut p = rest.splitn(2, char::is_whitespace); let to: f64 = p.next().and_then(|x| x.parse().ok()).and_then(time).ok_or_else(|| format!("line {}: waituart0 <timeout_s> <text>", ln + 1))?;

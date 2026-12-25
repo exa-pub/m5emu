@@ -22,16 +22,16 @@ What an image does in the emulator, on a device:
 
 ## Summary
 
-510 images for 252 devices in 182 families and for 1 boards documented but not emulated yet: 480 proven, 0 partial, 29 firmware bug, 1 not run, 0 not emulated.
+513 images for 252 devices in 182 families and for 1 boards documented but not emulated yet: 483 proven, 0 partial, 29 firmware bug, 1 not run, 0 not emulated.
 
 | SoC | Images | Proven | Partial | Firmware bug | Not run | Not emulated |
 | --- | --- | --- | --- | --- | --- | --- |
-| esp32 | 56 | 55 |  | 1 |  |  |
+| esp32 | 57 | 56 |  | 1 |  |  |
 | esp32c3 | 15 | 13 |  | 2 |  |  |
 | esp32c5 | 16 | 16 |  |  |  |  |
 | esp32c6 | 41 | 41 |  |  |  |  |
-| esp32p4 | 53 | 37 |  | 16 |  |  |
-| esp32s3 | 321 | 310 |  | 10 | 1 |  |
+| esp32p4 | 54 | 38 |  | 16 |  |  |
+| esp32s3 | 322 | 311 |  | 10 | 1 |  |
 | esp32s31 | 8 | 8 |  |  |  |  |
 
 | Kind | Images | Proven | Partial | Firmware bug | Not run | Not emulated |
@@ -42,6 +42,7 @@ What an image does in the emulator, on a device:
 | [esp-claw](#esp-claw) | 12 | 12 |  |  |  |  |
 | [esphome](#esphome) | 24 | 23 |  | 1 |  |  |
 | [factory](#factory) | 117 | 117 |  |  |  |  |
+| [microstation](#microstation) | 3 | 3 |  |  |  |  |
 | [sscma](#sscma) | 1 | 1 |  |  |  |  |
 | [tactility](#tactility) | 3 | 3 |  |  |  |  |
 | [uiflow1](#uiflow1) | 8 | 8 |  |  |  |  |
@@ -321,6 +322,14 @@ Every image of a kind, by SoC; the family links to the image's details below.
 | esp32s3 | ESP32-S3-Touch-LCD-4.3C_FactoryOnly_20260414 | 20260414 | [waveshare/esp32_s3_touch_lcd_4_3c](#waveshareesp32_s3_touch_lcd_4_3c) | `esp32-s3-touch-lcd-4.3c` | **proven** |
 | esp32s3 | ESP32-S3-Touch-LCD-4B_FactoryOnly_20250807 | 20250807 | [waveshare/esp32_s3_touch_lcd_4b](#waveshareesp32_s3_touch_lcd_4b) | `esp32-s3-touch-lcd-4b` | **proven** |
 | esp32s3 | ESP32-S3-Touch-LCD-7C_FactoryOnly_20260529 | 20260529 | [waveshare/esp32_s3_touch_lcd_7c](#waveshareesp32_s3_touch_lcd_7c) | `esp32-s3-touch-lcd-7c` | **proven** |
+
+### microstation
+
+| SoC | Firmware | Version | Family | Devices | Status |
+| --- | --- | --- | --- | --- | --- |
+| esp32 | MicroStation 0.5.0 (core2-v13) | 0.5.0 | [m5stack/core2](#m5stackcore2) | `core2-v1.3` | **proven** |
+| esp32p4 | MicroStation 0.5.0 (tab5-p4x) | 0.5.0 | [m5stack/tab5](#m5stacktab5) | `tab5-p4x` | **proven** |
+| esp32s3 | MicroStation 0.5.0 (cores3) | 0.5.0 | [m5stack/cores3](#m5stackcores3) | `cores3` | **proven** |
 
 ### sscma
 
@@ -1840,6 +1849,7 @@ M5Stack Core2: [firmware.toml](../devices/m5stack/src/core2/firmware.toml), [REA
 | [UIFlow2 v2.5.5 (M5Burner)](https://m5burner-cdn.m5stack.com/firmware/06166180a8993dc0047eda7db671ca44.bin) | uiflow2 | 2.5.5 | esp32 | merged-bin | 16.0 MB | `262ec17a3eb8…` | M5Burner | **proven**: `uiflow2` screen, 10 s; `uplink` serial, 25 s; `uplink-walk` serial, 26 s; `downlink-jump` serial, 45 s; `uplink-jump` serial, 21 s |
 | [UIFlow2 v2.5.5 (GitHub release)](https://github.com/m5stack/uiflow-micropython/releases/download/2.5.5/uiflow-a61a294-esp32-spiram-16mb-core2-v2.5.5-20261118.bin) | uiflow2 | 2.5.5 | esp32 | merged-bin | 16.0 MB | `69a1635b93f9…` | [GitHub m5stack/uiflow-micropython release 2.5.5](https://github.com/m5stack/uiflow-micropython/releases/tag/2.5.5) | **proven**: `uiflow2-release` screen, 10 s |
 | [UIFlow_Core2 v1.15.5](https://m5burner-cdn.m5stack.com/firmware/4ae9f9cfc5e1aa1faacfea9cd0b02283.bin) | uiflow1 | 1.15.5 | esp32 | merged-bin | 12.0 MB | `3b389eea45b2…` | M5Burner | **proven**: `uiflow1` screen, 8 s |
+| [MicroStation 0.5.0 (core2-v13)](https://github.com/exa-pub/microstation/releases/download/v0.5.0/core2-v13-0.5.0-full.bin) | microstation | 0.5.0 | esp32 | merged-bin | 3.8 MB | `30d6a2844b3c…` | [GitHub exa-pub/microstation release v0.5.0](https://github.com/exa-pub/microstation) | **proven**: `microstation` screen, touch, 7 s |
 
 ##### `core2-v1.1` M5Stack Core2 v1.1 (esp32)
 
@@ -1881,8 +1891,8 @@ M5Stack CoreP4X: [firmware.toml](../devices/m5stack/src/corep4x/firmware.toml), 
 
 | Firmware | Kind | Version | Chip | Format | Size | SHA-256 | Source | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| [xiaozhi v2.6.0 (m5stack-corep4x)](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_m5stack-corep4x.zip) | xiaozhi | 2.6.0 | esp32p4 | zip | 3.1 MB | `e37751ab220c…` | [GitHub 78/xiaozhi-esp32 release v2.6.0](https://github.com/78/xiaozhi-esp32/releases/tag/v2.6.0) | **proven**: `xiaozhi` screen, touch, audio, wifi-setup, 11.5 s; `coprocessor` coprocessor, console, 5 s |
-| ESP32-C6 co-processor: ESP-Hosted 2.13.1 slave (xiaozhi) | coprocessor | 2.13.1 | esp32c6 | merged-bin |  |  | built by [scripts/esp-hosted/build.sh](../scripts/esp-hosted/build.sh) `2.13.1 esp32c6`: espressif/esp_hosted 2.13.1 from the ESP Component Registry (its slave/ directory), built with the Docker image espressif/idf:v5.5 | **proven**: `coprocessor` (as co-processor of xiaozhi v2.6.0 (m5stack-corep4x)) console, 5 s |
+| [xiaozhi v2.6.0 (m5stack-corep4x)](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_m5stack-corep4x.zip) | xiaozhi | 2.6.0 | esp32p4 | zip | 3.1 MB | `e37751ab220c…` | [GitHub 78/xiaozhi-esp32 release v2.6.0](https://github.com/78/xiaozhi-esp32/releases/tag/v2.6.0) | **proven**: `xiaozhi` screen, touch, audio, wifi-setup, 11.5 s; `coprocessor` coprocessor, console, 5 s; `coprocessor-restart` screen, coprocessor, console, 30 s |
+| ESP32-C6 co-processor: ESP-Hosted 2.13.1 slave (xiaozhi) | coprocessor | 2.13.1 | esp32c6 | merged-bin |  |  | built by [scripts/esp-hosted/build.sh](../scripts/esp-hosted/build.sh) `2.13.1 esp32c6`: espressif/esp_hosted 2.13.1 from the ESP Component Registry (its slave/ directory), built with the Docker image espressif/idf:v5.5 | **proven**: `coprocessor` (as co-processor of xiaozhi v2.6.0 (m5stack-corep4x)) console, 5 s; `coprocessor-restart` (as co-processor of xiaozhi v2.6.0 (m5stack-corep4x)) screen, console, 30 s |
 
 #### m5stack/cores3
 
@@ -1900,6 +1910,7 @@ M5Stack CoreS3: [firmware.toml](../devices/m5stack/src/cores3/firmware.toml), [R
 | ESP-IDF v5.5 WiFi + BLE scan (built) | demo | 5.5 | esp32s3 | merged-bin |  |  | built by [scripts/idf-example/build.sh](../scripts/idf-example/build.sh) `v5.5 scripts/idf-example/coex_scan esp32s3`: scripts/idf-example/coex_scan of this repository, built with the Docker image espressif/idf:v5.5 | **proven**: `coex-idf` ble, 7 s |
 | ESP-IDF v5.5 bluetooth/nimble/bleprph (built) | demo | 5.5 | esp32s3 | merged-bin |  |  | built by [scripts/idf-example/build.sh](../scripts/idf-example/build.sh) `v5.5 bluetooth/nimble/bleprph esp32s3`: ESP-IDF v5.5's examples/bluetooth/nimble/bleprph, as the Docker image espressif/idf:v5.5 ships it | **proven**: `bleprph` ble, 6 s |
 | ESP-IDF v5.5 bluetooth/nimble/blecent (built) | demo | 5.5 | esp32s3 | merged-bin |  |  | built by [scripts/idf-example/build.sh](../scripts/idf-example/build.sh) `v5.5 bluetooth/nimble/blecent esp32s3`: ESP-IDF v5.5's examples/bluetooth/nimble/blecent, as the Docker image espressif/idf:v5.5 ships it | **proven**: `blecent` ble, 4 s |
+| [MicroStation 0.5.0 (cores3)](https://github.com/exa-pub/microstation/releases/download/v0.5.0/cores3-0.5.0-full.bin) | microstation | 0.5.0 | esp32s3 | merged-bin | 3.7 MB | `2dc176245121…` | [GitHub exa-pub/microstation release v0.5.0](https://github.com/exa-pub/microstation) | **proven**: `microstation` screen, touch, 7 s |
 
 ##### `cores3-se` M5Stack CoreS3 SE (esp32s3)
 
@@ -2041,7 +2052,8 @@ M5Stack Tab5: [firmware.toml](../devices/m5stack/src/tab5/firmware.toml), [READM
 | Firmware | Kind | Version | Chip | Format | Size | SHA-256 | Source | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | [xiaozhi v2.6.0 (m5stack-tab5-p4x)](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_m5stack-tab5-p4x.zip) | xiaozhi | 2.6.0 | esp32p4 | zip | 3.2 MB | `2ac9b173cc36…` | [GitHub 78/xiaozhi-esp32 release v2.6.0](https://github.com/78/xiaozhi-esp32/releases/tag/v2.6.0) | **proven**: `xiaozhi` screen, console, 8 s |
-| ESP32-C6 co-processor: ESP-Hosted 2.13.1 slave | coprocessor | 2.13.1 | esp32c6 | merged-bin |  |  | built by [scripts/esp-hosted/build.sh](../scripts/esp-hosted/build.sh) `2.13.1 esp32c6`: espressif/esp_hosted 2.13.1 from the ESP Component Registry (its slave/ directory), built with the Docker image espressif/idf:v5.5 | **not run** |
+| ESP32-C6 co-processor: ESP-Hosted 2.13.1 slave | coprocessor | 2.13.1 | esp32c6 | merged-bin |  |  | built by [scripts/esp-hosted/build.sh](../scripts/esp-hosted/build.sh) `2.13.1 esp32c6`: espressif/esp_hosted 2.13.1 from the ESP Component Registry (its slave/ directory), built with the Docker image espressif/idf:v5.5 | **proven**: `microstation` (as co-processor of MicroStation 0.5.0 (tab5-p4x)) screen, touch, 10 s |
+| [MicroStation 0.5.0 (tab5-p4x)](https://github.com/exa-pub/microstation/releases/download/v0.5.0/tab5-p4x-0.5.0-full.bin) | microstation | 0.5.0 | esp32p4 | merged-bin | 3.4 MB | `e2d980cce4da…` | [GitHub exa-pub/microstation release v0.5.0](https://github.com/exa-pub/microstation) | **proven**: `microstation` screen, touch, coprocessor, 10 s |
 
 ##### `tab5-st7123` M5Stack Tab5 (v1.x chip, ST7123 panel) (esp32p4)
 
@@ -2443,7 +2455,7 @@ Spotpear "Ball" (1.28" round, v1/v2/v3): [firmware.toml](../devices/spotpear/src
 
 | Firmware | Kind | Version | Chip | Format | Size | SHA-256 | Source | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| [Ball v3 camera OV5640 V1.1](https://cdn.static.spotpear.com/uploads/picture/learn/ESP32/ESP32-S3-1.28inch-AI/esp32-s3-1.28-cam-ov5640-EN-V1.1.bin) | factory | 1.1 | esp32s3 | merged-bin | 16.0 MB | `5c6cf40bb374…` | cdn.static.spotpear.com | **proven**: `factory` screen, wifi-setup, camera, 10 s |
+| [Ball v3 camera OV5640 V1.1](https://cdn.static.spotpear.com/uploads/picture/learn/ESP32/ESP32-S3-1.28inch-AI/esp32-s3-1.28-cam-ov5640-EN-V1.1.bin) | factory | 1.1 | esp32s3 | merged-bin | 16.0 MB | `5c6cf40bb374…` | cdn.static.spotpear.com | **proven**: `factory` screen, audio, wifi-setup, camera, 10 s |
 | [xiaozhi v2.6.0 (spotpear-sp-esp32-s3-1.28-box)](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_spotpear-sp-esp32-s3-1.28-box.zip) | xiaozhi | 2.6.0 | esp32s3 | zip | 2.4 MB | `90eee4a5ca8d…` | [GitHub 78/xiaozhi-esp32 release v2.6.0](https://github.com/78/xiaozhi-esp32/releases/tag/v2.6.0) | **firmware bug**: built for the 1.28 BOX driver board: on the Ball its I2C writes to a device at 0x30 fail and it restarts ([note](../devices/spotpear/src/ball/README.md)) |
 
 ##### `spotpear-ball-v3-low` Spotpear Ball v3 (1.28" round, GC0308 camera) (esp32s3)
@@ -3001,7 +3013,7 @@ Waveshare ESP32-S3-Touch-AMOLED-2.16: [firmware.toml](../devices/waveshare/src/e
 
 | Firmware | Kind | Version | Chip | Format | Size | SHA-256 | Source | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| [ESP32-S3-Touch-AMOLED-2.16_FactoryOnly_20261030](https://github.com/waveshareteam/ESP32-S3-Touch-AMOLED-2.16/raw/main/firmware/ESP32-S3-Touch-AMOLED-2.16_FactoryOnly_20261030.bin) | factory | 20261030 | esp32s3 | merged-bin | 16.0 MB | `9cde9793955c…` | [GitHub waveshareteam/ESP32-S3-Touch-AMOLED-2.16](https://github.com/waveshareteam/ESP32-S3-Touch-AMOLED-2.16) | **proven**: `factory` screen, console, 10 s |
+| [ESP32-S3-Touch-AMOLED-2.16_FactoryOnly_20261030](https://github.com/waveshareteam/ESP32-S3-Touch-AMOLED-2.16/raw/main/firmware/ESP32-S3-Touch-AMOLED-2.16_FactoryOnly_20261030.bin) | factory | 20261030 | esp32s3 | merged-bin | 16.0 MB | `9cde9793955c…` | [GitHub waveshareteam/ESP32-S3-Touch-AMOLED-2.16](https://github.com/waveshareteam/ESP32-S3-Touch-AMOLED-2.16) | **proven**: `factory` screen, console, 10 s; `touch` screen, touch, 9 s |
 | [xiaozhi v2.6.0 s3-touch-amoled-2.16](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_waveshare-esp32-s3-touch-amoled-2.16.zip) | xiaozhi | 2.6.0 | esp32s3 | zip | 3.0 MB | `8f4325d982b0…` | [GitHub 78/xiaozhi-esp32 release v2.6.0](https://github.com/78/xiaozhi-esp32/releases/tag/v2.6.0) | **proven**: `xiaozhi` screen, keys, audio, wifi-setup, 8 s |
 
 #### waveshare/esp32_s3_touch_lcd_1_46

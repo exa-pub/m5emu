@@ -20,8 +20,8 @@ thread_local! {
 pub enum Fallback {
     /// the device's own answer: it stays (a constant, or storage the device wrote itself)
     Device = 1,
-    /// storage the firmware wrote: read-only bits read their reset value, write-only and reserved
-    /// bits 0
+    /// storage the firmware wrote: read-only bits read their reset value, write-only, reserved and
+    /// self-clearing bits 0 (what those start is taken to be over at once, as no model does it)
     Firmware = 2,
     /// storage nobody wrote: the register's reset value
     Untouched = 3,
@@ -48,7 +48,7 @@ fn take_fallback() -> u8 { UNMODELLED.with(|c| c.replace(0)) }
 fn complete(spec: &[RegSpec], addr: u32, v: u32, how: u8) -> u32 {
     let Ok(i) = spec.binary_search_by_key(&(addr & !3), |r| r.addr) else { return v };
     let r = &spec[i];
-    if how == Fallback::Untouched as u8 { r.reset & (r.rw | r.ro | r.vol) } else { (v & (r.rw | r.vol)) | (r.reset & r.ro) }
+    if how == Fallback::Untouched as u8 { r.reset & (r.rw | r.ro | r.vol) } else { (v & (r.rw | r.vol) & !r.sc) | (r.reset & r.ro) }
 }
 
 /// A local source the chip does not route anywhere.
@@ -112,6 +112,10 @@ pub struct Misc {
     pub cur_pc: u32,
     /// (pc, addr, value, write) of every access, while an observer wants them
     pub mmio_log: Option<Vec<(u32, u32, u32, bool)>>,
+    /// The chip's CORE_n_DEBUG_MODE registers while a debugger is attached to its RISC-V cores:
+    /// they then read DEBUG_MODULE_ACTIVE (bit 1).
+    #[snap(skip)]
+    pub debug_mode: &'static [u32],
     /// accesses no register model handled, so far (diagnostics: `regcheck`)
     #[snap(skip)]
     pub fallbacks: u64,
@@ -122,9 +126,11 @@ pub struct Misc {
 }
 impl Misc {
     pub fn new() -> Misc {
-        Misc { generic: HashMap::new(), active_optional: Vec::new(), optional_sources: [0; 4], seen: HashSet::new(), touched: HashSet::new(), log_unknown: false, log_all: false, cur_pc: 0, mmio_log: None, fallbacks: 0,
+        Misc { generic: HashMap::new(), active_optional: Vec::new(), optional_sources: [0; 4], seen: HashSet::new(), touched: HashSet::new(), log_unknown: false, log_all: false, cur_pc: 0, mmio_log: None, debug_mode: &[], fallbacks: 0,
                covered: if crate::audit::coverage() { vec![0; COVERED_BLOCKS] } else { Vec::new() } }
     }
+    /// What a register at `addr` that holds `v` reads as while a debugger is attached (`debug_mode`).
+    pub fn with_debugger(&self, addr: u32, v: u32) -> u32 { if self.debug_mode.contains(&addr) { v | 1 << 1 } else { v } }
 }
 
 /// Blocks whose coverage `Misc` keeps a flag for; accesses further out are recorded every time.
@@ -192,6 +198,7 @@ pub fn read32<P: DeviceSet + Dispatch>(p: &mut P, addr: u32) -> u32 {
         }
     };
     let m = p.misc_mut();
+    let v = m.with_debugger(addr, v);
     if m.log_unknown && LOG_TOUCH.load(std::sync::atomic::Ordering::Relaxed) { touch(m, addr, false); }
     if m.log_all { eprintln!("[rd] {}+0x{:03x} ({:#010x}) -> {:#010x} pc={:#010x}", P::block_name(block), off, addr, v, m.cur_pc); }
     if let Some(l) = &mut m.mmio_log { l.push((m.cur_pc, addr, v, false)); }

@@ -99,7 +99,7 @@ Pins with more than one use, by the class of `scripts/pinshare.py` that explains
 | pmic | axp2101 | i2c | 0x34 |  |
 | io | tca9554 | i2c | 0x20 |  |
 | touch | ft6336u | i2c | 0x38 | reset io.p1, active low |
-| codec | es8311 | i2c | 0x18 |  |
+| codec | es8311 | i2c | 0x18 | analog supply pmic.aldo1 |
 | rtc | pcf85063a | i2c | 0x51 |  |
 | amp | ns4150b |  | after codec | enable `speaker` |
 | lcd | st7796 | spi | CS GPIO5 | reset io.p0, active low; backlight gpio25 |

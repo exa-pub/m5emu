@@ -36,6 +36,7 @@ impl<const V3: bool> Soc for P4Chip<V3> {
     const BOOTLOADER_OFFSET: usize = 0x2000;
     /// Silicon before v3 (v0.x, v1.x): `esp32p4_rev0_rom.elf`; v3: `esp32p4_rev300_rom.elf`.
     const ROM_ELF: &'static str = if V3 { "esp32p4_rev300_rom.elf" } else { "esp32p4_rev0_rom.elf" };
+    const DEBUG_MODE_REGS: &'static [u32] = &[0x3ff0_6074, 0x3ff0_60f4];
     /// Counted at 360 MHz for both (v3 runs at 400 MHz: a known discrepancy).
     const CPU_HZ: u64 = periph::CPU_HZ;
     const CORES: usize = 2;
@@ -88,6 +89,9 @@ impl esp_soc::SocBus for SocBus {
         let board = self.dtime.board(|| self.board.next_deadline()).map(|at| at.saturating_sub(self.cycles).max(1));
         timer.into_iter().chain(board).min()
     }
+    fn core_resets(&self) -> u32 { u32::from(self.periph.lp.core1_pulse) << 1 }
+    fn core_resets_taken(&mut self) { self.periph.lp.core1_pulse = false; }
+    fn core_restarts(&mut self, i: usize) { self.periph.clic[i].reset(); }
     fn irq_dirty(&mut self) -> &mut bool { &mut self.irq_dirty }
     fn refresh_irq(&mut self) -> bool { SocBus::refresh_lines(self); true }
     fn misc(&mut self) -> &mut Misc { &mut self.periph.misc }
@@ -126,16 +130,19 @@ impl esp_soc::SocBus for SocBus {
         p.misc.log_unknown = old.misc.log_unknown;
         // the LP domain (blocks from 0x5011_0000: PMU, LP analog, LP peripherals) keeps its
         // registers through a digital reset, unmodelled ones included
-        p.misc.generic = old.misc.generic.into_iter().filter(|&(block, _)| block >= 0x110).collect();
+        // (a power-on resets it too)
+        if cause != esp_periph::RST_POWERON {
+            p.misc.generic = old.misc.generic.into_iter().filter(|&(block, _)| block >= 0x110).collect();
+            p.lp = old.lp;
+            p.pmu = old.pmu;
+            // the PLL and bias settings behind the analog I2C master are analog state: a digital
+            // reset leaves them as they were (and the LP clock selection still points at the CPLL)
+            p.ana_mst = old.ana_mst;
+        }
         p.usb.connected = old.usb.connected;
-        p.lp = old.lp;
-        if cause != esp_periph::RST_POWERON { p.pmu = old.pmu; }
         p.pmu.digital_reset();
         p.rng.continue_from(&old.rng);
         p.lp_adc = old.lp_adc;
-        // the PLL and bias settings behind the analog I2C master are analog state: a digital
-        // reset leaves them as they were (and the LP clock selection still points at the CPLL)
-        p.ana_mst = old.ana_mst;
         p.lp.sw_reset = false;
         p.lp.wdt = esp32c6::periph::LpSys::new_wdt();        // the watchdog disarmed by the reset
         p.lp.reset_cause = cause;
@@ -155,6 +162,7 @@ impl esp_soc::SocBus for SocBus {
         cause
     }
     fn sw_reset(&self) -> bool { self.periph.lp.sw_reset }
+    fn reset_coprocessor(&mut self) -> Result<(), String> { self.host_edit(); self.pulse_coprocessor() }
     fn request_reset(&mut self, cause: u32) { self.host_edit(); self.periph.lp.sw_reset = true; self.periph.lp.reset_cause = cause; }
     fn reset_cause(&self) -> u32 { self.periph.lp.reset_cause }
     fn last_fault(&self) -> Option<(u32, bool)> { self.last_fault }

@@ -64,7 +64,9 @@ bus = "i2c"
 address = 0x18
 i2s = "i2s"
 dout = 23
-supply = "pmic.aldo1"
+# AVDD on ALDO1, PVDD and DVDD on the 3.3 V rail:
+# https://files.waveshare.com/wiki/ESP32-C6-Touch-AMOLED-2.16/ESP32-C6-Touch-AMOLED-2.16-Schematic.pdf
+analog_supply = "pmic.aldo1"
 
 # echo reference: the ES8311's OUTP into ADC_MIC3_P through the AEC divider (2.2k, 470 nF,
 # 10k/20k, 220 nF), ESP32-C6-Touch-AMOLED-2.16 schematic, block "AEC"
@@ -87,6 +89,9 @@ bus = "i2c"
 address = 0x5a
 int = 5
 reset = { from = "gpio11", active = "low" }
+# in the CO5300's axes, a quarter turn from the picture:
+# https://github.com/78/xiaozhi-esp32/blob/caf76ef1b4d2f449da0a525ee3cacde3b103c429/main/boards/waveshare/esp32-c6-touch-amoled-2.16/esp32-c6-touch-amoled-2.16.cc#L270-L284
+mount = { swap_xy = true, mirror_y = true }
 
 [[device.wiring.part]]
 id = "rtc"

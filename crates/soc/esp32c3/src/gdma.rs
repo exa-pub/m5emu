@@ -1,8 +1,11 @@
 //! C3 GDMA register layout translated to the shared channel state.
 use esp_periph::{Device, WriteEffect};
 
-#[derive(Default, emu_snap::Snap)]
+#[derive(emu_snap::Snap)]
 pub struct Gdma { pub state: esp_periph::Gdma }
+impl Default for Gdma {
+    fn default() -> Self { let mut state = esp_periph::Gdma::new(); state.fifo_empty = esp_periph::gdma::FIFO_AHB; Gdma { state } }
+}
 
 const IN: [u32; 7] = [0, 1, 2, 5, 7, 9, 10];
 const OUT: [u32; 6] = [3, 4, 6, 8, 11, 12];

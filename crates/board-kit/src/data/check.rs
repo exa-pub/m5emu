@@ -83,7 +83,7 @@ fn unfollowed(p: &PartSpec, r: &Role) -> Option<(&'static str, &'static str)> {
     let stage = p.after.is_some();
     let chip = p.chip.as_str();
     let listed = !r.modelled && !r.hook;      // without a model: listed for its pins and lines
-    let checks: [(bool, bool, &str, &str); 35] = [
+    let checks: [(bool, bool, &str, &str); 36] = [
         (p.address.is_some(), r.i2c || listed, "address", "is no I2C chip"),
         (!p.addresses.is_empty(), matches!(chip, "gt911" | "gt1151"), "addresses", "answers at one address"),
         (p.latched.is_some(), matches!(chip, "gt911" | "gt1151"), "latched", "latches no address"),
@@ -97,6 +97,7 @@ fn unfollowed(p: &PartSpec, r: &Role) -> Option<(&'static str, &'static str)> {
         (!p.chip_inputs.is_empty(), r.hook || r.inputs, "chip_inputs", "has no inputs of its own"),
         (p.reset.is_some(), r.display || r.touch || r.camera || audio || stage || listed, "reset", "has no reset the board follows"),
         (p.supply.is_some(), r.display || r.card || r.uart || r.i2c || audio || stage || listed, "supply", "has no supply the board follows"),
+        (p.analog_supply.is_some(), audio, "analog_supply", "neither plays nor records"),
         (p.enable.is_some(), r.enable || listed, "enable", "has no enable input"),
         (p.backlight.is_some(), r.display, "backlight", "is no display"),
         (p.pwdn.is_some(), r.camera || listed, "pwdn", "is no camera"),
@@ -134,6 +135,9 @@ fn part(spec: &WiringSpec, p: &PartSpec, r: &Role) -> Check {
         return Err(format!("part {}: address {a:#04x}: 7-bit I2C addresses are 0x08 to 0x77", p.id));
     }
     if p.latched.is_some_and(|a| !p.addresses.contains(&a)) { return Err(format!("part {}: `latched` is none of its `addresses`", p.id)); }
+    if p.after.is_some() && r.enable && p.enable.is_none() {
+        return Err(format!("part {}: {} is off until something drives its enable: `enable` a line, or \"high\" where the board holds it on", p.id, p.chip));
+    }
     if p.echo_of.is_some() != !p.echo_inputs.is_empty() { return Err(format!("part {}: `echo_of` and `echo_inputs` go together", p.id)); }
     if p.turns.is_some_and(|t| t > 3 || !r.display) { return Err(format!("part {}: `turns`: a display's quarter turns, 0 to 3", p.id)); }
     Ok(())
@@ -207,12 +211,13 @@ fn lines<'a>(spec: &'a WiringSpec, f: &mut dyn FnMut(&str, &'a Line) -> Check) -
     for (n, l) in &spec.lines { walk(&format!("line {n}"), l, f)?; }
     for b in &spec.bus { for (n, l) in &b.lines { walk(&format!("bus {} {n}", b.id), l, f)?; } }
     for p in &spec.part {
-        for (n, l) in [("cs", &p.cs), ("int_from", &p.int_from), ("reset", &p.reset), ("supply", &p.supply), ("enable", &p.enable), ("backlight", &p.backlight), ("pwdn", &p.pwdn)] {
+        for (n, l) in [("cs", &p.cs), ("int_from", &p.int_from), ("reset", &p.reset), ("supply", &p.supply), ("analog_supply", &p.analog_supply), ("enable", &p.enable), ("backlight", &p.backlight), ("pwdn", &p.pwdn)] {
             if let Some(l) = l { walk(&format!("part {} {n}", p.id), l, f)?; }
         }
         for (n, l) in &p.chip_inputs { walk(&format!("part {} {n}", p.id), l, f)?; }
     }
     for i in &spec.input { walk(&format!("input to {}", i.to), &i.from, f)?; }
+    for a in &spec.analog { walk(&format!("analog pin {}", a.pin), &a.from, f)?; }
     if let Some(c) = &spec.coprocessor { walk("coprocessor enable", &c.enable, f)?; }
     Ok(())
 }
@@ -271,7 +276,9 @@ fn pins<'a>(spec: &'a WiringSpec, f: &mut dyn FnMut(&str, u8) -> Check) -> Check
     for l in &spec.ladder { f("ladder", l.pin)?; }
     for s in &spec.strip { f(&format!("strip {}", s.id), s.pin)?; }
     for p in &spec.pull { f("pull", p.pin)?; }
+    for p in spec.wire.iter().flatten() { f("wire", *p)?; }
     if let Some(b) = &spec.battery { f("battery", b.pin)?; }
+    for a in &spec.analog { f("analog", a.pin)?; }
     if let Some(p) = spec.speaker { f("speaker", p)?; }
     lines(spec, &mut |at, l| {
         let named = |s: &str| s.strip_prefix("gpio").and_then(|n| n.parse::<u8>().ok());
@@ -292,6 +299,10 @@ pub(super) fn wiring(spec: &WiringSpec, soc: &str, roles: &[Role]) -> Check {
     for (p, r) in spec.part.iter().zip(roles) { part(spec, p, r)?; }
     shared_selects(spec, roles)?;
     for k in &spec.key { key(k)?; }
+    for (i, w) in spec.wire.iter().enumerate() {
+        if w.len() < 2 { return Err(format!("wire {w:?}: from a pin to another")); }
+        if let Some(p) = w.iter().find(|p| w.iter().filter(|q| q == p).count() > 1 || spec.wire[..i].iter().flatten().any(|q| q == *p)) { return Err(format!("wire {w:?}: pin {p} twice")); }
+    }
     for (i, l) in spec.ladder.iter().enumerate() { if spec.ladder[..i].iter().any(|m| m.pin == l.pin) { return Err(format!("ladder: pin {} twice", l.pin)); } }
     for k in &spec.key { if let Some(p) = k.ladder { if !spec.ladder.iter().any(|l| l.pin == p) { return Err(format!("key {}: no `ladder` on pin {p} (there is {:?})", k.id, spec.ladder.iter().map(|l| l.pin).collect::<Vec<_>>())); } } }
     for (i, e) in spec.expander_line.iter().enumerate() { if spec.expander_line[..i].iter().any(|f| f.line == e.line) { return Err(format!("expander_line {} twice", e.line)); } }

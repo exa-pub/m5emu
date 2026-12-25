@@ -17,6 +17,8 @@ pub fn reset_cause_name(c: u32) -> &'static str {
 /// `esp_restart()` on ESP-IDF 5.x arms this watchdog and spins until it resets the chip.
 #[derive(emu_snap::Snap)]
 pub struct RtcCntl { pub ram: RegRam, pub slow_ticks: u64, pub time_latch: u64, pub sw_reset: bool, pub reset_cause: u32,
+                     /// core 1 was reset: OPTIONS0.SW_APPCPU_RST, or the S3's SYSTEM block
+                     pub app_reset: bool,
                      wdt_base: u32, pub wdt: Rwdt,
                      /// S3 only: the SENS block at +0x800 converts on SAR_MEAS1_START (see `sens_meas`); the chip refreshes
                      /// `now_cycles` before each access so a waveform source is sampled at the right emulated time.
@@ -35,7 +37,7 @@ impl RtcCntl {
     fn with_wdt_base(wdt_base: u32) -> Self {
         // RTC_WDTCONFIG0..4 and RTC_WDTWPROTECT at reset (S3 and C3 SVDs): the S3's starts unlocked
         let wdt = Rwdt::new_boot([0x0001_3214, 0x0003_0d40, 0x0001_3880, 0xfff, 0xfff], if wdt_base == 0x98 { crate::rwdt::WDT_KEY } else { 0 });
-        let mut r = RtcCntl { ram: RegRam::new(), slow_ticks: 0, time_latch: 0, sw_reset: false, reset_cause: RST_POWERON, wdt_base, wdt,
+        let mut r = RtcCntl { ram: RegRam::new(), slow_ticks: 0, time_latch: 0, sw_reset: false, reset_cause: RST_POWERON, app_reset: false, wdt_base, wdt,
                               sens_adc: false, analog: crate::analog::AnalogInputs::new(240_000_000), now_cycles: 0 };
         r.ram.write(0x38, 1 | (1 << 6));           // RESET_STATE: reset cause POWERON for both CPUs
         r.ram.write(0x74, 0);                        // CLK_CONF
@@ -55,7 +57,7 @@ impl RtcCntl {
     pub fn write(&mut self, off: u32, v: u32) {
         let wdt = self.wdt_base;
         match off {
-            0x0 => { if v & (1 << 31) != 0 { self.request_reset(RST_SW_SYS); } else if v & (1 << 5) != 0 { self.request_reset(RST_SW_CPU); } self.ram.write(off, v & !((1 << 31) | (1 << 5))); }   // OPTIONS0.SW_SYS_RST / SW_PROCPU_RST
+            0x0 => { if v & (1 << 31) != 0 { self.request_reset(RST_SW_SYS); } else if v & (1 << 5) != 0 { self.request_reset(RST_SW_CPU); } self.app_reset |= v & 1 << 4 != 0; self.ram.write(off, v & !((1 << 31) | (3 << 4))); }   // OPTIONS0.SW_SYS_RST / SW_PROCPU_RST
             0xc => { if v & (1 << 31) != 0 { self.time_latch = self.slow_ticks; } self.ram.write(off, v); }
             0x80c | 0x830 if self.sens_adc => self.sens_meas(off, v),
             _ if off >= wdt && off <= wdt + 0x18 => { self.wdt.write(off - wdt, v); }

@@ -115,6 +115,11 @@ pub struct Clic {
 }
 impl Clic {
     pub fn new(ctl_bits: u32) -> Self { Clic { ctrl: [0; CLIC_LINES], config: 0, thresh: 0, ctl_bits, lines: 0, ready: 0, ram: RegRam::new() } }
+    /// The core's reset: "Each RISC-V core has a built-in dedicated core-local interrupt controller"
+    /// (P4 TRM 2.1), so its registers go back to their reset values; that they do is inferred from
+    /// that and from the ROM, which a second start with the old enables does not get through. The
+    /// lines are the interrupt matrix's and stay.
+    pub fn reset(&mut self) { let lines = self.lines; *self = Clic::new(self.ctl_bits); self.set_lines(lines); }
     fn ctl_mask(&self) -> u32 { (0xff00u32 >> self.ctl_bits) & 0xff }
     fn edge(&self, i: usize) -> bool { (self.ctrl[i] >> 17) & 1 != 0 }
     /// New line levels from the matrix: a level line's IP follows, an edge line latches. Only
@@ -185,6 +190,21 @@ impl Clic {
         }
     }
     fn edge_of(&self, c: u32) -> bool { (c >> 17) & 1 != 0 }
+}
+
+/// The CLINT of a hart with a CLIC (TRM "Core-Local Interrupts"; `soc/clint_reg.h`,
+/// <https://github.com/espressif/esp-idf/blob/bd705822bf0032c862422c999a8ef7d89bdff617/components/soc/esp32c5/include/soc/clint_reg.h>):
+/// MSIP at 0 is the level of CLIC interrupt 3. The machine timer (0x4000, 0xBFF8) is not modelled:
+/// its registers read back, it does not count and interrupt 7 never comes.
+#[derive(emu_snap::Snap)]
+pub struct Clint { msip: bool, ram: RegRam }
+impl Default for Clint { fn default() -> Self { Self::new() } }
+impl Clint {
+    pub fn new() -> Self { Clint { msip: false, ram: RegRam::new() } }
+    /// The CLIC's lines: the matrix drives 16 and up, the CLINT those below.
+    pub fn lines(&self, matrix: u64) -> u64 { matrix & !0xffff | (self.msip as u64) << 3 }
+    pub fn read(&self, off: u32) -> u32 { if off == 0 { self.msip as u32 } else { self.ram.read(off) } }
+    pub fn write(&mut self, off: u32, v: u32) { if off == 0 { self.msip = v & 1 != 0 } else { self.ram.write(off, v) } }
 }
 
 /// INTPRI (0x600C5000) is reduced to the four software-interrupt latches on the C5
@@ -380,11 +400,11 @@ impl Device for AhbDma {
                     let (c, addr) = (&mut self.inner.gdma.inp[n], self.in_addr[n]);
                     c.link = v & 1;                          // INLINK_AUTO_RET
                     if v & (1 << 2) != 0 { c.rx_eof_pos = 0; c.link_start(addr); } else if v & (1 << 3) != 0 { c.link_restart(addr); }
-                    if v & (1 << 1) != 0 { c.running = false; }
+                    if v & (1 << 1) != 0 { c.link_stop(); }
                 } else {
                     let (c, addr) = (&mut self.inner.gdma.out[n], self.out_addr[n]);
                     if v & (1 << 1) != 0 { c.link_start(addr); } else if v & (1 << 2) != 0 { c.link_restart(addr); }
-                    if v & 1 != 0 { c.running = false; }
+                    if v & 1 != 0 { c.link_stop(); }
                 }
             }
             _ => { Device::write(&mut self.inner, off, v); }
@@ -409,7 +429,7 @@ impl Device for AhbDma {
 pub struct AxiDma { pub dma: AhbDma, ram: RegRam }
 impl Default for AxiDma { fn default() -> Self { Self::new() } }
 impl AxiDma {
-    pub fn new() -> Self { AxiDma { dma: AhbDma::new(), ram: RegRam::new() } }
+    pub fn new() -> Self { let mut dma = AhbDma::new(); dma.inner.gdma.fifo_empty = esp_periph::gdma::FIFO_AXI; AxiDma { dma, ram: RegRam::new() } }
     /// The channel whose IN_CONF0 `off` is.
     fn in_conf0(off: u32) -> Option<u32> { (off < 0x138 && off % 0x68 == 0x10).then_some(off / 0x68) }
     /// The AHB DMA model's offset of an AXI DMA register, or None when it only reads back.
@@ -601,8 +621,7 @@ pub struct Peripherals {
     pub i2c_ana_mst: esp32c6::periph::AnaMst,
     pub assist_debug: AssistDebug,
     pub rng: Rng,
-    /// the CLINT (0x2000_0000): machine timer and software interrupt, unused by ESP-IDF here
-    pub clint: RegRam,
+    pub clint: Clint,
     pub misc: Misc,
     pub spi_exec: bool,
     clock: ClockTree<4>,
@@ -690,7 +709,7 @@ impl Peripherals {
             spi1: SpiMemC5(SpiMem::new(true)),
             gdma: AhbDma::new(), spi2: GpSpi::new(), sha: Sha::new(), ledc: Ledc::new(LedcLayout::C5), mcpwm: Mcpwm::new(80, 9), i2s: { let mut i = I2s::moved(CPU_HZ, 0x44, None); i.xtal_hz = 48_000_000; i }, sdio: esp_periph::sdio_slave::SdioSlave::new(esp_periph::sdio_slave::link()), modem: crate::modem::Modem::new(), ble: esp32c6::ble_bb::BleBb::new(CPU_HZ / 15 / 1_000_000), modem_lp_timer: crate::bt::ModemLpTimer::new(CPU_HZ / 15 / 100_000, esp32c6::modem_lp_timer::ARM_C5), ble_sec: esp32c6::ble_sec::BleSec::new(), wifi_mac: esp32c6::wifi::WifiMac::new(), wifi_time: MacTimeBlock::new(&esp_periph::mac_time::C5, CPU_HZ), aes: Aes::new(), rsa: Rsa::new(), ecc: esp_periph::ecc::Ecc::new(esp_periph::ecc::ECC_C5),
             intmtx: IntMatrix::new(), intpri: IntPri::new(), clic: Clic::new(3), cache: Cache::new(), lpsys: LpSysC5(LpSys::new()), pmu: esp_periph::pmu::Pmu::new(esp_periph::pmu::PMU_C5), pau: esp_periph::regdma::Pau::new(esp_periph::regdma::PAU_C5), pmu_events: 0, pcr: Pcr::new(),
-            ana_mst: AnaMst::new(), i2c_ana_mst: esp32c6::periph::AnaMst::new(), assist_debug: AssistDebug::new(), rng: Rng::new(), clint: RegRam::new(),
+            ana_mst: AnaMst::new(), i2c_ana_mst: esp32c6::periph::AnaMst::new(), assist_debug: AssistDebug::new(), rng: Rng::new(), clint: Clint::new(),
             misc: Misc::new(), spi_exec: false, clock: Self::new_clock(), last_status: [0; 4],
         }
     }
@@ -817,6 +836,12 @@ impl Peripherals {
             let w = if o == 0x34 || o == 0x30 { ((v >> 12) & 0xff) | ((v >> 22) & 1) << 26 | ((v >> 20) & 3) << 27 } else { v };
             Device::write(&mut self.i2s, o, w);
         }
+        // PCR_RMT_SCLK_CONF: the C6's fields, the sources in the order of PCR_LEDC_SCLK_CONF
+        // (`rmt_ll_set_group_clock_src`)
+        if addr == PERIPH_BASE + 0x96040 && v & (1 << 22) != 0 {
+            let source = match (v >> 20) & 3 { 0 => 48_000_000, 1 => 17_500_000, 2 => 80_000_000, _ => 0 };
+            self.rmt.rmt.set_group_clock(source, (v >> 12) & 0xff, v & 0x3f, (v >> 6) & 0x3f);
+        }
         if addr == PERIPH_BASE + 0x96048 || addr == PERIPH_BASE + 0x9604c {
             // PCR_LEDC_SCLK_CONF (0x4c): SCLK_SEL [21:20] 0 XTAL (48 MHz), 1 RC_FAST (17.5 MHz),
             // 2 PLL_F80M; SCLK_EN bit 22 (esp_hal_ledc esp32c5 `ledc_ll_set_slow_clk_sel`)
@@ -911,7 +936,7 @@ impl Peripherals {
         let st = Dispatch::source_status(self);
         self.intmtx.status = st;
         let before = self.clic.pending();
-        self.clic.set_lines(self.intmtx.lines(&st));
+        self.clic.set_lines(self.clint.lines(self.intmtx.lines(&st)));
         let changed = st != self.last_status || before != self.clic.pending();
         self.last_status = st;
         changed

@@ -10,8 +10,12 @@
 //! A channel with DMA (DMA_ACCESS_EN: the S3's channels 3 and 7) takes its symbols from the bus and
 //! hands them to it (`dma_room`, `dma_symbols`, `dma_received`), its memory a FIFO.
 //!
-//! Not yet followed: the clock the C6, C5, P4 and S31 select for the unit outside it
-//! (`clock_hz`).
+//! The unit's clock is a source over 1 + DIV_NUM + DIV_A / DIV_B, as the clock sections of the TRMs
+//! have it (C5 42.3.3; the S3's RMT_SYS_CONF_REG) and ESP-IDF's `rmt_ll_set_group_clock_src` sets it; some register
+//! descriptions name A and B the other way round. SYS_CONF holds it on the S3 and C3, a register of
+//! the chip's clock block on the C6, C5, P4 and S31 (`set_group_clock`).
+//!
+//! Known discrepancies: the state of a transmitter in STATUS is 2 or 0, not the machine's.
 use crate::device::{Device, WriteEffect};
 use crate::fabric::{Edge, PadDevice, When};
 use crate::regram::RegRam;
@@ -37,6 +41,8 @@ pub struct Receiver {
     pub on: bool,
     /// a reception is under way
     pub busy: bool,
+    /// a reception has ended; the next begins when RX_EN is set anew
+    ended: bool,
     /// the level behind the filter and since when, the pad's and since when
     level: bool, since: u64, raw: bool, raw_at: u64,
     half: Option<(bool, u32)>,
@@ -45,7 +51,7 @@ pub struct Receiver {
 }
 impl Receiver {
     pub fn reset_pointer(&mut self) { self.written = 0; self.since_limit = 0; }
-    pub fn enable(&mut self, on: bool) { if on != self.on { self.on = on; self.busy = false; self.half = None; self.level = self.raw; } }
+    pub fn enable(&mut self, on: bool) { if on != self.on { self.on = on; self.busy = false; self.ended = false; self.half = None; self.level = self.raw; } }
     /// The pad went to `level` at bus cycle `at`.
     pub fn edge(&mut self, level: bool, at: u64, c: &RxConfig, out: &mut Vec<RxEvent>) {
         self.settle(at, c, out);
@@ -68,7 +74,10 @@ impl Receiver {
         if self.busy && end <= now && (self.raw == self.level || self.raw_at >= end) {
             let (first, last) = (self.half.take(), (self.level, 0));
             self.word(first.unwrap_or(last), if first.is_some() { last } else { (false, 0) }, c, out);
-            self.busy = false;
+            // "stops receiving data, returns to idle state" (C6 TRM 37.3.5.1); that a further edge does
+            // not start it again is what esp-hal's test rmt_loopback_end_marker_field2 shows, where a
+            // pulse follows the end before the driver clears RX_EN (4ea7589f, hil-test/src/bin/rmt.rs#L938)
+            (self.busy, self.ended) = (false, true);
             out.push(RxEvent::End);
         }
         if self.raw != self.level && self.raw_at + self.hold(c) <= now {
@@ -76,7 +85,7 @@ impl Receiver {
                 let half = (self.level, ((self.raw_at - self.since) / c.unit.max(1)).clamp(1, 0x7fff) as u32);
                 match self.half.take() { None => self.half = Some(half), Some(first) => self.word(first, half, c, out) }
             }
-            self.busy = true;
+            self.busy = !self.ended;
             self.level = self.raw;
             self.since = self.raw_at;
         }
@@ -114,6 +123,14 @@ pub struct RmtTxCh {
     fifo: VecDeque<u32>, lap: Vec<u32>, armed: bool,
 }
 impl RmtTxCh {
+    /// STATUS.MEM_RADDR_EX within the channel's memory: the code the transmitter reads next. After
+    /// the end it is one past the code with the end marker: esp-hal's driver takes any other
+    /// address for an underrun (esp-hal e985953b, src/rmt/writer.rs#L104-L123), and its tests pass
+    /// on the chips. While running it is the code after the one being sent.
+    fn read_offset(&self) -> usize {
+        let span = (self.conf0 >> 16 & 0xf).max(1) as usize * RMT_MEM_WORDS;
+        if self.conf0 & (1 << 3 | 1 << 4) != 0 { self.rd % span } else { self.rd.min(span) }
+    }
     /// (high, low) times of the carrier (CARRIER_EN), its ticks those of the unit's clock.
     fn carrier_times(&self, clock: f64) -> Option<(u64, u64)> {
         let time = |ticks: u32| ((f64::from(ticks) + 1.0) * clock) as u64;
@@ -158,6 +175,9 @@ pub fn skip_carrier(plan: &VecDeque<(u64, bool, Option<(u64, u64)>)>, chop: &mut
         *at += end.saturating_sub(*at) / (*on + *off) * (*on + *off);
     }
 }
+/// The unit's fractional divider: NUM + 1 + A / B, a B of 0 taken as no fraction.
+fn divisor(num: u32, a: u32, b: u32) -> f64 { f64::from(num) + 1.0 + if b != 0 { f64::from(a) / f64::from(b) } else { 0.0 } }
+
 #[derive(emu_snap::Snap)]
 pub struct Rmt {
     pub ch: [RmtTxCh; 4],
@@ -172,38 +192,48 @@ pub struct Rmt {
     pub rx: [Receiver; 4],
     /// RX_LIM and the carrier removal thresholds, CONF0 and CONF1 of the receivers
     rx_regs: [[u32; 4]; 4],
-    /// the memory block of receiver 0: 4 on the S3, 2 on the C3
+    /// the memory block of receiver 0, half of all: 4 on the S3, 2 on the C3
     rx_block: usize,
     /// bus cycles so far, the edges of the outputs followed
     now: u64, followed: u8, edges: Vec<Edge>,
     /// symbols for the DMA, and whether the reception ended with them; TX_SIM
     dma_rx: (Vec<u32>, bool), tx_sim: u32,
     /// the unit's clock when it is selected outside (`None`: by SYS_CONF)
-    pub clock_hz: Option<u64>,
+    clock_hz: Option<f64>,
 }
 impl Rmt {
-    pub fn new(cpu_hz: u64) -> Self { Rmt { running: 0, cpu_hz, rx: Default::default(), rx_regs: [[0x3110_ff02, 0x01e8, 0, 0x80]; 4], rx_block: 4, now: 0, followed: 0, edges: Vec::new(), dma_rx: (Vec::new(), false), tx_sim: 0, clock_hz: None, ch: Default::default(), mem: [0; RMT_MEM_WORDS * 8], int_raw: 0, int_ena: 0, sys_conf: 0, ram: RegRam::new(), done: Vec::new(), tx_count: 0 } }
+    pub fn new(cpu_hz: u64) -> Self { Rmt { running: 0, cpu_hz, rx: Default::default(), rx_regs: [[0x317f_ff02, 0x01e8, 0, 0x80]; 4], rx_block: 4, now: 0, followed: 0, edges: Vec::new(), dma_rx: (Vec::new(), false), tx_sim: 0, clock_hz: None, ch: Default::default(), mem: [0; RMT_MEM_WORDS * 8], int_raw: 0, int_ena: 0, sys_conf: 0, ram: RegRam::new(), done: Vec::new(), tx_count: 0 } }
     /// With the receivers' memory from block `rx_block` on.
     pub fn with_rx_block(mut self, rx_block: usize) -> Self { self.rx_block = rx_block; self }
-    /// A transmitter runs, or a receiver is on.
-    pub fn is_running(&self) -> bool { self.running != 0 || self.rx.iter().any(|r| r.on) }
+    /// The unit needs its clock: a transmitter runs, an output has yet to change (the idle level
+    /// after a stop, a carrier that goes on), or a receiver is on.
+    pub fn is_running(&self) -> bool { self.running != 0 || self.ch.iter().any(|c| !c.plan.is_empty() || c.chop.is_some()) || self.rx.iter().any(|r| r.on) }
+    /// The chip's clock block gives the unit `source_hz` over `num` + 1 + `a` / `b`. (A source that
+    /// is off is not modelled: the unit then goes on as it was.)
+    pub fn set_group_clock(&mut self, source_hz: u64, num: u32, a: u32, b: u32) { if source_hz != 0 { self.clock_hz = Some(source_hz as f64 / divisor(num, a, b)); } }
+    /// A write to the clock register of the P4 (HP_SYS_CLKRST_PERI_CLK_CTRL22) or the S31 (..RMT_CTRL0):
+    /// RMT_CLK_SRC_SEL [4:3] (0 XTAL, 1 RC_FAST, 2 the PLL's 80 MHz), RMT_CLK_EN 5, RMT_CLK_DIV_NUM
+    /// [13:6], _NUMERATOR [21:14], _DENOMINATOR [29:22] (`rmt_ll_set_group_clock_src`).
+    pub fn set_hp_clock(&mut self, v: u32) {
+        let source = if v & 1 << 5 == 0 { 0 } else { match v >> 3 & 3 { 0 => crate::XTAL_HZ, 1 => 17_500_000, 2 => 80_000_000, _ => 0 } };
+        self.set_group_clock(source, v >> 6 & 0xff, v >> 14 & 0xff, v >> 22 & 0xff);
+    }
     /// Bus cycles of one tick of the unit's clock: SYS_CONF's SCLK_SEL (1 APB, 2 RC_FAST, 3 XTAL)
-    /// over SCLK_DIV_NUM + 1 + B / A.
+    /// over SCLK_DIV_NUM (11:4) + 1 + SCLK_DIV_A (17:12) / SCLK_DIV_B (23:18).
     fn clock_cycles(&self) -> f64 {
         let c = self.sys_conf;
-        let hz = self.clock_hz.unwrap_or(match c >> 24 & 3 { 2 => 17_500_000, 3 => crate::XTAL_HZ, _ => crate::APB_HZ });
-        let (a, b) = (c >> 12 & 0x3f, c >> 18 & 0x3f);
-        self.cpu_hz as f64 / hz as f64 * (f64::from(c >> 4 & 0xff) + 1.0 + if a != 0 { f64::from(b) / f64::from(a) } else { 0.0 })
+        let hz = self.clock_hz.unwrap_or_else(|| match c >> 24 & 3 { 2 => 17_500_000, 3 => crate::XTAL_HZ, _ => crate::APB_HZ } as f64 / divisor(c >> 4 & 0xff, c >> 12 & 0x3f, c >> 18 & 0x3f));
+        self.cpu_hz as f64 / hz
     }
     fn channel_cycles(&self, conf: u32, shift: u32) -> u64 { (self.clock_cycles() * match conf >> shift & 0xff { 0 => 256.0, d => f64::from(d) }).round().max(1.0) as u64 }
-    fn rx_config(&self, n: usize) -> RxConfig {
+    pub(crate) fn rx_config(&self, n: usize) -> RxConfig {
         let [conf0, conf1, limit, carrier] = self.rx_regs[n];
         let clock = self.clock_cycles();
         RxConfig { unit: self.channel_cycles(conf0, 0), idle: (conf0 >> 8 & 0x7fff) as u64,
                    filter: if conf1 & 1 << 4 != 0 { ((conf1 >> 5 & 0xff) as f64 * clock) as u64 } else { 0 },
                    carrier_gap: if conf0 & 1 << 28 != 0 { ((carrier & 0xffff) as f64 + 1.0) as u64 * self.channel_cycles(conf0, 0) } else { 0 },
                    // through the DMA the memory never fills
-                   span: if n == 3 && conf0 & 1 << 23 != 0 { usize::MAX } else { ((conf0 >> 24 & 0xf).max(1) as usize * RMT_MEM_WORDS).min(RMT_MEM_WORDS * (8 - self.rx_block - n)) }, wrap: conf1 & 1 << 13 != 0, limit: limit & 0x1ff }
+                   span: if n == 3 && conf0 & 1 << 23 != 0 { usize::MAX } else { ((conf0 >> 24 & 0xf).max(1) as usize * RMT_MEM_WORDS).min(RMT_MEM_WORDS * (self.rx_block - n)) }, wrap: conf1 & 1 << 13 != 0, limit: limit & 0x1ff }
     }
     /// The words the DMA can bring to transmitter 3 now, when it takes its symbols from it.
     pub fn dma_room(&self) -> Option<usize> {
@@ -219,7 +249,7 @@ impl Rmt {
         now.running = true; now.rd = 0; now.mem_empty = false; now.end_pending = false; now.since_thr = 0; now.acc_cycles = 0; now.bits.clear(); now.loop_count = 0; now.plan.clear();
         self.running |= 1 << n;
     }
-    fn rx_events(&mut self, n: usize, events: Vec<RxEvent>) {
+    pub(crate) fn rx_events(&mut self, n: usize, events: Vec<RxEvent>) {
         let base = (self.rx_block + n) * RMT_MEM_WORDS;
         if n == 3 && self.rx_regs[n][0] & 1 << 23 != 0 {
             for e in &events { match e { RxEvent::Word(_, w) => self.dma_rx.0.push(*w), RxEvent::End => { self.dma_rx.1 = true; self.int_raw |= 1 << 19; } _ => {} } }
@@ -234,7 +264,10 @@ impl Rmt {
         match off {
             // TX_START / MEM_RD_RST / APB_MEM_RST / TX_STOP / AFIFO_RST / CONF_UPDATE are self-clearing command bits: they read as 0
             0x20..=0x2c => { let c = &self.ch[((off - 0x20) / 4) as usize]; c.conf0 & !(1 << 0) & !(1 << 1) & !(1 << 2) & !(1 << 7) & !(1 << 23) & !(1 << 24) }
-            0x50..=0x5c => { let n = ((off - 0x50) / 4) as usize; let c = &self.ch[n]; ((c.wr as u32 + (n as u32) * 48) << 11) | ((c.mem_empty as u32) << 25) | if c.running { 2 << 22 } else { 0 } }
+            0x50..=0x5c => {
+                let n = ((off - 0x50) / 4) as usize; let c = &self.ch[n];
+                (n * RMT_MEM_WORDS + c.read_offset()) as u32 | ((c.wr as u32 + (n as u32) * 48) << 11) | ((c.mem_empty as u32) << 25) | if c.running { 2 << 22 } else { 0 }
+            }
             0x70 => self.int_raw, 0x74 => self.int_raw & self.int_ena, 0x78 => self.int_ena,
             0x80..=0x8c => self.ch[((off - 0x80) / 4) as usize].carrier,
             0xa0..=0xac => self.ch[((off - 0xa0) / 4) as usize].tx_lim,
@@ -351,6 +384,7 @@ impl Rmt {
                 let sym = if dma { let sym = c.fifo.pop_front().unwrap_or(0); if c.conf0 & 1 << 3 != 0 { c.lap.push(sym); } sym } else { self.mem[base + (c.rd % mem_words)] };
                 let (d0, l0, d1, l1) = ((sym & 0x7fff) as i64, sym & 0x8000 != 0, ((sym >> 16) & 0x7fff) as i64, sym & 0x8000_0000 != 0);
                 if d0 == 0 { // end marker
+                    if c.conf0 & (1 << 3) == 0 { c.rd += 1; }   // read as well; a continuous one starts again
                     c.end_pending = true;
                     continue;
                 }
@@ -430,6 +464,35 @@ impl Device for Rmt {
 #[cfg(test)]
 mod tx_stop_tests {
     use super::*;
+    /// The three ends esp-hal's `RmtWriter::finish` knows: an end marker of its own, one in the last
+    /// code's second half, and one that a transmission round its memory comes to.
+    #[test]
+    fn the_read_address_ends_one_past_the_end_marker() {
+        let code = |h: u32, l: u32| 1 << 15 | h | l << 16;
+        for (n, codes, wrap, end) in [(0, 23, 0, 24), (1, 47, 1 << 4, 0), (3, 60, 1 << 4, 13)] {
+            let mut r = Rmt::new(80_000_000);
+            r.write(0xc0, 1 << 24);
+            for i in 0..codes.min(48) { r.write(0x800 + 4 * (48 * n + i), code(10, 10)); }
+            r.write(0x20 + 4 * n, 1 << 16 | 1 << 8 | wrap | 1);
+            if codes > 48 { r.tick(20 * 30); r.write(0x800 + 4 * (48 * n + codes - 48), 0); } else { r.write(0x800 + 4 * (48 * n + codes), 0); }
+            r.tick(20 * 100);
+            assert_eq!((r.int_raw >> n & 1, r.read(0x50 + 4 * n) & 0x1ff), (1, 48 * n + end), "{codes} codes");
+        }
+        let mut r = Rmt::new(80_000_000);
+        for i in 0..5 { r.write(0x800 + 4 * i, code(10, if i == 4 { 0 } else { 10 })); }
+        r.write(0x20, 1 << 16 | 1 << 8 | 1);
+        r.tick(20 * 100);
+        assert_eq!(r.read(0x50) & 0x1ff, 5, "the marker in the last code");
+    }
+    /// S3 TRM, RMT_SYS_CONF_REG: rmt_sclk is the source over DIV_NUM + 1 + DIV_A / DIV_B.
+    #[test]
+    fn the_unit_clock_divides_by_num_a_and_b() {
+        let mut r = Rmt::new(240_000_000);
+        r.write(0xc0, 1 << 24 | 3 << 4 | 1 << 12 | 2 << 18);        // 80 MHz / 4.5
+        assert!((r.clock_cycles() - 13.5).abs() < 1e-9);
+        r.set_group_clock(40_000_000, 1, 1, 2);                     // the clock block's: 40 MHz / 2.5
+        assert!((r.clock_cycles() - 15.0).abs() < 1e-9);
+    }
     #[test]
     fn running_mask_tracks_stop_and_completion_on_each_channel() {
         let mut r = Rmt::new(160_000_000);

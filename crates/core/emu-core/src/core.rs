@@ -17,6 +17,9 @@ pub enum Trap {
     Simcall,
     /// `ebreak` — a panic, an assert, or a debugger breakpoint in a RISC-V guest
     Ebreak(u32),
+    /// `break`/`ebreak` with a debugger attached (`Core::attach_debugger`): the core halts at the
+    /// instruction, whose pc this is, and takes no exception
+    Debug(u32),
 }
 
 /// Cache operations whose effective address or occurrence cannot be reconstructed from bytes.
@@ -173,6 +176,14 @@ pub trait Core {
     fn regtrace_line(&self, pc: u32) -> String;
     /// The full register dump for the end-of-run report; `sym` names an address.
     fn dump(&self, core: usize, sym: &dyn Fn(u32) -> String) -> String;
+    /// A debugger on the core, as a JTAG probe is: a breakpoint instruction halts the core in front
+    /// of it (`Trap::Debug`) instead of raising the exception. Survives `reset`.
+    fn attach_debugger(&mut self) {}
+    /// At a halt, the semihosting request the halted breakpoint makes: its operation number and
+    /// parameter. `None` for any other breakpoint.
+    fn semihosting_request<B: Bus>(&self, _bus: &mut B) -> Option<(u32, u32)> { None }
+    /// Answer that request and go on behind the breakpoint.
+    fn semihosting_return(&mut self, _result: u32) {}
     /// Whether the guest has installed a trap handler (an `ebreak` without one is a stop).
     fn has_trap_handler(&self) -> bool { true }
     /// The function-probe argument summary, e.g. `a2=.. a3=.. a4=..`, and the return address.
