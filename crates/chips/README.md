@@ -24,7 +24,8 @@ number, which is what `components` in a `device.toml` refers to. It knows nothin
   with `with_audio_in` / `with_audio_out`; an `AudioChip` with `with_audio_chip_in` /
   `with_audio_chip_out`, which pass the page's sound through its `Path`; a microphone without
   registers with `with_microphone`. The wiring powers them through `Rails::audio_in_power` /
-  `audio_out_power`. A board that wires a codec input to the speaker path says so with
+  `audio_out_power`, and their analog side alone through `audio_in_analog` / `audio_out_analog`.
+  A board that wires a codec input to the speaker path says so with
   `with_audio_reference`, cited from its schematic.
 
 ## Known discrepancies
