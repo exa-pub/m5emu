@@ -380,11 +380,11 @@ impl Device for AhbDma {
                     let (c, addr) = (&mut self.inner.gdma.inp[n], self.in_addr[n]);
                     c.link = v & 1;                          // INLINK_AUTO_RET
                     if v & (1 << 2) != 0 { c.rx_eof_pos = 0; c.link_start(addr); } else if v & (1 << 3) != 0 { c.link_restart(addr); }
-                    if v & (1 << 1) != 0 { c.running = false; }
+                    if v & (1 << 1) != 0 { c.link_stop(); }
                 } else {
                     let (c, addr) = (&mut self.inner.gdma.out[n], self.out_addr[n]);
                     if v & (1 << 1) != 0 { c.link_start(addr); } else if v & (1 << 2) != 0 { c.link_restart(addr); }
-                    if v & 1 != 0 { c.running = false; }
+                    if v & 1 != 0 { c.link_stop(); }
                 }
             }
             _ => { Device::write(&mut self.inner, off, v); }
@@ -409,7 +409,7 @@ impl Device for AhbDma {
 pub struct AxiDma { pub dma: AhbDma, ram: RegRam }
 impl Default for AxiDma { fn default() -> Self { Self::new() } }
 impl AxiDma {
-    pub fn new() -> Self { AxiDma { dma: AhbDma::new(), ram: RegRam::new() } }
+    pub fn new() -> Self { let mut dma = AhbDma::new(); dma.inner.gdma.fifo_empty = esp_periph::gdma::FIFO_AXI; AxiDma { dma, ram: RegRam::new() } }
     /// The channel whose IN_CONF0 `off` is.
     fn in_conf0(off: u32) -> Option<u32> { (off < 0x138 && off % 0x68 == 0x10).then_some(off / 0x68) }
     /// The AHB DMA model's offset of an AXI DMA register, or None when it only reads back.

@@ -28,6 +28,8 @@ pub struct GdmaInCh {
     pub buf_pos: u32,         // bytes filled in the current descriptor
     pub rx_eof_pos: u32,      // peripheral bytes since the last receive EOF
     pub tail: u32,            // as `GdmaOutCh::tail`
+    /// The list ended with the data so far; the next data finds no descriptor (`in_channel_for`).
+    pub ran_out: bool,
 }
 /// INLINK_START / RESTART and OUTLINK_START / RESTART, shared by the layouts that keep the
 /// descriptor's address elsewhere (the AHB and AXI DMA).
@@ -40,11 +42,12 @@ pub struct GdmaInCh {
 /// 78/uart-uhci each buffer it hands back. A channel that ran off the end looks at the last
 /// descriptor's `next` again, where software hung the new ones (`spi_slave_hd.c`, append mode).
 /// Only a channel without a place (after a reset) takes the address.
-macro_rules! link_control { ($ch:ty) => { impl $ch {
-    pub fn link_start(&mut self, addr: u32) { self.desc = addr; self.tail = 0; self.buf_pos = 0; self.running = true; }
-    pub fn link_restart(&mut self, addr: u32) { if self.desc == 0 && self.tail == 0 { self.link_start(addr) } else { self.running = true; } }
+macro_rules! link_control { ($ch:ty $(, $ended:ident)?) => { impl $ch {
+    pub fn link_start(&mut self, addr: u32) { self.desc = addr; self.tail = 0; self.buf_pos = 0; self.running = true; $(self.$ended = false;)? }
+    pub fn link_stop(&mut self) { self.running = false; $(self.$ended = false;)? }
+    pub fn link_restart(&mut self, addr: u32) { if self.desc == 0 && self.tail == 0 { self.link_start(addr) } else { self.running = true; $(self.$ended = false;)? } }
     /// Take up the list again after its end, if `next` of the last descriptor now names one.
-    fn remount(&mut self, mem: &mut dyn crate::sdmmc::DmaMemory) {
+    pub fn remount(&mut self, mem: &mut dyn crate::sdmmc::DmaMemory) {
         if self.desc != 0 || self.tail == 0 || !self.running { return; }
         match load_desc(mem, self.tail) {
             Some((_, d)) if d.next != 0 => { self.desc = d.next; self.tail = 0; self.buf_pos = 0; }
@@ -53,28 +56,48 @@ macro_rules! link_control { ($ch:ty) => { impl $ch {
     }
 } } }
 link_control!(GdmaOutCh);
-link_control!(GdmaInCh);
-impl GdmaInCh { pub fn irq(&self) -> bool { self.int_raw & self.int_ena != 0 } }
+link_control!(GdmaInCh, ran_out);
+impl GdmaInCh {
+    pub fn irq(&self) -> bool { self.int_raw & self.int_ena != 0 }
+    /// The end of the list: `last` was its last descriptor.
+    pub fn list_ended(&mut self, last: u32) { self.running = false; self.desc = 0; self.tail = last; self.ran_out = true; }
+    /// Data without a descriptor: IN_DSCR_EMPTY ("receiving data is not completed, but there is no
+    /// more inlink", S3 TRM GDMA_IN_INT_RAW_CHn), once per list. The channel waits for software.
+    pub fn no_descriptor(&mut self) { self.running = false; self.ran_out = false; self.int_raw |= IN_DSCR_EMPTY; }
+}
 
 #[derive(emu_snap::Snap)]
 pub struct Gdma { pub out: [GdmaOutCh; GDMA_CHANNELS], pub inp: [GdmaInCh; GDMA_CHANNELS], ram: RegRam, pub misc: u32, pub dbg: bool,
                   /// the high bits of a descriptor address: the LINK registers carry 20 (S3 DRAM at 0x3FC0_0000, C6 SRAM at 0x4080_0000)
-                  pub addr_base: u32 }
+                  pub addr_base: u32,
+                  /// INFIFO_STATUS and OUTFIFO_STATUS of a channel whose FIFO is empty (`FIFO_S3` ...)
+                  pub fifo_empty: (u32, u32) }
+/// The FIFO status words at reset, as every chip's `regspec.txt` has them: the levels' EMPTY bits
+/// and REMAIN_UNDER_nB (the AHB DMA's INFIFO_FULL too). The S3's three levels, one level (C3, C5,
+/// C6, and the AHB DMA of the P4 and S31), the AXI DMA's three.
+pub const FIFO_S3: (u32, u32) = (0x0f00_003a, 0x0780_002a);
+pub const FIFO_AHB: (u32, u32) = (0x0780_0003, 0x0780_0002);
+pub const FIFO_AXI: (u32, u32) = (0x0000_8803, 0x7f80_8802);
 impl Gdma {
     /// PERI_SEL at reset 0x3f, no peripheral (S3, C3, C6 SVDs).
-    pub fn new() -> Self { Gdma { out: [GdmaOutCh { peri_sel: 0x3f, ..Default::default() }; GDMA_CHANNELS], inp: [GdmaInCh { peri_sel: 0x3f, link: 1 << 20, ..Default::default() }; GDMA_CHANNELS], ram: RegRam::new(), misc: 0, dbg: false, addr_base: DMA_ADDR_BASE } }
+    pub fn new() -> Self { Gdma { out: [GdmaOutCh { peri_sel: 0x3f, ..Default::default() }; GDMA_CHANNELS], inp: [GdmaInCh { peri_sel: 0x3f, link: 1 << 20, ..Default::default() }; GDMA_CHANNELS], ram: RegRam::new(), misc: 0, dbg: false, addr_base: DMA_ADDR_BASE, fifo_empty: FIFO_S3 } }
     pub fn read(&self, off: u32) -> u32 {
         if off < GDMA_CH_STRIDE * GDMA_CHANNELS as u32 {
             let ch = (off / GDMA_CH_STRIDE) as usize; let o = off % GDMA_CH_STRIDE; let c = &self.out[ch]; let r = &self.inp[ch];
             return match o {
                 0x00 => r.conf0, 0x04 => r.conf1, 0x08 => r.int_raw, 0x0c => r.int_raw & r.int_ena, 0x10 => r.int_ena,
-                0x18 => 1 << 1 | 0x1f,                       // INFIFO_STATUS: empty
+                0x18 => self.fifo_empty.0,                   // INFIFO_STATUS: what arrives goes to memory at once
                 // INLINK_ADDR, AUTO_RET (reset 1) and PARK [24], set while the channel is idle (S3/C3/C6 SVDs)
                 0x20 => (r.link & 0x1F_FFFF) | (!r.running as u32) << 24,
                 0x24 => if r.running { (r.desc & 0x3ffff) | (1 << 20) } else { 0 },
                 0x28 => r.eof_desc, 0x2c => r.eof_desc, 0x30 => r.desc, 0x44 => r.pri, 0x48 => r.peri_sel,
                 0x60 => c.conf0, 0x64 => c.conf1, 0x68 => c.int_raw, 0x6c => c.int_raw & c.int_ena, 0x70 => c.int_ena,
-                0x78 => 0x1f | (1 << 1),   // OUTFIFO_STATUS: fifo empty
+                // OUTFIFO_STATUS: a started channel reads ahead into its FIFO, whether its peripheral
+                // takes the data or not. esp-hal waits for that after OUTLINK_START, or for an
+                // interrupt (`ChannelTx::start_transfer`,
+                // <https://github.com/esp-rs/esp-hal/blob/e985953ba69e9c3f10d237aa27df217d6da9bc7b/esp-hal/src/dma/mod.rs#L1478>).
+                // How much it holds is not modelled: FULL and CNT stay 0.
+                0x78 => if c.running { 0 } else { self.fifo_empty.1 },
                 0x80 => (c.link & 0xF_FFFF) | (!c.running as u32) << 23,     // OUTLINK_ADDR, PARK [23]
                 0x84 => if c.running { (c.desc & 0x3ffff) | (1 << 20) } else { 0 },   // OUT_STATE: dscr addr + state
                 0x88 => c.eof_desc, 0x8c => c.eof_desc, 0x90 => c.desc, 0xa4 => c.pri, 0xa8 => c.peri_sel,
@@ -89,13 +112,13 @@ impl Gdma {
             if o < 0x60 {
                 let r = &mut self.inp[ch];
                 match o {
-                    0x00 => { r.conf0 = v & !1; if v & 1 != 0 { r.running = false; r.desc = 0; r.tail = 0; r.buf_pos = 0; r.rx_eof_pos = 0; } }   // IN_RST self-clears
+                    0x00 => { r.conf0 = v & !1; if v & 1 != 0 { r.link_stop(); r.desc = 0; r.tail = 0; r.buf_pos = 0; r.rx_eof_pos = 0; } }   // IN_RST self-clears
                     0x04 => r.conf1 = v, 0x10 => r.int_ena = v, 0x14 => r.int_raw &= !v,
                     0x20 => {
                         r.link = v & 0x1F_FFFF;
                         let addr = self.addr_base | (v & 0xF_FFFF);
                         if v & (1 << 22) != 0 { r.rx_eof_pos = 0; r.link_start(addr); } else if v & (1 << 23) != 0 { r.link_restart(addr); }
-                        if v & (1 << 21) != 0 { r.running = false; }                                                                 // STOP
+                        if v & (1 << 21) != 0 { r.link_stop(); }                                                                 // STOP
                     }
                     0x44 => r.pri = v, 0x48 => r.peri_sel = v & 0x3f,
                     _ => self.ram.fallback_write(off, v),
@@ -111,7 +134,7 @@ impl Gdma {
                     let addr = self.addr_base | (v & 0xF_FFFF);
                     if v & (1 << 21) != 0 { c.link_start(addr); } else if v & (1 << 22) != 0 { c.link_restart(addr); }
                     if v & (3 << 21) != 0 && c.peri_sel == 5 && self.dbg { eprintln!("[lcd] gdma out link {} at {:#010x}", if v & (1 << 22) != 0 { "RESTART" } else { "START" }, c.desc); }
-                    if v & (1 << 20) != 0 { c.running = false; }                                                                                 // STOP
+                    if v & (1 << 20) != 0 { c.link_stop(); }                                                                                 // STOP
                 }
                 0xa4 => c.pri = v, 0xa8 => c.peri_sel = v & 0x3f,
                 _ => self.ram.fallback_write(off, v),
@@ -124,7 +147,10 @@ impl Gdma {
     pub fn out_channel_for(&self, peri: u32) -> Option<usize> { (0..GDMA_CHANNELS).find(|&i| self.out[i].running && self.out[i].peri_sel == peri) }
     /// An armed receive channel is passive. Each producer added here must also
     /// provide an active-cadence term or a deadline in the owning SoC scheduler.
-    pub fn in_channel_for(&self, peri: u32) -> Option<usize> { (0..GDMA_CHANNELS).find(|&i| self.inp[i].running && self.inp[i].peri_sel == peri) }
+    ///
+    /// A channel whose list ended with the last of the data before (a ring that ran full) is still
+    /// the peripheral's: the next data raises its IN_DSCR_EMPTY.
+    pub fn in_channel_for(&self, peri: u32) -> Option<usize> { (0..GDMA_CHANNELS).find(|&i| (self.inp[i].running || self.inp[i].ran_out) && self.inp[i].peri_sel == peri) }
 }
 
 impl Default for Gdma { fn default() -> Self { Self::new() } }
@@ -234,7 +260,7 @@ impl GdmaInCh {
         while pos < data.len() || (eof_at_end && pos == data.len() && self.buf_pos > 0) {
             steps += 1;
             if steps > DESCRIPTOR_BUDGET { break; }
-            if !self.running || self.desc == 0 { if pos < data.len() { self.int_raw |= IN_DSCR_EMPTY; } break; }
+            if !self.running || self.desc == 0 { if pos < data.len() { self.no_descriptor(); } break; }
             let Some((dw0, d)) = load_desc(mem, self.desc) else { self.descriptor_error(); break };
             if (self.conf1 & CHECK_OWNER != 0 && !d.owner_dma) || d.size == 0 || self.buf_pos > d.size { self.descriptor_error(); break; }
             let until_eof = if eof_every != 0 { eof_every.saturating_sub(self.rx_eof_pos).max(1) } else { u32::MAX };
@@ -248,7 +274,7 @@ impl GdmaInCh {
             self.int_raw |= IN_DONE;
             if at_eof { self.int_raw |= IN_SUC_EOF; self.eof_desc = d.addr; self.rx_eof_pos = 0; }
             self.desc = d.next; self.buf_pos = 0;
-            if self.desc == 0 { self.running = false; self.tail = d.addr; }
+            if self.desc == 0 { self.list_ended(d.addr); }
             if at_eof && pos == data.len() { break; }
         }
         pos
@@ -390,6 +416,46 @@ mod walk_tests {
         let mut c = out(0x100);
         c.pull(&mut m, 4, false);
         assert_eq!(c.int_raw & (OUT_DSCR_ERR | OUT_EOF | OUT_TOTAL_EOF), OUT_DSCR_ERR);
+    }
+
+    /// A list that ended exactly with the data: nothing is wrong until more arrives.
+    #[test]
+    fn data_after_the_end_of_a_receive_list_finds_it_empty() {
+        let mut m = Ram(vec![0; 0x1000]);
+        let mut g = Gdma { addr_base: 0, ..Gdma::new() };
+        let start = |g: &mut Gdma| { g.write(0x48, 3); g.write(0x20, 1 << 22 | 0x100); };
+        desc(&mut m, 0x100, true, false, 4, 0, 0x400, 0);
+        start(&mut g);
+        let ch = g.in_channel_for(3).unwrap();
+        assert_eq!(g.inp[ch].push(&mut m, &[1, 2, 3, 4], 0, false), 4);
+        assert_eq!((g.inp[0].running, g.inp[0].int_raw), (false, IN_DONE));
+        let ch = g.in_channel_for(3).expect("the peripheral still has its channel");
+        assert_eq!(g.inp[ch].push(&mut m, &[5], 0, false), 0);
+        assert_eq!(g.inp[0].int_raw, IN_DONE | IN_DSCR_EMPTY);
+        assert_eq!(g.in_channel_for(3), None, "once");
+        // a list hung behind the old one before a RESTART goes on, and a STOP ends the channel's part
+        start(&mut g);
+        g.inp[0].push(&mut m, &[1, 2, 3, 4], 0, false);
+        desc(&mut m, 0x100, false, false, 4, 4, 0x400, 0x110);
+        desc(&mut m, 0x110, true, false, 4, 0, 0x404, 0);
+        g.write(0x20, 1 << 23 | 0x100);
+        assert_eq!(g.inp[0].push(&mut m, &[5, 6, 7, 8], 0, false), 4);
+        assert_eq!(g.in_channel_for(3), Some(0));
+        g.write(0x20, 1 << 21);
+        assert_eq!(g.in_channel_for(3), None);
+    }
+
+    /// esp-hal starts a transmit channel and waits until its FIFO holds something.
+    #[test]
+    fn a_started_transmit_channel_has_data_in_its_fifo() {
+        let mut m = Ram(vec![0; 0x1000]);
+        desc(&mut m, 0x100, true, true, 4, 4, 0x400, 0);
+        let mut g = Gdma { addr_base: 0, ..Gdma::new() };
+        assert_eq!(g.read(0x78), 0x0780_002a);
+        g.write(0x80, 1 << 21 | 0x100);
+        assert_eq!(g.read(0x78) & (1 << 1 | 1 << 3 | 1 << 5), 0, "no level is empty");
+        g.out[0].pull(&mut m, 4, false);
+        assert_eq!(g.read(0x78), 0x0780_002a);
     }
 
     /// ESP-IDF's RMT driver keeps two descriptors in a ring and calls `gdma_append` (RESTART) at the

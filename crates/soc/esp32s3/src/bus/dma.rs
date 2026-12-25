@@ -602,7 +602,9 @@ impl SocBus {
         if self.write32_unpriced(r.desc, v).is_err() { return false; }
         r.int_raw |= 1 << 0;                                                  // IN_DONE
         if eof { r.int_raw |= 1 << 1; r.eof_desc = r.desc; r.rx_eof_pos = 0; }                  // IN_SUC_EOF
-        r.desc = next; r.buf_pos = 0;
+        let closed = std::mem::replace(&mut r.desc, next);
+        r.buf_pos = 0;
+        if next == 0 { r.list_ended(closed); }
         true
     }
 
@@ -679,7 +681,6 @@ impl SocBus {
         const OUT_DSCR_ERR: u32 = 1 << 2;
         const OUT_TOTAL_EOF: u32 = 1 << 3;
         const IN_DSCR_ERR: u32 = 1 << 3;
-        const IN_DSCR_EMPTY: u32 = 1 << 4;
         const AUTO_WRBACK: u32 = 1 << 2;
         const MEM_TRANS_EN: u32 = 1 << 4;
         let out_state = |c: &GdmaOutCh| (c.int_raw, c.desc, c.buf_pos, c.running, c.eof_desc);
@@ -700,7 +701,7 @@ impl SocBus {
                 if !od.owner_dma { o.int_raw |= OUT_DSCR_ERR; break; }                 // parked until software hands it over
                 let remaining = od.length.saturating_sub(o.buf_pos);
                 if remaining > 0 || (od.eof && r.desc != 0) {
-                    if r.desc == 0 { r.int_raw |= IN_DSCR_EMPTY; break; }
+                    if r.desc == 0 { r.no_descriptor(); break; }
                     let Ok((in_dw0, id)) = walk.read(self, r.desc) else { r.int_raw |= IN_DSCR_ERR; r.running = false; break };
                     if !id.owner_dma || (remaining > 0 && id.size <= r.buf_pos) { r.int_raw |= IN_DSCR_ERR; break; }
                     let n = remaining.min(id.size.saturating_sub(r.buf_pos));
@@ -729,7 +730,6 @@ impl SocBus {
                 o.desc = od.next;
                 o.buf_pos = 0;
             }
-            if r.desc == 0 { r.running = false; }
             let changed = in_state(&r) != in_before || out_state(&o) != out_before;
             self.periph.gdma.inp[ch] = r;
             self.periph.gdma.out[ch] = o;
@@ -1121,7 +1121,10 @@ impl SocBus {
     }
 
     /// Shared camera/crypto receive path. A malformed destination never reports successful EOF.
-    fn scatter_dma_in(&mut self, ch: usize, data: &[u8], eof_bytes: Option<u32>, finish: bool) -> Result<(), ()> {
+    pub(super) fn scatter_dma_in(&mut self, ch: usize, data: &[u8], eof_bytes: Option<u32>, finish: bool) -> Result<(), ()> {
+        let mut r = self.periph.gdma.inp[ch];
+        r.remount(&mut SdmmcMemory(self));
+        self.periph.gdma.inp[ch] = r;
         let mut pos = 0usize;
         let mut walk = DescriptorWalk::new(GDMA_DESCRIPTOR_STEP_BUDGET);
         while pos < data.len() || (finish && self.periph.gdma.inp[ch].rx_eof_pos != 0) {
@@ -1130,7 +1133,7 @@ impl SocBus {
             // but there is no more inlink; CHECK_OWNER is bit 12.
             if r.desc == 0 {
                 // Belt-and-braces: a live receive with no descriptor must still have data left.
-                if pos < data.len() { self.periph.gdma.inp[ch].int_raw |= 1 << 4; }
+                if pos < data.len() { self.periph.gdma.inp[ch].no_descriptor(); }
                 return Err(());
             }
             let (control, d) = walk.read(self, r.desc).map_err(|_| ())?;
@@ -1163,7 +1166,6 @@ impl SocBus {
             // Keep a final full descriptor pending in VS_EOF mode until VSYNC marks it.
             if (eof || (r.buf_pos == d.size && (eof_bytes.is_some() || pos < data.len())))
                 && !self.dma_close_in(&mut r, control, d.next, eof) { return Err(()); }
-            if r.desc == 0 { r.running = false; }
             self.periph.gdma.inp[ch] = r;
         }
         Ok(())
