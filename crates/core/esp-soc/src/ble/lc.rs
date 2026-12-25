@@ -862,6 +862,14 @@ impl<L: Layout> Device for BleLc<L> {
                     s.fifo.retain(|&source| source != TIMER);
                     s.alarm = None;
                 }
+                // What came while it was masked becomes an entry when it is unmasked, for the ISR
+                // acknowledges only what it pops. Inferred: the controller library wakes with
+                // INTACK of everything and then this mask, and a half slot that begins between the
+                // two must not leave the line up with nothing to pop.
+                let uncovered = s.raw & v & !self.ram.read(off);
+                for source in (0..32).map(|n| 1 << n).filter(|bit| uncovered & bit != 0) {
+                    if !s.fifo.contains(&source) { s.fifo.push_back(source); }
+                }
                 self.ram.write(off, v);
             }
             0x004 | 0x008 | 0x010 | 0x014 | 0x020 => {},
@@ -1339,5 +1347,21 @@ mod tests {
         d.write(0x2d8, 1); d.write(0x18, 1);
         assert_eq!(d.next_deadline(), Some(50_000));
         d.tick(50_000); assert_eq!(d.read(0x14), 1);
+    }
+
+    /// The controller library's way out of modem sleep: INTACK of everything, then the mask.
+    #[test]
+    fn a_half_slot_that_begins_while_masked_is_there_to_pop_once_unmasked() {
+        let mut d = BleLc::default(); d.enable();
+        d.write(0, 0x100); d.write(0xc, 1 << 3);
+        d.write(0x18, !0);
+        d.tick(50_000);
+        assert_eq!((d.read(0x14), d.read(0x2d8), d.irq_sources()), (1, 0, 0), "masked");
+        d.write(0xc, 1 | 1 << 3);
+        assert_eq!((d.read(0x2d8), d.irq_sources()), (1 << 10 | 1 << 5, 1));
+        d.write(0xc, 0x60_0009);
+        assert_eq!(d.read(0x2d8) >> 5 & 31, 1, "once");
+        d.write(0x2d8, 1); d.write(0x18, 1);
+        assert_eq!((d.read(0x2d8), d.irq_sources()), (0, 0));
     }
 }
