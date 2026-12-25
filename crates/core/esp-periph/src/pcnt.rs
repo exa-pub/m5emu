@@ -14,6 +14,14 @@
 //! confirms on the chips; `pcnt_struct.h` calls 2 and 3 "negative" and "positive").
 //!
 //! The glitch filter drops pulses shorter than FILTER_THRES APB cycles.
+//!
+//! A limit clears the counter whether or not its event is on: ESP-IDF's test
+//! pcnt_step_notify_event_bidirectional counts to 100 with only the low limit's event on and reads 0
+//! (test_pulse_cnt.c#L911-L945 of esp-idf bd705822). A low limit that is not negative acts as -32768
+//! (esp-hal e985953b, src/pcnt/unit.rs#L139-L141: "tested on an esp32s3"), which is how esp-hal counts
+//! without limits, both fields 0.
+//!
+//! Known discrepancies: that a high limit that is not positive acts as 32767 is a guess after that.
 use crate::{fabric::{PadDevice, When}, Device, RegRam, WriteEffect};
 
 const H_LIM: u32 = 1 << 12;
@@ -91,14 +99,19 @@ impl Pcnt {
         for u in 0..self.units() { let delta = std::mem::take(&mut self.step[u]); if delta != 0 { self.count(u, delta); } }
         if let Some(at) = at { self.step_at = at; }
     }
+    /// The limits unit `u` counts to: (low, high).
+    fn limits(&self, u: usize) -> (i32, i32) {
+        let (high, low) = (self.conf[u][2] as i16, (self.conf[u][2] >> 16) as i16);
+        (if low < 0 { low.into() } else { i16::MIN.into() }, if high > 0 { high.into() } else { i16::MAX.into() })
+    }
     fn count(&mut self, u: usize, delta: i32) {
-        let [conf0, conf1, conf2] = self.conf[u];
+        let [conf0, conf1, _] = self.conf[u];
+        let (low, high) = self.limits(u);
         let half = |v: u32| v as u16 as i16 as i32;
         let new = self.cnt[u] as i32 + delta;
         let (mut event, mut value) = (0u32, new);
-        // a limit clears the counter when it is reached, whether or not its event is on
-        if new >= half(conf2) && delta > 0 { value = 0; if conf0 & H_LIM != 0 { event |= 1 << 5; } }
-        if new <= half(conf2 >> 16) && delta < 0 { value = 0; if conf0 & L_LIM != 0 { event |= 1 << 4; } }
+        if new >= high && delta > 0 { value = 0; if conf0 & H_LIM != 0 { event |= 1 << 5; } }
+        if new <= low && delta < 0 { value = 0; if conf0 & L_LIM != 0 { event |= 1 << 4; } }
         if conf0 & THRES0 != 0 && (new == half(conf1) || value == half(conf1)) { event |= 1 << 3; }
         if conf0 & THRES1 != 0 && (new == half(conf1 >> 16) || value == half(conf1 >> 16)) { event |= 1 << 2; }
         // zero is an event when the counter comes to it or steps over it; a limit's clearing is one too
@@ -113,10 +126,11 @@ impl Pcnt {
     /// Edges on unit `u` that cannot reach a watch point.
     fn slack(&self, u: usize) -> u32 {
         if self.int_ena & (1 << u) == 0 { return 1 << 20; }
-        let [conf0, conf1, conf2] = self.conf[u];
+        let [conf0, conf1, _] = self.conf[u];
+        let (low, high) = self.limits(u);
         let half = |v: u32| v as u16 as i16 as i32;
         let c = self.cnt[u] as i32;
-        [(true, half(conf2)), (true, half(conf2 >> 16)), (conf0 & THRES0 != 0, half(conf1)), (conf0 & THRES1 != 0, half(conf1 >> 16)), (conf0 & ZERO != 0, 0)]
+        [(true, high), (true, low), (conf0 & THRES0 != 0, half(conf1)), (conf0 & THRES1 != 0, half(conf1 >> 16)), (conf0 & ZERO != 0, 0)]
             .into_iter().filter(|p| p.0).map(|p| p.1.abs_diff(c).max(1)).min().unwrap_or(1)
     }
 }
@@ -220,6 +234,20 @@ mod tests {
         p.write(0x8c, 1);
         pulses(&mut p, 1);
         assert!(!p.irq());
+    }
+    /// esp-hal's test_increment_on_pos_edge: no limit set, CONF0's enables off, CONF2 0.
+    #[test]
+    fn a_counter_without_limits_counts_through_the_whole_range() {
+        let mut p = unit(1 << 18, (0, 0));
+        pulses(&mut p, 2);
+        assert_eq!(p.read(0x60), 2);
+        pulses(&mut p, 32764);
+        assert_eq!(p.read(0x60), 32766);
+        pulses(&mut p, 1);
+        assert_eq!(p.read(0x60), 0);
+        let mut p = unit(2 << 18, (0, 0));
+        pulses(&mut p, 1);
+        assert_eq!(p.read(0x60), 0xffff);
     }
     #[test]
     fn both_channels_count_one_step_that_can_cross_zero() {
