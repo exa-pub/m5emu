@@ -46,7 +46,7 @@ everywhere else (supplies, resets, enables, latches, `all` / `any`, `gate`, inpu
 output carrying PWM is at the level it has most of the period, high while its duty is above one
 half. A lamp on a PWM pin is the pin itself (`led = 1`), not `{ all = [1] }`. The board reads: the display's `supply`,
 `reset` and `backlight` (no line: full with a display, none without), the card's `supply`, the
-touch panel's `reset`, the audio parts' `supply` and `reset`, an amplifier's `enable` (those of
+touch panel's `reset`, the audio parts' `supply`, `analog_supply` and `reset`, an amplifier's `enable` (those of
 an analog stage, `after`, switch only what comes out of it), a camera's
 `pwdn` and `reset` (plain SoC pins go to the camera port) and its `dvp` bus (the SoC's camera
 interface takes its frames through the pins its GPIO matrix routes from these), a `cs` that is not a SoC pin (a bus

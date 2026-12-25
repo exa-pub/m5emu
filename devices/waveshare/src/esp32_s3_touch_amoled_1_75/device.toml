@@ -69,6 +69,9 @@ bus = "i2c"
 address = 0x18
 i2s = "i2s"
 dout = 8
+# AVDD on ALDO1, PVDD and DVDD on the 3.3 V rail:
+# https://files.waveshare.com/wiki/ESP32-S3-Touch-AMOLED-1.75/ESP32-S3-Touch-AMOLED-1.75.pdf
+analog_supply = "pmic.aldo1"
 
 # echo reference: the ES8311's OUTP into ADC_MIC3_P through the AEC divider (2.2k, 470 nF,
 # 10k/20k, 220 nF), ESP32-S3-Touch-AMOLED-1.75 and 1.75C schematics, block "AEC"

@@ -85,6 +85,9 @@ address = 0x18
 i2s = "i2s"
 dout = 23
 din = 21
+# AVDD on ALDO1, PVDD and DVDD on the 3.3 V rail:
+# https://files.waveshare.com/wiki/ESP32-C6-Touch-AMOLED-1.8/ESP32-C6-Touch-AMOLED-1.8-Schematic.pdf
+analog_supply = "pmic.aldo1"
 
 [[common.wiring.part]]
 id = "rtc"

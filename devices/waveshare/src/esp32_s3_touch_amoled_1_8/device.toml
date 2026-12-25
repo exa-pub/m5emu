@@ -96,6 +96,9 @@ address = 0x18
 i2s = "i2s"
 dout = 8
 din = 10
+# AVDD on ALDO1, PVDD and DVDD on the 3.3 V rail:
+# https://files.waveshare.com/wiki/ESP32-S3-Touch-AMOLED-1.8/ESP32-S3-Touch-AMOLED-1.8.pdf
+analog_supply = "pmic.aldo1"
 
 [[common.wiring.part]]
 id = "rtc"

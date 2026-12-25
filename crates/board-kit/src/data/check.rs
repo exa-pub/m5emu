@@ -83,7 +83,7 @@ fn unfollowed(p: &PartSpec, r: &Role) -> Option<(&'static str, &'static str)> {
     let stage = p.after.is_some();
     let chip = p.chip.as_str();
     let listed = !r.modelled && !r.hook;      // without a model: listed for its pins and lines
-    let checks: [(bool, bool, &str, &str); 35] = [
+    let checks: [(bool, bool, &str, &str); 36] = [
         (p.address.is_some(), r.i2c || listed, "address", "is no I2C chip"),
         (!p.addresses.is_empty(), matches!(chip, "gt911" | "gt1151"), "addresses", "answers at one address"),
         (p.latched.is_some(), matches!(chip, "gt911" | "gt1151"), "latched", "latches no address"),
@@ -97,6 +97,7 @@ fn unfollowed(p: &PartSpec, r: &Role) -> Option<(&'static str, &'static str)> {
         (!p.chip_inputs.is_empty(), r.hook || r.inputs, "chip_inputs", "has no inputs of its own"),
         (p.reset.is_some(), r.display || r.touch || r.camera || audio || stage || listed, "reset", "has no reset the board follows"),
         (p.supply.is_some(), r.display || r.card || r.uart || r.i2c || audio || stage || listed, "supply", "has no supply the board follows"),
+        (p.analog_supply.is_some(), audio, "analog_supply", "neither plays nor records"),
         (p.enable.is_some(), r.enable || listed, "enable", "has no enable input"),
         (p.backlight.is_some(), r.display, "backlight", "is no display"),
         (p.pwdn.is_some(), r.camera || listed, "pwdn", "is no camera"),
@@ -210,7 +211,7 @@ fn lines<'a>(spec: &'a WiringSpec, f: &mut dyn FnMut(&str, &'a Line) -> Check) -
     for (n, l) in &spec.lines { walk(&format!("line {n}"), l, f)?; }
     for b in &spec.bus { for (n, l) in &b.lines { walk(&format!("bus {} {n}", b.id), l, f)?; } }
     for p in &spec.part {
-        for (n, l) in [("cs", &p.cs), ("int_from", &p.int_from), ("reset", &p.reset), ("supply", &p.supply), ("enable", &p.enable), ("backlight", &p.backlight), ("pwdn", &p.pwdn)] {
+        for (n, l) in [("cs", &p.cs), ("int_from", &p.int_from), ("reset", &p.reset), ("supply", &p.supply), ("analog_supply", &p.analog_supply), ("enable", &p.enable), ("backlight", &p.backlight), ("pwdn", &p.pwdn)] {
             if let Some(l) = l { walk(&format!("part {} {n}", p.id), l, f)?; }
         }
         for (n, l) in &p.chip_inputs { walk(&format!("part {} {n}", p.id), l, f)?; }

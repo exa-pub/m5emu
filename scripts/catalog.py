@@ -367,11 +367,11 @@ def wiring_rows(w):
     lines = w.get("lines", {})
     for p in w.get("part", []):
         name = f"{p['id']} ({p.get('chip') or p.get('part') or p.get('hook')})"
-        for key in ("cs", "reset", "supply", "enable", "backlight", "pwdn"):
+        for key in ("cs", "reset", "supply", "analog_supply", "enable", "backlight", "pwdn"):
             if key in p:
                 pin = gpio_of(p[key]) if not isinstance(p[key], str) or p[key] not in lines else gpio_of(lines[p[key]])
                 if pin is not None:
-                    put(pin, f"{name} {key.upper() if key in ('cs', 'pwdn') else key}")
+                    put(pin, f"{name} {key.upper() if key in ('cs', 'pwdn') else key.replace('_', ' ')}")
         for key, word in (("dc", "D/C"), ("busy", "BUSY"), ("int", "INT"), ("te", "TE")):
             if key in p:
                 put(p[key], f"{name} {word}")
@@ -420,9 +420,10 @@ def wiring_rows(w):
         if "after" in p:
             where.append(f"after {p['after']}")
         wired = []
-        for key in ("reset", "supply", "enable", "backlight", "pwdn"):
+        for key in ("reset", "supply", "analog_supply", "enable", "backlight", "pwdn"):
             if key in p:
-                wired.append(f"{key} `{p[key]}`" if isinstance(p[key], str) and p[key] in lines else f"{key} {line_text(p[key])}")
+                what = key.replace("_", " ")
+                wired.append(f"{what} `{p[key]}`" if isinstance(p[key], str) and p[key] in lines else f"{what} {line_text(p[key])}")
         if p.get("echo_of"):
             wired.append(f"echo reference: inputs {', '.join(map(str, p.get('echo_inputs', [])))} hear {p['echo_of']}")
         if p.get("measures"):

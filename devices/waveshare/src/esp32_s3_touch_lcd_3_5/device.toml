@@ -87,6 +87,9 @@ address = 0x18
 i2s = "i2s"
 dout = 16
 din = 14
+# PVDD, DVDD and AVDD all on LVCC3V3, which is ALDO1:
+# https://files.waveshare.com/wiki/ESP32-S3-Touch-LCD-3.5/ESP32-S3-Touch-LCD-3.5-Schematic.pdf
+supply = "pmic.aldo1"
 
 [[common.wiring.part]]
 id = "rtc"

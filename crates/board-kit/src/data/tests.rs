@@ -319,6 +319,23 @@ fn an_amplifier_s_lines_never_reset_the_codec() {
     assert_eq!(play(&mut board), 1000, "full duty is on");
 }
 
+/// A codec's analog supply silences it both ways and leaves it its registers; its supply takes both.
+#[test]
+fn an_analog_supply_silences_a_codec_that_goes_on_answering() {
+    let run = |member: &str| {
+        let text = AMP_TOML.replacen("din = 11 },\n  { id = \"amp\"", &format!("din = 11, {member} = \"gpio7\" }},\n  {{ id = \"amp\""), 1);
+        assert!(text.contains(member));
+        let family: &'static Family = Box::leak(Box::new(Family::parse(&text).unwrap()));
+        let mut board = build(&family.devices[0], &[]).unwrap();
+        let mut codec = board.i2c_devices().into_iter().find(|d| d.1 == 0x18).unwrap().2;
+        board.lines.out_enable |= 1 << 7;
+        board.refresh();
+        (board.rails.audio_out_power, board.rails.audio_in_power, codec.start(false))
+    };
+    assert_eq!(run("analog_supply"), (false, false, true));
+    assert_eq!(run("supply"), (false, false, false));
+}
+
 /// A line's pull holds it while nothing drives its pin, a model's enable switches its output, and
 /// the board's load is its base and every term.
 #[test]

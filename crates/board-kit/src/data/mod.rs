@@ -235,6 +235,9 @@ pub struct PartSpec {
     /// supply: asserted while the part is supplied; a chip on I2C answers only then, and forgets
     /// its registers when it goes
     #[serde(default, skip_serializing_if = "Option::is_none")] pub supply: Option<Line>,
+    /// an audio part's analog supply where that rail is not its digital one (an ES8311's AVDD):
+    /// without it the part neither plays nor records, and still answers and keeps its registers
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub analog_supply: Option<Line>,
     /// an amplifier's enable (CTRL, SD_MODE)
     #[serde(default, skip_serializing_if = "Option::is_none")] pub enable: Option<Line>,
     /// a display's backlight: its value 0..1 is the luminance
