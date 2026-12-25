@@ -217,8 +217,7 @@ impl<S: Soc> Machine<S> {
                 CoreState::Held => false,
                 CoreState::Running => {
                     if self.core_held[i] {
-                        self.core_held[i] = false;
-                        S::reset_core(&mut self.cores[i], i);
+                        self.release_core(i);
                         self.model_ready_at[i] = self.bus.cycles();
                         if trace { eprintln!("          ** core{} released from reset", i); }
                         let facts = LifecycleFacts { kind: LifecycleKind::CoreReset(i), chip: S::NAME, cores: S::CORES, cpu_hz: S::CPU_HZ };

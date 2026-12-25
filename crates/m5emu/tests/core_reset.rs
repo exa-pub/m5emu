@@ -20,6 +20,37 @@ fn kept<S: Soc>(mut m: Machine<S>, ram: u32, idle: u32, release: &[(u32, u32)], 
     [before, at(&m.cores[1])]
 }
 
+/// An interrupt line that is up while the core restarts is still up afterwards: a FROM_CPU interrupt
+/// for it, posted before the reset (esp-hal's test ipc_run_pending_at_app_core_stop_ends_offline).
+#[test]
+fn an_interrupt_line_stays_up_across_the_second_cores_reset() {
+    let mut m = esp32s3::machine(MAC);
+    m.bus.write32(0x4037_8000, 0x00ff_ff06).unwrap();
+    m.cores[0].pc = 0x4037_8000;
+    m.bus.write32(0x600c_2800 + 4 * 80, 1).unwrap();         // CORE_1 FROM_CPU_INTR1 on line 1
+    m.bus.write32(0x600c_0000, 2).unwrap();
+    m.bus.write32(0x600c_0034, 1).unwrap();                  // SYSTEM_CPU_INTR_FROM_CPU_1
+    m.run(1);
+    assert_eq!(m.cores[1].interrupt & 2, 2);
+    for v in [6, 2] { m.bus.write32(0x600c_0000, v).unwrap(); }
+    m.run(1);
+    assert_eq!(m.cores[1].interrupt & 2, 2);
+}
+
+/// A core's CLIC is part of the core: an interrupt enabled before the reset is not after it.
+#[test]
+fn the_second_cores_interrupt_controller_starts_anew() {
+    let mut m = esp32p4::machine::<true>(MAC, 4 << 20, 0);
+    m.bus.write32(0x4ff4_0000, 0x0000_006f).unwrap();
+    m.cores[0].pc = 0x4ff4_0000;
+    m.run(1);
+    m.bus.periph.clic[1].write(0x1000 + 20 * 4, 1 << 8 | 0x20 << 24);
+    assert_ne!(m.bus.periph.clic[1].read(0x1000 + 20 * 4) & 1 << 8, 0);
+    m.bus.write32(0x5011_1014, 1 << 29).unwrap();
+    m.run(1);
+    assert_eq!(m.bus.periph.clic[1].read(0x1000 + 20 * 4) & 1 << 8, 0);
+}
+
 #[test]
 fn a_reset_pulse_restarts_the_second_core() {
     /// `j .` of the Xtensa and of RISC-V.

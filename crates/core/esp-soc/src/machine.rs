@@ -813,7 +813,7 @@ impl<S: Soc> Machine<S> {
                     CoreState::Reset => { self.core_held[i] = true; false }
                     CoreState::Held => false,
                     CoreState::Running => {
-                        if self.core_held[i] { self.core_held[i] = false; S::reset_core(&mut self.cores[i], i); if trace { eprintln!("          ** core{} released from reset", i); } }
+                        if self.core_held[i] { self.release_core(i); if trace { eprintln!("          ** core{} released from reset", i); } }
                         true
                     }
                 };
@@ -1221,6 +1221,14 @@ impl<S: Soc> Machine<S> {
 
     /// Device time, interrupt lines, scripts, web, real-time pacing after a scheduling round.
     #[inline]
+    /// Core `i` comes out of reset. The interrupt lines asserted already are still up, which only
+    /// their next change would tell it otherwise.
+    fn release_core(&mut self, i: usize) {
+        self.core_held[i] = false;
+        S::reset_core(&mut self.cores[i], i);
+        self.bus.core_restarts(i);
+        self.present_irqs();
+    }
     /// A core whose reset was pulsed starts anew when it next runs.
     #[inline]
     fn take_core_resets(&mut self) {

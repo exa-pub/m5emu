@@ -146,6 +146,8 @@ pub trait SocBus: Bus {
     /// between two rounds shows in no `Soc::core_state`, yet the core starts again.
     fn core_resets(&self) -> u32 { 0 }
     fn core_resets_taken(&mut self) {}
+    /// Core `i` starts after its reset: what of the core the bus holds (its CLIC) starts anew too.
+    fn core_restarts(&mut self, _i: usize) {}
     fn irq_dirty(&mut self) -> &mut bool;
     /// Arm or disarm device-register deferral for a multi-quantum run (EX133); clears the flag.
     /// Whether `set_defer` is honoured; without it a multi-quantum run is never attempted.

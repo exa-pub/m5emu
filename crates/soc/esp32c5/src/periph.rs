@@ -115,6 +115,11 @@ pub struct Clic {
 }
 impl Clic {
     pub fn new(ctl_bits: u32) -> Self { Clic { ctrl: [0; CLIC_LINES], config: 0, thresh: 0, ctl_bits, lines: 0, ready: 0, ram: RegRam::new() } }
+    /// The core's reset: "Each RISC-V core has a built-in dedicated core-local interrupt controller"
+    /// (P4 TRM 2.1), so its registers go back to their reset values; that they do is inferred from
+    /// that and from the ROM, which a second start with the old enables does not get through. The
+    /// lines are the interrupt matrix's and stay.
+    pub fn reset(&mut self) { let lines = self.lines; *self = Clic::new(self.ctl_bits); self.set_lines(lines); }
     fn ctl_mask(&self) -> u32 { (0xff00u32 >> self.ctl_bits) & 0xff }
     fn edge(&self, i: usize) -> bool { (self.ctrl[i] >> 17) & 1 != 0 }
     /// New line levels from the matrix: a level line's IP follows, an edge line latches. Only

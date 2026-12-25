@@ -96,6 +96,7 @@ impl esp_soc::SocBus for SocBus {
     }
     fn core_resets(&self) -> u32 { u32::from(self.periph.lp.core1_pulse) << 1 }
     fn core_resets_taken(&mut self) { self.periph.lp.core1_pulse = false; }
+    fn core_restarts(&mut self, i: usize) { self.periph.clic[i].reset(); }
     fn irq_dirty(&mut self) -> &mut bool { &mut self.irq_dirty }
     fn refresh_irq(&mut self) -> bool { self.periph.refresh_lines(); true }
     fn misc(&mut self) -> &mut Misc { &mut self.periph.misc }
