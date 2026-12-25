@@ -353,7 +353,8 @@ impl I2s {
         if self.rx_done_at_eof() { self.int_raw |= 1; }
         if self.rx_stop_mode() != 1 { return bytes; }
         self.rx_stopped = true;
-        eof - before
+        // RX_EOF_NUM may have been set below what had come already
+        eof.saturating_sub(before)
     }
     /// The DMA took `taken` of `received` bytes (`rx_pack`); the rest waits in the FIFO.
     pub fn rx_taken(&mut self, received: usize, taken: usize) {
@@ -676,6 +677,10 @@ mod frame_tests {
         i.write(0x20, 0);
         i.write(0x20, 1 << 13 | 1 << 2);
         assert!(i.rx_frames_due(240_000_000) > 0);
+        i.write(0x20, 1 << 13 | 1 << 2 | 3);
+        assert_eq!(receive(&mut i, 3, true), 12);
+        i.write(0x64, 8);
+        assert_eq!(receive(&mut i, 1, true), 0, "the EOF was moved below what had come");
     }
 
     /// The C5 and S31 choose with RX_DONE_MODE, and their RX_EOF_NUM has 16 bits.
