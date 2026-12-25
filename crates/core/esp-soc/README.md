@@ -44,9 +44,9 @@ Evidence by [level](../../../CONTRIBUTING.md#evidence-levels); risks in
   kind of port, by its stub and by the mask ROM, and the board runs like the image itself.
   By hand: `scripts/flasher-page/run.mjs`, a Web Serial page (MicroStation Flasher) in a browser.
 - E3: 127 tests: the cost model (`tests/cost_model.rs`), parsers (`tests/parsers.rs`), the web
-  server (`src/web/tests.rs`: Host check against DNS rebinding, origin check, answers of `POST
-  /api/command`, every route, clients that stall or are too many), the protocol's message rules
-  (`src/protocol.rs`), paths confined to `--files` (`src/host.rs`), JSON, ELF, BLE peer and link
+  server (`src/web/tests.rs`: Host check against DNS rebinding, origin check, answers of
+  `POST /api/command`, every route, clients that stall or are too many), the protocol's message
+  rules (`src/protocol.rs`), paths confined to `--files` (`src/host.rs`), JSON, ELF, BLE peer and link
   controller, the USB host and UVC. `crates/m5emu/src/api_spec.rs` holds `api/openapi.yaml` and the
   code together both ways. Robustness: the USB host enumerates random devices
   (`tests/usb_host_fuzz.rs`) and the phone's GATT client takes any answer (`tests/ble_peer_fuzz.rs`)
