@@ -606,12 +606,13 @@ pub fn from_disk(devices: Vec<crate::Device>) -> Vec<crate::Device> {
     }).collect()
 }
 
-/// What `m5emu --wiring` prints for a device: its id, title, SoC and panels, and its wiring as
-/// the data says it (after `common` was merged), or `null` for a device still built by code.
+/// What `m5emu --wiring` prints for a device: its id, title, SoC and panels, how far the panel is
+/// turned in the case (`look.screen_rotation`: a screenshot and a script's touches are in the panel's
+/// own axes), and its wiring as the data says it (after `common` was merged), or `null` for a device still built by code.
 pub fn wiring_json(info: &crate::DeviceInfo) -> serde_json::Value {
     serde_json::json!({
         "id": info.id, "title": info.title, "chip": info.chip, "panels": info.panels,
-        "touch": info.look.touch, "wiring": info.wiring,
+        "touch": info.look.touch, "screen_rotation": info.look.screen_rotation, "wiring": info.wiring,
     })
 }
 
