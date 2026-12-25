@@ -177,3 +177,31 @@ seconds = 8
 blank = true
 log = ["sleeping false inverted false madctl 0x00 colmod 0x55"]
 notes = "CircuitPython's own drivers (displayio, FourWire) and pin map: the ILI9881C on MIPI-DSI, whose table ends on a vendor page, the P4's high-speed USB port without a host."
+
+[[firmware]]
+name = "MicroStation 0.5.0 (tab5-p4x)"
+kind = "microstation"
+devices = ["tab5-p4x"]
+format = "merged-bin"
+offset = 0x0
+url = "https://github.com/exa-pub/microstation/releases/download/v0.5.0/tab5-p4x-0.5.0-full.bin"
+sha256 = "e2d980cce4da55121c48512e8d1100d98d58149aef7dc67244921b137b371577"
+size = 3573200
+version = "0.5.0"
+source = "https://github.com/exa-pub/microstation"
+notes = "Rust on esp-hal, without ESP-IDF's drivers: its own I2C, SPI, DMA and Wi-Fi register sequences."
+
+[[firmware.proof]]
+name = "microstation"
+seconds = 10
+script = """
+6.5 touch 100 52 1
+6.7 touch 100 52 0
+8.5 touch 15 14 1
+8.7 touch 15 14 0
+"""
+blank = true
+coprocessor = "esp-hosted-c6-2.13.1.bin"
+console = ["station: M5Stack Tab5 (ESP32-P4), version 0.5.0", "wifi: co-processor firmware 2.13.1", "touch: GT911", "wifi:   \"M5EMU\"", "sonic: session 1 listening for \"M5EMU\""]
+absent = ["AcknowledgeCheckFailed"]
+notes = "The scan of the C6, over esp-hal's SDIO host, finds the world's access point; a tap on it opens the page that takes the password as sound and switches the microphone on. That page's QR code holds a random key, so a tap on the arrow leads back to the list, one line on a dark screen. The firmware picks the GT911's address by holding its INT low as it leaves reset."

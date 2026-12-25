@@ -83,6 +83,11 @@ class = "silicon"
 match = ["^pmu_pvt: blk_version is less than 2"]
 why = "ESP32-P4 v1.x chips carry eFuse block revisions below 2. https://github.com/espressif/esp-iot-solution/issues/703"
 
+[[complaint]]
+class = "silicon"
+match = ["- RADIO \\d+ received frames dropped at a full queue"]
+why = "MicroStation's counters, printed every 5 s: the words are there with every count at 0."
+
 # --- what we gave the board -----------------------------------------------------------------------
 
 [[complaint]]

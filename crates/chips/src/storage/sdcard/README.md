@@ -28,7 +28,7 @@ SD Association (standard), SPI or SD (CMD and DAT0..3).
 
 [Evidence](../../../../../CONTRIBUTING.md#evidence-levels) counted by `scripts/catalog.py` (other bullets are kept):
 
-- E4: 71 proofs reached it (58 with console checks, 62 with a golden picture) on 47 devices, of 167 on devices that carry it ([coverage](../../../../../docs/coverage.json)).
+- E4: 71 proofs reached it (58 with console checks, 62 with a golden picture) on 47 devices, of 169 on devices that carry it ([coverage](../../../../../docs/coverage.json)).
 - E3: 6 unit tests here; not reviewed whether their expected values come from the datasheet or from the model.
 - E2: the facts under *For the model* cite pinned drivers or datasheets.
 

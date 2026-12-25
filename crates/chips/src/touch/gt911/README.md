@@ -16,7 +16,7 @@ Goodix touch controller, I2C. Modelled in [mod.rs](mod.rs), with the GT1151 as a
 
 [Evidence](../../../../../CONTRIBUTING.md#evidence-levels) counted by `scripts/catalog.py` (other bullets are kept):
 
-- E4: 54 proofs reached it (51 with console checks, 53 with a golden picture) on 27 devices, of 60 on devices that carry it ([coverage](../../../../../docs/coverage.json)).
+- E4: 55 proofs reached it (52 with console checks, 54 with a golden picture) on 27 devices, of 61 on devices that carry it ([coverage](../../../../../docs/coverage.json)).
 - E3: 7 unit tests here; not reviewed whether their expected values come from the datasheet or from the model.
 - E3 (robustness): `tests/fuzz.rs` sends it any I2C transaction without a panic.
 - E2: the facts under *For the model* cite pinned drivers or datasheets.

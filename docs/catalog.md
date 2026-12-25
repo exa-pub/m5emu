@@ -124,12 +124,12 @@ Do not edit by hand.
 | `cardputer` M5Stack Cardputer | [m5stack/cardputer](../devices/m5stack/src/cardputer) | esp32s3 (ESP32-S3FN8) | 8 MB / 0 MB | st7789, ns4168, spm1423, sdcard, sk6812, 74HC138*, TP4057* | 3 |
 | `cardputer-adv` M5Stack Cardputer-Adv | [m5stack/cardputer](../devices/m5stack/src/cardputer) | esp32s3 (ESP32-S3FN8) | 8 MB / 0 MB | st7789, tca8418, es8311, ns4150b, bmi270, sdcard, sk6812 | 3 |
 | `chain-captain` M5Stack Chain Captain | [m5stack/chain_captain](../devices/m5stack/src/chain_captain) | esp32s3 (ESP32-S3R8) | 16 MB / 8 MB | jd9853, es8311, aw8737a, bmi270, rx8130ce, m5pm1*, m5ioe1, lgs4056*, TPS2116DRLR*, AW35112FDR*, MT9700-N* | 1 |
-| `core2-v1.3` M5Stack Core2 v1.3 | [m5stack/core2](../devices/m5stack/src/core2) | esp32 (ESP32-D0WDQ6-V3) | 16 MB / 8 MB | axp192, bmi270, ft6336u, bm8563, ili9342c, sdcard, ns4168 | 3 |
+| `core2-v1.3` M5Stack Core2 v1.3 | [m5stack/core2](../devices/m5stack/src/core2) | esp32 (ESP32-D0WDQ6-V3) | 16 MB / 8 MB | axp192, bmi270, ft6336u, bm8563, ili9342c, sdcard, ns4168 | 4 |
 | `core2-v1.1` M5Stack Core2 v1.1 | [m5stack/core2](../devices/m5stack/src/core2) | esp32 (ESP32-D0WDQ6-V3) | 16 MB / 8 MB | axp2101, ina3221, mpu6886, ft6336u, bm8563, ili9342c, sdcard, ns4168 | 4 |
 | `core2-v1.0` M5Stack Core2 v1.0 | [m5stack/core2](../devices/m5stack/src/core2) | esp32 (ESP32-D0WDQ6-V3) | 16 MB / 8 MB | axp192, mpu6886, ft6336u, bm8563, ili9342c, sdcard, ns4168 | 6 |
 | `core-ink` M5Stack Core Ink | [m5stack/core_ink](../devices/m5stack/src/core_ink) | esp32 (ESP32-PICO-D4) | 4 MB / 0 MB | jd79653a, bm8563 | 3 |
 | `corep4x` M5Stack CoreP4X | [m5stack/corep4x](../devices/m5stack/src/corep4x) | esp32p4 (ESP32-P4X (P4NRW32X, M5Stamp-P4X)) | 16 MB / 32 MB | st7102, cst3530, es8311, es7210, aw8737a, m5pm1*, m5ioe1, rx8130ce, lsm6ds3tr_c, sdcard | 2 |
-| `cores3` M5Stack CoreS3 | [m5stack/cores3](../devices/m5stack/src/cores3) | esp32s3 (ESP32-S3) | 16 MB / 8 MB | axp2101, aw9523b, bmi270, bmm150, ft6336u, bm8563, ili9342c, sdcard, aw88298, es7210, ltr553, gc0308 | 8 |
+| `cores3` M5Stack CoreS3 | [m5stack/cores3](../devices/m5stack/src/cores3) | esp32s3 (ESP32-S3) | 16 MB / 8 MB | axp2101, aw9523b, bmi270, bmm150, ft6336u, bm8563, ili9342c, sdcard, aw88298, es7210, ltr553, gc0308 | 9 |
 | `cores3-se` M5Stack CoreS3 SE | [m5stack/cores3](../devices/m5stack/src/cores3) | esp32s3 (ESP32-S3) | 16 MB / 8 MB | axp2101, aw9523b, ft6336u, bm8563, ili9342c, sdcard, aw88298, es7210 | 8 |
 | `dial` M5Stack Dial | [m5stack/dial](../devices/m5stack/src/dial) | esp32s3 (ESP32-S3FN8) | 8 MB / 0 MB | gc9a01, ft5x06, bm8563, WS1850S* | 2 |
 | `paper` M5Stack Paper | [m5stack/paper](../devices/m5stack/src/paper) | esp32 (ESP32-D0WDQ6-V3) | 16 MB / 8 MB | it8951, gt911, sht30, bm8563, sdcard | 3 |
@@ -141,7 +141,7 @@ Do not edit by hand.
 | `sticks3` M5Stack StickS3 | [m5stack/sticks3](../devices/m5stack/src/sticks3) | esp32s3 (ESP32-S3) | 8 MB / 8 MB | st7789, es8311, aw8737a, bmi270, m5pm1*, LGS4056*, AW32901* | 4 |
 | `stopwatch` M5Stack StopWatch | [m5stack/stopwatch](../devices/m5stack/src/stopwatch) | esp32s3 (ESP32-S3R8) | 16 MB / 8 MB | co5300, cst820, es8311, aw8737a, bmi270, rx8130ce, m5pm1*, m5ioe1, lgs4056*, CH442E* | 4 |
 | `tab5` M5Stack Tab5 (v1.x chip, ILI9881C panel) | [m5stack/tab5](../devices/m5stack/src/tab5) | esp32p4 (ESP32-P4NRW32) | 16 MB / 32 MB | ili9881c, gt911, es8388, es7210, bmi270, rx8130ce, ina226, pi4ioe5v6408 | 6 |
-| `tab5-p4x` M5Stack Tab5 (v3 chip, ILI9881C panel) | [m5stack/tab5](../devices/m5stack/src/tab5) | esp32p4 (ESP32-P4X) | 16 MB / 32 MB | ili9881c, gt911, es8388, es7210, bmi270, rx8130ce, ina226, pi4ioe5v6408 | 2 |
+| `tab5-p4x` M5Stack Tab5 (v3 chip, ILI9881C panel) | [m5stack/tab5](../devices/m5stack/src/tab5) | esp32p4 (ESP32-P4X) | 16 MB / 32 MB | ili9881c, gt911, es8388, es7210, bmi270, rx8130ce, ina226, pi4ioe5v6408 | 3 |
 | `tab5-st7123` M5Stack Tab5 (v1.x chip, ST7123 panel) | [m5stack/tab5](../devices/m5stack/src/tab5) | esp32p4 (ESP32-P4NRW32) | 16 MB / 32 MB | st7123, es8388, es7210, bmi270, rx8130ce, ina226, pi4ioe5v6408 | 3 |
 | `tab5-st7121` M5Stack Tab5 (v1.x chip, ST7121 panel) | [m5stack/tab5](../devices/m5stack/src/tab5) | esp32p4 (ESP32-P4NRW32) | 16 MB / 32 MB | st7121, es8388, es7210, bmi270, rx8130ce, ina226, pi4ioe5v6408 | 3 |
 | `magiclick-2p4` MagiClick 2.4 | [magiclick/magiclick_2p4](../devices/magiclick/src/magiclick_2p4) | esp32s3 (ESP32-S3R8) | 16 MB / 8 MB | nv3023, es8311, ns4150b, zts6216* | 2 |
@@ -919,6 +919,7 @@ the documented boards (counted in their table) the same way.
 | m5stack/core2 | [UIFlow_Core2 v1.15.5](https://m5burner-cdn.m5stack.com/firmware/4ae9f9cfc5e1aa1faacfea9cd0b02283.bin) | uiflow1 | merged-bin | core2-v1.3, core2-v1.1, core2-v1.0 |
 | m5stack/core2 | [CircuitPython 11.0.1 (m5stack_core2)](https://downloads.circuitpython.org/bin/m5stack_core2/en_US/adafruit-circuitpython-m5stack_core2-en_US-11.0.1.bin) | circuitpython | merged-bin | core2-v1.0 |
 | m5stack/core2 | [Tactility 0.9.0 (m5stack-core2)](https://cdn.tactilityproject.org/firmware/stable/m5stack-core2-3d1e866a42eb-Tactility.bin) | tactility | app-bin | core2-v1.0 |
+| m5stack/core2 | [MicroStation 0.5.0 (core2-v13)](https://github.com/exa-pub/microstation/releases/download/v0.5.0/core2-v13-0.5.0-full.bin) | microstation | merged-bin | core2-v1.3 |
 | m5stack/core_ink | [CoreInk Factory Test v1.0.1](https://m5burner-cdn.m5stack.com/firmware/c95323ca0f145cb15b98d4f87ceb078d.bin) | factory | merged-bin | core-ink |
 | m5stack/core_ink | [UIFlow2.0 CoreInk v2.5.5](https://m5burner-cdn.m5stack.com/firmware/cdb95c04afcef817ea4b004f15a5e656.bin) | uiflow2 | merged-bin | core-ink |
 | m5stack/core_ink | [UIFlow CoreInk v1.15.5](https://m5burner-cdn.m5stack.com/firmware/f96b70fec0a7efa06ee88facc7659356.bin) | uiflow1 | merged-bin | core-ink |
@@ -933,6 +934,7 @@ the documented boards (counted in their table) the same way.
 | m5stack/cores3 | [ESP-IDF v5.5 WiFi + BLE scan (built)](../scripts/idf-example/build.sh) | demo | merged-bin | cores3, cores3-se |
 | m5stack/cores3 | [ESP-IDF v5.5 bluetooth/nimble/bleprph (built)](../scripts/idf-example/build.sh) | demo | merged-bin | cores3, cores3-se |
 | m5stack/cores3 | [ESP-IDF v5.5 bluetooth/nimble/blecent (built)](../scripts/idf-example/build.sh) | demo | merged-bin | cores3, cores3-se |
+| m5stack/cores3 | [MicroStation 0.5.0 (cores3)](https://github.com/exa-pub/microstation/releases/download/v0.5.0/cores3-0.5.0-full.bin) | microstation | merged-bin | cores3 |
 | m5stack/dial | [UIFlow2.0 Dial v2.5.5](https://m5burner-cdn.m5stack.com/firmware/0ab02c316e65692098eb287cfbebecd1.bin) | uiflow2 | merged-bin | dial |
 | m5stack/dial | [CircuitPython 11.0.1 (m5stack_dial)](https://downloads.circuitpython.org/bin/m5stack_dial/en_US/adafruit-circuitpython-m5stack_dial-en_US-11.0.1.bin) | circuitpython | merged-bin | dial |
 | m5stack/paper | [M5Paper FactoryTest v2.1](https://m5burner-cdn.m5stack.com/firmware/3cefb67da1256e6b7e41b560a84b6353.bin) | factory | merged-bin | paper |
@@ -972,6 +974,7 @@ the documented boards (counted in their table) the same way.
 | m5stack/tab5 | [UIFlow2.0 v2.5.5](https://m5burner-cdn.m5stack.com/firmware/de748c1072c12cac101b988672d9b799.bin) | uiflow2 | merged-bin | tab5 |
 | m5stack/tab5 | [ESP32-C6 co-processor: ESP-Hosted 2.13.1 slave](../scripts/esp-hosted/build.sh) | coprocessor | merged-bin | tab5, tab5-p4x, tab5-st7123, tab5-st7121 |
 | m5stack/tab5 | [CircuitPython 11.0.1 (m5stack_tab5)](https://downloads.circuitpython.org/bin/m5stack_tab5/en_US/adafruit-circuitpython-m5stack_tab5-en_US-11.0.1.bin) | circuitpython | merged-bin | tab5 |
+| m5stack/tab5 | [MicroStation 0.5.0 (tab5-p4x)](https://github.com/exa-pub/microstation/releases/download/v0.5.0/tab5-p4x-0.5.0-full.bin) | microstation | merged-bin | tab5-p4x |
 | magiclick/magiclick_2p4 | [xiaozhi v2.6.0 magiclick-2p4](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_magiclick-2p4.zip) | xiaozhi | zip | magiclick-2p4 |
 | magiclick/magiclick_2p4 | [MagiClick TinyUF2 bootloader hw 2.4](https://github.com/MakerM0/MagiClick-esp32s3/raw/main/firmware/CircuitPython/hw_2.4/bootloader/combined.bin) | factory | merged-bin | magiclick-2p4 |
 | magiclick/magiclick_2p5 | [xiaozhi v2.6.0 magiclick-2p5](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_magiclick-2p5.zip) | xiaozhi | zip | magiclick-2p5, magiclick-2p5a1 |

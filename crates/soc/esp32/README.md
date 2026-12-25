@@ -66,7 +66,7 @@ Evidence by [level](../../../CONTRIBUTING.md#evidence-levels); risks in
   `crates/m5emu/tests/snapshot.rs` at three points on the Core2 with UIFlow 1.
 - E5 (manual, nightly): its CPU against Espressif's QEMU, 10^6 instructions (`-cpu esp32`), see
   [xtensa-lx7](../../core/xtensa-lx7/README.md#qemu-oracle).
-- E4: 66 proofs ran on it (53 with console checks, 45 with a golden picture). Blocks reached through a model (proofs): ANA 66, APB_CTRL 66, DPORT 66, EFUSE 66, GPIO 66, I2S0 66, I2S1 66, IO_MUX 66, RTC_CNTL 66, SPI0 66, SPI1 66, TIMG0 66, UART0 66, UART1 66, WDEV 66, TIMG1 63, SHA 59, FE 57, RWBT 57, WIFI_MAC 57, PHYA 42, I2C0 40, SPI3 32, I2C1 23, LEDC 23, FRC_TIMER 17, RMT 16, SPI2 15, AES 8, PWM0 3. Blocks without a model (register RAM): BB 57, FE2 57, NRX 57, BT 47, 0x3ff72000 16. Recorded by `scripts/regress.py --coverage` ([coverage](../../../docs/coverage.json)).
+- E4: 67 proofs ran on it (54 with console checks, 46 with a golden picture). Blocks reached through a model (proofs): ANA 67, APB_CTRL 67, DPORT 67, EFUSE 67, GPIO 67, I2S0 67, I2S1 67, IO_MUX 67, RTC_CNTL 67, SPI0 67, SPI1 67, TIMG0 67, UART0 67, UART1 67, WDEV 67, TIMG1 64, SHA 60, FE 58, RWBT 58, WIFI_MAC 58, PHYA 43, I2C0 41, SPI3 33, I2C1 23, LEDC 23, FRC_TIMER 17, RMT 16, SPI2 15, AES 8, PWM0 3. Blocks without a model (register RAM): BB 58, FE2 58, NRX 58, BT 48, 0x3ff72000 16. Recorded by `scripts/regress.py --coverage` ([coverage](../../../docs/coverage.json)).
 - E3: 62 unit tests (`src/btdm` 10, the rest in the peripheral modules); the register truth test
   (`tests/regtruth.rs`): 2057 registers its models handle against the esp-pacs SVD with
   ESP-IDF's access types (`src/regspec.txt`), the differences that stay in `tests/regtruth.known`;

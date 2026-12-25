@@ -197,3 +197,28 @@ script = """
 """
 console = ["Tactility v0.9.0 on M5Stack Core2"]
 notes = "Tactility's own drivers from its devicetree: a tap on Continue leaves the language page."
+
+[[firmware]]
+name = "MicroStation 0.5.0 (core2-v13)"
+kind = "microstation"
+devices = ["core2-v1.3"]
+format = "merged-bin"
+offset = 0x0
+url = "https://github.com/exa-pub/microstation/releases/download/v0.5.0/core2-v13-0.5.0-full.bin"
+sha256 = "30d6a2844b3c83975cb544350fd0f094efaeb251e15746063881ee1136c99b99"
+size = 3949600
+version = "0.5.0"
+source = "https://github.com/exa-pub/microstation"
+notes = "Rust on esp-hal, without ESP-IDF's drivers: its own I2C, SPI, DMA and Wi-Fi register sequences."
+
+[[firmware.proof]]
+name = "microstation"
+seconds = 7
+script = """
+4.0 touch 100 52 1
+4.2 touch 100 52 0
+5.5 touch 15 14 1
+5.7 touch 15 14 0
+"""
+console = ["station: M5Stack Core2 v1.3 (ESP32), version 0.5.0", "wifi:   \"M5EMU\"", "sonic: session 1 listening for \"M5EMU\""]
+notes = "Its scan finds the world's access point; a tap on it opens the page that takes the password as sound and switches the microphone on, a tap on the arrow leads back to the list."
