@@ -124,13 +124,17 @@ pub struct Rails {
     /// out of reset
     pub audio_in_power: bool,
     pub audio_out_power: bool,
+    /// the analog supply of those parts where it is another: without it they are silent, and keep
+    /// their registers
+    pub audio_in_analog: bool,
+    pub audio_out_analog: bool,
     /// backlight luminance, 0..1
     pub backlight: f64,
     /// what else the board shows or does, by name, 0..1: `led`, `vibration`, `speaker`, ...
     pub outputs: Vec<(&'static str, f64)>,
 }
 impl Default for Rails {
-    fn default() -> Self { Rails { powered: true, panel_power: true, panel_reset: false, card_power: true, touch_reset: false, audio_in_power: true, audio_out_power: true, backlight: 0.0, outputs: Vec::new() } }
+    fn default() -> Self { Rails { powered: true, panel_power: true, panel_reset: false, card_power: true, touch_reset: false, audio_in_power: true, audio_out_power: true, audio_in_analog: true, audio_out_analog: true, backlight: 0.0, outputs: Vec::new() } }
 }
 
 /// The part of a device that is its own: how the outputs of its power chip and of the SoC's
@@ -1051,6 +1055,7 @@ impl BoardModel for Board {
             }
             None => port.chip.lock().unwrap().capture(&mut self.air, rate, slots, frames),
         };
+        let out = if self.rails.audio_in_analog { out } else { out.map(|s| vec![0; s.len()]) };
         let out = match heard {
             Heard::Garbled if port.clock.pdm => out.map(|s| audio_clock::pdm_as_words(&s)),
             Heard::Garbled => out.map(|s| audio_clock::words_as_pdm(&s)),
@@ -1073,6 +1078,7 @@ impl BoardModel for Board {
             let mut chip = p.chip.lock().unwrap();
             if referenced && n == 0 { chip.play_tapped(rate, channels, samples, &mut tap); } else { chip.play(rate, channels, samples); }
             drop(chip);
+            if !self.rails.audio_out_analog { samples.fill(0); tap.fill(0); }
             p.frames += samples.len() as u64; p.peak = p.peak.max(peak(samples));
         }
         for (_, _, played) in self.references.iter_mut().filter(|r| r.1 == pin) {

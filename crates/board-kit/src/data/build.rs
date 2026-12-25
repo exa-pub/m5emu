@@ -145,8 +145,8 @@ pub fn build(info: &'static DeviceInfo, hooks: &[HookDef]) -> Result<Board, Stri
     };
     for (i, p) in spec.part.iter().enumerate() {
         if let Some(l) = opt(&p.analog_supply, "analog_supply", p)? {
-            if p.din.is_some() { rails.audio_in.push(l.clone()); }
-            if p.dout.is_some() { rails.audio_out.push(l); }
+            if p.din.is_some() { rails.audio_in_analog.push(l.clone()); }
+            if p.dout.is_some() { rails.audio_out_analog.push(l); }
         }
         if p.chip.is_empty() && p.hook.is_none() {
             // a part without a model: its lines are checked; an I2S amplifier's supply, reset and

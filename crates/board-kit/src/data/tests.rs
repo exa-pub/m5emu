@@ -328,12 +328,37 @@ fn an_analog_supply_silences_a_codec_that_goes_on_answering() {
         let family: &'static Family = Box::leak(Box::new(Family::parse(&text).unwrap()));
         let mut board = build(&family.devices[0], &[]).unwrap();
         let mut codec = board.i2c_devices().into_iter().find(|d| d.1 == 0x18).unwrap().2;
-        board.lines.out_enable |= 1 << 7;
+        // GPIO 5 is the amplifier's enable
+        board.lines.out_enable |= 1 << 7 | 1 << 5;
+        board.lines.out_level |= 1 << 7 | 1 << 5;
         board.refresh();
-        (board.rails.audio_out_power, board.rails.audio_in_power, codec.start(false))
+        // power up, DAC and ADC on, both volumes 0 dB
+        for (r, v) in [(0x00, 0x80), (0x01, 0x3f), (0x0d, 0x01), (0x0e, 0x02), (0x12, 0x00), (0x14, 0x10), (0x32, 0xbf), (0x17, 0xbf)] {
+            assert!(codec.start(false));
+            codec.write(r);
+            codec.write(v);
+            codec.stop();
+        }
+        let heard = |board: &mut crate::Board| {
+            board.mic_input(16_000, &[8000; 64]);
+            let mut s = [1000i16, 1000];
+            board.i2s_output(10, 16_000, 2, &mut s);
+            (s[0] != 0, board.i2s_input(11, 16_000, 2, 16).is_some_and(|s| s.iter().any(|&s| s != 0)))
+        };
+        assert_eq!(heard(&mut board), (true, true), "{member} on");
+        board.lines.out_level &= !(1 << 7);
+        board.refresh();
+        let (off, answers) = (heard(&mut board), codec.start(false));
+        codec.stop();
+        board.lines.out_level |= 1 << 7;
+        board.refresh();
+        assert!(codec.start(false));
+        codec.write(0x32);
+        codec.start(true);
+        (off, answers, codec.read())
     };
-    assert_eq!(run("analog_supply"), (false, false, true));
-    assert_eq!(run("supply"), (false, false, false));
+    assert_eq!(run("analog_supply"), ((false, false), true, 0xbf));
+    assert_eq!(run("supply"), ((false, false), false, 0));
 }
 
 /// A line's pull holds it while nothing drives its pin, a model's enable switches its output, and
