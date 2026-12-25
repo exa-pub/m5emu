@@ -32,6 +32,18 @@ screen = false
 console = ["transport: Received INIT event from ESP32 peripheral", "transport: Identified slave [esp32c6]"]
 notes = "ESP-Hosted's host restarts the C6 with a pulse on its enable (GPIO 42): the C6 boots again through its ROM and bootloader and its slave sends the INIT event over SDIO."
 
+[[firmware.proof]]
+name = "coprocessor-restart"
+seconds = 30
+coprocessor = "esp-hosted-c6-2.13.1.bin"
+scroll = true
+script = """
+11.0 coprocessor reset
+"""
+console = ["RPC_WRAP: ESP Event: StaScanDone", "sdmmc_io_rw_extended: sdmmc_send_cmd returned 0x107", "H_SDIO_DRV: Unrecoverable host sdio state", "os_wrapper_esp: Restarting host", "rst:0xc (SW_CPU_RESET)"]
+resets = 1
+notes = "The C6 restarts by itself between two of xiaozhi's Wi-Fi scans (10 s apart). ESP-Hosted's host learns of it when it sends the next request: the card does not answer, and it restarts the P4, which finds the C6 again and is back in its configuration mode at the end."
+
 [[firmware]]
 name = "ESP32-C6 co-processor: ESP-Hosted 2.13.1 slave (xiaozhi)"
 kind = "coprocessor"

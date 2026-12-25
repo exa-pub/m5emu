@@ -142,8 +142,13 @@ why = "The M5Stack Basic and Gray have no PSRAM; their Arduino firmware is built
 
 [[complaint]]
 class = "environment"
-match = ["^rst:0xc \\(RTC_SW_CPU_RST\\)", "^Rebooting\\.\\.\\.", "^Application: Rebooting"]
+match = ["^rst:0xc \\((RTC_SW_CPU_RST|SW_CPU_RESET)\\)", "^Rebooting\\.\\.\\.", "^Application: Rebooting"]
 why = "esp_restart() by the firmware itself, after choosing a network or a panel's cold-start workaround. A proof says in `resets` how many it expects, so an unexpected one still fails."
+
+[[complaint]]
+class = "environment"
+match = ["^sdmmc_io: sdmmc_io_rw_extended: sdmmc_send_cmd returned 0x107", "^H_SDIO_DRV: sdio_write_task: \\d+: Failed to send data: 263 ", "^H_SDIO_DRV: Unrecoverable host sdio state"]
+why = "The proof restarts the co-processor under a running host: the card, back in its reset state, does not answer (ESP_ERR_TIMEOUT), and ESP-Hosted gives up after two tries. https://github.com/espressif/esp-hosted-mcu/issues/167"
 
 [[complaint]]
 class = "environment"

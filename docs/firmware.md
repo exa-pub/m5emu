@@ -1881,8 +1881,8 @@ M5Stack CoreP4X: [firmware.toml](../devices/m5stack/src/corep4x/firmware.toml), 
 
 | Firmware | Kind | Version | Chip | Format | Size | SHA-256 | Source | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| [xiaozhi v2.6.0 (m5stack-corep4x)](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_m5stack-corep4x.zip) | xiaozhi | 2.6.0 | esp32p4 | zip | 3.1 MB | `e37751ab220c…` | [GitHub 78/xiaozhi-esp32 release v2.6.0](https://github.com/78/xiaozhi-esp32/releases/tag/v2.6.0) | **proven**: `xiaozhi` screen, touch, audio, wifi-setup, 11.5 s; `coprocessor` coprocessor, console, 5 s |
-| ESP32-C6 co-processor: ESP-Hosted 2.13.1 slave (xiaozhi) | coprocessor | 2.13.1 | esp32c6 | merged-bin |  |  | built by [scripts/esp-hosted/build.sh](../scripts/esp-hosted/build.sh) `2.13.1 esp32c6`: espressif/esp_hosted 2.13.1 from the ESP Component Registry (its slave/ directory), built with the Docker image espressif/idf:v5.5 | **proven**: `coprocessor` (as co-processor of xiaozhi v2.6.0 (m5stack-corep4x)) console, 5 s |
+| [xiaozhi v2.6.0 (m5stack-corep4x)](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_m5stack-corep4x.zip) | xiaozhi | 2.6.0 | esp32p4 | zip | 3.1 MB | `e37751ab220c…` | [GitHub 78/xiaozhi-esp32 release v2.6.0](https://github.com/78/xiaozhi-esp32/releases/tag/v2.6.0) | **proven**: `xiaozhi` screen, touch, audio, wifi-setup, 11.5 s; `coprocessor` coprocessor, console, 5 s; `coprocessor-restart` screen, coprocessor, console, 30 s |
+| ESP32-C6 co-processor: ESP-Hosted 2.13.1 slave (xiaozhi) | coprocessor | 2.13.1 | esp32c6 | merged-bin |  |  | built by [scripts/esp-hosted/build.sh](../scripts/esp-hosted/build.sh) `2.13.1 esp32c6`: espressif/esp_hosted 2.13.1 from the ESP Component Registry (its slave/ directory), built with the Docker image espressif/idf:v5.5 | **proven**: `coprocessor` (as co-processor of xiaozhi v2.6.0 (m5stack-corep4x)) console, 5 s; `coprocessor-restart` (as co-processor of xiaozhi v2.6.0 (m5stack-corep4x)) screen, console, 30 s |
 
 #### m5stack/cores3
 

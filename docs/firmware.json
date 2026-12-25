@@ -17249,7 +17249,8 @@
      "status": "proven",
      "proofs": [
       "xiaozhi",
-      "coprocessor"
+      "coprocessor",
+      "coprocessor-restart"
      ]
     }
    ],
@@ -17299,6 +17300,28 @@
      "absent": [],
      "golden": null,
      "notes": "ESP-Hosted's host restarts the C6 with a pulse on its enable (GPIO 42): the C6 boots again through its ROM and bootloader and its slave sends the INIT event over SDIO."
+    },
+    {
+     "device": "corep4x",
+     "name": "coprocessor-restart",
+     "role": "main",
+     "seconds": 30,
+     "checks": [
+      "screen",
+      "coprocessor",
+      "console"
+     ],
+     "console": [
+      "RPC_WRAP: ESP Event: StaScanDone",
+      "sdmmc_io_rw_extended: sdmmc_send_cmd returned 0x107",
+      "H_SDIO_DRV: Unrecoverable host sdio state",
+      "os_wrapper_esp: Restarting host",
+      "rst:0xc (SW_CPU_RESET)"
+     ],
+     "log": [],
+     "absent": [],
+     "golden": "tests/golden/corep4x/coprocessor-restart.png",
+     "notes": "The C6 restarts by itself between two of xiaozhi's Wi-Fi scans (10 s apart). ESP-Hosted's host learns of it when it sends the next request: the card does not answer, and it restarts the P4, which finds the C6 again and is back in its configuration mode at the end."
     }
    ]
   },
@@ -17333,7 +17356,8 @@
      "id": "corep4x",
      "status": "proven",
      "proofs": [
-      "coprocessor"
+      "coprocessor",
+      "coprocessor-restart"
      ]
     }
    ],
@@ -17355,6 +17379,28 @@
      "absent": [],
      "golden": null,
      "notes": "ESP-Hosted's host restarts the C6 with a pulse on its enable (GPIO 42): the C6 boots again through its ROM and bootloader and its slave sends the INIT event over SDIO."
+    },
+    {
+     "device": "corep4x",
+     "name": "coprocessor-restart",
+     "role": "coprocessor",
+     "firmware": "xiaozhi v2.6.0 (m5stack-corep4x)",
+     "seconds": 30,
+     "checks": [
+      "screen",
+      "console"
+     ],
+     "console": [
+      "RPC_WRAP: ESP Event: StaScanDone",
+      "sdmmc_io_rw_extended: sdmmc_send_cmd returned 0x107",
+      "H_SDIO_DRV: Unrecoverable host sdio state",
+      "os_wrapper_esp: Restarting host",
+      "rst:0xc (SW_CPU_RESET)"
+     ],
+     "log": [],
+     "absent": [],
+     "golden": "tests/golden/corep4x/coprocessor-restart.png",
+     "notes": "The C6 restarts by itself between two of xiaozhi's Wi-Fi scans (10 s apart). ESP-Hosted's host learns of it when it sends the next request: the card does not answer, and it restarts the P4, which finds the C6 again and is back in its configuration mode at the end."
     }
    ]
   },
