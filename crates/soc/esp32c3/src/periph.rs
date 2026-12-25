@@ -44,6 +44,8 @@ pub mod src {
 #[derive(emu_snap::Snap)]
 pub struct Intc {
     pub map: [u32; src::COUNT],
+    /// INTR_STATUS_REG_0 and 1: the asserted sources, set as the registers are read
+    pub status: [u32; 2],
     pub lines: esp_periph::intmtx::Lines,
     ram: RegRam,
 }
@@ -52,12 +54,13 @@ impl Default for Intc { fn default() -> Self { Self::new() } }
 
 impl Intc {
     pub fn new() -> Self {
-        Intc { map: [0; src::COUNT], lines: Default::default(), ram: RegRam::new() }
+        Intc { map: [0; src::COUNT], status: [0; 2], lines: Default::default(), ram: RegRam::new() }
     }
 
     pub fn read(&self, off: u32) -> u32 {
         match off {
-            0x000..=0x0f8 => self.map.get((off / 4) as usize).copied().unwrap_or(0),
+            0x000..=0x0f4 => self.map[(off / 4) as usize],
+            0x0f8 | 0x0fc => self.status[(off as usize - 0xf8) / 4],
             0x104 => self.lines.enable,
             0x108 => self.lines.int_type,
             0x110 => self.lines.level | self.lines.edge_pending,     // EIP_STATUS: raw source state
@@ -69,7 +72,8 @@ impl Intc {
 
     pub fn write(&mut self, off: u32, v: u32) {
         match off {
-            0x000..=0x0f8 => { if let Some(m) = self.map.get_mut((off / 4) as usize) { *m = v & 0x1f; } }
+            0x000..=0x0f4 => self.map[(off / 4) as usize] = v & 0x1f,
+            0x0f8 | 0x0fc => {}
             0x104 => self.lines.enable = v,
             0x108 => self.lines.int_type = v,
             0x10c => self.lines.edge_pending &= !v,            // CPU_INT_CLEAR
@@ -237,6 +241,7 @@ impl DeviceSet for Peripherals {
     fn misc_mut(&mut self) -> &mut Misc { &mut self.misc }
     fn pre_access(&mut self, block: u32, off: u32, write: bool) {
         if block == 0x04 && !write && matches!(off, 0x3c | 0x40) { self.show_signals(); }                   // GPIO_IN, IN1
+        if block == 0xc2 && !write && matches!(off, 0xf8 | 0xfc) { let [low, high, ..] = self.source_status(); self.intc.status = [low, high]; }
         // The link controller costs nothing until the firmware starts Bluetooth, as on the S3
         if block == 0x31 && !self.ble_lc.enabled() {
             self.ble_lc.enable_at(self.clock.cycles());
@@ -572,5 +577,19 @@ mod tests {
             p.write32(addr, 0);
             assert!(!p.pin_irqs_enabled);
         }
+    }
+
+    /// esp-hal's `SoftwareInterrupt::raise` waits until the status word shows the source.
+    #[test]
+    fn the_matrix_shows_the_asserted_sources() {
+        let mut p = Peripherals::new([0; 6]);
+        let bit = 1 << (src::FROM_CPU0 - 32);
+        assert_eq!((p.read32(0x600c_20f8), p.read32(0x600c_20fc)), (0, 0));
+        p.write32(0x600c_0028, 1);                  // SYSTEM_CPU_INTR_FROM_CPU_0
+        assert_eq!((p.read32(0x600c_20f8), p.read32(0x600c_20fc)), (0, bit));
+        p.write32(0x600c_20fc, 0);                  // read-only
+        assert_eq!(p.read32(0x600c_20fc), bit);
+        p.write32(0x600c_0028, 0);
+        assert_eq!(p.read32(0x600c_20fc), 0);
     }
 }

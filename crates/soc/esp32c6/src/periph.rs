@@ -50,15 +50,28 @@ pub mod src {
 /// The interrupt matrix (`INTMTX`, 0x60010000): 77 peripheral sources, each mapped to one of the
 /// 31 CPU interrupt lines.
 #[derive(emu_snap::Snap)]
-pub struct IntMatrix { pub map: [u32; src::COUNT], ram: RegRam }
+pub struct IntMatrix {
+    pub map: [u32; src::COUNT],
+    /// INT_STATUS_REG_0 to 2: the asserted sources, set as the registers are read
+    pub status: [u32; 4],
+    ram: RegRam,
+}
 impl Default for IntMatrix { fn default() -> Self { Self::new() } }
 impl IntMatrix {
-    pub fn new() -> Self { IntMatrix { map: [0; src::COUNT], ram: RegRam::new() } }
+    pub fn new() -> Self { IntMatrix { map: [0; src::COUNT], status: [0; 4], ram: RegRam::new() } }
     pub fn read(&self, off: u32) -> u32 {
-        match off { off if off < src::COUNT as u32 * 4 => self.map[(off / 4) as usize], _ => self.ram.fallback_read(off) }
+        match off {
+            off if off < src::COUNT as u32 * 4 => self.map[(off / 4) as usize],
+            0x134..=0x13c => self.status[(off as usize - 0x134) / 4],
+            _ => self.ram.fallback_read(off),
+        }
     }
     pub fn write(&mut self, off: u32, v: u32) {
-        match off { off if off < src::COUNT as u32 * 4 => self.map[(off / 4) as usize] = v & 0x1f, _ => self.ram.fallback_write(off, v) }
+        match off {
+            off if off < src::COUNT as u32 * 4 => self.map[(off / 4) as usize] = v & 0x1f,
+            0x134..=0x13c => {}
+            _ => self.ram.fallback_write(off, v),
+        }
     }
 }
 impl Device for IntMatrix {
@@ -524,6 +537,7 @@ impl DeviceSet for Peripherals {
     fn misc_mut(&mut self) -> &mut Misc { &mut self.misc }
     fn pre_access(&mut self, block: u32, off: u32, write: bool) {
         if block == 0x91 && !write && matches!(off, 0x3c | 0x40) { self.show_signals(); }                   // GPIO_IN, IN1
+        if block == 0x10 && !write && (0x134..=0x13c).contains(&off) { self.intmtx.status = self.source_status(); }
         if block == 0x0e { self.adc.now_cycles = self.clock.cycles(); self.show_signals(); self.adc.analog.pads = { let (high, half, _) = self.gpio.analog_levels(); (high, half) }; }
         if block == 0xb2 { self.rng.now = self.clock.cycles() as u32; }
         if block == 0xa3 { self.radio.log_unknown = self.misc.log_unknown; }
@@ -755,5 +769,24 @@ impl Peripherals {
         self.last_status = st;
         self.intc.lines.update(&self.intmtx.map, &st);
         changed
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// esp-hal's `SoftwareInterrupt::raise` waits until the status word shows the source.
+    #[test]
+    fn the_matrix_shows_the_asserted_sources() {
+        let mut p = Peripherals::new([0; 6]);
+        let status = |p: &mut Peripherals| [0x134, 0x138, 0x13c].map(|o| p.read32(0x6001_0000 + o));
+        assert_eq!(status(&mut p), [0; 3]);
+        p.write32(0x600c_5090, 1);                  // INTPRI_CPU_INTR_FROM_CPU_0
+        assert_eq!(status(&mut p), [1 << src::FROM_CPU0, 0, 0]);
+        p.write32(0x6001_0134, 0);                  // read-only
+        assert_eq!(status(&mut p), [1 << src::FROM_CPU0, 0, 0]);
+        p.write32(0x600c_5090, 0);
+        assert_eq!(status(&mut p), [0; 3]);
     }
 }
