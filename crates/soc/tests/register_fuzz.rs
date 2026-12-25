@@ -165,3 +165,15 @@ fn no_deadline_is_late<B: emu_core::Bus>(make: impl Fn() -> B, windows: &[(u32, 
     }
     assert!(wrong.is_empty(), "{} seeds:\n{}", wrong.len(), wrong.iter().map(|w| w.chars().take(1200).collect::<String>()).collect::<Vec<_>>().join("\n"));
 }
+
+/// Firmware sees a debugger on the cores in each core's CORE_n_DEBUG_MODE (DEBUG_MODULE_ACTIVE, bit 1),
+/// and none without it.
+#[allow(dead_code)]
+fn debugger_is_seen<S: esp_soc::Soc>(mut bus: S::Bus) {
+    use emu_core::Bus as _;
+    assert_eq!(S::DEBUG_MODE_REGS.len(), S::CORES);
+    for attached in [false, true] {
+        esp_soc::SocBus::misc(&mut bus).debug_mode = if attached { S::DEBUG_MODE_REGS } else { &[] };
+        for &at in S::DEBUG_MODE_REGS { assert_eq!(bus.read32(at).unwrap() >> 1 & 1 == 1, attached, "{at:#010x}"); }
+    }
+}

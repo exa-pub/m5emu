@@ -326,7 +326,7 @@ impl SocBus {
             CLIC_BASE..=0x1080_1FFF => self.periph.clic[self.core].read(a - CLIC_BASE),
             CLINT_BASE..=0x1001_FFFF => self.periph.clint[self.core ^ (a >> 16 & 1) as usize].read(a & 0xffff),
             CACHE_BASE..=0x2C00_0FFF => self.periph.cache.read(a - CACHE_BASE),
-            DEBUG_BASE..=0x2D00_4FFF => self.periph.debug_blocks.read(a - DEBUG_BASE),
+            DEBUG_BASE..=0x2D00_4FFF => { let v = self.periph.debug_blocks.read(a - DEBUG_BASE); self.periph.misc.with_debugger(a, v) }
             FLASH_MMU_CONTENT => self.flash_mmu[self.flash_mmu_index as usize % MMU_ENTRIES],
             FLASH_MMU_INDEX => self.flash_mmu_index,
             PSRAM_MMU_CONTENT => self.psram_mmu[self.psram_mmu_index as usize % MMU_ENTRIES],

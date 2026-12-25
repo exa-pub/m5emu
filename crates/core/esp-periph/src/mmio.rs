@@ -129,6 +129,8 @@ impl Misc {
         Misc { generic: HashMap::new(), active_optional: Vec::new(), optional_sources: [0; 4], seen: HashSet::new(), touched: HashSet::new(), log_unknown: false, log_all: false, cur_pc: 0, mmio_log: None, debug_mode: &[], fallbacks: 0,
                covered: if crate::audit::coverage() { vec![0; COVERED_BLOCKS] } else { Vec::new() } }
     }
+    /// What a register at `addr` that holds `v` reads as while a debugger is attached (`debug_mode`).
+    pub fn with_debugger(&self, addr: u32, v: u32) -> u32 { if self.debug_mode.contains(&addr) { v | 1 << 1 } else { v } }
 }
 
 /// Blocks whose coverage `Misc` keeps a flag for; accesses further out are recorded every time.
@@ -196,7 +198,7 @@ pub fn read32<P: DeviceSet + Dispatch>(p: &mut P, addr: u32) -> u32 {
         }
     };
     let m = p.misc_mut();
-    let v = if m.debug_mode.contains(&addr) { v | 1 << 1 } else { v };
+    let v = m.with_debugger(addr, v);
     if m.log_unknown && LOG_TOUCH.load(std::sync::atomic::Ordering::Relaxed) { touch(m, addr, false); }
     if m.log_all { eprintln!("[rd] {}+0x{:03x} ({:#010x}) -> {:#010x} pc={:#010x}", P::block_name(block), off, addr, v, m.cur_pc); }
     if let Some(l) = &mut m.mmio_log { l.push((m.cur_pc, addr, v, false)); }
