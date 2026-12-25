@@ -23,9 +23,9 @@ project's. It is ours to change now; see `THIRD_PARTY.md`.
 
 - Serial ports (`machine/port.rs`): a bridge chip sits at its UART, not at the pads the firmware
   routes the UART to; bytes reach a UART whole, at the end of their frame. Over RFC 2217 a change of
-  DTR or RTS alone reaches the board after 75 ms, and a shorter pulse not at all. EN rises 13.9 ms after
-  it is let go, the RC Espressif recommends, on every board. The chip's own USB port stays there
-  through a reset, where a computer sees it go and come back.
+  DTR or RTS alone reaches the board after 75 ms, and a shorter pulse not at all. EN rises 13.9 ms
+  after it is let go, the RC Espressif recommends, on every board. The chip's own USB port stays
+  there through a reset, where a computer sees it go and come back.
 - Download mode: the eFuses that switch it off are not looked at. While the ESP32-S3's connector
   belongs to its OTG controller, DTR and RTS reach nothing, so a host cannot reset such firmware.
 
@@ -40,6 +40,9 @@ Evidence by [level](../../../CONTRIBUTING.md#evidence-levels); risks in
   ([CONTRIBUTING](../../../CONTRIBUTING.md#determinism)); `crates/m5emu/tests/branch.rs` and
   `snapshot.rs` per SoC; lockstep with `M5EMU_LOCKSTEP_EAGER=1` (`devtime.rs`).
 - E4: every proof runs on `Machine`.
+- E4 (nightly): `scripts/flash-check.py`: the real esptool flashes an erased board of every SoC and
+  kind of port, by its stub and by the mask ROM, and the board runs like the image itself.
+  By hand: `scripts/flasher-page/run.mjs`, a Web Serial page (MicroStation Flasher) in a browser.
 - E3: 88 tests: the cost model (`tests/cost_model.rs`), parsers (`tests/parsers.rs`), the web
   server (`src/web/tests.rs`: Host check against DNS rebinding, origin check, answers of
   `POST /api/command`, every route), the protocol's message rules (`src/protocol.rs`), paths
