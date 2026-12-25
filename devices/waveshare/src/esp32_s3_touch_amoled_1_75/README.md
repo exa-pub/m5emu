@@ -116,7 +116,7 @@ Pins with more than one use, by the class of `scripts/pinshare.py` that explains
 | --- | --- | --- | --- | --- |
 | pmic | axp2101 | i2c | 0x34 |  |
 | imu | qmi8658 | i2c | 0x6b |  |
-| codec | es8311 | i2c | 0x18 |  |
+| codec | es8311 | i2c | 0x18 | analog supply pmic.aldo1 |
 | adc | es7210 | i2c | 0x40 | supply pmic.aldo1; echo reference: inputs 3 hear codec |
 | touch (esp32-s3-touch-amoled-1.75) | cst9217 | i2c | 0x5a | reset gpio40, active low |
 | touch (esp32-s3-touch-amoled-1.75c) | cst9217 | i2c | 0x5a | reset gpio2, active low |

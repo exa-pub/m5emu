@@ -87,7 +87,7 @@ Pins with more than one use, by the class of `scripts/pinshare.py` that explains
 | io | tca9554 | i2c | 0x20 |  |
 | rtc | pcf85063a | i2c | 0x51 |  |
 | imu | qmi8658 | i2c | 0x6b |  |
-| codec | es8311 | i2c | 0x18 |  |
+| codec | es8311 | i2c | 0x18 | analog supply pmic.aldo1 |
 | adc | es7210 | i2c | 0x40 | supply pmic.aldo1; echo reference: inputs 3 hear codec |
 | touch | gt911 | i2c | 0x5d / 0x14 | reset io.p5, active low |
 | lcd | st7701s | setup | CS GPIO100 | reset io.p7, active low; backlight gpio4, active low |

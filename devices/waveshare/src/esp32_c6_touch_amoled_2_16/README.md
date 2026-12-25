@@ -97,7 +97,7 @@ Pins with more than one use, by the class of `scripts/pinshare.py` that explains
 | Part | Chip | Bus | Address, select | Lines |
 | --- | --- | --- | --- | --- |
 | pmic | axp2101 | i2c | 0x34 |  |
-| codec | es8311 | i2c | 0x18 | supply pmic.aldo1 |
+| codec | es8311 | i2c | 0x18 | analog supply pmic.aldo1 |
 | adc | es7210 | i2c | 0x40 | supply pmic.aldo1; echo reference: inputs 3 hear codec |
 | touch | cst9220 | i2c | 0x5a | reset gpio11, active low |
 | rtc | pcf85063a | i2c | 0x51 |  |

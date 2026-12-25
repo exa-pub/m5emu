@@ -134,7 +134,7 @@ Pins with more than one use, by the class of `scripts/pinshare.py` that explains
 | lcd (spotpear-ball-v3, spotpear-ball-v3-low) | gc9a01 | spi | CS GPIO5 | backlight gpio42, active low, pulled up |
 | mic (spotpear-ball-v1) | i2s_mic | mic |  |  |
 | amp (spotpear-ball-v1) | i2s_amp | amp |  |  |
-| amp (spotpear-ball-v3, spotpear-ball-v3-low) | ns4150b |  | after codec |  |
+| amp (spotpear-ball-v3, spotpear-ball-v3-low) | ns4150b |  | after codec | enable high |
 | codec (spotpear-ball-v3, spotpear-ball-v3-low) | es8311 | i2c | 0x18 |  |
 | adc (spotpear-ball-v3) | es7210 | i2c | 0x40 | echo reference: inputs 3 hear codec |
 | camera (spotpear-ball-v3) | ov5640 | i2c | 0x3c |  |
@@ -143,6 +143,7 @@ Pins with more than one use, by the class of `scripts/pinshare.py` that explains
 
 Guesses marked in the data:
 
+- the amplifier is always on, through R75
 - the microphone's and the amplifier's parts: generic I2S parts
 
 The state the model shows the board in:
@@ -155,4 +156,4 @@ The state the model shows the board in:
 
 - E4: 3 proofs on 3 of 3 devices ([firmware.toml](firmware.toml)), 3 with console checks, 3 with a golden (recorded here); they reached 8 of 9 modelled parts, not ns4150b ([coverage](../../../../docs/coverage.json)).
 - E3: no unit tests.
-- E1: 1 guess marked in the code.
+- E1: 3 guesses marked in the code.

@@ -2443,7 +2443,7 @@ Spotpear "Ball" (1.28" round, v1/v2/v3): [firmware.toml](../devices/spotpear/src
 
 | Firmware | Kind | Version | Chip | Format | Size | SHA-256 | Source | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| [Ball v3 camera OV5640 V1.1](https://cdn.static.spotpear.com/uploads/picture/learn/ESP32/ESP32-S3-1.28inch-AI/esp32-s3-1.28-cam-ov5640-EN-V1.1.bin) | factory | 1.1 | esp32s3 | merged-bin | 16.0 MB | `5c6cf40bb374…` | cdn.static.spotpear.com | **proven**: `factory` screen, wifi-setup, camera, 10 s |
+| [Ball v3 camera OV5640 V1.1](https://cdn.static.spotpear.com/uploads/picture/learn/ESP32/ESP32-S3-1.28inch-AI/esp32-s3-1.28-cam-ov5640-EN-V1.1.bin) | factory | 1.1 | esp32s3 | merged-bin | 16.0 MB | `5c6cf40bb374…` | cdn.static.spotpear.com | **proven**: `factory` screen, audio, wifi-setup, camera, 10 s |
 | [xiaozhi v2.6.0 (spotpear-sp-esp32-s3-1.28-box)](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_spotpear-sp-esp32-s3-1.28-box.zip) | xiaozhi | 2.6.0 | esp32s3 | zip | 2.4 MB | `90eee4a5ca8d…` | [GitHub 78/xiaozhi-esp32 release v2.6.0](https://github.com/78/xiaozhi-esp32/releases/tag/v2.6.0) | **firmware bug**: built for the 1.28 BOX driver board: on the Ball its I2C writes to a device at 0x30 fail and it restarts ([note](../devices/spotpear/src/ball/README.md)) |
 
 ##### `spotpear-ball-v3-low` Spotpear Ball v3 (1.28" round, GC0308 camera) (esp32s3)
@@ -3001,7 +3001,7 @@ Waveshare ESP32-S3-Touch-AMOLED-2.16: [firmware.toml](../devices/waveshare/src/e
 
 | Firmware | Kind | Version | Chip | Format | Size | SHA-256 | Source | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| [ESP32-S3-Touch-AMOLED-2.16_FactoryOnly_20261030](https://github.com/waveshareteam/ESP32-S3-Touch-AMOLED-2.16/raw/main/firmware/ESP32-S3-Touch-AMOLED-2.16_FactoryOnly_20261030.bin) | factory | 20261030 | esp32s3 | merged-bin | 16.0 MB | `9cde9793955c…` | [GitHub waveshareteam/ESP32-S3-Touch-AMOLED-2.16](https://github.com/waveshareteam/ESP32-S3-Touch-AMOLED-2.16) | **proven**: `factory` screen, console, 10 s |
+| [ESP32-S3-Touch-AMOLED-2.16_FactoryOnly_20261030](https://github.com/waveshareteam/ESP32-S3-Touch-AMOLED-2.16/raw/main/firmware/ESP32-S3-Touch-AMOLED-2.16_FactoryOnly_20261030.bin) | factory | 20261030 | esp32s3 | merged-bin | 16.0 MB | `9cde9793955c…` | [GitHub waveshareteam/ESP32-S3-Touch-AMOLED-2.16](https://github.com/waveshareteam/ESP32-S3-Touch-AMOLED-2.16) | **proven**: `factory` screen, console, 10 s; `touch` screen, touch, 9 s |
 | [xiaozhi v2.6.0 s3-touch-amoled-2.16](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_waveshare-esp32-s3-touch-amoled-2.16.zip) | xiaozhi | 2.6.0 | esp32s3 | zip | 3.0 MB | `8f4325d982b0…` | [GitHub 78/xiaozhi-esp32 release v2.6.0](https://github.com/78/xiaozhi-esp32/releases/tag/v2.6.0) | **proven**: `xiaozhi` screen, keys, audio, wifi-setup, 8 s |
 
 #### waveshare/esp32_s3_touch_lcd_1_46

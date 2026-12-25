@@ -23390,10 +23390,13 @@
       "Es8311AudioCodec initialized",
       "State: starting -> wifi_configuring"
      ],
-     "log": [],
+     "log": [
+      "[emu] host speaker: ",
+      " at 24000 Hz, peak -"
+     ],
      "absent": [],
      "golden": "tests/golden/spotpear-ball-v3-low/factory.png",
-     "notes": "Spotpear's v3 build for the GC0308 SKU: the microSD on a one-bit SD bus, the GC0308 on the codec's I2C bus, the ES8311, then the Wi-Fi setup screen."
+     "notes": "Spotpear's v3 build for the GC0308 SKU: the microSD on a one-bit SD bus, the GC0308 on the codec's I2C bus, the ES8311, then the Wi-Fi setup screen and its spoken prompt."
     }
    ]
   },
@@ -23440,6 +23443,7 @@
      "seconds": 10,
      "checks": [
       "screen",
+      "audio",
       "wifi-setup",
       "camera"
      ],
@@ -23449,10 +23453,13 @@
       "ES7210: Enable ES7210_INPUT_MIC1",
       "State: starting -> wifi_configuring"
      ],
-     "log": [],
+     "log": [
+      "[emu] host speaker: ",
+      " at 24000 Hz, peak -"
+     ],
      "absent": [],
      "golden": "tests/golden/spotpear-ball-v3/factory.png",
-     "notes": "Spotpear's v3 build for the OV5640 SKU: the microSD, the OV5640, the ES8311 and ES7210, then the Wi-Fi setup screen."
+     "notes": "Spotpear's v3 build for the OV5640 SKU: the microSD, the OV5640, the ES8311 and ES7210, then the Wi-Fi setup screen and its spoken prompt."
     }
    ]
   },
@@ -31415,7 +31422,8 @@
      "id": "esp32-s3-touch-amoled-2.16",
      "status": "proven",
      "proofs": [
-      "factory"
+      "factory",
+      "touch"
      ]
     }
    ],
@@ -31438,6 +31446,23 @@
      "absent": [],
      "golden": "tests/golden/esp32-s3-touch-amoled-2.16/factory.png",
      "notes": "The launcher's first page (Button Test, Squareline, Calculator, DrawPanel), upright on the quarter-turned glass."
+    },
+    {
+     "device": "esp32-s3-touch-amoled-2.16",
+     "name": "touch",
+     "role": "main",
+     "seconds": 9,
+     "checks": [
+      "screen",
+      "touch"
+     ],
+     "console": [
+      "DEV_LCD_TOUCH_SUB_I2C: Successfully initialized LCD touch: lcd_touch"
+     ],
+     "log": [],
+     "absent": [],
+     "golden": "tests/golden/esp32-s3-touch-amoled-2.16/touch.png",
+     "notes": "A tap on the launcher's first icon opens it (Button Test): the touch panel's axes are the CO5300's, a quarter turn from the picture."
     }
    ]
   },

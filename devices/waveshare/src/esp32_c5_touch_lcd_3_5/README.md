@@ -97,7 +97,7 @@ Pins with more than one use, by the class of `scripts/pinshare.py` that explains
 | pmic | axp2101 | i2c | 0x34 |  |
 | io | ch32v006 | i2c | 0x24 |  |
 | touch | ft6336u | i2c | 0x38 | reset io.p0, active low |
-| codec | es8311 | i2c | 0x18 |  |
+| codec | es8311 | i2c | 0x18 | analog supply pmic.aldo1 |
 | rtc | pcf85063a | i2c | 0x51 |  |
 | imu | qmi8658 | i2c | 0x6b |  |
 | env | shtc3 | i2c | 0x70 |  |

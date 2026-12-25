@@ -680,7 +680,7 @@ them: `benign` (built so), `modelled` (each part hears what the clocks on its pi
 | header-bus | benign | 127 | 61 | a bus brought out to a connector: what is plugged in joins the bus | `atoms3`, `core-basic`, `core-gray` |
 | header-line | benign | 16 | 13 | the connector brings out a pin the board also uses: the vendor documents it as shared | `esp32-c6-lcd-1.54`, `esp32-c6-touch-lcd-1.54`, `esp32-s3-epaper-1.54-v1` |
 | pull-up | benign | 6 | 5 | a resistor on an open-drain line (I2C, an interrupt) or a key | `otto-robot-cam`, `tab5`, `tab5-p4x` |
-| one-net | benign | 22 | 21 | one SoC output drives the same control line of several parts (a common reset or enable) | `atoms3r-cam-echo-base`, `atoms3r-m12-echo-base`, `cyber-vocat-v2.0` |
+| one-net | benign | 24 | 23 | one SoC output drives the same control line of several parts (a common reset or enable) | `atoms3r-cam-echo-base`, `atoms3r-m12-echo-base`, `cyber-vocat-v2.0` |
 | line-sense | benign | 5 | 5 | a level on a line the SoC also drives, which firmware reads back to tell the board (a panel's pull-up on its reset, an LED driver's pull-down) | `cardputer`, `core-basic`, `core-gray` |
 | shared-mclk | benign | 77 | 77 | one master clock feeds several converters: they run from the same SoC output | `assistantcore-1.83-2mic`, `assistantcore-2.0-touch`, `atk-dnesp32s3-box3` |
 | i2s-duplex | modelled | 162 | 81 | one BCLK and WS clock a part that plays and one that records: each hears the frames of the unit whose clocks the GPIO matrix puts on the pins | `assistantcore-1.83-2mic`, `assistantcore-2.0-touch`, `atk-dnesp32s3-box3` |

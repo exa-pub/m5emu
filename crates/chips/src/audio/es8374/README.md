@@ -31,7 +31,7 @@ Modelled in m5emu: [mod.rs](mod.rs).
 - E3: 1 unit test here; not reviewed whether their expected values come from the datasheet or from the model.
 - E3 (robustness): `tests/fuzz.rs` sends it any I2C transaction without a panic.
 - E2: the facts under *For the model* cite pinned drivers or datasheets.
-- E1: 3 entries under [Known discrepancies](#known-discrepancies).
+- E1: 4 entries under [Known discrepancies](#known-discrepancies).
 - E5 ([driver oracle](../../../../../tests/driver-oracle/README.md), nightly): esp_codec_dev sets
   volume and microphone gain in decibels, mute, word length and power.
 

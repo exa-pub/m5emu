@@ -19,7 +19,7 @@ XMOS voice DSP / co-processor, I2S + I2C.
 - E3: 1 unit test here; not reviewed whether their expected values come from the datasheet or from the model.
 - E3 (robustness): `tests/fuzz.rs` sends it any I2C transaction without a panic.
 - E2: the facts under *For the model* cite pinned drivers or datasheets.
-- E1: 2 guesses marked in the code; none listed under Known discrepancies yet.
+- E1: 3 guesses marked in the code; none listed under Known discrepancies yet.
 - The model is a stub: it answers enough for firmware to go on, nothing more.
 
 ## Datasheets

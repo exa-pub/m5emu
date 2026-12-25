@@ -110,7 +110,7 @@ Pins with more than one use, by the class of `scripts/pinshare.py` that explains
 | --- | --- | --- | --- | --- |
 | pmic | axp2101 | i2c | 0x34 |  |
 | sd | — (microSD) | sd |  |  |
-| codec | es8311 | i2c | 0x18 |  |
+| codec | es8311 | i2c | 0x18 | analog supply pmic.aldo1 |
 | adc | es7210 | i2c | 0x40 | supply pmic.aldo1; echo reference: inputs 3 hear codec |
 | touch | cst9220 | i2c | 0x5a | reset gpio40, active low |
 | rtc | pcf85063a | i2c | 0x51 |  |
@@ -132,6 +132,6 @@ Guesses marked in the data:
 
 [Evidence](../../../../CONTRIBUTING.md#evidence-levels) counted by `scripts/catalog.py` (chips: their READMEs):
 
-- E4: 2 proofs on 1 of 1 device ([firmware.toml](firmware.toml)), 2 with console checks, 2 with a golden (recorded here); they reached 7 of 8 modelled parts, not ns4150b ([coverage](../../../../docs/coverage.json)).
+- E4: 3 proofs on 1 of 1 device ([firmware.toml](firmware.toml)), 3 with console checks, 3 with a golden (recorded here); they reached 7 of 8 modelled parts, not ns4150b ([coverage](../../../../docs/coverage.json)).
 - E3: no unit tests.
 - E1: 2 guesses marked in the code.

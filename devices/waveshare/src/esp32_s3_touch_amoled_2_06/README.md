@@ -109,7 +109,7 @@ Pins with more than one use, by the class of `scripts/pinshare.py` that explains
 | pmic | axp2101 | i2c | 0x34 |  |
 | imu | qmi8658 | i2c | 0x6b |  |
 | rtc | pcf85063a | i2c | 0x51 |  |
-| codec | es8311 | i2c | 0x18 |  |
+| codec | es8311 | i2c | 0x18 | analog supply pmic.aldo1 |
 | adc | es7210 | i2c | 0x40 | supply pmic.aldo1; echo reference: inputs 3 hear codec |
 | touch | ft3168 | i2c | 0x38 | reset gpio9, active low |
 | amp | ns4150b |  | after codec | enable `speaker` |

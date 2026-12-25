@@ -134,7 +134,7 @@ Pins with more than one use, by the class of `scripts/pinshare.py` that explains
 | --- | --- | --- | --- | --- |
 | pmic | axp2101 | i2c | 0x34 |  |
 | io | tca9554 | i2c | 0x20 |  |
-| codec | es8311 | i2c | 0x18 |  |
+| codec | es8311 | i2c | 0x18 | supply pmic.aldo1 |
 | rtc | pcf85063a | i2c | 0x51 |  |
 | imu | qmi8658 | i2c | 0x6b |  |
 | amp | ns4150b |  | after codec | enable `speaker` |
