@@ -746,6 +746,23 @@ mod tests {
         assert_eq!(bus.tick(64), u32::from(!bus.dtime.lazy()));
         bus.read32(0x6001_6010).unwrap();
         assert_eq!(bus.dtime.pending(), 0, "an access delivers what was collected");
+    /// TX_STOP in a high level with IDLE_OUT_EN: the output goes to its idle level then, not with
+    /// the next transmission, whose receiver would take it for the first edge.
+    #[test]
+    fn a_stopped_rmt_output_goes_idle_at_once() {
+        let mut bus = SocBus::new(4 << 20, [0; 6]);
+        bus.write32(0x6001_6400, 0x7fff | 1 << 15 | 0x7fff << 16 | 1 << 31).unwrap();
+        let conf = 1 << 6 | 1 << 8 | 1 << 16 | 1 << 3;
+        bus.write32(0x6001_6010, conf | 1).unwrap();
+        bus.tick(64);
+        let level = |bus: &SocBus| esp_periph::fabric::PadDevice::level(&bus.periph.rmt.rmt, 0);
+        assert!(level(&bus));
+        bus.write32(0x6001_6010, conf | 1 << 7).unwrap();
+        bus.tick(64);
+        bus.read32(0x6001_6010).unwrap();
+        assert!(!level(&bus));
+    }
+
     }
 
     /// esp-idf's i2s_ll_tx_update / i2s_ll_rx_update set TX_CONF/RX_CONF.UPDATE (bit 8) and spin

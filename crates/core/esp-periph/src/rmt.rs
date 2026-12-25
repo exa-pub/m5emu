@@ -41,6 +41,8 @@ pub struct Receiver {
     pub on: bool,
     /// a reception is under way
     pub busy: bool,
+    /// a reception has ended; the next begins when RX_EN is set anew
+    ended: bool,
     /// the level behind the filter and since when, the pad's and since when
     level: bool, since: u64, raw: bool, raw_at: u64,
     half: Option<(bool, u32)>,
@@ -49,7 +51,7 @@ pub struct Receiver {
 }
 impl Receiver {
     pub fn reset_pointer(&mut self) { self.written = 0; self.since_limit = 0; }
-    pub fn enable(&mut self, on: bool) { if on != self.on { self.on = on; self.busy = false; self.half = None; self.level = self.raw; } }
+    pub fn enable(&mut self, on: bool) { if on != self.on { self.on = on; self.busy = false; self.ended = false; self.half = None; self.level = self.raw; } }
     /// The pad went to `level` at bus cycle `at`.
     pub fn edge(&mut self, level: bool, at: u64, c: &RxConfig, out: &mut Vec<RxEvent>) {
         self.settle(at, c, out);
@@ -72,7 +74,10 @@ impl Receiver {
         if self.busy && end <= now && (self.raw == self.level || self.raw_at >= end) {
             let (first, last) = (self.half.take(), (self.level, 0));
             self.word(first.unwrap_or(last), if first.is_some() { last } else { (false, 0) }, c, out);
-            self.busy = false;
+            // "stops receiving data, returns to idle state" (C6 TRM 37.3.5.1); that a further edge does
+            // not start it again is what esp-hal's test rmt_loopback_end_marker_field2 shows, where a
+            // pulse follows the end before the driver clears RX_EN (4ea7589f, hil-test/src/bin/rmt.rs#L938)
+            (self.busy, self.ended) = (false, true);
             out.push(RxEvent::End);
         }
         if self.raw != self.level && self.raw_at + self.hold(c) <= now {
@@ -80,7 +85,7 @@ impl Receiver {
                 let half = (self.level, ((self.raw_at - self.since) / c.unit.max(1)).clamp(1, 0x7fff) as u32);
                 match self.half.take() { None => self.half = Some(half), Some(first) => self.word(first, half, c, out) }
             }
-            self.busy = true;
+            self.busy = !self.ended;
             self.level = self.raw;
             self.since = self.raw_at;
         }
@@ -187,7 +192,7 @@ pub struct Rmt {
     pub rx: [Receiver; 4],
     /// RX_LIM and the carrier removal thresholds, CONF0 and CONF1 of the receivers
     rx_regs: [[u32; 4]; 4],
-    /// the memory block of receiver 0: 4 on the S3, 2 on the C3
+    /// the memory block of receiver 0, half of all: 4 on the S3, 2 on the C3
     rx_block: usize,
     /// bus cycles so far, the edges of the outputs followed
     now: u64, followed: u8, edges: Vec<Edge>,
@@ -197,11 +202,12 @@ pub struct Rmt {
     clock_hz: Option<f64>,
 }
 impl Rmt {
-    pub fn new(cpu_hz: u64) -> Self { Rmt { running: 0, cpu_hz, rx: Default::default(), rx_regs: [[0x3110_ff02, 0x01e8, 0, 0x80]; 4], rx_block: 4, now: 0, followed: 0, edges: Vec::new(), dma_rx: (Vec::new(), false), tx_sim: 0, clock_hz: None, ch: Default::default(), mem: [0; RMT_MEM_WORDS * 8], int_raw: 0, int_ena: 0, sys_conf: 0, ram: RegRam::new(), done: Vec::new(), tx_count: 0 } }
+    pub fn new(cpu_hz: u64) -> Self { Rmt { running: 0, cpu_hz, rx: Default::default(), rx_regs: [[0x317f_ff02, 0x01e8, 0, 0x80]; 4], rx_block: 4, now: 0, followed: 0, edges: Vec::new(), dma_rx: (Vec::new(), false), tx_sim: 0, clock_hz: None, ch: Default::default(), mem: [0; RMT_MEM_WORDS * 8], int_raw: 0, int_ena: 0, sys_conf: 0, ram: RegRam::new(), done: Vec::new(), tx_count: 0 } }
     /// With the receivers' memory from block `rx_block` on.
     pub fn with_rx_block(mut self, rx_block: usize) -> Self { self.rx_block = rx_block; self }
-    /// A transmitter runs, or a receiver is on.
-    pub fn is_running(&self) -> bool { self.running != 0 || self.rx.iter().any(|r| r.on) }
+    /// The unit needs its clock: a transmitter runs, an output has yet to change (the idle level
+    /// after a stop, a carrier that goes on), or a receiver is on.
+    pub fn is_running(&self) -> bool { self.running != 0 || self.ch.iter().any(|c| !c.plan.is_empty() || c.chop.is_some()) || self.rx.iter().any(|r| r.on) }
     /// The chip's clock block gives the unit `source_hz` over `num` + 1 + `a` / `b`. (A source that
     /// is off is not modelled: the unit then goes on as it was.)
     pub fn set_group_clock(&mut self, source_hz: u64, num: u32, a: u32, b: u32) { if source_hz != 0 { self.clock_hz = Some(source_hz as f64 / divisor(num, a, b)); } }
@@ -220,14 +226,14 @@ impl Rmt {
         self.cpu_hz as f64 / hz
     }
     fn channel_cycles(&self, conf: u32, shift: u32) -> u64 { (self.clock_cycles() * match conf >> shift & 0xff { 0 => 256.0, d => f64::from(d) }).round().max(1.0) as u64 }
-    fn rx_config(&self, n: usize) -> RxConfig {
+    pub(crate) fn rx_config(&self, n: usize) -> RxConfig {
         let [conf0, conf1, limit, carrier] = self.rx_regs[n];
         let clock = self.clock_cycles();
         RxConfig { unit: self.channel_cycles(conf0, 0), idle: (conf0 >> 8 & 0x7fff) as u64,
                    filter: if conf1 & 1 << 4 != 0 { ((conf1 >> 5 & 0xff) as f64 * clock) as u64 } else { 0 },
                    carrier_gap: if conf0 & 1 << 28 != 0 { ((carrier & 0xffff) as f64 + 1.0) as u64 * self.channel_cycles(conf0, 0) } else { 0 },
                    // through the DMA the memory never fills
-                   span: if n == 3 && conf0 & 1 << 23 != 0 { usize::MAX } else { ((conf0 >> 24 & 0xf).max(1) as usize * RMT_MEM_WORDS).min(RMT_MEM_WORDS * (8 - self.rx_block - n)) }, wrap: conf1 & 1 << 13 != 0, limit: limit & 0x1ff }
+                   span: if n == 3 && conf0 & 1 << 23 != 0 { usize::MAX } else { ((conf0 >> 24 & 0xf).max(1) as usize * RMT_MEM_WORDS).min(RMT_MEM_WORDS * (self.rx_block - n)) }, wrap: conf1 & 1 << 13 != 0, limit: limit & 0x1ff }
     }
     /// The words the DMA can bring to transmitter 3 now, when it takes its symbols from it.
     pub fn dma_room(&self) -> Option<usize> {
@@ -243,7 +249,7 @@ impl Rmt {
         now.running = true; now.rd = 0; now.mem_empty = false; now.end_pending = false; now.since_thr = 0; now.acc_cycles = 0; now.bits.clear(); now.loop_count = 0; now.plan.clear();
         self.running |= 1 << n;
     }
-    fn rx_events(&mut self, n: usize, events: Vec<RxEvent>) {
+    pub(crate) fn rx_events(&mut self, n: usize, events: Vec<RxEvent>) {
         let base = (self.rx_block + n) * RMT_MEM_WORDS;
         if n == 3 && self.rx_regs[n][0] & 1 << 23 != 0 {
             for e in &events { match e { RxEvent::Word(_, w) => self.dma_rx.0.push(*w), RxEvent::End => { self.dma_rx.1 = true; self.int_raw |= 1 << 19; } _ => {} } }

@@ -195,12 +195,16 @@ impl Rmt {
             0x800..=0xffc => self.mem[((off - 0x800) / 4) as usize],
             // STATUS: where a receiver writes (MEM_WADDR_EX 9:0), full (28), and the item a
             // transmitter reads next (MEM_RADDR_EX 21:12), which after the end is one past the item
-            // with the end marker (`esp_periph::rmt::RmtTxCh::read_offset`)
+            // with the end marker (`esp_periph::rmt::RmtTxCh::read_offset`), and STATE (26:24):
+            // "0: idle, 1: send, 2: read memory, 3: receive, 4: wait" (ESP-IDF bd705822,
+            // soc/esp32/register/soc/rmt_reg.h#L1029-L1031). Reading memory takes no time here; a
+            // receiver that waits for its first edge reads idle, a guess
             0x060..=0x07c => {
                 let n = ((off - 0x60) / 4) as usize;
                 let c = self.rx_config(n);
                 (n * 64 + self.rx[n].offset(&c)) as u32 | u32::from(self.rx[n].on && self.rx[n].written >= c.span) << 28
                     | ((n * 64 + self.ch[n].read % c.span.max(1)) as u32) << 12
+                    | if self.ch[n].running { 1 << 24 } else if self.rx[n].busy { 3 << 24 } else { 0 }
             }
             0x020..=0x05c | 0x0b0..=0x0cc | 0x0d0..=0x0ec => self.regs.read(off),      // CONF0 / CONF1, CARRIER_DUTY, TX_LIM: kept and used
             _ => self.regs.fallback_read(off),
@@ -323,5 +327,21 @@ mod tests {
         r.write(0x24, r.read(0x24) & !CONF1_MEM_RD_RST);
         r.tick(100);
         assert!(!r.active() && !r.irq() && r.transmissions == 1);
+    }
+
+    /// The chip has no TX_STOP: esp-hal ends a loop with end markers all over the channel's memory
+    /// and waits for STATUS.STATE to be idle (4ea7589f, src/rmt.rs#L3093-L3108).
+    #[test]
+    fn the_state_field_is_send_until_the_last_item_is_out() {
+        let mut r = Rmt::new();
+        r.write(0x20, 1 | (1 << 24));
+        r.write(0x800, item(true, 10, false, 10));
+        r.write(0x24, CONF1_TX_START | CONF1_TX_CONTI | CONF1_REF_ALWAYS_ON);
+        r.tick(45);
+        r.write(0x24, r.read(0x24) & !CONF1_TX_CONTI);
+        r.write(0x800, 0);
+        assert_eq!(r.read(0x60) >> 24 & 7, 1);
+        r.tick(20);
+        assert_eq!(r.read(0x60) >> 24 & 7, 0);
     }
 }
