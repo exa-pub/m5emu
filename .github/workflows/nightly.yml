@@ -7,6 +7,7 @@
 #   simd      esp-nn's and esp-dsp's own tests of their vector code (scripts/simd-libs.sh)
 #   drivers   the chip models against their vendors' drivers (tests/driver-oracle/README.md)
 #   idf-tests ESP-IDF's own on-target tests, which pass on real chips (scripts/idf-tests.py)
+#   esp-hal-tests  esp-hal's own on-target tests: Rust firmware (scripts/esp-hal-tests.py)
 name: Nightly
 
 on:
@@ -201,3 +202,42 @@ jobs:
         with:
           name: idf-tests-${{ matrix.target }}
           path: target/idf-tests
+
+  esp-hal-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        chip: [esp32, esp32s3, esp32c3, esp32c5, esp32c6, esp32p4, esp32s31]
+    env:
+      M5EMU_ROM: ${{ github.workspace }}/rom
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Rust toolchain
+        run: rustup toolchain install stable --profile minimal && rustup default stable
+
+      - name: Mask ROMs
+        run: sh scripts/fetch-rom.sh rom
+
+      - name: Built tests
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: target/esp-hal-tests-cache
+          key: esp-hal-tests-${{ matrix.chip }}-${{ hashFiles('scripts/esp-hal-tests.py', 'scripts/esp-hal-tests/Dockerfile', 'scripts/esp-hal-tests/*.lock') }}
+
+      - name: Build
+        run: cargo build --release --locked -p m5emu
+
+      - name: esp-hal's tests
+        run: python3 scripts/esp-hal-tests.py ${{ matrix.chip }} -j 4
+
+      - name: Logs of a failure
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: esp-hal-tests-${{ matrix.chip }}
+          path: target/esp-hal-tests
