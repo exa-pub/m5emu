@@ -24,6 +24,7 @@ impl Soc for C5 {
     const BOOTLOADER_OFFSET: usize = 0x2000;
     /// Wafer v1.x, the production silicon; `esp32c5_rev0_rom.elf` is the engineering sample's.
     const ROM_ELF: &'static str = "esp32c5_rev100_rom.elf";
+    const DEBUG_MODE_REGS: &'static [u32] = &[0x600c_2074];
     const CPU_HZ: u64 = periph::CPU_HZ;
     const CORES: usize = 1;
     fn core_state(bus: &SocBus, _core: usize) -> CoreState { if bus.periph.pmu.asleep { CoreState::Held } else { CoreState::Running } }

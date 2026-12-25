@@ -26,6 +26,7 @@ impl Soc for S31 {
     /// The second-stage bootloader sits at 0x2000, as on the P4 (the xiaozhi images have it there).
     const BOOTLOADER_OFFSET: usize = 0x2000;
     const ROM_ELF: &'static str = "esp32s31_rev0_rom.elf";
+    const DEBUG_MODE_REGS: &'static [u32] = &[0x2d00_2064, 0x2d00_20ec];
     const CPU_HZ: u64 = periph::CPU_HZ;
     const CORES: usize = 2;
     const IDLE_CHUNK: u64 = 64;

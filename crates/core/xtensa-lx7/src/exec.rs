@@ -9,6 +9,10 @@ pub use emu_core::Trap;
 #[inline(always)]
 fn bit(w: u32) -> u32 { 1 << (w & (NUM_WINDOWS - 1)) }
 
+/// The debug module's register DCRSET on the external register bus
+/// (https://github.com/espressif/esp-idf/blob/v5.5/components/xtensa/include/xtensa/xdm-regs.h#L83).
+const XDM_OCD_DCR_SET: u32 = 0x10_200c;
+
 impl Cpu {
     /// Rotate the register window by `n` frames (may be negative).
     #[inline(always)]
@@ -533,6 +537,7 @@ pub(crate) fn exec_insn<B: Bus>(cpu: &mut Cpu, bus: &mut B, i: &Insn) -> Result<
         // ------------------------------------------------------------ control
         Ill | IllN => return Err(cpu.raise(exc::ILLEGAL)),
         Nop | NopN | Isync | Rsync | Esync | Dsync | Excw | Memw | Extw => {}
+        Break | BreakN if cpu.debugger => { cpu.pc = pc; return Err(Trap::Debug(pc)); }
         Break | BreakN => return Err(cpu.raise_debug(1 << 3)),
         Syscall => return Err(cpu.raise(exc::SYSCALL)),
         Simcall => { cpu.pc = next; return Err(Trap::Simcall); }
@@ -750,7 +755,8 @@ pub(crate) fn exec_insn<B: Bus>(cpu: &mut Cpu, bus: &mut B, i: &Insn) -> Result<
         Rur | Wur if crate::pie::owns_user_register(immu) && cpu.cpenable & (1 << 3) == 0 => return Err(cpu.raise(exc::COPROCESSOR0_DISABLED + 3)),
         Rur => { if immu == 232 || immu == 233 { cp0!(); } let v = match cpu.read_ur(immu) { Some(v) => v, None => return Err(cpu.raise(exc::ILLEGAL)) }; set!(r, v); }
         Wur => { if immu == 232 || immu == 233 { cp0!(); } let v = ar!(t); if cpu.write_ur(immu, v).is_none() { return Err(cpu.raise(exc::ILLEGAL)); } }
-        Rer => set!(t, 0),
+        // the debug module's DCRSET, whose bit 0 (EnableOCD) an attached debugger holds set
+        Rer => { let v = u32::from(cpu.debugger && ar!(s) == XDM_OCD_DCR_SET); set!(t, v); }
         Wer => {}
 
         // ------------------------------------------------------------ booleans

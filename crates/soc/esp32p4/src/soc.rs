@@ -36,6 +36,7 @@ impl<const V3: bool> Soc for P4Chip<V3> {
     const BOOTLOADER_OFFSET: usize = 0x2000;
     /// Silicon before v3 (v0.x, v1.x): `esp32p4_rev0_rom.elf`; v3: `esp32p4_rev300_rom.elf`.
     const ROM_ELF: &'static str = if V3 { "esp32p4_rev300_rom.elf" } else { "esp32p4_rev0_rom.elf" };
+    const DEBUG_MODE_REGS: &'static [u32] = &[0x3ff0_6074, 0x3ff0_60f4];
     /// Counted at 360 MHz for both (v3 runs at 400 MHz: a known discrepancy).
     const CPU_HZ: u64 = periph::CPU_HZ;
     const CORES: usize = 2;

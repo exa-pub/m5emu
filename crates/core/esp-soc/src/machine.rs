@@ -164,6 +164,9 @@ pub struct Machine<S: Soc> {
     pub observers: Vec<Box<dyn Observer<S>>>,
     #[snap(skip)]
     probes: Wants,
+    /// the debugger on the chip's cores, which answers their semihosting calls (`attach_debugger`)
+    #[snap(skip)]
+    debugger: Option<crate::semihost::Semihost>,
     prev_irq: Vec<u32>,
     pub exceptions: u64,
     pub interrupts: u64,
@@ -267,7 +270,7 @@ impl<S: Soc> Machine<S> {
             bb_max: std::env::var("ESP32SIM_BB").ok().and_then(|v| v.parse().ok()).unwrap_or(BB_DEFAULT).min(4096), bb_stats: [0; 8], pause_at: u64::MAX, resume_count: 0,
             bus, symbols: BTreeMap::new(),
             dbg: Debug { stop_on_unimplemented: true, stop_after_exceptions: u64::MAX },
-            observers: Vec::new(), probes: Wants::NONE, prev_irq: vec![0; S::CORES],
+            observers: Vec::new(), probes: Wants::NONE, debugger: None, prev_irq: vec![0; S::CORES],
             exceptions: 0, interrupts: 0, irq_hist: vec![[0; 32]; S::CORES],
             script: Script { events: Vec::new(), pos: 0, log: true, knob_next: 0, uart0_seen: Vec::new(), wait_mark: None, ended: false }, max_cycles: u64::MAX,
             ambient: Default::default(), ambient_phase: 0, ambient_missing: Vec::new(),
@@ -458,6 +461,7 @@ impl<S: Soc> Machine<S> {
         // boot's app left in `heap_tlsf_table_ptr` would otherwise point into its old heap)
         for (addr, data) in &self.rom_ram_init { let _ = self.bus.load_bytes(*addr, data); }
         for (i, c) in self.cores.iter_mut().enumerate() { S::reset_core(c, i); if i > 0 { self.core_held[i] = true; } }
+        if self.debugger.is_some() { self.bus.misc().debug_mode = S::DEBUG_MODE_REGS; }
         self.reboots += 1;
         self.model_ready_at.fill(self.bus.cycles());
         if let Some(model) = &mut self.cost {
@@ -637,10 +641,32 @@ impl<S: Soc> Machine<S> {
             Some(Trap::Exception(_)) => { self.exceptions += 1; }
             Some(Trap::Interrupt(irq)) => { self.interrupts += 1; self.irq_hist[core][(irq & 31) as usize] += 1; }
             Some(Trap::Unimplemented(p, raw)) => { if self.dbg.stop_on_unimplemented { return Some(Stop::Unimplemented(p, raw)); } }
+            Some(Trap::Debug(p)) => return self.debug_halt(core, p),
             Some(Trap::Simcall) => return Some(Stop::Simcall(pc)),
             Some(Trap::Ebreak(p)) => { self.exceptions += 1; if !self.cores[core].has_trap_handler() { return Some(Stop::Ebreak(p)); } }
         }
         None
+    }
+
+    /// A core halted at a breakpoint: a semihosting request is answered and the core goes on, any
+    /// other breakpoint ends the run.
+    #[cold]
+    fn debug_halt(&mut self, core: usize, pc: u32) -> Option<Stop> {
+        let cpu = &mut self.cores[core];
+        let (Some(host), Some((op, param))) = (&mut self.debugger, cpu.semihosting_request(&mut self.bus)) else { return Some(Stop::Debug(pc)); };
+        match host.call(&mut self.bus, op, param) {
+            crate::semihost::Answer::Return(v) => { cpu.semihosting_return(v); None }
+            crate::semihost::Answer::Exit(status) => Some(Stop::Exit(status)),
+        }
+    }
+
+    /// Put a debugger on every core, as a probe on JTAG is: breakpoints halt instead of raising an
+    /// exception, firmware that asks whether one is there is told so, and semihosting calls get
+    /// `cmdline` and a console.
+    pub fn attach_debugger(&mut self, cmdline: &str) {
+        self.debugger = Some(crate::semihost::Semihost { cmdline: cmdline.into() });
+        for c in &mut self.cores { c.attach_debugger(); }
+        self.bus.misc().debug_mode = S::DEBUG_MODE_REGS;
     }
 
     /// Observe sleeping PCs without advancing their instruction or device clocks.

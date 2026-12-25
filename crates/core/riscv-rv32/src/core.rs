@@ -56,6 +56,16 @@ impl emu_core::Core for Cpu {
     fn dump(&self, core: usize, sym: &dyn Fn(u32) -> String) -> String {
         format!("core{}: pc={:#010x} {}  mtvec={:#010x} mcause={:#010x} mepc={:#010x} mstatus={:#010x} insns={}\n", core, self.pc, sym(self.pc), self.mtvec, self.mcause, self.mepc, self.mstatus, self.insn_count)
     }
+    fn attach_debugger(&mut self) { self.debugger = true; }
+    /// `slli x0, x0, 0x1f; ebreak; srai x0, x0, 7`, all uncompressed, with the operation in a0 and
+    /// the parameter in a1
+    /// (https://github.com/riscv-non-isa/riscv-semihosting/blob/1.0/riscv-semihosting.adoc).
+    fn semihosting_request<B: emu_core::Bus>(&self, bus: &mut B) -> Option<(u32, u32)> {
+        let mut word = |at: u32| bus.fetch(at).map(u32::from_le_bytes).ok();
+        let framed = word(self.pc.wrapping_sub(4)) == Some(0x01f0_1013) && word(self.pc) == Some(0x0010_0073) && word(self.pc.wrapping_add(4)) == Some(0x4070_5013);
+        framed.then_some((self.x[10], self.x[11]))
+    }
+    fn semihosting_return(&mut self, result: u32) { self.x[10] = result; self.pc = self.pc.wrapping_add(4); }
     fn has_trap_handler(&self) -> bool { self.mtvec != 0 }
     fn probe_args<B: emu_core::Bus>(&self, _bus: &mut B) -> String { format!("a0={:#x} a1={:#x} a2={:#x}", self.x[10], self.x[11], self.x[12]) }
     fn return_address<B: emu_core::Bus>(&self, _bus: &mut B) -> u32 { self.x[1] }
@@ -74,6 +84,25 @@ mod tests {
         let (used, trap) = cpu.run(&mut ram, 4);
         assert_eq!((used, trap), (4, None)); assert_eq!(cpu.x[1], 5); assert_eq!(Core::pc(&cpu), 0x4038_0004);
         let mut r = Vec::new(); cpu.regs(&mut r); assert_eq!(r[0], ("ra", 5));
+    }
+
+    /// A debugger halts the core at `ebreak` without an exception, and only the framed one is a
+    /// semihosting request.
+    #[test]
+    fn a_debugger_halts_ebreak_and_answers_semihosting() {
+        let base = 0x4038_0000;
+        let mut ram = FlatRam::new(base, 64);
+        for (i, w) in [0x01f0_1013u32, 0x0010_0073, 0x4070_5013, 0x0010_0073].iter().enumerate() { ram.mem[4 * i..4 * i + 4].copy_from_slice(&w.to_le_bytes()); }
+        let mut cpu = crate::Cpu::new(); cpu.pc = base; cpu.mtvec = 0x4038_0020;
+        Core::attach_debugger(&mut cpu);
+        cpu.reset(); cpu.pc = base; cpu.x[10] = 0x15; cpu.x[11] = 0x1234;
+        let (_, trap) = cpu.run(&mut ram, 8);
+        assert_eq!((trap, cpu.pc, cpu.mcause), (Some(Trap::Debug(base + 4)), base + 4, 0));
+        assert_eq!(cpu.semihosting_request(&mut ram), Some((0x15, 0x1234)));
+        cpu.semihosting_return(7);
+        assert_eq!((cpu.pc, cpu.x[10]), (base + 8, 7));
+        let (_, trap) = cpu.run(&mut ram, 8);
+        assert_eq!((trap, cpu.semihosting_request(&mut ram)), (Some(Trap::Debug(base + 12)), None), "a bare ebreak is none");
     }
 
     #[test]

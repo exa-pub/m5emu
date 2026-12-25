@@ -122,6 +122,9 @@ options:
   --version             print the version and exit
   --dump-regs           print the CPU registers of both cores at exit
   --disasm ADDR[,N]     disassemble N instructions at ADDR when the run ends (with --seconds 0: right after loading)
+  --debugger CMDLINE    a debugger on the chip's cores that serves semihosting, as probe-rs and OpenOCD do: the
+                        guest reads CMDLINE, prints to stderr and ends the run (`semihosting exit STATUS` in
+                        the log); any other breakpoint stops the run (scripts/esp-hal-tests.py)
   --profile-jit         where the host time goes, by phase of the run loop and by guest op (a build with the
                         `profile` feature)
 
@@ -194,6 +197,7 @@ struct Options {
     /// the consoles printed, a mask as `Machine::console.mask`
     console: Option<u32>,
     profile_jit: bool,
+    debugger: Option<String>,
     script: Option<String>,
     screenshot: Option<String>,
     speaker_wav: Option<String>,
@@ -306,6 +310,7 @@ fn parse_args() -> Result<Options, String> {
             }
             // a development build only (feature `profile`): see src/profile.rs
             "--profile-jit" => o.profile_jit = true,
+            "--debugger" => o.debugger = Some(value("--debugger")?),
             "--timing" => o.ideal_timing = match value("--timing")?.as_str() { "realistic" => false, "ideal" => true, other => return Err(format!("--timing is realistic or ideal, not {other}")) },
             "--script" => o.script = Some(value("--script")?),
             "--screenshot" => o.screenshot = Some(value("--screenshot")?),
@@ -465,6 +470,7 @@ fn drive<C: Chip>(m: &mut Machine<C>, o: &Options, boot: &mut Boot, limit: u64, 
                 }
                 Stop::Halted | Stop::MaxInsns => {}
                 Stop::Unimplemented(pc, raw) => { m.host_log(format!("instruction {raw:#08x} at {pc:#010x} ({}) is not implemented: stopped; reset to restart", m.sym(pc))); m.host.paused = true; }
+                Stop::Exit(status) => { m.host_log(format!("semihosting exit {status}")); m.host.paused = true; }
                 other => { let regs = m.dump_regs(); m.host_log(format!("stopped: {other:?}\n{regs}")); m.host.paused = true; }
             }
         } else if !m.host.paused {
@@ -613,6 +619,7 @@ fn run_on<C: Chip>(mut o: Options, device: board_kit::Device) -> Result<(), Stri
     m.host_log(format!("world: seed {}, epoch {} ({} ms){}", clock.seed, clock.epoch_ms / 1000, clock.epoch_ms,
                        if o.replay.is_some() { ", replaying the host's network" } else if o.record.is_some() { ", recording the host's network" } else { "" }));
     m.set_world(&clock);
+    if let Some(cmdline) = &o.debugger { m.attach_debugger(cmdline); }
     // a board without a clock chip says so; nothing to set then
     let _ = board_command(&mut m, format!("{{\"t\":\"rtc\",\"unix\":{}}}", clock.epoch_ms / 1000));
     if (o.record.is_some() || o.replay.is_some()) && (o.wifi.is_none() || !o.internet) { return Err("--record and --replay need the access point and its way to the host's network".into()); }

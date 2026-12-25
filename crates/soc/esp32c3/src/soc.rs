@@ -16,6 +16,7 @@ impl Soc for C3 {
     type Bus = SocBus;
     const NAME: &'static str = "esp32c3";
     const ROM_ELF: &'static str = "esp32c3_rev3_rom.elf";
+    const DEBUG_MODE_REGS: &'static [u32] = &[0x600c_e098];
     const CPU_HZ: u64 = periph::CPU_HZ;
     const CORES: usize = 1;
     fn core_state(bus: &SocBus, _core: usize) -> CoreState { if bus.periph.sleep.asleep { CoreState::Held } else { CoreState::Running } }

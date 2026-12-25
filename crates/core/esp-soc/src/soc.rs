@@ -17,6 +17,11 @@ pub enum Stop {
     Simcall(u32),
     /// `ebreak` with no handler installed — a panic or an assert in a RISC-V guest
     Ebreak(u32),
+    /// a breakpoint with a debugger attached (`Machine::attach_debugger`) that is no semihosting
+    /// request: the core stands halted at it
+    Debug(u32),
+    /// the guest ended the run by semihosting (SYS_EXIT) with this status
+    Exit(i32),
     /// `--watch`: a word changed value (addr, old, new)
     Watch(u32, u32, u32),
     Exceptions(u64),
@@ -48,6 +53,10 @@ pub trait Soc: 'static {
     const BOOTLOADER_OFFSET: usize = 0;
     /// The mask ROM ELF's file name in espressif/esp-rom-elfs.
     const ROM_ELF: &'static str;
+    /// CORE_n_DEBUG_MODE of each RISC-V core, where firmware sees whether a debugger is attached (bit 1,
+    /// DEBUG_MODULE_ACTIVE), in the SoC's assist_debug_reg.h or bus_monitor_reg.h
+    /// (https://github.com/espressif/esp-idf/blob/v5.5/components/soc/esp32c6/register/soc/assist_debug_reg.h#L735-L749).
+    const DEBUG_MODE_REGS: &'static [u32] = &[];
     const CPU_HZ: u64;
     const CORES: usize;
     /// How far time jumps when every core sleeps (at most; deadlines and limits cut it).
