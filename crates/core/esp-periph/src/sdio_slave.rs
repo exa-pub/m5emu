@@ -237,8 +237,10 @@ pub struct SdioSlave {
     /// receive: the descriptor the DMA fills next, and the last one it filled
     rx_cur: Option<u32>,
     rx_last: Option<u32>,
-    /// RESTART came while the DMA had run off the end of its list: look at the last descriptor's
-    /// next pointer again
+    /// RESTART came while the DMA had run off the end of its list: `service` looks at the last
+    /// descriptor's next pointer again, before the CPU goes on. ESP-IDF's driver may take that
+    /// descriptor back and append it anew right after, which clears the pointer
+    /// ([sdio_slave_hal_load_buf](https://github.com/espressif/esp-idf/blob/bd705822bf0032c862422c999a8ef7d89bdff617/components/esp_hal_sd/sdio_slave_hal.c#L656-L680)).
     rx_resume: bool,
     /// send: descriptors loaded into the bus FIFO with the byte count up to their end
     sent: VecDeque<(u32, u64, bool)>,
@@ -268,7 +270,7 @@ impl SdioSlave {
     /// Whether `pump` has work.
     pub fn busy(&self) -> bool {
         let b = self.link.lock().unwrap();
-        (!b.to_slave.is_empty() && (self.rx_cur.is_some() || self.rx_resume)) || self.sent.front().is_some_and(|s| s.1 <= b.host_read)
+        self.rx_resume || (!b.to_slave.is_empty() && self.rx_cur.is_some()) || self.sent.front().is_some_and(|s| s.1 <= b.host_read)
     }
 
     /// Move data between the bus and memory: packets the host wrote into loaded receive buffers,
@@ -377,7 +379,8 @@ impl SdioSlave {
         self.loaded = false;
     }
 
-    /// Whether `service` has work: a send link was started, or `pump` has data to move.
+    /// Whether `service` has work: a send link was started, or `pump` has a restart to act on or
+    /// data to move.
     pub fn needs_service(&self) -> bool { self.send_start || self.busy() }
 
     /// Run what register writes started and move data, with memory. True if an interrupt may
@@ -419,7 +422,7 @@ impl Device for SdioSlave {
                     S_TX_LINK => {
                         if v & LINK_START != 0 { self.rx_cur = Some(self.s(S_TX_LINK_ADDR)); }
                         if v & LINK_RESTART != 0 && self.rx_cur.is_none() { self.rx_resume = true; }
-                        if v & LINK_STOP != 0 { self.rx_cur = None; }
+                        if v & LINK_STOP != 0 { self.rx_cur = None; self.rx_resume = false; }
                     }
                     S_RX_LINK => { if v & LINK_START != 0 { self.send_start = true; } if v & LINK_STOP != 0 { self.send_start = false; } }
                     S_INTVEC_TOHOST => self.link.lock().unwrap().host_int_raw |= v & 0xff,
@@ -521,6 +524,40 @@ mod tests {
         // the host interrupts the slave through CONF_W7
         cmd52(&mut host, true, 1, H_CONF_W7, 0b100);
         assert_eq!(slave.read(SLC + S_INT_RAW) & 0xff, 0b100);
+    }
+
+    /// ESP-IDF's `sdio_slave_hal_load_buf` with two buffers in turn: each is hung behind the
+    /// other, which is out of the DMA's hands and will soon be appended itself.
+    #[test]
+    fn a_receive_restart_takes_the_next_descriptor_at_once() {
+        let l = link();
+        let mut host = HostCard::new(l.clone());
+        let mut slave = SdioSlave::new(l.clone());
+        let mut m = Ram(vec![0; 0x2000]);
+        host.command(5, 0);
+        slave.write(0x4, 0b10);
+        cmd52(&mut host, true, 0, 0x02, 0b10);
+        let mut packet = |v: u8| { host.command(53, 1 << 31 | 1 << 28 | (CMD53_END - 64) << 9 | 64); host.write_data(&[v; 64]); };
+        desc(&mut m, 0x100, 1 << 31 | 64, 0x400, 0);
+        slave.write(SLC + S_TX_LINK_ADDR, 0x100);
+        slave.write(SLC + S_TX_LINK, LINK_START);
+        packet(1);
+        slave.service(&mut m);
+        // the second buffer behind the first, then the first behind the second: its next ends the list
+        desc(&mut m, 0x110, 1 << 31 | 64, 0x500, 0);
+        m.0[0x108..0x10c].copy_from_slice(&0x110u32.to_le_bytes());
+        slave.write(SLC + S_TX_LINK, LINK_RESTART);
+        if slave.needs_service() { slave.service(&mut m); }
+        desc(&mut m, 0x100, 1 << 31 | 64, 0x400, 0);
+        m.0[0x118..0x11c].copy_from_slice(&0x100u32.to_le_bytes());
+        slave.write(SLC + S_TX_LINK, LINK_RESTART);
+        if slave.needs_service() { slave.service(&mut m); }
+        packet(2);
+        slave.service(&mut m);
+        assert_eq!((m.0[0x400], m.0[0x500]), (1, 2));
+        packet(3);
+        slave.service(&mut m);
+        assert_eq!(m.0[0x400], 3);
     }
 
     /// A receive list of empty buffers that points at itself, in memory the DMA cannot write
