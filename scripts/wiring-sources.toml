@@ -3610,7 +3610,7 @@ names = ["esp32s3"]
 [[map]]
 source = "schematic"
 devices = ["esp32-s3-touch-amoled-1.75c"]
-url = "https://github.com/waveshareteam/ESP32-S3-Touch-AMOLED-1.75C/raw/main/hardware/schematic/ESP32-S3-Touch-AMOLED-1.75C-schematic.pdf"
+url = "https://raw.githubusercontent.com/waveshareteam/ESP32-S3-Touch-AMOLED-1.75C/f0b12a22a98ca6b8ace2abe03c7cca19a63aac77/hardware/schematic/ESP32-S3-Touch-AMOLED-1.75C-schematic.pdf"
 files = ["ESP32-S3-Touch-AMOLED-1.75C-schematic.pdf"]
 sha256 = "7bcc0a3a9dc02893741e1e555b203a17055b5cc9cce3b5c548e160e21683900d"
 names = ["esp32s3"]
@@ -3674,7 +3674,7 @@ names = ["esp32s3"]
 [[map]]
 source = "schematic"
 devices = ["esp32-s3-touch-lcd-4.3c"]
-url = "https://github.com/waveshareteam/ESP32-S3-Touch-LCD-4.3C/raw/main/hardware/schematics/ESP32-S3-Touch-LCD-4.3C-Schematics.pdf"
+url = "https://raw.githubusercontent.com/waveshareteam/ESP32-S3-Touch-LCD-4.3C/160b3f3cc3db8b1d493c22c9b914dd47ae598a07/hardware/schematics/ESP32-S3-Touch-LCD-4.3C-Schematics.pdf"
 files = ["ESP32-S3-Touch-LCD-4.3C-Schematics.pdf"]
 sha256 = "3085b206503ae36a3a2d66e5f5e09118656d9fde1328102b0997ca6a2f0a20b8"
 names = ["esp32s3"]
@@ -3690,7 +3690,7 @@ names = ["esp32s3"]
 [[map]]
 source = "schematic"
 devices = ["esp32-s3-touch-lcd-7c"]
-url = "https://github.com/waveshareteam/ESP32-S3-Touch-LCD-7C/raw/main/schematic/ESP32-S3-Touch-LCD-7C-schematic.pdf"
+url = "https://raw.githubusercontent.com/waveshareteam/ESP32-S3-Touch-LCD-7C/35e9b17620ee4fd210dd79791c4a0064bf23c89c/schematic/ESP32-S3-Touch-LCD-7C-schematic.pdf"
 files = ["ESP32-S3-Touch-LCD-7C-schematic.pdf"]
 sha256 = "a5caef3d99b952662e8e1cf57f5c90f429085507e0d595a8a6d1e1c3f0cd17fb"
 names = ["esp32s3"]
@@ -3746,7 +3746,7 @@ names = ["esp32c6"]
 [[map]]
 source = "schematic"
 devices = ["esp32-c5-touch-lcd-1.69"]
-url = "https://github.com/waveshareteam/ESP32-C5-Touch-LCD-1.69/raw/main/hardware/schematic/ESP32-C5-Touch-LCD-1.69.pdf"
+url = "https://raw.githubusercontent.com/waveshareteam/ESP32-C5-Touch-LCD-1.69/12c90a19e3d9ce6a35d932b6c4f7abe56ef4da47/hardware/schematic/ESP32-C5-Touch-LCD-1.69.pdf"
 files = ["ESP32-C5-Touch-LCD-1.69.pdf"]
 sha256 = "545a7d9773343b50b9a86588caa8eac937b83668c2e9c5777e132a4d842d5444"
 names = ["esp32c5"]
@@ -3754,7 +3754,7 @@ names = ["esp32c5"]
 [[map]]
 source = "schematic"
 devices = ["esp32-c5-touch-lcd-3.5"]
-url = "https://raw.githubusercontent.com/waveshareteam/ESP32-C5-Touch-LCD-3.5/main/hardware/schematic/ESP32-C5-Touch-LCD-3.5.pdf"
+url = "https://raw.githubusercontent.com/waveshareteam/ESP32-C5-Touch-LCD-3.5/ef03a84788c1157836f1e7fc29f5a24f16cf22ff/hardware/schematic/ESP32-C5-Touch-LCD-3.5.pdf"
 files = ["ESP32-C5-Touch-LCD-3.5.pdf"]
 sha256 = "b2140f11620022301fe3c92d5c003e6d6b9e1db9cb111cd54f892eeb7a840485"
 names = ["esp32c5"]
@@ -3826,7 +3826,7 @@ names = ["esp32s3"]
 [[map]]
 source = "schematic"
 devices = ["onju-voice"]
-url = "https://github.com/justLV/onju-voice/blob/master/images/Schematic.pdf"
+url = "https://raw.githubusercontent.com/justLV/onju-voice/307f689b746645b39f4b61909415a30135239119/images/Schematic.pdf"
 files = ["Schematic.pdf"]
 sha256 = "a4914327078e299736e89e4abd975ac527bb4a7db3884a5e96f4e703eb35aa7a"
 names = ["esp32s3"]
@@ -3842,7 +3842,7 @@ names = ["esp32s3"]
 [[map]]
 source = "schematic"
 devices = ["esp32-s3-box-3"]
-url = "https://github.com/espressif/esp-box/blob/master/hardware/SCH_ESP32-S3-BOX-3_V1.0/SCH_ESP32-S3-BOX-3-MB_V1.1_20230808.pdf"
+url = "https://raw.githubusercontent.com/espressif/esp-box/65f998bbc83e3e79e2ced2fc15758d4684d71c3b/hardware/SCH_ESP32-S3-BOX-3_V1.0/SCH_ESP32-S3-BOX-3-MB_V1.1_20230808.pdf"
 files = ["SCH_ESP32-S3-BOX-3-MB_V1.1_20230808.pdf"]
 sha256 = "e7ba3f920b8396c97cab95a502182237b6389d337e058ba0f75fba39b2a3ec0d"
 names = ["esp32s3"]
