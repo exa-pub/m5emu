@@ -24,6 +24,8 @@ its LX6 configuration. The devices built on it are in the [catalog](../../../doc
 - Analog bus (ANA, the ROM's `rom_i2c_*`): registers keep what is written; unwritten ones read
   0, on host 1 FFh (what the block answered before); the APLL ends its calibration at once and its
   frequency follows the coefficients with a 40 MHz crystal, whether or not it is powered.
+- The mask ROM's download mode loses bytes by itself, as it looks at UART0 and UART1 in turn: here
+  about one sync request in nine gets through. That share was not compared with a chip.
 - A reset of the CPU alone keeps only the GPIOs, LEDC and MCPWM running, not every peripheral.
 - The CRC the RTC controller takes over RTC FAST memory before a deep sleep is taken to be CRC-32.
 - I2S: the transmit DMA takes a FIFO's worth (256 bytes) when the transmitter starts, so a
@@ -48,10 +50,9 @@ its LX6 configuration. The devices built on it are in the [catalog](../../../doc
   and [bredr.rs](src/btdm/bredr.rs). The world sends the device no SCAN_REQ, so it does not
   answer scans. Not modelled: Bluetooth Classic with the ESP32 as the master (inquiry, page, SSP,
   sniff, SCO).
-- Timing is an estimate, not a measurement: the cost of a cache miss is derived from the SPI clock
-  and read mode the firmware programs, and both CPUs share one cache model and wait for each
-  other's misses. Instruction fetch from flash is treated as always cached. `--timing ideal`
-  switches it off (one cycle per instruction, all memory equally fast).
+- Timing is an estimate as on the [S3](../esp32s3/README.md#known-discrepancies), and instruction
+  fetch from flash is treated as always cached. `--timing ideal` switches it off (one cycle per
+  instruction, all memory equally fast).
 
 ## Correctness
 

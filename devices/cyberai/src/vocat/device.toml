@@ -11,6 +11,7 @@ docs = ["https://github.com/78/xiaozhi-esp32/tree/main/main/boards/cyberai"]
 parts = ["battery", "imu", "touch", "speaker", "mic", "wifi"]
 panels = ["ST77916"]
 passive = ["MEMS microphones", "speaker amplifier (unnamed)", "speaking LED"]
+usb = [{ port = "usb", kind = "bridge", chip = "CH340" }]
 
 [common.chip]
 soc = "esp32s3"

@@ -11,6 +11,7 @@ use emu_core::{Bus, Core, CostModel, LifecycleFacts, LifecycleKind, MemoryAccess
 use std::collections::{BTreeMap, HashMap};
 
 mod modeled;
+mod port;
 mod stdout;
 mod web;
 
@@ -97,6 +98,11 @@ pub enum HostRequest {
     Flash { offset: Option<u32>, data: Vec<u8> },
     /// the board's supply went away or came back
     Power(bool),
+    /// the chip's EN went low (a reset button held, an auto-reset circuit): `switch_off`, then
+    /// time passes as without power until EN is high again and the chip starts as from power-on
+    Enable(bool),
+    /// a program opened a serial port of the board: a machine that waits for firmware runs instead
+    PortOpened,
 }
 
 /// Host-side state of a run driven from the web UI or the HTTP API.
@@ -112,6 +118,8 @@ pub struct Host {
     /// execution is suspended (paused or powered off): only `host_idle` runs
     pub paused: bool,
     pub powered: bool,
+    /// EN is low: the chip is held in reset
+    pub held: bool,
     /// page and API input recorded as it is applied, or played back instead of it (`--record`,
     /// `--replay`: boundary 2 of docs/world/README.md)
     pub input: Option<world::net::boundary::InputJournal>,
@@ -191,6 +199,9 @@ pub struct Machine<S: Soc> {
     /// that stops at a chip reset is not ended from the page.
     #[snap(skip)]
     pub web_restart: bool,
+    /// the board's USB serial ports as a computer drives them (`port.rs`)
+    #[snap(skip)]
+    ports: port::Ports,
     button_reset: bool,
     /// the cycle of the next look at the board's supply (`check_power`)
     power_at: u64,
@@ -265,7 +276,7 @@ const BB_DEFAULT: u64 = match option_env!("ESP32SIM_BB_BUILD") {
 impl<S: Soc> Machine<S> {
     pub fn new(mac: [u8; 6], bus: S::Bus) -> Self {
         Machine {
-            host: Host { powered: true, ..Default::default() }, web_restart: false, button_reset: false, mac, reboots: 0, stubs: HashMap::new(), stub_bloom: 0, probe_bloom: 0, stub_hits: 0, fn_probes: HashMap::new(),
+            host: Host { powered: true, ..Default::default() }, ports: Default::default(), web_restart: false, button_reset: false, mac, reboots: 0, stubs: HashMap::new(), stub_bloom: 0, probe_bloom: 0, stub_hits: 0, fn_probes: HashMap::new(),
             cores: (0..S::CORES).map(|i| S::new_core_with_bus(i, &bus)).collect(), core_held: (0..S::CORES).map(|i| i > 0).collect(), quantum: QUANTUM, run_steps: 0, vq_stats: [0; 4], vq_skip: 0, vq_penalty: 0, vq_max: std::env::var("ESP32SIM_VQ").ok().and_then(|v| v.parse().ok()).unwrap_or(VQ_DEFAULT),
             bb_max: std::env::var("ESP32SIM_BB").ok().and_then(|v| v.parse().ok()).unwrap_or(BB_DEFAULT).min(4096), bb_stats: [0; 8], pause_at: u64::MAX, resume_count: 0,
             bus, symbols: BTreeMap::new(),
@@ -447,7 +458,7 @@ impl<S: Soc> Machine<S> {
     }
 
     /// Cold boot from the mask ROM reset vector (needs ROM + flash image with bootloader).
-    pub fn boot_rom(&mut self) { S::reset_core(&mut self.cores[0], 0); }
+    pub fn boot_rom(&mut self) { self.latch_straps(); S::reset_core(&mut self.cores[0], 0); }
 
     /// Chip reset (software / watchdog): cores back to the reset vector, digital peripherals
     /// re-initialised; SRAM, RTC memories, efuses and the RTC-domain registers survive, as on
@@ -456,7 +467,9 @@ impl<S: Soc> Machine<S> {
         // where core 0 was when the reset took effect (the C6 ROM prints it as `Saved PC`)
         let pc = self.cores[0].pc();
         self.bus.note_pc(pc);
+        self.port_flush();
         let cause = self.bus.reboot(self.mac);
+        if cause == esp_periph::RST_POWERON { self.latch_straps(); } else { self.keep_straps(); }
         // the ROM's own variables start from their initial values again (a pointer the last
         // boot's app left in `heap_tlsf_table_ptr` would otherwise point into its old heap)
         for (addr, data) in &self.rom_ram_init { let _ = self.bus.load_bytes(*addr, data); }
@@ -527,7 +540,8 @@ impl<S: Soc> Machine<S> {
     pub fn flush_console(&mut self) { self.drain_streams(true); }
     fn drain_streams(&mut self, end: bool) {
         use std::io::Write;
-        let streams = self.bus.console_take();
+        let mut streams = self.bus.console_take();
+        self.port_console(&mut streams);
         let mut o = std::io::stdout();
         let (mask, prefix, capture) = (self.console.mask, self.console.prefix, self.console.capture);
         let now = self.bus.cycles();
@@ -1147,6 +1161,7 @@ impl<S: Soc> Machine<S> {
         if let Some((at, _)) = self.script.events.get(self.script.pos) {
             budget = budget.min(self.bus.cpu_cycles_in(at.saturating_sub(self.bus.cycles())).max(1));
         }
+        if let Some(left) = self.port_deadline() { budget = budget.min(self.bus.cpu_cycles_in(left).max(1)); }
         budget
     }
 
@@ -1374,6 +1389,7 @@ impl<S: Soc> Machine<S> {
             if now_us >= t { self.ambient_step(now_us); }
         }
         if self.bus.cycles() >= self.power_at { self.check_power(); }
+        if self.port_due() { self.port_step(); }
         // EX170: the cached interval filters the common not-yet-due round without the board call and
         // division; a due round re-derives it from the board before deciding, as before.
         // EX168 s4: the per-round test is two loads and a compare; the re-derivation, the push and the

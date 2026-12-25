@@ -77,7 +77,7 @@ fn build_machine<C: Repeatable>(device: &str, image: &[u8], coproc: Option<&[u8]
     }
     C::repeatable(&mut m);
     m.rt.enabled = false;
-    let boot = crate::boot_mode(&m);
+    let boot = crate::boot_mode(&mut m, false);
     m.boot_rom();
     crate::enter(&mut m, boot);
     Ok(m)
@@ -161,7 +161,7 @@ fn lockstep<C: Repeatable>(device: &str, image: &[u8], coproc: Option<&[u8]>, re
                 // a reboot re-creates the peripherals, the random number generator among them
                 C::repeatable(m);
                 if realistic { C::realistic_timing(m, false)?; }
-                let boot = crate::boot_mode(m);
+                let boot = crate::boot_mode(m, false);
                 crate::enter(m, boot);
             },
             _ => break,

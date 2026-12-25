@@ -9,6 +9,7 @@ docs = ["https://github.com/wireless-tag-com/WT99P4C5-S1"]
 [common]
 parts = ["wifi", "touch", "speaker"]
 expansion = []
+usb = [{ port = "usb", kind = "bridge", chip = "CP2102N", assumed = true }]
 
 [common.chip]
 soc = "esp32p4"

@@ -17,8 +17,8 @@ src/<family>/
 - **device.toml** is compiled in. Its `wiring` puts chips on buses and pins and says how the
   outputs of power chips, IO expanders and SoC pins become the supply, reset and backlight of
   the parts ([docs/wiring.md](../docs/wiring.md)); the rest is the JSON of `/api/device`, from
-  which the page draws the device (schema in `crates/board-kit/src/info.rs`). `[common]` is
-  merged into every `[[device]]`. No protocol or interface code.
+  which the page draws the device and `usb` names its USB ports (schema in
+  `crates/board-kit/src/info.rs`). `[common]` is merged into every `[[device]]`.
 - **mod.rs** of a family not yet moved to data builds its boards in Rust: chips on buses
   (`I2cBus`, `SpiBus`), a hand-written `Wiring`, `devices()` and tests.
   [docs/wiring-recipe.md](../docs/wiring-recipe.md) moves it to data.

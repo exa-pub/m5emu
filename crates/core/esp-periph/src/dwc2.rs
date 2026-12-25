@@ -41,11 +41,8 @@ pub const FIFO_WORDS: u32 = 256;
 // identification, read off an ESP32-S3 (dwc2_info.py 'ESP32-S2/S3'): core v4.00a, internal DMA,
 // FS PHY, 7 device endpoints (GHWCFG2), dynamic FIFO 200 words deep (GHWCFG3), dedicated TX
 // FIFOs, 5 IN endpoints (GHWCFG4)
-const GSNPSID: u32 = 0x4F54_400A;
-const GHWCFG1: u32 = 0;
-const GHWCFG2: u32 = 0x224D_D930;
-const GHWCFG3: u32 = 0x00C8_04B5;
-const GHWCFG4: u32 = 0xD3F0_A030;
+/// GSNPSID and GHWCFG1..4.
+const IDS: [u32; 5] = [0x4F54_400A, 0, 0x224D_D930, 0x00C8_04B5, 0xD3F0_A030];
 
 // GINTSTS (dwc2_type.h GINTSTS_*_Pos)
 const CURMOD: u32 = 1 << 0;
@@ -148,6 +145,7 @@ struct RxEntry { status: u32, data: Vec<u32> }
 
 #[derive(emu_snap::Snap)]
 pub struct Dwc2 {
+    ids: [u32; 5],
     gotgctl: u32, gotgint: u32, gahbcfg: u32, gusbcfg: u32, gintsts: u32, gintmsk: u32,
     grxfsiz: u32, gnptxfsiz: u32, gdfifocfg: u32, hptxfsiz: u32, dieptxf: [u32; 4],
     dcfg: u32, dctl: u32, diepmsk: u32, doepmsk: u32, daintmsk: u32, diepempmsk: u32, pcgcctl: u32,
@@ -176,12 +174,15 @@ pub struct Dwc2 {
 impl Default for Dwc2 { fn default() -> Self { Self::new() } }
 
 impl Dwc2 {
+    /// A core that identifies itself with other GSNPSID and GHWCFG1..4. It keeps the S3's endpoints
+    /// and FIFO depth.
+    pub fn with_ids(ids: [u32; 5]) -> Self { Dwc2 { ids, ..Self::new() } }
     pub fn new() -> Self {
         // FIFO size registers leave reset at the configured depths (usb_dwc_cfg.h: RX 256,
         // non-periodic TX 256 behind it, each dedicated TX FIFO 256): a guess from the databook's
         // convention, which software overwrites before use anyway.
         Dwc2 {
-            gotgctl: 0, gotgint: 0, gahbcfg: 0, gusbcfg: 0, gintsts: 0, gintmsk: 0,
+            ids: IDS, gotgctl: 0, gotgint: 0, gahbcfg: 0, gusbcfg: 0, gintsts: 0, gintmsk: 0,
             grxfsiz: FIFO_WORDS, gnptxfsiz: (FIFO_WORDS << 16) | FIFO_WORDS, gdfifocfg: 0, hptxfsiz: 0,
             dieptxf: std::array::from_fn(|i| (FIFO_WORDS << 16) | (FIFO_WORDS * (i as u32 + 2))),
             dcfg: 0, dctl: 0, diepmsk: 0, doepmsk: 0, daintmsk: 0, diepempmsk: 0, pcgcctl: 0,
@@ -287,7 +288,7 @@ impl Dwc2 {
             0x024 => self.grxfsiz,
             0x028 => self.gnptxfsiz,
             0x02c => (4 << 16) | (self.gnptxfsiz >> 16),   // GNPTXSTS: queue and FIFO space (host mode)
-            0x040 => GSNPSID, 0x044 => GHWCFG1, 0x048 => GHWCFG2, 0x04c => GHWCFG3, 0x050 => GHWCFG4,
+            0x040..=0x050 => self.ids[(off as usize - 0x40) / 4],
             0x05c => self.gdfifocfg,
             0x100 => self.hptxfsiz,
             0x104..=0x110 => self.dieptxf[((off - 0x104) / 4) as usize],

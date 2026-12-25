@@ -98,6 +98,9 @@ impl TimerGroup {
     pub fn new() -> Self {
         let mut g = TimerGroup { ram: RegRam::new(), t: [Timer::default(); 3], int_raw: 0, int_ena: 0, wdt: Default::default(), wdt_reset: None };
         for t in &mut g.t { t.config = 0x6000_2000; }                         // increasing, autoreload, divider 1
+        // RTC_CALI_START_CYCLING at reset: one period of the 8.5 MHz oscillator / 256 is measured over
+        // and over, which the ROM takes the crystal's frequency from
+        g.ram.write(0x68, 0x1_3000);
         g
     }
     fn slot(off: u32) -> Option<(usize, u32)> {

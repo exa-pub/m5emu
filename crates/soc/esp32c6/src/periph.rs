@@ -271,6 +271,8 @@ pub struct AnaMst { ram: RegRam, regs: AnalogRegs }
 impl Default for AnaMst { fn default() -> Self { Self::new() } }
 impl AnaMst {
     pub fn new() -> Self { AnaMst { ram: RegRam::new(), regs: Default::default() } }
+    /// With `value` in register `reg` of `block` from the power-on.
+    pub fn with_reset(mut self, block: u32, reg: u32, value: u8) -> Self { self.regs.request(block | reg << 8 | (value as u32) << 16 | 1 << 24); self }
     pub fn apll_hz(&self, xtal: u64) -> Option<u64> { self.regs.apll_hz(xtal) }
     fn ctrl_read(&self, off: u32) -> u32 {
         let c = self.ram.read(off);
@@ -552,7 +554,7 @@ impl Peripherals {
         Peripherals {
             fabric: Fabric::new(CPU_HZ, (97, 4)), i2s_clocks: Clocks::new(5, CPU_HZ), pcnt: Pcnt::new(4, 2),
             adc: esp_periph::sar_adc::SarAdc::new(true, CPU_HZ),
-            uart: [Uart::new(UartLayout::C6), Uart::new(UartLayout::C6)], usb: UsbSerialJtag::new(CPU_HZ), systimer: Systimer::new(),
+            uart: [Uart::new(UartLayout::C6), Uart::new(UartLayout::C6)], usb: UsbSerialJtag::new(CPU_HZ).with_line_registers(), systimer: Systimer::new(),
             timg: [timer_group(), timer_group()], gpio: { let mut g = Gpio::new(); g.func_out_sel.fill(128); g.output_mask = 0xff; g.constant_one = 0x38; g }, io_mux: RegRam::new(), i2c: esp_periph::i2c::I2c::new().with_bus_time(40_000_000), ledc: Ledc::new(LedcLayout::C6), i2s: esp_periph::I2s::new(CPU_HZ), mcpwm: Mcpwm::new(87, 8),
             efuse: efuse_c6(mac, 0, 1, 1, 0, 3),
             spi0: SpiMemC6({ let mut s = SpiMem::new(false); s.has_psram = false; s }),

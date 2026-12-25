@@ -25,7 +25,7 @@ Espressif's single-core RISC-V SoC with dual-band Wi-Fi 6, BLE and 802.15.4. Thi
 
 ## Known discrepancies
 
-- The strapping register reads 0x18 (SPI boot); the value is a guess from the ROM's decoding.
+- The strapping pads that float (GPIO2, 3, 7 and 25) are taken to read low.
 - `PCR_SYSCLK_FREQ_QUERY_0` reads SPLL 480 MHz and FOSC 20 MHz; the register header's defaults
   differ and are probably not what silicon reports.
 - An edge-triggered CLIC interrupt stays pending until software clears it; whether the C5's

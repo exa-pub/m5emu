@@ -88,6 +88,18 @@ pub struct I80Transfer<'a> {
 
 pub use esp_periph::i2s::{I2sClock, I2sClockKind, I2sPins, I2sSide};
 
+/// What a serial port of the board is wired to.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum SerialLink {
+    /// a USB bridge chip on this UART of the SoC
+    Uart(usize),
+    /// the SoC's own USB: USB-Serial-JTAG, or the serial port of a USB stack that has the pins
+    Usb,
+}
+/// A serial port the board shows a computer on one of its USB connectors.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct SerialPort { pub id: String, pub link: SerialLink }
+
 /// What a board does with the SoC's pin-level activity.
 pub trait BoardModel: emu_snap::Snap {
     fn name(&self) -> &'static str;
@@ -181,6 +193,12 @@ pub trait BoardModel: emu_snap::Snap {
     fn host_state(&self) -> String { String::new() }
     /// False while the board's supply is off and the chip is not running.
     fn powered(&self) -> bool { true }
+    /// The serial ports on the board's USB connectors.
+    fn serial_ports(&self) -> Vec<SerialPort> { Vec::new() }
+    /// The computer set DTR and RTS (true: asserted) of bridge port `port` (its place in
+    /// `serial_ports`); `boot` is the pad of the SoC's BOOT strap, where the board's auto-reset
+    /// circuit has one of its transistors. True while the circuit holds EN low.
+    fn serial_lines(&mut self, _port: usize, _dtr: bool, _rts: bool, _boot: Option<u8>) -> bool { false }
     /// Opt in to UART route decoding and receive polling. Cached by `attach_board_devices`.
     fn uses_uart_pins(&self) -> bool { false }
     /// A completed UART byte, with the routing and baud at the FIFO write. Console output is

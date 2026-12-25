@@ -9,6 +9,7 @@ docs = ["https://docs.waveshare.com/ESP32-P4-NANO"]
 [common]
 parts = ["wifi", "touch", "speaker", "mic", "sd"]
 expansion = []
+usb = [{ port = "usb", kind = "bridge", chip = "CH343P", assumed = true }]
 
 [common.chip]
 soc = "esp32p4"

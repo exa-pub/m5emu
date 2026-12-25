@@ -1,5 +1,6 @@
 //! Minimal HTTP + WebSocket (RFC 6455) server for the board UI — no external crates.
 //! Text frames carry JSON; binary frames carry TFT frames (type 1) and audio (type 2).
+use crate::hostport::{HostPort, PortEvent};
 use std::collections::VecDeque;
 use std::io::{Read, Write};
 use std::net::{TcpListener, TcpStream};
@@ -46,6 +47,8 @@ pub struct Shared {
     /// the host speaker's stream (`audio::Timeline`): rate, channels and its last
     /// `SPEAKER_SECONDS`, for `GET /api/speaker.wav`
     pub speaker: Option<(u32, u8, VecDeque<i16>)>,
+    /// the board's USB serial ports (`GET /api/serial`): the connector's id, the host's end
+    pub ports: Vec<(String, HostPort)>,
 }
 
 /// The seconds of the host speaker's stream `GET /api/speaker.wav` serves.
@@ -71,7 +74,7 @@ const MAX_CONNECTIONS: usize = 64;
 /// The HTTP API: method and path of every endpoint (`api/openapi.yaml` describes each; a test
 /// holds the two together). `/api/openapi.yaml` is served from the embedded assets.
 pub const ROUTES: &[(&str, &str)] = &[
-    ("GET", "/api/state"), ("GET", "/api/device"), ("GET", "/api/screenshot.bmp"), ("GET", "/api/speaker.wav"), ("GET", "/api/openapi.yaml"),
+    ("GET", "/api/state"), ("GET", "/api/device"), ("GET", "/api/screenshot.bmp"), ("GET", "/api/speaker.wav"), ("GET", "/api/openapi.yaml"), ("GET", "/api/serial"),
     ("POST", "/api/command"), ("POST", "/api/firmware"), ("POST", "/api/camera"), ("POST", "/api/sd"),
 ];
 
@@ -133,7 +136,7 @@ impl WebServer {
         let port = listener.local_addr()?.port();
         let allow_remote = !listener.local_addr()?.ip().is_loopback();
         let shared = Arc::new(Mutex::new(Shared { queue: false, outbox: VecDeque::new(), clients: Vec::new(), incoming: VecDeque::new(), incoming_bin: VecDeque::new(), web_dir, hello: Vec::new(),
-                                                  assets, allow_remote, allowed_hosts: Vec::new(), state: String::new(), info: String::new(), frame: Vec::new(), speaker: None }));
+                                                  assets, allow_remote, allowed_hosts: Vec::new(), state: String::new(), info: String::new(), frame: Vec::new(), speaker: None, ports: Vec::new() }));
         let s2 = shared.clone();
         std::thread::spawn(move || serve(listener, s2, PATIENCE, MAX_CONNECTIONS));
         Ok(WebServer { shared, port })
@@ -142,7 +145,7 @@ impl WebServer {
     /// (the wasm glue), and input arrives through `push_incoming*`. Same protocol, no transport.
     pub fn queued() -> WebServer {
         WebServer { shared: Arc::new(Mutex::new(Shared { queue: true, outbox: VecDeque::new(), clients: Vec::new(), incoming: VecDeque::new(), incoming_bin: VecDeque::new(), web_dir: String::new(), hello: Vec::new(),
-                                                         assets: NO_ASSETS, allow_remote: false, allowed_hosts: Vec::new(), state: String::new(), info: String::new(), frame: Vec::new(), speaker: None })), port: 0 }
+                                                         assets: NO_ASSETS, allow_remote: false, allowed_hosts: Vec::new(), state: String::new(), info: String::new(), frame: Vec::new(), speaker: None, ports: Vec::new() })), port: 0 }
     }
     pub fn send_text(&self, s: &str) { self.emit(1, s.as_bytes()); }
     pub fn send_binary(&self, d: &[u8]) { self.emit(2, d); }
@@ -162,6 +165,7 @@ impl WebServer {
     pub fn set_hello(&self, frames: Vec<Vec<u8>>) { self.shared.lock().unwrap().hello = frames; }
     pub fn set_state(&self, state: String) { self.shared.lock().unwrap().state = state; }
     pub fn set_info(&self, info: String) { let mut sh = self.shared.lock().unwrap(); if sh.info != info { sh.info = info; } }
+    pub fn set_ports(&self, ports: Vec<(String, HostPort)>) { self.shared.lock().unwrap().ports = ports; }
     pub fn set_frame(&self, frame: Vec<u8>) { self.shared.lock().unwrap().frame = frame; }
     /// More of the host speaker's stream: `silence` frames, then `samples` (interleaved), all at
     /// `rate` with `channels` a frame. Only the last `SPEAKER_SECONDS` are kept.
@@ -359,6 +363,73 @@ fn serve(listener: TcpListener, shared: Arc<Mutex<Shared>>, patience: Duration, 
     }
 }
 
+/// The messages of a WebSocket (RFC 6455), whole and unmasked, until it closes or `on` returns false:
+/// their opcode (1 text, 2 binary, 9 ping) and data.
+fn read_messages(input: &mut impl Read, mut on: impl FnMut(u8, Vec<u8>) -> bool) {
+    let mut read_exact = |n: usize| -> Option<Vec<u8>> { let mut v = vec![0u8; n]; input.read_exact(&mut v).ok()?; Some(v) };
+    // a message may come in fragments (RFC 6455, section 5.4): its opcode, then what came so far
+    let mut open: Option<(u8, Vec<u8>)> = None;
+    while let Some(h) = read_exact(2) {
+        let op = h[0] & 0xf; let masked = h[1] & 0x80 != 0; let mut len = (h[1] & 0x7f) as u64;
+        if op >= 8 && (h[0] & 0x80 == 0 || len > 125) { break; }
+        if len == 126 { let Some(e) = read_exact(2) else { break }; len = u16::from_be_bytes([e[0], e[1]]) as u64; }
+        else if len == 127 { let Some(e) = read_exact(8) else { break }; len = u64::from_be_bytes(e.try_into().unwrap()); }
+        let mask = if masked { let Some(m) = read_exact(4) else { break }; m } else { vec![0; 4] };
+        if len > 64 << 20 { break; }
+        let Some(mut data) = read_exact(len as usize) else { break };
+        if masked { for (i, b) in data.iter_mut().enumerate() { *b ^= mask[i & 3]; } }
+        let (op, data) = match (op, open.take()) {
+            // a control frame may come between the fragments of a message
+            (8.., rest) => { open = rest; (op, data) }
+            (0, Some((first, mut message))) => {
+                if message.len() + data.len() > 64 << 20 { break; }
+                message.append(&mut data);
+                if h[0] & 0x80 == 0 { open = Some((first, message)); continue; }
+                (first, message)
+            }
+            // a continuation of nothing, or a new message inside another
+            (0, None) | (_, Some(_)) => break,
+            (_, None) if h[0] & 0x80 == 0 => { open = Some((op, data)); continue; }
+            (_, None) => (op, data),
+        };
+        if op == 8 || !on(op, data) { break; }
+    }
+}
+
+/// `GET /api/serial[?port=ID]`, upgraded: a program's end of a serial port of the board, open as long
+/// as the socket is. Binary messages are bytes, both ways; a text message sets what it names,
+/// `{"baud":N,"dtr":B,"rts":B}`, both lines at once.
+fn serve_port(stream: &mut TcpStream, first: &[u8], port: HostPort, slot: Arc<Slot>) {
+    let Ok(mut out) = stream.try_clone() else { return };
+    let Some((session, rx)) = port.open() else {
+        // 1013, try again later
+        let _ = out.write_all(&frame(8, &[&1013u16.to_be_bytes()[..], b"the port is open elsewhere"].concat()));
+        return;
+    };
+    let out = Arc::new(Mutex::new(out));
+    let to_host = out.clone();
+    std::thread::spawn(move || {
+        let _slot = slot;
+        for data in rx { if to_host.lock().unwrap().write_all(&frame(2, &data)).is_err() { break; } }
+    });
+    let (mut dtr, mut rts) = (false, false);
+    read_messages(&mut first.chain(stream), |op, data| {
+        match op {
+            9 => return out.lock().unwrap().write_all(&frame(10, &data)).is_ok(),
+            2 => session.act(PortEvent::Data(data)),
+            1 => {
+                let Ok(m) = crate::json::parse_json(&String::from_utf8_lossy(&data)) else { return false };
+                let line = |k: &str, was: bool| match m.get(k) { Some(crate::json::Json::Bool(b)) => *b, _ => was };
+                if let Some(baud) = m.get("baud").and_then(|v| v.as_i64()).filter(|b| (1..=20_000_000).contains(b)) { session.act(PortEvent::Baud(baud as u32)); }
+                let set = (line("dtr", dtr), line("rts", rts));
+                if set != (dtr, rts) { (dtr, rts) = set; session.act(PortEvent::Lines { dtr, rts }); }
+            }
+            _ => {}
+        }
+        true
+    });
+}
+
 fn handle_client(mut stream: TcpStream, shared: Arc<Mutex<Shared>>, patience: Duration, slot: Arc<Slot>) {
     if stream.set_write_timeout(Some(patience)).is_err() { return; }
     let deadline = Instant::now() + patience;
@@ -453,6 +524,7 @@ fn handle_client(mut stream: TcpStream, shared: Arc<Mutex<Shared>>, patience: Du
                 }
                 ("POST", "sd") if body.len() < 1 << 20 => bad(&mut stream, "a card image is at least 1 MiB"),
                 ("POST", "sd") => { let mut m = vec![7u8]; m.extend_from_slice(&body); queue_upload(&mut stream, &shared, m); }
+                ("GET", "serial") => { let _ = http_response(&mut stream, "426 Upgrade Required", "text/plain", b"a WebSocket"); }
                 // the document that describes the API is served from the embedded assets
                 ("GET", "openapi.yaml") => { let assets = shared.lock().unwrap().assets; match assets.iter().find(|(name, _)| *name == path) {
                     Some((_, body)) => { let _ = http_response(&mut stream, "200 OK", content_type(path), body); }
@@ -476,12 +548,23 @@ fn handle_client(mut stream: TcpStream, shared: Arc<Mutex<Shared>>, patience: Du
         let _ = http_response(&mut stream, "403 Forbidden", "text/plain", b"foreign Origin denied");
         return;
     }
+    let target = text.split_whitespace().nth(1).unwrap_or("/");
+    let port = match target.split('?').next() {
+        Some("/api/serial") => {
+            let wanted = query(target, "port");
+            let port = shared.lock().unwrap().ports.iter().find(|(id, _)| wanted.is_none_or(|w| w == id)).map(|p| p.1.clone());
+            if port.is_none() { let _ = http_response(&mut stream, "404 Not Found", "text/plain", b"no such serial port"); return; }
+            port
+        }
+        _ => None,
+    };
     // from here on silence is no fault, and a client that reads slowly has a queue that drops
     if stream.set_read_timeout(None).is_err() || stream.set_write_timeout(None).is_err() { return; }
     let Ok(mut out) = stream.try_clone() else { return; };
     let accept = b64(&sha1(format!("{}258EAFA5-E914-47DA-95CA-C5AB0DC85B11", key).as_bytes()));
     if write!(stream, "HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: {accept}\r\n\r\n").is_err() { return; }
     let _ = stream.set_nodelay(true);
+    if let Some(port) = port { serve_port(&mut stream, &req[head_end..], port, slot); return; }
     let (tx, rx) = std::sync::mpsc::sync_channel::<Vec<u8>>(256);
     let hello = {
         let mut sh = shared.lock().unwrap();
@@ -496,43 +579,14 @@ fn handle_client(mut stream: TcpStream, shared: Arc<Mutex<Shared>>, patience: Du
         let _slot = writer_slot;
         for f in hello.into_iter().chain(rx) { if out.write_all(&f).is_err() { break; } }
     });
-    // read loop
     // A TCP read may have included the first frame after the HTTP head.
     let mut input = req[head_end..].chain(&mut stream);
-    let mut read_exact = |n: usize| -> Option<Vec<u8>> { let mut v = vec![0u8; n]; input.read_exact(&mut v).ok()?; Some(v) };
-    // a message may come in fragments (RFC 6455, section 5.4): its opcode, then what came so far
-    let mut open: Option<(u8, Vec<u8>)> = None;
-    while let Some(h) = read_exact(2) {
-        let op = h[0] & 0xf; let masked = h[1] & 0x80 != 0; let mut len = (h[1] & 0x7f) as u64;
-        if op >= 8 && (h[0] & 0x80 == 0 || len > 125) { break; }
-        if len == 126 { let Some(e) = read_exact(2) else { break }; len = u16::from_be_bytes([e[0], e[1]]) as u64; }
-        else if len == 127 { let Some(e) = read_exact(8) else { break }; len = u64::from_be_bytes(e.try_into().unwrap()); }
-        let mask = if masked { let Some(m) = read_exact(4) else { break }; m } else { vec![0; 4] };
-        if len > 64 << 20 { break; }
-        let Some(mut data) = read_exact(len as usize) else { break };
-        if masked { for (i, b) in data.iter_mut().enumerate() { *b ^= mask[i & 3]; } }
-        let (op, data) = match (op, open.take()) {
-            // a control frame may come between the fragments of a message
-            (8.., rest) => { open = rest; (op, data) }
-            (0, Some((first, mut message))) => {
-                if message.len() + data.len() > 64 << 20 { break; }
-                message.append(&mut data);
-                if h[0] & 0x80 == 0 { open = Some((first, message)); continue; }
-                (first, message)
-            }
-            // a continuation of nothing, or a new message inside another
-            (0, None) | (_, Some(_)) => break,
-            (_, None) if h[0] & 0x80 == 0 => { open = Some((op, data)); continue; }
-            (_, None) => (op, data),
-        };
-        match op {
-            8 => break,
-            9 => { if tx.send(frame(10, &data)).is_err() { break; } }
-            1 => { shared.lock().unwrap().incoming.push_back((String::from_utf8_lossy(&data).to_string(), None)); }
-            2 => { queue_binary(&mut shared.lock().unwrap(), data); }
-            _ => {}
-        }
-    }
+    read_messages(&mut input, |op, data| match op {
+        9 => tx.send(frame(10, &data)).is_ok(),
+        1 => { shared.lock().unwrap().incoming.push_back((String::from_utf8_lossy(&data).to_string(), None)); true }
+        2 => { queue_binary(&mut shared.lock().unwrap(), data); true }
+        _ => true,
+    });
     let mut sh = shared.lock().unwrap();
     let me = stream.peer_addr().ok();
     sh.clients.retain(|c| c.peer != me);

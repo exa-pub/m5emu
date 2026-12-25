@@ -9,6 +9,7 @@ docs = ["https://www.waveshare.com/wiki/ESP32-P4-86-Panel-ETH-2RO"]
 [common]
 parts = ["wifi", "touch", "speaker", "mic", "sd"]
 expansion = []
+usb = [{ port = "uart", kind = "bridge", chip = "CH343P" }]
 
 [common.chip]
 soc = "esp32p4"

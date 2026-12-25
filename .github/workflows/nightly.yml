@@ -8,6 +8,8 @@
 #   drivers   the chip models against their vendors' drivers (tests/driver-oracle/README.md)
 #   idf-tests ESP-IDF's own on-target tests, which pass on real chips (scripts/idf-tests.py)
 #   esp-hal-tests  esp-hal's own on-target tests: Rust firmware (scripts/esp-hal-tests.py)
+#   flash     esptool flashes a real firmware into an erased board of every SoC and kind of port,
+#             and the board runs it like the image itself (scripts/flash-check.py)
 name: Nightly
 
 on:
@@ -241,3 +243,49 @@ jobs:
         with:
           name: esp-hal-tests-${{ matrix.chip }}
           path: target/esp-hal-tests
+
+  flash:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      M5EMU_ROM: ${{ github.workspace }}/rom
+      M5EMU_FIRMWARE_DIR: ${{ github.workspace }}/firmware
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Rust toolchain
+        run: rustup toolchain install stable --profile minimal && rustup default stable
+
+      - name: Mask ROMs
+        run: sh scripts/fetch-rom.sh rom
+
+      - name: Firmware cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: firmware
+          key: flash-firmware-${{ hashFiles('devices/*/src/*/firmware.toml', 'scripts/fetch-firmware.sh', 'scripts/*/build.sh') }}
+          restore-keys: flash-firmware-
+
+      - name: Firmware
+        run: sh scripts/fetch-firmware.sh $(python3 scripts/flash-check.py --list-files)
+
+      - name: Build
+        run: cargo build --release --locked -p m5emu
+
+      - name: esptool
+        run: python3 -m venv esptool && esptool/bin/pip install esptool==5.7.0
+
+      - name: Flash, compare and run, with the stub and with the ROM alone
+        # the ROM's loader needs no stub: one board of each kind of port is enough for it
+        run: |
+          python3 scripts/flash-check.py --bin "$PWD/target/release/m5emu" --esptool "$PWD/esptool/bin/esptool" --out target/flash-check -j 4
+          python3 scripts/flash-check.py --bin "$PWD/target/release/m5emu" --esptool "$PWD/esptool/bin/esptool" --out target/flash-check-rom -j 4 --no-stub esp32-c6-lcd-0.85 core2-v1.3
+
+      - name: Logs of a failure
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: flash
+          path: target/flash-check*/*/*.log

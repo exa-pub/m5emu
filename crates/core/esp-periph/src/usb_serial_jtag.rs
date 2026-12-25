@@ -1,4 +1,5 @@
-//! USB Serial/JTAG controller: the console on every module with a USB port.
+//! USB Serial/JTAG controller: the console on every module with a USB port, and the lines of its
+//! serial port (DTR, RTS), with which the host resets the chip and picks how it boots.
 use crate::device::{Device, WriteEffect};
 use crate::regram::RegRam;
 use emu_core::ClockDomain;
@@ -20,10 +21,40 @@ pub struct UsbSerialJtag {
     pub int_raw: u32, pub int_ena: u32, pub conf0: u32,
     /// host bytes not yet in the FIFO, one USB packet each
     pub rx_packets: std::collections::VecDeque<Vec<u8>>,
+    /// DTR and RTS as the host's last SET_CONTROL_LINE_STATE left them, and the download mode flag
+    /// they set and clear
+    pub dtr: bool, pub rts: bool, pub download: bool,
+    /// the chip shows the lines to software (CHIP_RST, from the C5 and C6 on)
+    line_registers: bool,
     ram: RegRam,
 }
+/// USB_SERIAL_JTAG_CHIP_RST: RTS and DTR (read only) and USB_UART_CHIP_RST_DIS (ESP32-C6 TRM v1.2,
+/// register 32.7).
+const CHIP_RST: u32 = 0x4c;
+const CHIP_RST_DIS: u32 = 1 << 2;
+const INT_RTS_CHG: u32 = 1 << 12;
+const INT_DTR_CHG: u32 = 1 << 13;
 impl UsbSerialJtag {
-    pub fn new(cpu_hz: u64) -> Self { UsbSerialJtag { sof_period: cpu_hz / 4000, connected: true, dbg: false, sof_count: 0, sof_acc: 0, tx_fifo: Vec::new(), tx_out: Vec::new(), rx_packets: Default::default(), rx: Default::default(), int_raw: 0, int_ena: 0, conf0: 0, ram: RegRam::new() } }
+    pub fn new(cpu_hz: u64) -> Self { UsbSerialJtag { sof_period: cpu_hz / 4000, connected: true, dbg: false, sof_count: 0, sof_acc: 0, tx_fifo: Vec::new(), tx_out: Vec::new(), rx_packets: Default::default(), rx: Default::default(), int_raw: 0, int_ena: 0, conf0: 0, dtr: false, rts: false, download: false, line_registers: false, ram: RegRam::new() } }
+    /// With CHIP_RST and the interrupts of the lines' changes.
+    pub fn with_line_registers(mut self) -> Self { self.line_registers = true; self }
+    /// The host's end survives a reset of the chip's core, `old` being the controller before it:
+    /// the cable stays, and so do the lines and the download flag (they are what makes the reset
+    /// one into download mode). A power-on starts the USB device anew.
+    pub fn keep_host(&mut self, old: &Self, power_on: bool) {
+        self.connected = old.connected;
+        if !power_on { (self.dtr, self.rts, self.download) = (old.dtr, old.rts, old.download); }
+    }
+    /// The host's SET_CONTROL_LINE_STATE; true when it resets the chip. ESP32-S3 TRM v1.8, table
+    /// 33.3-2 (the same on every chip that has the controller), RTS and DTR: 0 0 clears the download
+    /// mode flag, 0 1 sets it, 1 0 resets the chip, 1 1 does nothing.
+    pub fn host_lines(&mut self, dtr: bool, rts: bool) -> bool {
+        if !self.connected || (dtr, rts) == (self.dtr, self.rts) { return false; }
+        if self.line_registers { self.int_raw |= if dtr != self.dtr { INT_DTR_CHG } else { 0 } | if rts != self.rts { INT_RTS_CHG } else { 0 }; }
+        (self.dtr, self.rts) = (dtr, rts);
+        if self.line_registers && self.ram.read(CHIP_RST) & CHIP_RST_DIS != 0 { return false; }
+        match (rts, dtr) { (false, on) => { self.download = on; false } (true, dtr) => !dtr }
+    }
     /// advance by CPU cycles; raise SOF interrupt every 1 ms of emulated time
     pub fn tick(&mut self, cycles: u64) { if !self.connected { return; } self.sof_acc += cycles; if self.sof_acc >= self.sof_period { self.sof_acc -= self.sof_period; self.int_raw |= 1 << 1; if self.dbg { self.sof_count += 1; } } /* 4x per tick: HWCDC's tick hook clears it each tick */ }
     /// CPU cycles until `tick` raises the next SOF (0: at the next tick), while a host is attached.
@@ -36,6 +67,7 @@ impl UsbSerialJtag {
             0xc => { if self.dbg { eprintln!("[usb] int_st read -> {:#x} (ena {:#x})", self.raw() & self.int_ena, self.int_ena); } self.raw() & self.int_ena }
             0x10 => self.int_ena,
             0x18 => self.conf0,
+            CHIP_RST if self.line_registers => self.ram.read(CHIP_RST) & CHIP_RST_DIS | (self.dtr as u32) << 1 | self.rts as u32,
             _ => self.ram.fallback_read(off),
         }
     }

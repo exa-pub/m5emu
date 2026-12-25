@@ -1,10 +1,8 @@
 # Known differences between the models and the register truth (src/regspec.txt), written by
 # REGTRUTH_BLESS=1 cargo test --test regtruth: address kind where name bits got  # reason
-60000004 reset fallback UART0.INT_RAW bits=00004000 got=00004002  # not read by any proof (census.json of scripts/census.py)
 6000000c reserved-written in-model UART0.INT_ENA bits=fff00000 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 60000020 reserved-written fallback UART0.CONF0_SYNC bits=ff000000 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 60000024 reserved-written fallback UART0.CONF1 bits=ffc00000 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
-60001004 reset fallback UART1.INT_RAW bits=00004000 got=00004002  # not read by any proof (census.json of scripts/census.py)
 6000100c reserved-written in-model UART1.INT_ENA bits=fff00000 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 60001020 reserved-written fallback UART1.CONF0_SYNC bits=ff000000 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 60001024 reserved-written fallback UART1.CONF1 bits=ffc00000 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it

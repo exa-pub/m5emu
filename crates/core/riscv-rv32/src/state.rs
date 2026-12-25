@@ -308,7 +308,9 @@ impl Cpu {
             MHWLOOP_STATE => self.hwlp_state = v & 7,
             PIE_STATE if self.pie.is_some() => self.pie_state = v & 3,
             EXT_ILL if self.pie.is_some() || self.ext_ill_csr => self.ext_ill = v & 0xf,
-            MTVEC => self.mtvec = v,
+            // "Only the CLIC mode of operation is supported by the HP core, i.e. mtvec.MODE is hardwired
+            // to 0x3" (ESP32-C5 and -P4 TRM, CPU Interrupt Controller): their ROMs write mode 1
+            MTVEC => self.mtvec = if self.clic { v | 3 } else { v },
             MSCRATCH => self.mscratch = v,
             MEPC => self.mepc = v & !1,
             MCAUSE if self.clic => {
