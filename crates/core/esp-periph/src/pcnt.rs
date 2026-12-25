@@ -17,11 +17,13 @@
 //!
 //! A limit clears the counter whether or not its event is on: ESP-IDF's test
 //! pcnt_step_notify_event_bidirectional counts to 100 with only the low limit's event on and reads 0
-//! (test_pulse_cnt.c#L911-L945 of esp-idf bd705822). A low limit that is not negative acts as -32768
-//! (esp-hal e985953b, src/pcnt/unit.rs#L139-L141: "tested on an esp32s3"), which is how esp-hal counts
-//! without limits, both fields 0.
+//! (test_pulse_cnt.c#L911-L945 of esp-idf bd705822). With both fields 0 and the events off there is no
+//! limit, and the counter goes round from 32767 to -32768 and back (esp-hal 4ea7589f,
+//! hil-test/src/bin/misc_drivers.rs#L692-L734, `test_unit_count_range`).
 //!
-//! Known discrepancies: that a high limit that is not positive acts as 32767 is a guess after that.
+//! Known discrepancies: a limit that has not its sign is none here, also with its event on. For a low
+//! one esp-hal reports the event of the high limit at -32768 (src/pcnt/unit.rs#L139-L141, "tested on
+//! an esp32s3").
 use crate::{fabric::{PadDevice, When}, Device, RegRam, WriteEffect};
 
 const H_LIM: u32 = 1 << 12;
@@ -99,17 +101,17 @@ impl Pcnt {
         for u in 0..self.units() { let delta = std::mem::take(&mut self.step[u]); if delta != 0 { self.count(u, delta); } }
         if let Some(at) = at { self.step_at = at; }
     }
-    /// The limits unit `u` counts to: (low, high).
+    /// The limits unit `u` counts to, (low, high), out of its range where there is none.
     fn limits(&self, u: usize) -> (i32, i32) {
         let (high, low) = (self.conf[u][2] as i16, (self.conf[u][2] >> 16) as i16);
-        (if low < 0 { low.into() } else { i16::MIN.into() }, if high > 0 { high.into() } else { i16::MAX.into() })
+        (if low < 0 { low.into() } else { i32::MIN }, if high > 0 { high.into() } else { i32::MAX })
     }
     fn count(&mut self, u: usize, delta: i32) {
         let [conf0, conf1, _] = self.conf[u];
         let (low, high) = self.limits(u);
         let half = |v: u32| v as u16 as i16 as i32;
         let new = self.cnt[u] as i32 + delta;
-        let (mut event, mut value) = (0u32, new);
+        let (mut event, mut value) = (0u32, i32::from(new as i16));
         if new >= high && delta > 0 { value = 0; if conf0 & H_LIM != 0 { event |= 1 << 5; } }
         if new <= low && delta < 0 { value = 0; if conf0 & L_LIM != 0 { event |= 1 << 4; } }
         if conf0 & THRES0 != 0 && (new == half(conf1) || value == half(conf1)) { event |= 1 << 3; }
@@ -243,11 +245,11 @@ mod tests {
         assert_eq!(p.read(0x60), 2);
         pulses(&mut p, 32764);
         assert_eq!(p.read(0x60), 32766);
+        pulses(&mut p, 2);
+        assert_eq!(p.read(0x60), 0x8000, "and round");
+        p.write(0x00, 2 << 18);
         pulses(&mut p, 1);
-        assert_eq!(p.read(0x60), 0);
-        let mut p = unit(2 << 18, (0, 0));
-        pulses(&mut p, 1);
-        assert_eq!(p.read(0x60), 0xffff);
+        assert_eq!(p.read(0x60), 0x7fff);
     }
     #[test]
     fn both_channels_count_one_step_that_can_cross_zero() {
