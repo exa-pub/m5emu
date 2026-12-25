@@ -60,6 +60,20 @@ fn finite_i2s_work_can_read_a_nonempty_ring() {
     assert_eq!(bus.periph.i2s0.pcm, [0x1234, 0, 0x1234, 0], "both slots of two frames");
 }
 
+/// esp-hal leaves OUT_AUTO_WRBACK off, checks the owner and starts the same list again.
+#[test]
+fn crypto_descriptors_keep_their_owner_without_auto_writeback() {
+    for writeback in [false, true] {
+        let mut bus = bus_with_out(7, 64, 0);
+        bus.write32(DESC, 1 << 31 | 1 << 30 | 64 << 12 | 64).unwrap();
+        bus.periph.gdma.out[0].conf0 = u32::from(writeback) << 2;
+        bus.periph.gdma.out[0].conf1 = 1 << 12;
+        bus.periph.sha.block_num = 1;
+        bus.sha_dma_step();
+        assert_eq!((bus.periph.sha.blocks, bus.read32(DESC).unwrap() >> 31), (1, u32::from(!writeback)));
+    }
+}
+
 #[test]
 fn crypto_cycles_do_not_hash_or_encrypt_partial_input() {
     for peripheral in [6, 7] {

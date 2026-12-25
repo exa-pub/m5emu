@@ -1107,8 +1107,11 @@ impl SocBus {
             let take = (d.length as usize).min(limit - input.len());
             self.append_mapped_bytes(d.buf, take, &mut input).map_err(|(address, fault)|
                 DmaDescriptorFault::BufferRead { descriptor: desc, address, fault })?;
-            self.write32_unpriced(desc, control & !(1 << 31)).map_err(|fault|
-                DmaDescriptorFault::Writeback { descriptor: desc, fault })?;
+            // OUT_AUTO_WRBACK (CONF0 bit 2) hands the descriptor back to the CPU
+            if self.periph.gdma.out[ch].conf0 & (1 << 2) != 0 {
+                self.write32_unpriced(desc, control & !(1 << 31)).map_err(|fault|
+                    DmaDescriptorFault::Writeback { descriptor: desc, fault })?;
+            }
             self.periph.gdma.out[ch].int_raw |= 1 << 0;
             if d.eof {
                 self.periph.gdma.out[ch].int_raw |= 1 << 1;
