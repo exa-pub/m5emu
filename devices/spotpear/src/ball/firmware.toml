@@ -35,7 +35,8 @@ name = "factory"
 seconds = 10
 scroll = true
 console = ["SD card mounted successfully", "Detected Camera sensor PID=0x9b", "Es8311AudioCodec initialized", "State: starting -> wifi_configuring"]
-notes = "Spotpear's v3 build for the GC0308 SKU: the microSD on a one-bit SD bus, the GC0308 on the codec's I2C bus, the ES8311, then the Wi-Fi setup screen."
+log = ["[emu] host speaker: ", " at 24000 Hz, peak -"]
+notes = "Spotpear's v3 build for the GC0308 SKU: the microSD on a one-bit SD bus, the GC0308 on the codec's I2C bus, the ES8311, then the Wi-Fi setup screen and its spoken prompt."
 
 [[firmware]]
 name = "Ball v3 camera OV5640 V1.1"
@@ -53,7 +54,8 @@ name = "factory"
 seconds = 10
 scroll = true
 console = ["SD card mounted successfully", "Detected Camera sensor PID=0x5640", "ES7210: Enable ES7210_INPUT_MIC1", "State: starting -> wifi_configuring"]
-notes = "Spotpear's v3 build for the OV5640 SKU: the microSD, the OV5640, the ES8311 and ES7210, then the Wi-Fi setup screen."
+log = ["[emu] host speaker: ", " at 24000 Hz, peak -"]
+notes = "Spotpear's v3 build for the OV5640 SKU: the microSD, the OV5640, the ES8311 and ES7210, then the Wi-Fi setup screen and its spoken prompt."
 
 [[firmware]]
 name = "xiaozhi v2.6.0 (spotpear-sp-esp32-s3-1.28-box)"

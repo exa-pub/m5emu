@@ -134,6 +134,9 @@ fn part(spec: &WiringSpec, p: &PartSpec, r: &Role) -> Check {
         return Err(format!("part {}: address {a:#04x}: 7-bit I2C addresses are 0x08 to 0x77", p.id));
     }
     if p.latched.is_some_and(|a| !p.addresses.contains(&a)) { return Err(format!("part {}: `latched` is none of its `addresses`", p.id)); }
+    if p.after.is_some() && r.enable && p.enable.is_none() {
+        return Err(format!("part {}: {} is off until something drives its enable: `enable` a line, or \"high\" where the board holds it on", p.id, p.chip));
+    }
     if p.echo_of.is_some() != !p.echo_inputs.is_empty() { return Err(format!("part {}: `echo_of` and `echo_inputs` go together", p.id)); }
     if p.turns.is_some_and(|t| t > 3 || !r.display) { return Err(format!("part {}: `turns`: a display's quarter turns, 0 to 3", p.id)); }
     Ok(())

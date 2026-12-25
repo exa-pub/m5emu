@@ -71,6 +71,9 @@ camera rails)
 - v1's microphone and amplifier are generic parts (the real ones are not known).
 - That the 0.3 MP v3 SKU has no ES7210 is taken from its build (which uses the ES8311 alone) and
   RealDeco's v3-low YAML (no ES7210, no camera); its page says "no voice barge-in". Unverified.
+- v3's amplifier is taken as always on (R75 fitted). The schematic also links its CTRL to GPIO 46
+  (the camera's HREF) and GPIO 42 (low while the panel is lit), and Spotpear's config names no pin:
+  which links are fitted is not known.
 - v3's touch FPC, its MP2636 and the GPIO 3 latch are not modelled.
 
 ## Wiring

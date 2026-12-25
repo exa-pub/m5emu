@@ -133,6 +133,7 @@ fn contradictions_in_the_data_are_refused() {
     bad(r#"wiring.input = [{ to = "gpio9", from = 3 }, { to = "gpio9", from = 4 }]"#, "input to \"gpio9\" twice");
     // members a part does not follow
     bad(r#"wiring.part = [{ id = "amp", chip = "ns4150b", supply = "gpio3" }]"#, "part amp: `supply`: ns4150b");
+    bad("wiring.bus = [{ id = \"i2s\", kind = \"i2s\", bclk = 11, ws = 12, dout = 13 }]\nwiring.part = [{ id = \"codec\", chip = \"es8311\", bus = \"i2c\", address = 0x18, i2s = \"i2s\", dout = 13 }, { id = \"pa\", chip = \"ns4150b\", after = \"codec\" }]", "part pa: ns4150b is off");
     bad(r#"wiring.part = [{ id = "rtc", int = 3 }]"#, "part rtc: `int`");
     bad(r#"wiring.part = [{ id = "rtc", variant = "bm8563b" }]"#, "`variant`");
     bad(r#"wiring.part = [{ id = "rtc", address = 0x80 }]"#, "0x08 to 0x77");
