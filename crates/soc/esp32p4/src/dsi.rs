@@ -6,7 +6,8 @@
 //! Sources: `register/hw_ver3/soc/mipi_dsi_host_struct.h`, `mipi_dsi_bridge_reg.h`,
 //! `dw_gdma_reg.h`, `reg_base.h` and `ld/esp32p4.peripherals.ld` (ESP-IDF 2ef4b3a9); how ESP-IDF
 //! drives them: `mipi_dsi_hal.c`, `mipi_dsi_brg_ll.h`, `esp_lcd_mipi_dsi_bus.c`,
-//! `esp_lcd_panel_dpi.c`, `dw_gdma.c`.
+//! `esp_lcd_panel_dpi.c`, `dw_gdma.c`; a channel's abort: `dw_gdma_ll_channel_abort` in
+//! <https://github.com/espressif/esp-idf/blob/v5.5.6/components/hal/esp32p4/include/hal/dw_gdma_ll.h>.
 //!
 //! What the model does: the D-PHY locks and its lanes stop as soon as it is powered; packets
 //! written through the generic interface (`GEN_HDR`, `GEN_PLD_DATA`) go to the panel as DSI
@@ -14,8 +15,8 @@
 //! is enabled walks its linked list and hands the frame to the panel a frame time (60 Hz) later,
 //! with the block-done interrupts the driver re-arms the list on. The bridge's input format
 //! (`PIXEL_TYPE` 0x818 `RAW_TYPE`: 0 RGB888, 1 RGB666, 2 RGB565, 9 YUV422, 12 gray) says how
-//! the frame's bytes are pixels. Guesses: transfers take no bus time; the frame period does not
-//! follow the configured pixel clock.
+//! the frame's bytes are pixels. Guesses: transfers take no bus time; an abort ends at
+//! once; the frame period does not follow the configured pixel clock.
 
 use esp_periph::sdmmc::DmaMemory;
 use esp_periph::{Device, WriteEffect};
@@ -144,12 +145,13 @@ impl Device for Dsi {
 
 // ---------------------------------------------------------------- DW_GDMA
 
-const DMAC_CFG: u32 = 0x10; const DMAC_CHEN0: u32 = 0x18; const DMAC_INTSTATUS: u32 = 0x30;
+const DMAC_CFG: u32 = 0x10; const DMAC_CHEN0: u32 = 0x18; const DMAC_CHEN1: u32 = 0x1c; const DMAC_INTSTATUS: u32 = 0x30;
 const DMAC_RESET: u32 = 0x58;
 const CH_SAR: u32 = 0x00; const CH_DAR: u32 = 0x08; const CH_BLOCK_TS: u32 = 0x10; const CH_CTL: u32 = 0x18; const CH_CFG: u32 = 0x20;
 const CH_LLP: u32 = 0x28; const CH_INTSTATUS_ENABLE: u32 = 0x80; const CH_INTSTATUS: u32 = 0x88;
 const CH_INTSIGNAL_ENABLE: u32 = 0x90; const CH_INTCLEAR: u32 = 0x98;
 const BLOCK_TFR_DONE: u32 = 1; const DMA_TFR_DONE: u32 = 2;
+const CH_ABORTED: u32 = 1 << 31;
 pub const GDMA_CHANNELS: usize = 4;
 
 #[derive(emu_snap::Snap)]
@@ -249,6 +251,8 @@ impl Device for DwGdma {
         match off {
             DMAC_INTSTATUS => (0..GDMA_CHANNELS).fold(0, |a, n| a | ((self.r(Self::ch(n, CH_INTSTATUS)) != 0) as u32) << n),
             DMAC_RESET => 0,
+            // CHn_ABORT clears itself once the channel has stopped: here at once
+            DMAC_CHEN1 => 0,
             DMAC_CFG | DMAC_CHEN0 => self.r(off),
             _ if Self::ch_used(off) => self.r(off),
             _ if off < 0x1000 => { esp_periph::mmio::unmodelled(); self.r(off) }
@@ -267,6 +271,15 @@ impl Device for DwGdma {
                     if new & 1 << n == 0 { self.busy[n] = None; }
                 }
                 self.regs[(DMAC_CHEN0 / 4) as usize] = new;
+            }
+            DMAC_CHEN1 => {
+                // CHn_ABORT with its write enable in bits 8..: an enabled channel stops where it is
+                for n in 0..GDMA_CHANNELS {
+                    if v & v >> 8 & 1 << n == 0 || self.r(DMAC_CHEN0) & 1 << n == 0 { continue; }
+                    self.busy[n] = None;
+                    self.regs[(DMAC_CHEN0 / 4) as usize] &= !(1 << n);
+                    self.regs[(Self::ch(n, CH_INTSTATUS) / 4) as usize] |= CH_ABORTED & self.r(Self::ch(n, CH_INTSTATUS_ENABLE));
+                }
             }
             DMAC_RESET => { if v & 1 != 0 { self.regs.iter_mut().for_each(|r| *r = 0); self.busy = [None; GDMA_CHANNELS]; } }
             _ if off >= 0x100 && off & 0xff == CH_INTCLEAR => { let i = ((off & !0xff) + CH_INTSTATUS) / 4; self.regs[i as usize] &= !v; }
@@ -318,5 +331,21 @@ mod tests {
         assert_eq!((f.len(), f[31]), (32, 31));
         assert!(g.irq());
         assert_eq!(g.read(DMAC_CHEN0) & 1, 0);
+    }
+    /// ESP-IDF's `esp_restart` aborts every channel, whether it runs or not, and waits for the bit.
+    #[test]
+    fn an_abort_stops_the_channel_and_clears_itself() {
+        let mut m = Ram(vec![0; 0x200]);
+        let mut g = DwGdma::new(600);
+        g.write(DwGdma::ch(1, CH_CFG), 3 | 3 << 2);
+        g.write(DwGdma::ch(1, CH_INTSTATUS_ENABLE), CH_ABORTED);
+        g.write(DMAC_CHEN0, 0x202);
+        for n in 0..GDMA_CHANNELS {
+            g.write(DMAC_CHEN1, 0x101 << n);
+            assert_eq!(g.read(DMAC_CHEN1) & 0x101 << n, 0, "channel {n}");
+        }
+        assert_eq!(g.read(DMAC_CHEN0) & 2, 0);
+        assert!(g.advance(1000, &mut m).is_empty(), "the frame is not finished");
+        assert_eq!((g.read(DwGdma::ch(0, CH_INTSTATUS)), g.read(DwGdma::ch(1, CH_INTSTATUS))), (0, CH_ABORTED));
     }
 }

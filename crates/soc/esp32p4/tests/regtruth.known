@@ -5,8 +5,7 @@
 50081008 ro-written fallback DMA.COMPVER0 bits=ffffffff got=ffffffff  # not read by any proof (census.json of scripts/census.py)
 50081010 reserved-written in-model DMA.CFG0 bits=fffffffc got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 50081018 rw-lost in-model DMA.CHEN0 bits=000f000f got=00000000  # not read by any proof (census.json of scripts/census.py)
-5008101c reserved-written fallback DMA.CHEN1 bits=fffff0f0 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
-5008101c wo-echo fallback DMA.CHEN1 bits=00000f00 got=ffffffff  # class: a write-only (write-trigger) bit reads back what was written; ESP-IDF's HAL never reads *_CLR, *_W1TS/W1TC or trigger registers back
+5008101c rw-lost in-model DMA.CHEN1 bits=0000000f got=00000000  # reviewed: a channel abort clears itself once done (dw_gdma_ll_channel_abort waits for it)
 50081038 reserved-written fallback DMA.COMMONREG_INTCLEAR0 bits=ffe00070 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 50081038 wo-echo fallback DMA.COMMONREG_INTCLEAR0 bits=001fff8f got=ffffffff  # class: a write-only (write-trigger) bit reads back what was written; ESP-IDF's HAL never reads *_CLR, *_W1TS/W1TC or trigger registers back
 50081040 reset fallback DMA.COMMONREG_INTSTATUS_ENABLE0 bits=001fff8f got=00000000  # not read by any proof (census.json of scripts/census.py)
