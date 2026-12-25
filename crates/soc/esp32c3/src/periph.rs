@@ -284,7 +284,7 @@ impl Peripherals {
             uart: [Uart::new(UartLayout::C3), Uart::new(UartLayout::C3)], usb: UsbSerialJtag::new(CPU_HZ), systimer: Systimer::new(),
             timg: [TimerGroup::with_wdt(1, (1, 1)).with_own_clock_select(), TimerGroup::with_wdt(1, (1, 1)).with_own_clock_select()], gpio: { let mut g = Gpio::with_pins(22); g.func_out_sel.fill(128); g.output_mask = 0xff; g.constant_one = 0x1e; g.input_select = esp_soc::pins::ChipPins::C3.input_select; g }, rtc: RtcCntl::new_c3(), sleep: Sleep::default(), ledc: Ledc::new(LedcLayout::C3), i2s: esp_periph::I2s::new(CPU_HZ),
             efuse: efuse_c3(mac, 0, 4, 3), system: {
-                let mut s = SystemRegs::new(0x28);
+                let mut s = SystemRegs::new(0x28, 0x58);
                 // IDF v5.5.5 soc/esp32c3/register/soc/system_reg.h:
                 // BT_LPCK_DIV_FRAC reset: SEL_8M=1, DIV_A=1, DIV_B=1.
                 // Guest read/modify/write snapshots checked on C3 rev v0.3.

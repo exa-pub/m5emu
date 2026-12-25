@@ -149,7 +149,7 @@ pub struct Gpio32 { pub g: Gpio, pin_cfg: [u32; 40],
 impl Default for Gpio32 { fn default() -> Self { Self::new() } }
 
 impl Gpio32 {
-    pub fn new() -> Self { let mut g = Gpio::with_pins(40); g.strap = 0x13; g.input_select = 0x80; Gpio32 { g, pin_cfg: [0; 40], enabled: [0; 2] } }
+    pub fn new() -> Self { let mut g = Gpio::with_pins(40); g.latch_straps(0x13); g.input_select = 0x80; Gpio32 { g, pin_cfg: [0; 40], enabled: [0; 2] } }
     /// Whether an interrupt of a pin enabled for `core` is up: the source reaches each CPU's matrix
     /// as that CPU's own.
     pub fn irq_for(&self, core: usize) -> bool { self.g.irq() && self.status() & self.enabled[core] != 0 }
@@ -376,6 +376,9 @@ impl Efuse {
         ram.write(0x04, u32::from_be_bytes([mac[2], mac[3], mac[4], mac[5]]));
         ram.write(0x08, ((mac_crc8(&mac) as u32) << 16) | ((mac[0] as u32) << 8) | mac[1] as u32);
         ram.write(0x0c, (1 << 15) | (1 << 13));            // CHIP_VER_REV1, CPU frequency rated
+        // CK8M_FREQ in 100 kHz, the rate TIMG counts with: `ets_get_detected_xtal_freq` of the ROM takes
+        // the crystal's from it and RTCCALICFG1 (value * 15625 * CK8M_FREQ / 40 Hz)
+        ram.write(0x10, 85);
         ram.write(0x14, 1 << 20);                          // CHIP_VER_REV2
         Efuse { ram, cmd: 0 }
     }
@@ -396,7 +399,7 @@ impl Device for Efuse {
 }
 
 /// Classic ESP32 (soc/esp32 uart_reg.h): 7-bit thresholds, an 8-bit count.
-pub const UART_LAYOUT: UartLayout = UartLayout { thrhd_mask: 0x7f, rxfifo_rst: 1 << 17, rxfifo_cnt_mask: 0xff, autobaud: (0x18, 1, [0x28, 0x2c, 0x30, 0x68, 0x6c], 0xf_ffff), loopback: 1 << 14 };
+pub const UART_LAYOUT: UartLayout = UartLayout { thrhd_mask: 0x7f, rxfifo_rst: 1 << 17, rxfifo_cnt_mask: 0xff, autobaud: (0x18, 1, [0x28, 0x2c, 0x30, 0x68, 0x6c], 0xf_ffff), loopback: 1 << 14, fsm: 0x1c, pulse_short: 9 };
 
 // ------------------------------------------------------------------ small blocks
 /// UART with the classic receive FIFO pointers (UART_MEM_RX_STATUS): the IDF driver computes
@@ -453,6 +456,35 @@ impl Device for Uart32 {
     fn tick(&mut self, ticks: u64) { self.u.tick(ticks) }
     fn has_deadline(&self) -> bool { self.u.has_deadline() }
     fn next_deadline(&self) -> Option<u64> { self.u.next_deadline() }
+}
+
+/// SLC (0x3FF5_8000), the SDIO slave's DMA, on a bus without an SDIO host: its registers keep what is
+/// written, and a link (SLC0/1 RX_LINK, TX_LINK) that was not started has its descriptor engine
+/// parked (bit 31, `SLC_SLC0_TXLINK_PARK`,
+/// https://github.com/espressif/esp-idf/blob/2ef4b3a9efb42740056f535aa2ff3312f8434c38/components/soc/esp32/register/soc/sdio_slc_reg.h).
+/// The ROM's download mode stops SLC0's TX link and waits for that.
+#[derive(emu_snap::Snap)]
+pub struct Slc { ram: RegRam }
+impl Slc {
+    /// SLC1RX_LINK, whose BT_PACKET (bit 20) is set out of reset
+    const RX1: u32 = 0x44;
+    pub fn new() -> Self { let mut ram = RegRam::new(); ram.write(Self::RX1, 1 << 20); Slc { ram } }
+}
+impl Device for Slc {
+    fn read(&mut self, off: u32) -> u32 { match off { 0x3c..=0x48 => self.ram.read(off), _ => self.ram.fallback_read(off) } }
+    fn write(&mut self, off: u32, v: u32) -> WriteEffect {
+        match off {
+            0x3c..=0x48 => {
+                const PARK: u32 = 1 << 31;
+                let writable = if off == Self::RX1 { 0x701f_ffff } else { 0x700f_ffff };
+                // a link without descriptors is parked as soon as it is stopped, until it starts
+                let parked = match v { _ if v & 1 << 28 != 0 => PARK, _ if v & 3 << 29 != 0 => 0, _ => self.ram.read(off) & PARK };
+                self.ram.write(off, v & writable | parked);
+            }
+            _ => self.ram.fallback_write(off, v),
+        }
+        WriteEffect::NONE
+    }
 }
 
 /// Registers that read back what was written, with a few fixed answers.
@@ -654,6 +686,7 @@ pub struct Peripherals {
     /// the classic register layout). Unit 0's outputs are matrix signals 32..37.
     pub mcpwm: [esp_periph::mcpwm::Mcpwm; 2],
     pub ledc: crate::ledc::Ledc,
+    pub slc: Slc,
     pub efuse: Efuse,
     pub timg: [TimerGroup; 2],
     pub apb_ctrl: Regs,
@@ -695,6 +728,7 @@ device_set! { Peripherals; clock: (clock) CPU_HZ, [(ClockDomain::Systimer, 15), 
     0x53 "I2C0" (i2c[0]) => [SRC_I2C0];
     0x56 "RMT" (rmt) => [SRC_RMT];
     0x57 "PCNT" (pcnt) => [SRC_PCNT];
+    0x58 "SLC" (slc) => [];
     0x59 "LEDC" (ledc) => [SRC_LEDC];
     0x5e "PWM0" (mcpwm[0]) => [SRC_PWM0];
     0x5a "EFUSE" (efuse) => [];
@@ -762,7 +796,7 @@ impl Peripherals {
             spi: [Spi::new(0), Spi::new(1), Spi::new(2), Spi::new(3)], gpio: Gpio32::new(),
             fe: Regs::new(&[(0x7c, 0xffff_ffff)]), frc: crate::frc::Frc::new(), rtc: Rtc::new(), io_mux: RegRam::new(),
             ana: Ana::new(),
-            i2s: [I2s::new(0), I2s::new(1)], i2c, pcnt: Pcnt::new(8, 3), rmt: Rmt::new(), mcpwm: [0, 1].map(Self::new_mcpwm), ledc: crate::ledc::Ledc::new(), efuse: Efuse::new(mac), timg: [TimerGroup::new(), TimerGroup::new()],
+            i2s: [I2s::new(0), I2s::new(1)], i2c, pcnt: Pcnt::new(8, 3), rmt: Rmt::new(), mcpwm: [0, 1].map(Self::new_mcpwm), ledc: crate::ledc::Ledc::new(), slc: Slc::new(), efuse: Efuse::new(mac), timg: [TimerGroup::new(), TimerGroup::new()],
             // APB_CTRL_DATE: the top bit marks silicon revision 3
             apb_ctrl: Regs::new(&[(0x7c, 0x9604_2000)]), wifi: WifiMac::new(), phya: Regs::new(&[]), wdev: Wdev::new(), btcore: Default::default(),
             misc: Misc::new(), clock: Self::new_clock(), last_status: [0; 4], intmatrix_dirty: false, fabric: Fabric::new(CPU_HZ, (SIG_IN_FUNC224, 5)), i2s_clocks: [Clocks::new(6, CPU_HZ), Clocks::new(2, CPU_HZ)], i2c_used: [false; 2],

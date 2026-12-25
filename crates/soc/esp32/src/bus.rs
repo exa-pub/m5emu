@@ -449,7 +449,8 @@ impl SocBus {
         if let Some(i) = self.spi_storage(addr & !3, false) { return self.periph.spi[i].read(addr & 0xfff & !3); }
         self.flush_ticks();                                 // registers show exact time
         if self.board_edges && matches!(addr & !3, 0x3FF4_403C | 0x3FF4_4040) { self.deliver_board_inputs(); self.refresh_tick_budget(); }
-        self.periph.read32(addr)
+        let v = self.periph.read32(addr);
+        v
     }
 
     /// A register of the general-purpose SPI controllers (SPI2, SPI3) that is plain storage:

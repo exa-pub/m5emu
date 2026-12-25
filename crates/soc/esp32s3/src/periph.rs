@@ -701,7 +701,7 @@ impl Peripherals {
                 // reset too (PERIP_RST_EN0/1 0), not at the SVD's reset values (RST_EN1 0x1fe holds
                 // LCD_CAM in reset): drivers that release a reset only when they find the clock off
                 // (esp32-camera's ll_cam) would leave it held
-                let mut s = SystemRegs::new(0x30);
+                let mut s = SystemRegs::new(0x30, 0x60);
                 s.ram.write(0x20, 0); s.ram.write(0x24, 0);
                 s
             }, extmem: Extmem::new(), spi0: Self::new_spi0(), spi1: SpiMem::new(true),

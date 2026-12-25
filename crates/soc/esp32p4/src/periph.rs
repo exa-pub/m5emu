@@ -589,20 +589,26 @@ impl DeviceSet for Peripherals {
 const PCNT_INPUTS: &[(u32, u32, u32)] = &[(63, 4, 32), (141, 1, 0), (145, 1, 1), (149, 1, 2), (153, 1, 3), (142, 1, 4), (146, 1, 5), (150, 1, 6), (154, 1, 7), (143, 1, 8), (147, 1, 9), (151, 1, 10), (155, 1, 11), (144, 1, 12), (148, 1, 13), (152, 1, 14), (156, 1, 15)];
 
 impl Peripherals {
+    /// The CPLL makes its 400 MHz from the power-on (TRM v1.0, 12.2; esptool's stub selects it as
+    /// it finds it), so the divider ESP-IDF reads back, I2C_CPLL_OC_DIV_7_0, is that of 400 MHz:
+    /// 10, or 6 before revision 1.0
+    /// (https://github.com/espressif/esp-idf/blob/be3962c13405c525d8c5c5875ab1c0ef4b37b984/components/esp_hal_clock/esp32p4/include/hal/clk_tree_ll.h#L379-L431).
+    /// Inferred: no document gives the register's reset value.
+    fn ana_mst(rev: (u32, u32)) -> esp32c6::periph::AnaMst { esp32c6::periph::AnaMst::new().with_reset(0x67, 3, if rev.0 >= 1 { 10 } else { 6 }) }
     pub fn new(mac: [u8; 6], rev: (u32, u32)) -> Self {
         Peripherals {
             cores_reset: false, core1_reset: false,
             fabric: Fabric::new(CPU_HZ, (250, 6)), i2s_clocks: Clocks::new(18, CPU_HZ), pcnt: Pcnt::new(4, 9 / 2),
             uart: [0, 1].map(|n| { let mut u = Uart::new(UartLayout::C6); u.set_tx_clock(uart_sclk_hz(&ClkRst::new(), n), CPU_HZ / 22); u }),
-            usb: UsbSerialJtag::new(CPU_HZ), systimer: Systimer::new().with_rate(44, 45),     // 16 MHz of 360 / 22
-            timg: [timer_group(), timer_group()], gpio: { let mut g = P4Gpio::new(); g.strap = 0x08; g }, io_mux: RegRam::new(), i2c: esp_periph::i2c::I2c::new().with_bus_time(40_000_000), i2c1: esp_periph::i2c::I2c::new().with_bus_time(40_000_000),
+            usb: UsbSerialJtag::new(CPU_HZ).with_line_registers(), systimer: Systimer::new().with_rate(44, 45),     // 16 MHz of 360 / 22
+            timg: [timer_group(), timer_group()], gpio: { let mut g = P4Gpio::new(); g.latch_straps(0x08); g }, io_mux: RegRam::new(), i2c: esp_periph::i2c::I2c::new().with_bus_time(40_000_000), i2c1: esp_periph::i2c::I2c::new().with_bus_time(40_000_000),
             // RTC_FAST, LP I2C's default source (`LP_I2C_SCLK_DEFAULT`, `clk_tree_defs.h`), is
             // RC_FAST, about 17.5 MHz (`SOC_CLK_RC_FAST_FREQ_APPROX`)
             lp_i2c: esp_periph::i2c::I2c::new().with_bus_time(17_500_000), lp_gpio: lp_gpio_at_reset(), lp_iomux: RegRam::new(), i2s: [0; 3].map(|_| esp_periph::I2s::moved(CPU_HZ, 0x40, Some(0x48))), ahb_dma: esp32c5::periph::AhbDma::new(), axi_dma: esp32c5::periph::AxiDma::new(),
             efuse: efuse(mac, rev.0, rev.1),
             flash0: SpiMemC5(SpiMem::new(false)), flash1: SpiMemC5(SpiMem::new(true)),
             psram0: SpiMemC5(SpiMem::new(false)), psram1: SpiMemC5(SpiMem { psram_mr: esp_periph::spi_mem::MR_HEX, ..SpiMem::new(true) }),
-            spi2: GpSpi::new(), rmt: P4Rmt(esp_periph::Rmt::new(CPU_HZ)), aes: Aes::new(), sha: Sha::new(), rsa: Rsa::new(), ecc: esp_periph::ecc::Ecc::new(if rev.0 >= 3 { esp_periph::ecc::ECC_C5 } else { esp_periph::ecc::ECC_P4 }), intmtx: IntMatrix::new(), hp_sys: HpSys::new(), clkrst: ClkRst::new(), ledc: Self::ledc(), mcpwm: [Self::mcpwm(0), Self::mcpwm(1)], lp: LpAon::new(), pmu: esp_periph::pmu::Pmu::new(esp_periph::pmu::PMU_P4), pau: esp_periph::regdma::Pau::new(esp_periph::regdma::PAU_P4), pmu_events: 0, rng: Rng::new(), ana_mst: esp32c6::periph::AnaMst::new(), tsens: Default::default(), sdmmc: esp_periph::sdmmc::Sdmmc::new(), dsi: crate::dsi::Dsi::new(), gdma: crate::dsi::DwGdma::new(CPU_HZ), dma2d: crate::dma2d::Dma2d::new(rev.0 >= 3), ppa: Default::default(), csi: Default::default(), isp: Default::default(), adc: Adc::default(), lp_adc: LpAdc::default(), usb2: esp_periph::Dwc2::new(),
+            spi2: GpSpi::new(), rmt: P4Rmt(esp_periph::Rmt::new(CPU_HZ)), aes: Aes::new(), sha: Sha::new(), rsa: Rsa::new(), ecc: esp_periph::ecc::Ecc::new(if rev.0 >= 3 { esp_periph::ecc::ECC_C5 } else { esp_periph::ecc::ECC_P4 }), intmtx: IntMatrix::new(), hp_sys: HpSys::new(), clkrst: ClkRst::new(), ledc: Self::ledc(), mcpwm: [Self::mcpwm(0), Self::mcpwm(1)], lp: LpAon::new(), pmu: esp_periph::pmu::Pmu::new(esp_periph::pmu::PMU_P4), pau: esp_periph::regdma::Pau::new(esp_periph::regdma::PAU_P4), pmu_events: 0, rng: Rng::new(), ana_mst: Self::ana_mst(rev), tsens: Default::default(), sdmmc: esp_periph::sdmmc::Sdmmc::new(), dsi: crate::dsi::Dsi::new(), gdma: crate::dsi::DwGdma::new(CPU_HZ), dma2d: crate::dma2d::Dma2d::new(rev.0 >= 3), ppa: Default::default(), csi: Default::default(), isp: Default::default(), adc: Adc::default(), lp_adc: LpAdc::default(), usb2: esp_periph::Dwc2::new(),
             clic: [Clic::new(3), Clic::new(3)], clint: Default::default(), cache: Cache::new(), tcp: RegRam::new(),
             misc: Misc::new(), spi_exec: false, clock: Self::new_clock(), last_status: [0; 5],
         }
@@ -1046,5 +1052,16 @@ mod tests {
     fn the_chip_revision_is_in_mac_sys_2() {
         let mut e = efuse([0; 6], 3, 1);
         assert_eq!(Device::read(&mut e, 0x4c) & 0x3f, 0x31);
+    }
+
+    /// `clk_ll_cpll_get_freq_mhz` on a chip whose CPLL nothing has set up: esptool's stub runs the
+    /// CPU from it, a reset over USB leaves it selected, and the next bootloader asks.
+    #[test]
+    fn the_cpll_runs_at_400_mhz_from_the_power_on() {
+        for (rev, div) in [((3, 1), 10), ((0, 1), 6)] {
+            let mut p = Peripherals::new([0; 6], rev);
+            p.ana_mst.write(0, 0x67 | 3 << 8);
+            assert_eq!(p.ana_mst.read(0) >> 16 & 0xff, div);
+        }
     }
 }

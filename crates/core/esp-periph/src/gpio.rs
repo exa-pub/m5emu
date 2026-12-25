@@ -18,7 +18,9 @@ pub struct Gpio {
     pub input_changes: Vec<(u8, bool)>,
     /// (pin, level) changes of enabled outputs since last drain
     pub changes: Vec<(u8, bool)>,
-    pub strap: u32,
+    /// GPIO_STRAPPING as software reads it, and what the pads said when a chip reset last ended:
+    /// a reset that forces the download mode overwrites the first (`reset_straps`)
+    pub strap: u32, pub strap_latched: u32,
     pull_up: u64, pull_down: u64,
     /// pins a resistor on the board pulls up (an I2C bus's lines) or down: their level while
     /// nothing drives them, whatever weak pull the pad has
@@ -68,7 +70,7 @@ impl PadDrive {
 impl Gpio {
     pub fn new() -> Self { Self::with_pins(49) }
     /// A matrix of `pins` pads (at most `MAX_PINS`).
-    pub fn with_pins(pins: u8) -> Self { let pins = pins.min(MAX_PINS as u8); Gpio { pins, out: 0, enable: 0, input: Self::mask_of(pins), status: 0, pin: [0; MAX_PINS], func_in_sel: [0x3c; 256], func_out_sel: [0x100; MAX_PINS], ram: RegRam::new(), changes: Vec::new(), strap: 0x0f, input_changes: Vec::new(), pull_up: 0, pull_down: 0, board_pull_up: 0, board_pull_down: 0, wires: Vec::new(), open_drain: 0, external_mask: 0, external_levels: 0, int_ena_pins: 0, irq_ena: [0; 4], irq_low: 0, irq_high: 0, recorded: 0, input_select: 0x80, output_mask: 0x1ff, constant_one: 0x38, signal_pads: 0, signal_levels: 0, quiet: (u32::MAX, 0), quiet_pads: 0, input_enable: u64::MAX, rtc_pads: 0, rtc: PadDrive::default(), held_pads: 0, held: PadDrive::default() } }
+    pub fn with_pins(pins: u8) -> Self { let pins = pins.min(MAX_PINS as u8); Gpio { pins, out: 0, enable: 0, input: Self::mask_of(pins), status: 0, pin: [0; MAX_PINS], func_in_sel: [0x3c; 256], func_out_sel: [0x100; MAX_PINS], ram: RegRam::new(), changes: Vec::new(), strap: 0x0f, strap_latched: 0x0f, input_changes: Vec::new(), pull_up: 0, pull_down: 0, board_pull_up: 0, board_pull_down: 0, wires: Vec::new(), open_drain: 0, external_mask: 0, external_levels: 0, int_ena_pins: 0, irq_ena: [0; 4], irq_low: 0, irq_high: 0, recorded: 0, input_select: 0x80, output_mask: 0x1ff, constant_one: 0x38, signal_pads: 0, signal_levels: 0, quiet: (u32::MAX, 0), quiet_pads: 0, input_enable: u64::MAX, rtc_pads: 0, rtc: PadDrive::default(), held_pads: 0, held: PadDrive::default() } }
     /// The output signals `first..=last` leave their pad alone although GPIO_ENABLE is set: with
     /// OEN_SEL 0 the enable is the peripheral's, and these only drive in a mode whose levels no
     /// model puts on the pads. Used for SPI2's IO4 to IO7: 106 to 109 on the ESP32-S3, 58 to 61 on
@@ -159,6 +161,21 @@ impl Gpio {
         if level { self.external_levels |= mask; } else { self.external_levels &= !mask; }
         self.resolve(mask)
     }
+    /// The level the world outside the chip gives a pad: what drives it, else the board's resistor;
+    /// `None` when it floats.
+    pub fn level_outside(&self, pin: u8) -> Option<bool> {
+        if pin >= self.pins { return None; }
+        let mask = 1u64 << pin;
+        if self.external_mask & mask != 0 { return Some(self.external_levels & mask != 0); }
+        if self.board_pull_up & mask != 0 { Some(true) } else if self.board_pull_down & mask != 0 { Some(false) } else { None }
+    }
+    /// The strapping word as latched.
+    pub fn latch_straps(&mut self, word: u32) { self.strap = word; self.strap_latched = word; }
+    /// The strapping word after a reset that leaves the latches alone: as latched, or with the bits of
+    /// `forced` (mask, value) overwritten by the hardware.
+    pub fn reset_straps(&mut self, forced: Option<(u32, u32)>) {
+        self.strap = forced.map_or(self.strap_latched, |(mask, value)| self.strap_latched & !mask | value);
+    }
     /// Stop driving a pin externally; return whether output/pull resolution changed its level.
     pub fn release_input(&mut self, pin: u8) -> bool {
         if pin >= self.pins { return false; }
@@ -200,6 +217,7 @@ impl Gpio {
         self.board_pull_down = old.board_pull_down;
         self.wires = old.wires.clone();
         self.external_mask = old.external_mask;
+        (self.strap, self.strap_latched) = (old.strap, old.strap_latched);
         self.external_levels = old.external_levels;
         self.held_pads = old.held_pads;                      // a hold is in the RTC domain or outlasts the reset
         self.held = old.held;
