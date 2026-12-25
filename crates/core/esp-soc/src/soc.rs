@@ -142,6 +142,10 @@ pub trait SocBus: Bus {
     /// (`cpu_clock::CpuClock::cycles_in`). The cores and the scheduler count CPU cycles; `tick`
     /// turns them into time.
     fn cpu_cycles_in(&self, time: u64) -> u64 { time }
+    /// Cores reset since `core_resets_taken`, a bit each. A reset bit that firmware sets and clears
+    /// between two rounds shows in no `Soc::core_state`, yet the core starts again.
+    fn core_resets(&self) -> u32 { 0 }
+    fn core_resets_taken(&mut self) {}
     fn irq_dirty(&mut self) -> &mut bool;
     /// Arm or disarm device-register deferral for a multi-quantum run (EX133); clears the flag.
     /// Whether `set_defer` is honoured; without it a multi-quantum run is never attempted.

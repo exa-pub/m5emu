@@ -210,6 +210,7 @@ impl<S: Soc> Machine<S> {
     }
 
     fn refresh_modeled_core_states(&mut self, on: &mut [bool; 4], trace: bool) -> Option<Stop> {
+        self.take_core_resets();
         for (i, state) in on.iter_mut().enumerate().take(S::CORES) {
             *state = match S::core_state(&self.bus, i) {
                 CoreState::Reset => { self.core_held[i] = true; false }

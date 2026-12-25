@@ -94,6 +94,8 @@ impl esp_soc::SocBus for SocBus {
         let lcd = self.periph.lcd_deadline(self.dtime.pending()).map(|c| c.max(1));
         timer.into_iter().chain(board).chain(lcd).min()
     }
+    fn core_resets(&self) -> u32 { u32::from(self.periph.lp.core1_pulse) << 1 }
+    fn core_resets_taken(&mut self) { self.periph.lp.core1_pulse = false; }
     fn irq_dirty(&mut self) -> &mut bool { &mut self.irq_dirty }
     fn refresh_irq(&mut self) -> bool { self.periph.refresh_lines(); true }
     fn misc(&mut self) -> &mut Misc { &mut self.periph.misc }

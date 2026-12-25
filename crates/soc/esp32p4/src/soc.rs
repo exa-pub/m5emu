@@ -89,6 +89,8 @@ impl esp_soc::SocBus for SocBus {
         let board = self.dtime.board(|| self.board.next_deadline()).map(|at| at.saturating_sub(self.cycles).max(1));
         timer.into_iter().chain(board).min()
     }
+    fn core_resets(&self) -> u32 { u32::from(self.periph.lp.core1_pulse) << 1 }
+    fn core_resets_taken(&mut self) { self.periph.lp.core1_pulse = false; }
     fn irq_dirty(&mut self) -> &mut bool { &mut self.irq_dirty }
     fn refresh_irq(&mut self) -> bool { SocBus::refresh_lines(self); true }
     fn misc(&mut self) -> &mut Misc { &mut self.periph.misc }

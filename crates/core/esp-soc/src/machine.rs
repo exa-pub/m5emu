@@ -807,6 +807,7 @@ impl<S: Soc> Machine<S> {
             self.refresh_irq();
             if self.bus.sw_reset() { self.drain_console(); return Stop::SwReset; }
             if self.bus.cycles() >= self.max_cycles { self.drain_console(); return Stop::Halted; }
+            self.take_core_resets();
             for (i, state) in on.iter_mut().enumerate().take(S::CORES) {
                 *state = match S::core_state(&self.bus, i) {
                     CoreState::Reset => { self.core_held[i] = true; false }
@@ -1100,7 +1101,7 @@ impl<S: Soc> Machine<S> {
                 // batch-s1: the accesses may have moved a device deadline or a core's run state. Re-bound
                 // from this round's start (core 0 already counted it in `n`); the loop top would re-plan.
                 open = false;
-                if (0..S::CORES).any(|i| on[i] != (S::core_state(&self.bus, i) == CoreState::Running)) { break; }
+                if self.bus.core_resets() != 0 || (0..S::CORES).any(|i| on[i] != (S::core_state(&self.bus, i) == CoreState::Running)) { break; }
                 k = self.bb_quanta(k * q, *n - q);
                 self.bus.set_defer(true);
             }
@@ -1220,6 +1221,15 @@ impl<S: Soc> Machine<S> {
 
     /// Device time, interrupt lines, scripts, web, real-time pacing after a scheduling round.
     #[inline]
+    /// A core whose reset was pulsed starts anew when it next runs.
+    #[inline]
+    fn take_core_resets(&mut self) {
+        let resets = self.bus.core_resets();
+        if resets == 0 { return; }
+        self.bus.core_resets_taken();
+        for (i, held) in self.core_held.iter_mut().enumerate() { *held |= resets >> i & 1 != 0; }
+    }
+
     fn after_round(&mut self, cycles: u64) -> bool {
         // device models only change state when they run, so the lines are re-derived after a
         // flush or a register write and never on a fixed cadence

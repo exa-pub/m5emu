@@ -135,6 +135,8 @@ impl esp_soc::SocBus for SocBus {
     fn next_deadline(&self) -> Option<u64> { Some(SocBus::next_deadline(self)) }
     fn next_event(&self) -> Option<u64> { SocBus::next_event(self) }
     fn cpu_cycles_in(&self, time: u64) -> u64 { self.cpu_clock.cycles_in(time) }
+    fn core_resets(&self) -> u32 { u32::from(self.periph.rtc.app_reset) << 1 }
+    fn core_resets_taken(&mut self) { self.periph.rtc.app_reset = false; }
     fn irq_dirty(&mut self) -> &mut bool { &mut self.irq_dirty }
     fn refresh_irq(&mut self) -> bool {
         let dirty = self.periph.lines_dirty() || self.periph.intmatrix_dirty;

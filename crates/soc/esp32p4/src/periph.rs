@@ -180,12 +180,12 @@ pub fn uart_sclk_hz(clkrst: &ClkRst, n: usize) -> u64 {
 /// (0x2000, the RTC counter latched by `UPDATE` bit 28 into 0x14/0x18) and LP_WDT (0x6000, the
 /// RTC watchdog, `esp_periph::rwdt`). Each block has its own storage.
 #[derive(emu_snap::Snap)]
-pub struct LpAon { pub rams: [RegRam; 4], pub reset_cause: u32, pub sw_reset: bool, pub slow_ticks: u64, pub time_latch: u64, pub wdt: esp_periph::rwdt::Rwdt,
+pub struct LpAon { pub rams: [RegRam; 4], pub reset_cause: u32, pub sw_reset: bool, /** HPCORE1_SW_RESET was written */ pub core1_pulse: bool, pub slow_ticks: u64, pub time_latch: u64, pub wdt: esp_periph::rwdt::Rwdt,
                    /// the LP timer's alarms
                    pub alarms: esp_periph::pmu::LpAlarms }
 impl Default for LpAon { fn default() -> Self { Self::new() } }
 impl LpAon {
-    pub fn new() -> Self { LpAon { rams: Default::default(), reset_cause: RST_POWERON, sw_reset: false, slow_ticks: 0, time_latch: 0, wdt: esp32c6::periph::LpSys::new_wdt(), alarms: Default::default() } }
+    pub fn new() -> Self { LpAon { rams: Default::default(), reset_cause: RST_POWERON, sw_reset: false, core1_pulse: false, slow_ticks: 0, time_latch: 0, wdt: esp32c6::periph::LpSys::new_wdt(), alarms: Default::default() } }
     /// Advance the RTC counter, its alarms and the watchdog by slow-clock ticks.
     pub fn tick_slow(&mut self, ticks: u64, asleep: bool) {
         self.slow_ticks += ticks;
@@ -215,8 +215,12 @@ impl Device for LpAon {
             o if (0x2000..=0x2044).contains(&o) && self.alarms.write(o - 0x2000, v, self.slow_ticks) => {}
             0x0008 if v & 2 != 0 => { self.reset_cause = RST_SW_SYS; self.sw_reset = true; self.ram_mut(off).write(off, v & !2); }
             // HPCPU_RESET_CTRL0.HPCORE0_SW_RESET: how `esp_restart` and a panic end. Core 0's restarts
-            // the chip here, peripherals included; core 1's does nothing, as it is stalled by then.
-            0x1014 if v & 1 << 13 != 0 => { if !self.sw_reset { self.reset_cause = RST_SW_CPU; self.sw_reset = true; } self.ram_mut(off).fallback_write(off, v & !(1 << 13)); }
+            // the chip here, peripherals included; HPCORE1_SW_RESET (29) that core alone.
+            0x1014 => {
+                if v & 1 << 13 != 0 && !self.sw_reset { self.reset_cause = RST_SW_CPU; self.sw_reset = true; }
+                self.core1_pulse |= v & 1 << 29 != 0;
+                self.ram_mut(off).fallback_write(off, v & !(1 << 13 | 1 << 29));
+            }
             0x2010 => { if v & (1 << 28) != 0 { self.time_latch = self.slow_ticks; } self.ram_mut(off).write(off, v); }
             0x0008 | 0x0164 | 0x1010 => self.ram_mut(off).write(off, v),
             0x6000..=0x6018 => { self.wdt.write(off - 0x6000, v); }
@@ -770,12 +774,12 @@ impl Peripherals {
         if addr == 0x500E_609C {
             let c = self.clkrst.read(0x9c);
             self.ledc.external_clock_hz = if c & 4 == 0 { 0 } else { match c & 3 { 0 => 40_000_000, 1 => 17_500_000, 2 => 80_000_000, _ => 0 } };
+            // the RMT's in the same register, from bit 3 on
+            self.rmt.0.set_hp_clock(v);
         }
         if addr == 0x500E_60C4 && v & (1 << 29) != 0 {
             let hz = self.ledc.external_clock_hz;
             self.ledc = Self::ledc();
-            // the RMT's in the same register, from bit 3 on
-            self.rmt.0.set_hp_clock(v);
             self.ledc.external_clock_hz = hz;
         }
         // HP_RST_EN1 bits 24 and 25 reset MCPWM0 and MCPWM1 (`HP_SYS_CLKRST_REG_RST_EN_PWMn`)

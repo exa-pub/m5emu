@@ -155,12 +155,12 @@ impl Device for ClkRst {
 /// The RTC watchdog (`esp_periph::rwdt`) is the RTC_WDT block (0x10_1000, `lp_wdt_reg.h`). Each
 /// block has its own storage.
 #[derive(emu_snap::Snap)]
-pub struct LpAon { pub rams: [RegRam; 4], pub reset_cause: u32, pub sw_reset: bool, pub slow_ticks: u64, pub time_latch: u64, pub wdt: esp_periph::rwdt::Rwdt,
+pub struct LpAon { pub rams: [RegRam; 4], pub reset_cause: u32, pub sw_reset: bool, /** HPCORE1_SW_RESET was written */ pub core1_pulse: bool, pub slow_ticks: u64, pub time_latch: u64, pub wdt: esp_periph::rwdt::Rwdt,
                    /// the LP timer's alarms
                    pub alarms: esp_periph::pmu::LpAlarms }
 impl Default for LpAon { fn default() -> Self { Self::new() } }
 impl LpAon {
-    pub fn new() -> Self { LpAon { rams: Default::default(), reset_cause: RST_POWERON, sw_reset: false, slow_ticks: 0, time_latch: 0, wdt: esp32c6::periph::LpSys::new_wdt(), alarms: Default::default() } }
+    pub fn new() -> Self { LpAon { rams: Default::default(), reset_cause: RST_POWERON, sw_reset: false, core1_pulse: false, slow_ticks: 0, time_latch: 0, wdt: esp32c6::periph::LpSys::new_wdt(), alarms: Default::default() } }
     /// Advance the RTC counter, its alarms and the watchdog by slow-clock ticks.
     pub fn tick_slow(&mut self, ticks: u64, asleep: bool) {
         self.slow_ticks += ticks;
@@ -196,8 +196,9 @@ impl Device for LpAon {
             o if (RTC_TIMER..=RTC_TIMER + 0x44).contains(&o) && self.alarms.write(o - RTC_TIMER, v, self.slow_ticks) => {}
             0x0008 if v & 2 != 0 => { self.reset_cause = RST_SW_SYS; self.sw_reset = true; self.ram_mut(off).write(off, v & !2); }
             // HPCORE0_RESET_CTRL.HPCORE0_SW_RESET: how `esp_restart` and a panic end. Core 0's restarts
-            // the chip here, peripherals included; core 1's does nothing, as it is stalled by then.
+            // the chip here, peripherals included; HPCORE1_RESET_CTRL.HPCORE1_SW_RESET that core alone.
             0x103c if v & 1 << 20 != 0 => { if !self.sw_reset { self.reset_cause = RST_SW_CPU; self.sw_reset = true; } self.ram_mut(off).fallback_write(off, v & !(1 << 20)); }
+            0x1040 => { self.core1_pulse |= v & 1 << 20 != 0; self.ram_mut(off).fallback_write(off, v & !(1 << 20)); }
             o if o == RTC_TIMER + 0x10 => { if v & (1 << 27) != 0 { self.time_latch = self.slow_ticks; } self.ram_mut(off).write(off, v); }
             o if (RTC_WDT..=RTC_WDT + 0x18).contains(&o) => { self.wdt.write(o - RTC_WDT, v); }
             o if o == RTC_WDT + 0x30 => if v & (1 << 31) != 0 { self.wdt.int_raw = false; },   // LP_WDT_INT_CLR
@@ -861,8 +862,8 @@ impl Peripherals {
         }
         if mmio::write32(self, addr, v).contains(WriteEffect::SPI_EXEC) { self.spi_exec = true; }
         if addr == 0x2058_7148 { self.ledc_clocks(v); }
-        if (0x2058_7114..=0x2058_711c).contains(&addr) { self.timer_group_clocks(); }
         if addr == 0x2058_70BC { self.rmt.set_hp_clock(v); }     // RMT_CTRL0
+        if (0x2058_7114..=0x2058_711c).contains(&addr) { self.timer_group_clocks(); }
         // HP_SYS_CLKRST_I2Sn_{RX,TX}_CTRL0 and _DIV_CTRL0 (0xE8..0xF4 for I2S0, 0xFC..0x108 for I2S1,
         // `hp_sys_clkrst_reg.h`): clock enable [0], source [2:1] (0 XTAL, 1 APLL, 2 RC_FAST, 3
         // external, `esp32s31/include/hal/i2s_ll.h`), divider N [10:3]; X [8:0], Y [17:9], Z [26:18],

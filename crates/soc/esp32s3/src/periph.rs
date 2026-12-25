@@ -810,6 +810,9 @@ impl Peripherals {
         if addr == PERIPH_BASE + 0xc0020 {
             for (group, bit) in [17, 20].iter().enumerate() { if v & (1 << bit) != 0 { self.mcpwm[group] = Mcpwm::new(160 + group as u32 * 6, 9); } }
         }
+        // SYSTEM_CORE_1_CONTROL_0.CONTROL_CORE_1_RESETING: a core that runs starts again also when
+        // the bit is cleared at once (esp-hal's `start_app_core`)
+        if addr == PERIPH_BASE + 0xc0000 && v & (1 << 2) != 0 { self.rtc.app_reset = true; }
         let fx = mmio::write32(self, addr, v);
         if addr == PERIPH_BASE + 0x8120 || addr == PERIPH_BASE + 0xc0020 || (PERIPH_BASE + 0x39000..PERIPH_BASE + 0x3a000).contains(&addr) { self.route_usb_phy(); }
         if (PERIPH_BASE + 0x4154 + 4 * SIG_USB_OTG_IDDIG as u32..=PERIPH_BASE + 0x4154 + 4 * SIG_USB_SRP_BVALID as u32).contains(&addr) { self.usb_otg.set_session(&self.gpio); }
