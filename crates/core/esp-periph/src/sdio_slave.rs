@@ -13,9 +13,13 @@
 //! raises RX_DONE; the host's reads drain it and raise RX_EOF when they reach a descriptor with
 //! EOF; a packet the host writes fills the loaded receive descriptors and raises TX_DONE and
 //! TX_SUC_EOF. The card's function 0 (CCCR, FBR) answers as an SDIO 2.0 card with two functions,
-//! high speed and 4-bit support. Guesses: the CCCR values beyond what drivers check, that RX_NEW_PACKET
-//! rises once a send link has started and its length is written, whichever comes last (the driver
-//! starts the link first, and a host that came between would find no length), and that a function-0 CIS
+//! high speed and 4-bit support, in the bus states of the SDIO Simplified Specification 2.00
+//! (<https://archive.org/download/manualsonline-id-db7ae2b7-cafc-4490-a31c-2c66dd2be587/db7ae2b7-cafc-4490-a31c-2c66dd2be587.pdf>,
+//! figure 6-2 and sections 3.1.2, 4.4): a card that was reset takes nothing but CMD5, so the
+//! registers and data of a host that does not know about the reset time out. Guesses: the CCCR
+//! values beyond what drivers check, that RX_NEW_PACKET rises once a send link has started and its
+//! length is written, whichever comes last (the driver starts the link first, and a host that came
+//! between would find no length), and that a function-0 CIS
 //! read returns an empty tuple chain.
 
 use crate::sdmmc::{DmaMemory, Response, SdCard};
@@ -42,6 +46,31 @@ const S_TX_EOF_DES_ADDR: u32 = 0x8c;
 const TX_DONE: u32 = 1 << 14; const TX_SUC_EOF: u32 = 1 << 15; const RX_DONE: u32 = 1 << 16; const RX_EOF: u32 = 1 << 17;
 const LINK_STOP: u32 = 1 << 28; const LINK_START: u32 = 1 << 29; const LINK_RESTART: u32 = 1 << 30;
 
+/// The card's bus state (`BusState::accepts`): what it answers follows from it.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, emu_snap::Snap)]
+enum BusState {
+    /// after a reset: nothing but CMD5
+    #[default]
+    Reset,
+    /// after CMD5 ("Initialization State")
+    Initialization,
+    /// it has an address, and is not selected
+    Standby,
+    /// selected
+    Command,
+}
+
+impl BusState {
+    fn accepts(self, index: u8) -> bool {
+        match self {
+            BusState::Reset => index == 5,
+            BusState::Initialization => matches!(index, 3 | 5),
+            BusState::Standby => matches!(index, 3 | 7),
+            BusState::Command => matches!(index, 7 | 52 | 53),
+        }
+    }
+}
+
 /// What both chips see of the bus between them.
 #[derive(Default, emu_snap::Snap)]
 pub struct Bus {
@@ -56,6 +85,7 @@ pub struct Bus {
     /// function 0: CCCR and FBR bytes the host wrote
     cccr: Vec<u8>,
     rca: u16,
+    state: BusState,
     /// packets from the host, whole
     to_slave: VecDeque<Vec<u8>>,
     partial: Vec<u8>,
@@ -95,6 +125,7 @@ impl Bus {
         self.cccr[0x13] = 0x01;   // SHS: high speed supported
         self.cccr[0x100] = 0x00;  // function 1: no standard interface
         self.rca = 0;
+        self.state = BusState::Reset;
     }
     /// The host's view of function 1's register at `off`, a word.
     fn host_reg(&self, off: u32) -> u32 {
@@ -141,12 +172,15 @@ impl SdCard for HostCard {
     fn command(&mut self, index: u8, arg: u32) -> Option<Response> {
         let mut b = self.link.lock().unwrap();
         if b.in_reset { return None; }
+        // CMD0 does not reset an I/O card (section 4.4), and it answers none of it
+        if !b.state.accepts(index) { return None; }
         let r = match index {
-            0 => { b.reset_function0(); return None; }
             // IO_SEND_OP_COND: ready, two functions, no memory, 2.7-3.6 V
-            5 => Response::Short(0x8000_0000 | 2 << 28 | 0x00ff_8000),
-            3 => { b.rca = 1; Response::Short((b.rca as u32) << 16) }
-            7 => Response::Short(0),
+            5 => { b.state = BusState::Initialization; Response::Short(0x8000_0000 | 2 << 28 | 0x00ff_8000) }
+            3 => { b.rca = 1; b.state = BusState::Standby; Response::Short((b.rca as u32) << 16) }
+            // another card's address deselects this one, which then does not answer
+            7 if arg >> 16 != b.rca as u32 => { b.state = BusState::Standby; return None; }
+            7 => { b.state = BusState::Command; Response::Short(0) }
             52 => {
                 let (write, func, raw, addr, val) = (arg >> 31 != 0, (arg >> 28) & 7, arg >> 27 & 1 != 0, (arg >> 9) & 0x1ffff, arg as u8);
                 let read = |b: &Bus| -> u8 {
@@ -171,6 +205,8 @@ impl SdCard for HostCard {
                     }
                 }
                 let out = if !write || raw { read(&b) } else { 0 };
+                // RES: the I/O card starts over
+                if write && func == 0 && addr == 0x06 && val & 0x08 != 0 { b.reset_function0(); }
                 if self.debug { eprintln!("[sdio] CMD52 {} f{} {:#x} {:#04x} -> {:#04x}", if write { "W" } else { "R" }, func, addr, val, out); }
                 Response::Short(R5_TRN | out as u32)
             }
@@ -477,6 +513,50 @@ mod tests {
         match c.command(52, (write as u32) << 31 | func << 28 | addr << 9 | v as u32) { Some(Response::Short(r)) => r as u8, _ => panic!("no answer") }
     }
 
+    /// The host finds the card and selects it, as `sdmmc_card_init` does.
+    fn select(c: &mut HostCard) {
+        for (index, arg) in [(5, 0), (5, 0x00ff_8000), (3, 0), (7, 1 << 16)] { assert!(c.command(index, arg).is_some(), "CMD{index}"); }
+    }
+
+    /// A card that was reset under a host that goes on: its registers and data time out until the
+    /// host finds and selects it again, and it does not interrupt.
+    #[test]
+    fn a_reset_card_answers_nothing_until_it_is_initialised_again() {
+        let l = link();
+        let mut host = HostCard::new(l.clone());
+        let mut slave = SdioSlave::new(l.clone());
+        let read = |h: &mut HostCard| (h.command(52, 0).is_some(), h.command(53, 1 << 28 | H_TOKEN_RDATA << 9 | 4).is_some());
+        let interrupt = |s: &mut SdioSlave| { s.write(SLCHOST + H_FUNC1_INT_ENA, 1); s.write(SLC + S_INTVEC_TOHOST, 1); };
+        assert_eq!(read(&mut host), (false, false), "not found yet");
+        assert!(host.command(3, 0).is_none() && host.command(7, 1 << 16).is_none(), "CMD5 comes first");
+        select(&mut host);
+        assert_eq!(read(&mut host), (true, true));
+        cmd52(&mut host, true, 0, 0x04, 0b11);
+        interrupt(&mut slave);
+        assert!(host.irq());
+        // the slave's chip restarts by itself: it talks again, the host has not noticed
+        l.lock().unwrap().reset_card();
+        interrupt(&mut slave);
+        assert_eq!(read(&mut host), (false, false));
+        assert!(!host.irq(), "its interrupts are off");
+        select(&mut host);
+        assert_eq!(read(&mut host), (true, true));
+        // CMD0 does not reset an I/O card, RES in the CCCR does
+        cmd52(&mut host, true, 0, 0x04, 0b11);
+        assert!(host.command(0, 0).is_none());
+        assert_eq!(cmd52(&mut host, false, 0, 0x04, 0), 0b11);
+        cmd52(&mut host, true, 0, 0x06, 0x08);
+        assert_eq!(read(&mut host), (false, false));
+        select(&mut host);
+        assert_eq!(cmd52(&mut host, false, 0, 0x04, 0), 0);
+        // another card's address deselects it
+        assert!(host.command(7, 2 << 16).is_none());
+        assert_eq!(read(&mut host), (false, false));
+        // held in reset, not even CMD5
+        l.lock().unwrap().in_reset = true;
+        assert!(host.command(5, 0).is_none());
+    }
+
     #[test]
     fn packets_cross_the_bus_both_ways() {
         let l = link();
@@ -484,6 +564,7 @@ mod tests {
         let mut slave = SdioSlave::new(l.clone());
         let mut m = Ram(vec![0; 0x2000]);
         assert!(matches!(host.command(5, 0), Some(Response::Short(r)) if r >> 31 == 1));
+        select(&mut host);
         // the slave says it is ready and loads two 64-byte receive buffers, counting them in TOKEN1
         slave.write(0x4, 0b10);
         cmd52(&mut host, true, 0, 0x02, 0b10);
@@ -534,7 +615,7 @@ mod tests {
         let mut host = HostCard::new(l.clone());
         let mut slave = SdioSlave::new(l.clone());
         let mut m = Ram(vec![0; 0x2000]);
-        host.command(5, 0);
+        select(&mut host);
         slave.write(0x4, 0b10);
         cmd52(&mut host, true, 0, 0x02, 0b10);
         let mut packet = |v: u8| { host.command(53, 1 << 31 | 1 << 28 | (CMD53_END - 64) << 9 | 64); host.write_data(&[v; 64]); };
@@ -573,6 +654,7 @@ mod tests {
         let mut host = HostCard::new(l.clone());
         let mut slave = SdioSlave::new(l.clone());
         let mut m = Rom(Ram(vec![0; 0x2000]));
+        select(&mut host);
         desc(&mut m.0, 0x100, 1 << 31, 0x400, 0x100);
         slave.write(SLC + S_TX_LINK_ADDR, 0x100);
         slave.write(SLC + S_TX_LINK, LINK_START);

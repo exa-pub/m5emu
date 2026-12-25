@@ -5,9 +5,9 @@
 //!
 //! The enable is a GPIO of the main chip or, with `BOARD_ENABLE`, a line the board drives (an IO
 //! expander's output, `BoardModel::coprocessor_enable`, asked each time the board's parts catch
-//! up). Its rising edge is a power-on reset: the chip's SDIO slave keeps its link to the host
-//! with the card started over, its LP domain clears, and the ROM's variables go back to what the
-//! ROM boots with (`Machine::reboot`).
+//! up). While it is low the chip answers nothing. Its rising edge is a power-on reset: the chip's
+//! SDIO slave keeps its link to the host with the card started over, its LP domain clears, and
+//! the ROM's variables go back to what the ROM boots with (`Machine::reboot`).
 use crate::{Machine, RunUntil, Soc, SocBus as _, Stop};
 
 /// How a co-processor hangs on the board.
@@ -100,6 +100,7 @@ impl<S: Soc + 'static> Coprocessor for MachineCoprocessor<S> {
     fn set_enable(&mut self, high: bool) {
         if high == self.enabled { return; }
         self.enabled = high;
+        self.machine.bus.hold_in_reset(!high);
         if high {
             // a power-on reset: the chip starts over from the time its enable rose
             self.machine.bus.request_reset(1);

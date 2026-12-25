@@ -40,6 +40,7 @@ impl Soc for C6 {
 impl esp_soc::SocBus for SocBus {
     fn flush_ticks(&mut self) { self.flush_devices(); }
     fn touch_devices(&mut self) { self.dtime.touch(); }
+    fn hold_in_reset(&mut self, held: bool) { self.periph.sdio.link.lock().unwrap().in_reset = held; }
     fn enable_ble(&mut self, elf: &esp_soc::elf::Elf) -> Result<(), String> { self.host_edit(); self.ble.enable(&elf.by_name, elf.symbol_sizes.get("esp_bt_controller_init").copied().unwrap_or(0), elf.idf_version().unwrap_or(""), crate::bus::FLASH_LOW..crate::bus::FLASH_HIGH) }
     // without `--ble` the commands go to the world's central, which connects to the chip's own
     // controller on the air

@@ -227,6 +227,9 @@ pub trait SocBus: Bus {
     /// told: what a brown-out or a watchdog does to it. The main chip's own drive of the enable
     /// stays as it is.
     fn reset_coprocessor(&mut self) -> Result<(), String> { Err("this device has no co-processor".into()) }
+    /// The chip's own enable input, for a co-processor: held low, its lines to the main chip are
+    /// dead.
+    fn hold_in_reset(&mut self, _held: bool) {}
     /// The sound for the host's speaker since the last call: interleaved samples, sample rate,
     /// channels; `None` when nothing played. It is what the SoC's audio outputs (I2S, and a
     /// speaker on a pin where the chip models it) sent, after the parts on their lines made of
