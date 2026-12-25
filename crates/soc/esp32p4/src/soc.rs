@@ -75,6 +75,16 @@ impl<const V3: bool> Soc for P4Chip<V3> {
     }
 }
 
+/// ESP32-P4 TRM v1.0, GPIO_STRAP_REG and chapter 13 (pulls: table 13.2-1). What forcing the download
+/// mode writes is not said there: taken from the C6 (bits 3:2 become 01; the ROM says DOWNLOAD to it).
+/// The pads that float: GPIO36 reads high (the download mode needs it), the others low, a guess.
+pub const STRAPS: esp_soc::straps::Straps = {
+    use esp_soc::straps::{strap, Straps};
+    Straps { pins: &[strap(0, 38, false), strap(1, 37, false), strap(2, 36, true), strap(3, 35, true), strap(4, 34, false)], boot: 3, forced: Some((0xc, 0x4)) }
+};
+/// The reset cause of the host's RTS on USB-Serial-JTAG (`USB (UART) reset` in the TRM).
+const RST_USB_UART: u32 = 0x17;
+
 impl esp_soc::SocBus for SocBus {
     fn flush_ticks(&mut self) { self.flush_devices(); }
     fn touch_devices(&mut self) { self.dtime.touch(); }
@@ -139,7 +149,7 @@ impl esp_soc::SocBus for SocBus {
             // reset leaves them as they were (and the LP clock selection still points at the CPLL)
             p.ana_mst = old.ana_mst;
         }
-        p.usb.connected = old.usb.connected;
+        p.usb.keep_host(&old.usb, cause == esp_periph::RST_POWERON);
         p.pmu.digital_reset();
         p.rng.continue_from(&old.rng);
         p.lp_adc = old.lp_adc;
@@ -149,7 +159,6 @@ impl esp_soc::SocBus for SocBus {
         p.flash0.0.jedec = old.flash0.0.jedec;
         p.flash1.0.jedec = old.flash1.0.jedec;
         p.gpio.restore_external(&old.gpio);
-        p.gpio.strap = old.gpio.strap;
         // a co-processor's SDIO slave stays wired to its slot: it is another chip, which the
         // reset does not reach (its own enable pin does)
         p.sdmmc.cards = old.sdmmc.cards;
@@ -206,7 +215,17 @@ impl esp_soc::SocBus for SocBus {
         self.periph.efuse.write(0x4c, (w & !(7 << 13)) | cap << 13);
         Ok(())
     }
-    fn set_strap(&mut self, v: u32) { self.host_edit(); self.periph.gpio.strap = v; }
+    fn set_strap(&mut self, v: u32) { self.host_edit(); self.periph.gpio.g.latch_straps(v); }
+    fn stop_boot_watchdog(&mut self) { self.host_edit(); self.periph.lp.wdt.booted(); }
+    fn straps(&self) -> &'static esp_soc::straps::Straps { &STRAPS }
+    fn pads(&mut self) -> Option<&mut esp_periph::Gpio> { self.host_edit(); Some(&mut self.periph.gpio.g) }
+    fn uart(&mut self, n: usize) -> Option<&mut esp_periph::Uart> { self.host_edit(); self.periph.uart.get_mut(n) }
+    fn download_forced(&mut self) -> bool { self.host_edit(); self.periph.usb.download || self.periph.lp.rams[0].read(0x8) >> 2 & 1 != 0 }
+    fn usb_lines(&mut self, dtr: bool, rts: bool) { self.host_edit();
+        let before = self.periph.usb.irq();
+        if self.periph.usb.host_lines(dtr, rts) { esp_soc::SocBus::request_reset(self, RST_USB_UART); }
+        self.irq_dirty |= before != self.periph.usb.irq();
+    }
     fn set_reset_cause(&mut self, c: u32) { self.host_edit(); self.periph.lp.reset_cause = c; }
     fn set_debug(&mut self, f: &esp_soc::DebugFlags) {
         self.debug = f.clone();

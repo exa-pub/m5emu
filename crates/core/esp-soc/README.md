@@ -12,7 +12,7 @@ project's. It is ours to change now; see `THIRD_PARTY.md`.
 
 - The CPU runs at the clock the firmware selects (crystal, PLL at 80/160/240 MHz, RC_FAST, with the
   divider), but the APB clock is taken to be 80 MHz whatever the CPU runs from: on the real chip it
-  follows the crystal while the CPU does, so timers and UARTs clocked by APB run fast during the
+  follows the crystal while the CPU does, so timers clocked by APB run fast during the
   ROM's short phase on the crystal. An ESP32 CPU on the APLL is taken to run at 80 MHz.
 - WiFi transmit rate: the ESP32, S3, C3, C6, C5 and S31 send each frame at the rate their library
   wrote into its PLCP1 word, once, and the library retries; an HE MCS 8 or 9 goes as HT MCS 7 (the
@@ -20,6 +20,14 @@ project's. It is ours to change now; see `THIRD_PARTY.md`.
   it, from the same path as the frame (not measured: the hardware's SNR estimate is not documented).
 - The computer on the USB cable binds CDC-ACM and the video class (MJPEG only) and nothing else yet
   (no HID, no mass storage).
+
+- Serial ports (`machine/port.rs`): a bridge chip sits at its UART, not at the pads the firmware
+  routes the UART to; bytes reach a UART whole, at the end of their frame. Over RFC 2217 a change of
+  DTR or RTS alone reaches the board after 75 ms, and a shorter pulse not at all. EN rises 13.9 ms after
+  it is let go, the RC Espressif recommends, on every board. The chip's own USB port stays there
+  through a reset, where a computer sees it go and come back.
+- Download mode: the eFuses that switch it off are not looked at. While the ESP32-S3's connector
+  belongs to its OTG controller, DTR and RTS reach nothing, so a host cannot reset such firmware.
 
 ## Correctness
 

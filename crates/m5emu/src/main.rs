@@ -55,6 +55,8 @@ options:
   --rom PATH            mask ROM ELF (esp32_rev300_rom.elf, esp32s3_rev0_rom.elf, ...) or the directory holding them
   --port N              web UI port (default 8080); --listen ADDR to bind elsewhere than 127.0.0.1
   --no-web              run without the web UI
+  --serial-port [ID=]N  serve the board's USB serial port at rfc2217://127.0.0.1:N, for esptool, pyserial and
+                        idf.py: the bytes, the baud rate, DTR and RTS; ID picks a connector (repeatable)
   --allow-host NAME     a host name the page and the API may be reached by, besides localhost and IP addresses
                         (repeatable; requests addressed to any other name are refused, against DNS rebinding)
   --files DIR           the directory files named by the page or the API (a card image, a camera picture) may
@@ -171,6 +173,8 @@ struct Options {
     rom: Option<String>,
     port: u16,
     listen: String,
+    /// serial ports served over RFC 2217: the connector's id (none: the first) and the TCP port
+    serial_ports: Vec<(Option<String>, u16)>,
     allow_hosts: Vec<String>,
     files: Option<String>,
     web: bool,
@@ -272,6 +276,11 @@ fn parse_args() -> Result<Options, String> {
             "--device" | "--board" => o.board = value("--device")?,
             "--rom" => o.rom = Some(value("--rom")?),
             "--port" => o.port = value("--port")?.parse().map_err(|_| "--port needs a number")?,
+            "--serial-port" => {
+                let v = value("--serial-port")?;
+                let (id, tcp) = v.split_once('=').map_or((None, v.as_str()), |(id, tcp)| (Some(id.to_string()), tcp));
+                o.serial_ports.push((id, tcp.parse().map_err(|_| "--serial-port needs [ID=]PORT")?));
+            }
             "--listen" => o.listen = value("--listen")?,
             "--allow-host" => o.allow_hosts.push(value("--allow-host")?),
             "--files" => o.files = Some(value("--files")?),
@@ -397,12 +406,22 @@ fn write_image<S: Soc>(m: &mut Machine<S>, offset: Option<u32>, data: &[u8]) -> 
     Ok(offset)
 }
 
-/// Decide how to boot from what is in flash now.
-fn boot_mode<S: Soc>(m: &Machine<S>) -> Boot {
+/// Decide how to boot from the straps and from what is in flash now. With a program at a serial
+/// port a blank board runs its ROM, as one on a desk does: that is what the program talks to.
+fn boot_mode<S: Soc>(m: &mut Machine<S>, serial: bool) -> Boot {
+    let download = m.in_download_mode();
     let flash = m.bus.flash_image();
-    if flash.get(S::BOOTLOADER_OFFSET) == Some(&0xe9) { Boot::Rom }
+    if download || flash.get(S::BOOTLOADER_OFFSET) == Some(&0xe9) { Boot::Rom }
     else if flash.get(0x1_0000) == Some(&0xe9) { Boot::App(0x1_0000) }
+    else if serial { Boot::Rom }
     else { Boot::Empty }
+}
+
+/// `enter` as the straps, the flash and the serial ports have it now; `waits`: for firmware to come.
+fn enter_as_found<S: Soc>(m: &mut Machine<S>, o: &Options, waits: &mut bool) {
+    let boot = boot_mode(m, !o.serial_ports.is_empty() || m.port_in_use());
+    *waits = boot == Boot::Empty;
+    enter(m, boot);
 }
 
 /// Bring the chip up after a reset has put the cores at the reset vector.
@@ -453,12 +472,20 @@ fn check_snapshot_options(o: &Options) -> Result<(), String> {
     }
 }
 
+/// A cold start: the chip comes out of power-on reset.
+fn start<S: Soc>(m: &mut Machine<S>, o: &Options, waits: &mut bool) {
+    m.bus.request_reset(chip::RST_POWERON);
+    m.reboot();
+    m.host.paused = false;
+    enter_as_found(m, o, waits);
+}
+
 /// Run the machine until `limit` (bus cycles), until it pauses at `m.pause_at`, or until it stops
 /// with nobody to resume it; meanwhile serve what the page asks for and reboot the chip when it
 /// resets.
-fn drive<C: Chip>(m: &mut Machine<C>, o: &Options, boot: &mut Boot, limit: u64, saved_at: &mut std::time::Instant) -> Result<(), String> {
+fn drive<C: Chip>(m: &mut Machine<C>, o: &Options, waits: &mut bool, limit: u64, saved_at: &mut std::time::Instant) -> Result<(), String> {
     loop {
-        if !m.host.paused && m.host.powered {
+        if !m.host.paused && m.host.powered && !m.host.held {
             m.max_cycles = limit;
             match m.run(u64::MAX) {
                 Stop::SwReset => {
@@ -466,7 +493,7 @@ fn drive<C: Chip>(m: &mut Machine<C>, o: &Options, boot: &mut Boot, limit: u64, 
                     let cause = m.reboot();
                     if !o.ideal_timing { C::realistic_timing(m, false)?; }
                     m.host_log(if button { "reset button".to_string() } else { format!("chip reset, cause {cause}") });
-                    enter(m, *boot);
+                    enter_as_found(m, o, waits);
                 }
                 Stop::Halted | Stop::MaxInsns => {}
                 Stop::Unimplemented(pc, raw) => { m.host_log(format!("instruction {raw:#08x} at {pc:#010x} ({}) is not implemented: stopped; reset to restart", m.sym(pc))); m.host.paused = true; }
@@ -486,22 +513,19 @@ fn drive<C: Chip>(m: &mut Machine<C>, o: &Options, boot: &mut Boot, limit: u64, 
                 HostRequest::Pause => { m.host.paused = true; m.host_log("paused"); }
                 HostRequest::Resume => { m.host.paused = false; }
                 HostRequest::Power(false) => { m.switch_off(); m.host_log("the board switched off"); }
-                HostRequest::Power(true) => {
-                    // a cold start: the chip comes out of power-on reset
-                    m.bus.request_reset(chip::RST_POWERON);
-                    m.reboot();
-                    m.host.paused = false;
-                    m.host_log("the board switched on");
-                    enter(m, *boot);
+                HostRequest::Power(true) => { m.host_log("the board switched on"); start(m, o, waits); }
+                HostRequest::Enable(false) => { m.switch_off(); m.host_log("held in reset"); }
+                HostRequest::Enable(true) => {
+                    m.host.held = false;
+                    start(m, o, waits);
+                    let mode = if m.in_download_mode() { "out of reset, into the download mode" } else { "out of reset" };
+                    m.host_log(mode);
                 }
+                HostRequest::PortOpened => if *waits { start(m, o, waits); },
                 HostRequest::Flash { offset, data } => match write_image(m, offset, &data) {
                     Ok(at) => {
                         m.host_log(format!("{} bytes written to flash at {at:#x}; restarting", data.len()));
-                        *boot = boot_mode(m);
-                        m.bus.request_reset(chip::RST_POWERON);
-                        m.reboot();
-                        m.host.paused = false;
-                        enter(m, *boot);
+                        start(m, o, waits);
                     }
                     Err(e) => m.host_log(format!("flash image rejected: {e}")),
                 },
@@ -688,11 +712,21 @@ fn run_on<C: Chip>(mut o: Options, device: board_kit::Device) -> Result<(), Stri
         m.web = Some(server);
         m.web_restart = true;
     }
+    let ports = m.open_ports();
+    for (id, tcp) in &o.serial_ports {
+        let Some((name, port)) = ports.iter().find(|(name, _)| id.as_ref().is_none_or(|id| id == name)) else {
+            return Err(format!("--serial-port: {} has {}", device.id(), if ports.is_empty() { "no serial port on USB".to_string() } else { format!("the ports {}", ports.iter().map(|p| p.0.as_str()).collect::<Vec<_>>().join(", ")) }));
+        };
+        let tcp = esp_soc::hostport::rfc2217::serve(*tcp, port.clone()).map_err(|e| format!("--serial-port: cannot listen on 127.0.0.1:{tcp}: {e}"))?;
+        eprintln!("[emu] serial port {name}: rfc2217://127.0.0.1:{tcp}");
+    }
+    if let Some(web) = &m.web { web.set_ports(ports); }
     m.rt.enabled = !o.fast;
 
-    let mut boot = boot_mode(&m);
     m.boot_rom();
-    enter(&mut m, boot);
+    // whether the machine only waits for firmware
+    let mut waits = false;
+    enter_as_found(&mut m, &o, &mut waits);
     // the options that shape the machine, and the world's seed and epoch
     for (k, v) in [("mac", o.mac.iter().map(|b| format!("{b:02x}")).collect::<Vec<_>>().join(":")), ("wifi", o.wifi.clone().unwrap_or("none".into())),
                    ("internet", o.internet.to_string()), ("timing", if o.ideal_timing { "ideal" } else { "realistic" }.into()), ("ble", o.ble.to_string()),
@@ -704,7 +738,6 @@ fn run_on<C: Chip>(mut o: Options, device: board_kit::Device) -> Result<(), Stri
         let mut loader = emu_snap::Snapper::loader(state);
         emu_snap::Snap::snap(&mut m, &mut loader);
         loader.finish().map_err(|e| format!("{path}: {e}"))?;
-        boot = boot_mode(&m);
         m.host.powered = m.bus.board_ref().powered();
         m.host_log(format!("{path}: the machine as it was at {:.6} s", m.seconds()));
         if let Some(script) = &o.script {
@@ -722,7 +755,7 @@ fn run_on<C: Chip>(mut o: Options, device: board_kit::Device) -> Result<(), Stri
     // branches: the trunk runs to each branch point and forks; a child carries on here as that branch
     #[cfg(unix)]
     if let (Some(source), Some(trunk_output)) = (o.branches.clone(), &capture) {
-        match branch::trunk(&mut m, &source, o.branch_jobs, trunk_output, |m| drive(m, &o, &mut boot, u64::MAX, &mut saved_at))? {
+        match branch::trunk(&mut m, &source, o.branch_jobs, trunk_output, |m| drive(m, &o, &mut waits, u64::MAX, &mut saved_at))? {
             branch::Role::Trunk(failed) => {
                 drop(capture.take());
                 if failed > 0 { return Err(format!("{failed} branches failed")); }
@@ -746,7 +779,7 @@ fn run_on<C: Chip>(mut o: Options, device: board_kit::Device) -> Result<(), Stri
         let at = (at * C::CPU_HZ as f64) as u64;
         if at < m.bus.cycles() { return Err(format!("--save-snapshot: {:.6} s is before the loaded snapshot's time", at as f64 / C::CPU_HZ as f64)); }
         m.pause_at = at;
-        drive(&mut m, &o, &mut boot, u64::MAX, &mut saved_at)?;
+        drive(&mut m, &o, &mut waits, u64::MAX, &mut saved_at)?;
         m.pause_at = u64::MAX;
         if m.bus.cycles() < at { return Err(format!("the run stopped at {:.6} s, before the snapshot's time", m.seconds())); }
         // M5EMU_SNAPSHOT_MAP: where each structure begins, beside the file (to find what differs
@@ -764,7 +797,7 @@ fn run_on<C: Chip>(mut o: Options, device: board_kit::Device) -> Result<(), Stri
         eprintln!("[emu] snapshot at {:.6} s: {path} ({:.1} MB, after {} console bytes)", m.seconds(), state.len() as f64 / 1e6,
                   esp_soc::machine::CONSOLE_BYTES.load(std::sync::atomic::Ordering::Relaxed));
     }
-    drive(&mut m, &o, &mut boot, limit, &mut saved_at)?;
+    drive(&mut m, &o, &mut waits, limit, &mut saved_at)?;
 
     #[cfg(feature = "profile")]
     if let Some(p) = profiler { eprint!("{}", p.report()); }

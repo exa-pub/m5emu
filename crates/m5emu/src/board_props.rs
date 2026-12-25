@@ -232,3 +232,41 @@ fn a_board_switched_off_and_on_has_its_parts_as_new() {
     let n = switched.into_inner();
     assert!(n >= 30, "{n} boards have a supply the test can switch");
 }
+
+/// A board that is left alone boots from flash, and its USB port's auto-reset circuit does with DTR
+/// and RTS what esptool counts on: DTR alone holds BOOT low (the download mode at the next reset),
+/// RTS alone holds EN low, both together do nothing.
+#[test]
+fn a_board_boots_from_flash_until_dtr_holds_boot_low() {
+    every_device(|d, _| {
+        let straps = match d.info.chip.soc.as_str() {
+            "esp32" => esp32::soc::STRAPS, "esp32s3" => esp32s3::soc::STRAPS, "esp32c3" => esp32c3::soc::STRAPS, "esp32c5" => esp32c5::soc::STRAPS,
+            "esp32c6" => esp32c6::soc::STRAPS, "esp32p4" => esp32p4::soc::STRAPS, "esp32s31" => esp32s31::soc::STRAPS,
+            soc => return Some(format!("no strapping pins known for {soc}")),
+        };
+        let mut board = Run::new(d).board;
+        // the levels a SoC hands to its pads before it latches the straps
+        let word = |board: &mut Board| {
+            let mut pads = esp_periph::Gpio::with_pins(64);
+            let (up, down) = board.board_pulls();
+            pads.set_board_pulls(up, down);
+            pads.set_board_wires(board.board_wires());
+            for (pin, level) in board.input_levels() { pads.set_input(pin, level); }
+            straps.sample(&pads)
+        };
+        let alone = word(&mut board);
+        if straps.downloads(alone) { return Some(format!("left alone its straps read {alone:#x}, the download mode")); }
+        for (i, port) in board.serial_ports().iter().enumerate() {
+            if port.link == esp_soc::board::SerialLink::Usb { continue; }
+            let auto = d.info.usb_ports().iter().find(|p| p.port == port.id).is_some_and(|p| p.auto_reset);
+            for (dtr, rts) in [(false, false), (true, true), (true, false), (false, true)] {
+                let en_low = board.serial_lines(i, dtr, rts, straps.boot_pin());
+                let boot_low = straps.downloads(word(&mut board));
+                let want = (auto && rts && !dtr, auto && dtr && !rts);
+                if (en_low, boot_low) != want { return Some(format!("port {}, DTR {dtr}, RTS {rts}: EN low {en_low}, BOOT low {boot_low}", port.id)); }
+            }
+            board.serial_lines(i, false, false, straps.boot_pin());
+        }
+        None
+    });
+}

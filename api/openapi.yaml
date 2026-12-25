@@ -122,6 +122,41 @@ paths:
             text/plain:
               schema: { type: string }
 
+  /api/serial:
+    get:
+      tags: [control]
+      operationId: openSerial
+      summary: A serial port of the board, as a computer on its USB connector has it
+      description: |
+        A WebSocket, open as long as a program has the port open; one program at a time. Binary
+        messages are the bytes, both ways. A text message from the client is a `SerialSettings`: the
+        baud rate, DTR and RTS. DTR and RTS set in one message change at once. They do what they do
+        on the board: through a USB bridge's auto-reset circuit they pull EN and the BOOT pin, on the
+        SoC's own USB-Serial-JTAG they are its reset sequence. The device's description lists the
+        ports (`usb`). A port that is open elsewhere closes the socket with code 1013.
+
+        `m5emu --serial-port [ID=]PORT` serves the same port to esptool and pyserial, as RFC 2217.
+      parameters:
+        - name: port
+          in: query
+          description: The connector's id (`usb[].port`); without it the first serial port.
+          schema: { type: string }
+      responses:
+        "101":
+          description: The port is open
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/ForeignOrigin" }
+        "404":
+          description: The board has no such serial port
+          content:
+            text/plain:
+              schema: { type: string }
+        "426":
+          description: Not a WebSocket handshake
+          content:
+            text/plain:
+              schema: { type: string }
+
   /api/openapi.yaml:
     get:
       tags: [read]
@@ -385,12 +420,24 @@ components:
         data: { type: string }
         src: { type: string, enum: [uart0, uart1, uart2, usb], default: uart0 }
 
+    SerialSettings:
+      description: What a program sets on an open serial port (`/api/serial`); what is absent stays.
+      type: object
+      properties:
+        baud: { type: integer, minimum: 1, maximum: 20000000 }
+        dtr: { type: boolean, description: Data Terminal Ready asserted (the pin is low). }
+        rts: { type: boolean, description: Request To Send asserted (the pin is low). }
+
     ResetCommand:
-      description: The device's reset button. Resumes a paused run.
+      description: >-
+        The device's reset button. Resumes a paused run. Without `down` a press and its release at
+        once; with it the button as it is held, so that the BOOT key let go after it starts the ROM's
+        download mode, as on the board.
       type: object
       required: [t]
       properties:
         t: { const: reset }
+        down: { type: boolean, description: "true holds the chip in reset, false lets it start: the straps are read then." }
 
     CoprocessorCommand:
       description: >-
@@ -920,6 +967,21 @@ components:
             prefixItems: [{ type: integer }, { type: string }]
             minItems: 2
             maxItems: 2
+        usb:
+          type: array
+          description: The USB connectors that reach the SoC, and what a computer finds there.
+          items:
+            type: object
+            required: [port, kind]
+            properties:
+              port: { type: string, description: "The connector's id, that of `look.ports` where it is drawn." }
+              kind: { type: string, enum: [bridge, serial-jtag, otg], description: "A USB bridge chip on a UART, the SoC's USB-Serial-JTAG, or its OTG core (no serial port of its own)." }
+              chip: { type: string, description: The bridge chip., examples: [CH9102F] }
+              uart: { type: integer, description: The UART the bridge is on. }
+              auto_reset: { type: boolean, description: Whether DTR and RTS reach EN and the BOOT pin. }
+              vid: { type: integer, description: USB vendor id. }
+              pid: { type: integer, description: USB product id. }
+              assumed: { type: boolean, description: "No source says it: a guess by the SoC." }
         look:
           type: object
           description: The face of the device. Lengths are millimetres from the top left corner of the body.

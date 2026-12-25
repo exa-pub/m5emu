@@ -22,9 +22,9 @@ in the [catalog](../../../docs/catalog.md).
 ## Known discrepancies
 
 - A reset of the CPU alone keeps only the GPIOs, LEDC and MCPWM running, not every peripheral.
-- Reserved addresses of the peripheral bus (between the last register block and RTC FAST memory,
-  and up to 0x6100_0000) read 0 and drop writes instead of raising an exception (a guess: the
-  mask ROM polls a UART there when firmware set its console to none, and works on the chip).
+- Reserved addresses read 0 instead of raising an exception, a guess: on the peripheral bus
+  (the mask ROM polls a UART there when firmware set its console to none) and, for words, on the
+  data bus from 0x3FF2_0000 (esptool-js reads one). So is a floating GPIO3 strap that reads low.
 - LCD_CAM in i80 (8080) mode: the cycles of a transaction's dummy phase are taken to strobe
   nothing a panel latches; a board's i80 bus has 8 data lines (16-bit panels are not modelled).
   The transaction's words reach the panel when it starts; TRANS_DONE follows after its cycles at

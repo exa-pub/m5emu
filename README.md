@@ -30,11 +30,11 @@ The most useful ones; `m5emu --help` lists every option, script command and vari
 | --- | --- |
 | `--device ID` | another device (default `core2-v1.3`); `--list-devices` lists them |
 | `--flash FILE` | keep what the firmware writes (settings, files) between runs |
+| `--serial-port N` | the board's USB serial port at `rfc2217://127.0.0.1:N`, for `esptool` and `pyserial` |
 | `--coprocessor FILE` | the Wi-Fi co-processor's firmware of a P4 board |
 | `--no-web --seconds N --screenshot F.png` | a headless run that ends with a picture |
 | `--script FILE` | timed input: touch, keys, serial lines, sound, Bluetooth |
 | `--seed N --epoch S --no-internet` | a run that repeats exactly |
-| `--record FILE`, `--replay FILE` | keep what the host's network handed in, and run it again |
 | `--files DIR` | where card images and camera pictures named by the page may come from |
 | `--no-jit` | interpret instead of compiling to native code (x86-64; ESP32 and S3 also AArch64): slower, same results |
 

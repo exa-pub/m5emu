@@ -35,6 +35,8 @@ S31 moved registers inside a block, the model says so at the block. The CPU is d
   the channel the station's probe requests name.
 - The flash MMU leaves reset at 64 KB pages (code 2), what the ROM and the direct app entry map
   with; the register header's reset value 0 (256 KB) is not what boots (a guess).
+- Of the straps only GPIO60 and GPIO61 are modelled, which choose between the flash and the
+  download mode; what forcing the download mode writes over them is a guess after the C5.
 - The two LEDCs are the P4's; their clock sources and signals are taken from ESP-IDF's driver
   for the S31 ([ledc_ll.h](https://github.com/espressif/esp-idf/blob/bd705822bf0032c862422c999a8ef7d89bdff617/components/esp_hal_ledc/esp32s31/include/hal/ledc_ll.h#L351-L375)),
   newer than the register headers.
