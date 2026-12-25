@@ -21,6 +21,9 @@ Guesses of the model:
 - The RAM size (480 x 512) is a guess that holds every window the drivers address.
 - RDDID reads 00h.
 - Reads over QSPI answer right after the header, without the serial interface's dummy clock.
+- MADCTL's bit 4 does nothing (datasheet p. 172: don't care). Waveshare's Arduino library for the
+  ESP32-C6-Touch-AMOLED-2.16 sends 30h where its other code sends A0h for the same picture and
+  touch: either the bit turns the rows after all, or that library's picture is mirrored.
 - Opcode 12h (pixels on one line) is taken like 32h.
 
 ## Correctness

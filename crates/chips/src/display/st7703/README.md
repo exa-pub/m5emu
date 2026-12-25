@@ -9,6 +9,12 @@ Sitronix display controller, MIPI-DSI.
 - m5emu: `dcs::Panel` with `Interface::Dsi` (mod.rs, 720x720 for Waveshare's 4" panels): DCS packets
   from the DSI host, the picture from its video stream.
 
+## Known discrepancies
+
+- The scan directions the module's init table sets, SS_PANEL and GS_PANEL (CCh; datasheet p. 154),
+  are not modelled: a glass is described as its table leaves it. Of 36h, MY turns the rows (p. 98);
+  MX, which the datasheet lists and esp-iot-solution's driver calls unsupported, does nothing.
+
 ## Correctness
 
 [Evidence](../../../../../CONTRIBUTING.md#evidence-levels) counted by `scripts/catalog.py` (other bullets are kept):

@@ -10,6 +10,11 @@ Sitronix display controller with integrated touch, MIPI-DSI.
 - m5emu: [mod.rs](mod.rs), the panel as a DCS spec; the touch half in
   [../st7123/touch.rs](../st7123/touch.rs) (variant `St7121`).
 
+## Known discrepancies
+
+- 36h's D1 and D0 turn the picture as on the ST7123 (**guess**: esp-iot-solution's driver writes
+  them to mirror; no datasheet is at hand).
+
 ## Correctness
 
 [Evidence](../../../../../CONTRIBUTING.md#evidence-levels) counted by `scripts/catalog.py` (other bullets are kept):

@@ -19,7 +19,7 @@
 //! panel sits in the middle of the ST7789's 240 × 320), RGB565 with red in the top bits.
 //! `frame()` cuts out what the glass shows and applies inversion, sleep, display-off and, on an
 //! emissive panel, the brightness register.
-use super::{Display, DisplayStatus, Interface, PanelSpec};
+use super::{Display, DisplayStatus, Interface, PanelSpec, StreamScan};
 
 /// Where the bytes of a QSPI selection go.
 #[derive(Clone, Copy, PartialEq, Eq, Debug, emu_snap::Snap)]
@@ -239,7 +239,7 @@ impl Panel {
     /// On BGR glass the first colour sent lands on the blue stripe unless MADCTL.BGR is set; on
     /// RGB glass the bit swaps them.
     fn glass_order(&self, px: u16) -> u16 {
-        if (self.madctl & 0x08 != 0) == self.spec.bgr_glass { px } else { (px >> 11) | (px & 0x07e0) | (px << 11) }
+        if (self.scan_bits() & 0x08 != 0) == self.spec.bgr_glass { px } else { (px >> 11) | (px & 0x07e0) | (px << 11) }
     }
     fn scan_bits(&self) -> u8 { self.madctl & self.spec.madctl_mask }
     /// Address counters to RAM position under MADCTL (MV swaps, MX / MY mirror).
@@ -432,7 +432,7 @@ impl Display for Panel {
         // a board's own firmware sets the glass right: either word on all of them means the
         // glass is described wrong
         if self.on && self.inverted != self.spec.ips { s += " (a negative picture)"; }
-        if self.on && (self.madctl & 0x08 != 0) != self.spec.bgr_glass { s += " (red and blue exchanged)"; }
+        if self.on && (self.scan_bits() & 0x08 != 0) != self.spec.bgr_glass { s += " (red and blue exchanged)"; }
         // the firmware's own windows tell where the glass is: a glass elsewhere shows a shifted picture
         let sp = &self.spec;
         let glass = [sp.x_offset, sp.x_offset + sp.width - 1, sp.y_offset, sp.y_offset + sp.height - 1];
@@ -464,10 +464,13 @@ impl Display for Panel {
     fn rgb_frame(&mut self, w: u32, h: u32, rgb565: &[u8]) {
         let (mw, mh) = (self.spec.mem_width, self.spec.mem_height);
         let (w, h) = (w as usize, h as usize);
-        // ST7701S: SDIR.SS (BK0 C7h bit 2) mirrors the source direction, MADCTL.ML the gate
-        // direction (esp_lcd_st7701_rgb.c panel_st7701_mirror L322-345)
-        let mirror_x = self.banked.get(&(0, 0xc7)).is_some_and(|v| v.first().is_some_and(|b| b & 0x04 != 0));
-        let mirror_y = (self.spec.pages == super::Pages::Command2) && self.madctl & 0x10 != 0;
+        let first = |v: Option<&Vec<u8>>| v.and_then(|v| v.first()).copied().unwrap_or(0);
+        let (mirror_x, mirror_y) = match self.spec.stream_scan {
+            StreamScan::None => (false, false),
+            StreamScan::St7701 => (first(self.banked.get(&(0, 0xc7))) & 0x04 != 0, self.madctl & 0x10 != 0),
+            StreamScan::Gc9503 => { let b = first(self.ext.get(&0xb1)); (b & 0x01 != 0, b & 0x02 != 0) }
+            StreamScan::MadctlMy => (false, self.madctl & 0x80 != 0),
+        };
         let (cw, ch) = (w.min(mw), h.min(mh));
         for row in 0..ch {
             for col in 0..cw {
@@ -680,5 +683,39 @@ mod tests {
         p.rgb_frame(4, 2, &stream);
         assert_eq!(p.frame()[5], 5 * 0x0800);
         assert_eq!(p.frames, 1);
+    }
+
+    /// A 2 × 2 corner of the stream `a b / c d` as a video-mode panel shows it after `cmds`.
+    fn corners(spec: PanelSpec, cmds: &[(u8, &[u8])]) -> [u16; 4] {
+        let mut p = Panel::new(spec);
+        for &(c, params) in cmds { if spec.interface == Interface::Rgb { crate::display::test_util::cmd3(&mut p, c, params) } else { cmd(&mut p, c, params) } }
+        for (c, on) in [(0x11, p.sleeping), (0x29, !p.on)] { if on { if spec.interface == Interface::Rgb { crate::display::test_util::cmd3(&mut p, c, &[]) } else { cmd(&mut p, c, &[]) } } }
+        let (w, h) = (spec.mem_width, spec.mem_height);
+        let mut px = vec![0u16; w * h];
+        (px[0], px[w - 1], px[w * (h - 1)], px[w * h - 1]) = (0x001f, 0x07e0, 0xffe0, 0xffff);
+        p.rgb_frame(w as u32, h as u32, &px.iter().flat_map(|v| v.to_le_bytes()).collect::<Vec<_>>());
+        let f = p.frame();
+        [f[0], f[w - 1], f[w * (h - 1)], f[w * h - 1]]
+    }
+
+    /// The scan directions of the controllers that take a video stream: MADCTL D1 the sources
+    /// (left and right), D0 the gates (top and bottom) (JD9165A-A datasheet p. 58, JD9365DA-H3
+    /// p. 156, HI8561 p. 149, ST7123 p. 164: "CA", "LA"), the GC9503's B1h (datasheet p. 156),
+    /// the ST7703's MY (p. 98). The EK79007 keeps its picture whatever 36h says: its glasses
+    /// leave PINCTL high, where the SHLR and UPDN pins rule (EK79007 datasheet p. 12).
+    #[test]
+    fn a_video_panel_scans_as_its_scan_register_says() {
+        use crate::display::{ek79007::EK79007, gc9503::GC9503, hi8561::HI8561_540X1168, ili9881c::ILI9881C_720X1280, jd9165::JD9165, jd9365::JD9365_800X1280, st7102::ST7102_480X480, st7121::ST7121_720X1280, st7123::ST7123_720X1280, st7703::ST7703_720X720};
+        let (a, b, c, d) = (0x001f, 0x07e0, 0xffe0, 0xffff);
+        let (as_sent, cols, rows, both) = ([a, b, c, d], [b, a, d, c], [c, d, a, b], [d, c, b, a]);
+        for spec in [JD9165, JD9365_800X1280, HI8561_540X1168, ST7123_720X1280, ST7121_720X1280, ST7102_480X480] {
+            for (v, want) in [(0x00, as_sent), (0x01, rows), (0x02, cols), (0x03, both)] {
+                assert_eq!(corners(spec, &[(0x36, &[v])]), want, "{} 36h = {v:02x}h", spec.name);
+            }
+        }
+        for (v, want) in [(0x10, as_sent), (0x11, cols), (0x12, rows), (0x13, both)] { assert_eq!(corners(GC9503, &[(0xb1, &[v])]), want, "B1h = {v:02x}h"); }
+        for (v, want) in [(0x00, as_sent), (0x80, rows)] { assert_eq!(corners(ST7703_720X720, &[(0x36, &[v])]), want, "ST7703 36h = {v:02x}h"); }
+        // no such bits in 36h, the EK79007 without a colour order either
+        for v in 0..=0xffu8 { assert_eq!(corners(EK79007, &[(0x36, &[v])]), as_sent, "EK79007 36h = {v:02x}h"); if v & 0x08 == 0 && v < 0x10 { assert_eq!(corners(ILI9881C_720X1280, &[(0x36, &[v])]), as_sent); } }
     }
 }

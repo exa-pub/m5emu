@@ -8,6 +8,11 @@ Himax display controller, MIPI-DSI.
   reads nothing back ([waveshare esp_lcd_hx8394](https://github.com/waveshareteam/waveshare-ESP32-components/tree/master/display/lcd/esp_lcd_hx8394)).
 - m5emu: modelled in [mod.rs](mod.rs) as a DCS panel taking the video stream.
 
+## Known discrepancies
+
+- No datasheet is at hand: the scan directions, in 36h and in the module's init table (CCh), are
+  not modelled, and a glass is described as its table leaves it.
+
 ## Correctness
 
 [Evidence](../../../../../CONTRIBUTING.md#evidence-levels) counted by `scripts/catalog.py` (other bullets are kept):

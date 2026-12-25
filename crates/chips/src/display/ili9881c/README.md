@@ -11,6 +11,12 @@ Ilitek display controller, MIPI-DSI.
 - m5emu: modelled in [mod.rs](mod.rs) as a DCS panel taking the video stream; the page-1 ID
   registers the driver logs are not answered.
 
+## Known discrepancies
+
+- The scan directions the module's init table sets, SS_PANEL and GS_PANEL (page 1, 22h; datasheet
+  p. 192), are not modelled: a glass is described as its table leaves it. 36h has no such bits
+  (p. 145), though esp-bsp's driver writes them to mirror; here they do nothing.
+
 ## Correctness
 
 [Evidence](../../../../../CONTRIBUTING.md#evidence-levels) counted by `scripts/catalog.py` (other bullets are kept):

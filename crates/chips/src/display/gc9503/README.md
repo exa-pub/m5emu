@@ -9,6 +9,10 @@ and ignored).
 
 - 3-wire SPI for commands plus parallel RGB for pixels ([esp-bsp README](https://github.com/espressif/esp-bsp/blob/850ee485e9b03c32bc2a2bbc433dbfe98c132a6d/components/lcd/esp_lcd_gc9503/README.md#L24)).
 
+## Known discrepancies
+
+- Nothing is read back.
+
 ## Correctness
 
 [Evidence](../../../../../CONTRIBUTING.md#evidence-levels) counted by `scripts/catalog.py` (other bullets are kept):

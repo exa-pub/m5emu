@@ -5,9 +5,9 @@
 //! `FF 77 01 00 00 1x` and left with `... 00`; while one is selected its registers shadow the DCS
 //! commands (esp_lcd_st7701_interface.h L20-26). Mirroring is SDIR.SS (BK0 C7h bit 2) for
 //! the source direction and MADCTL.ML for the gate direction (esp_lcd_st7701_rgb.c L322-345).
-use super::{Interface, Pages, PanelSpec};
+use super::{Interface, Pages, PanelSpec, StreamScan};
 
-pub const ST7701S: PanelSpec = PanelSpec { interface: Interface::Rgb, pages: Pages::Command2, ..PanelSpec::dcs("ST7701S", 480, 480, [0, 0, 0]) };
+pub const ST7701S: PanelSpec = PanelSpec { interface: Interface::Rgb, pages: Pages::Command2, stream_scan: StreamScan::St7701, ..PanelSpec::dcs("ST7701S", 480, 480, [0, 0, 0]) };
 pub const ST7701S_480X854: PanelSpec = PanelSpec { name: "ST7701S-480x854", mem_height: 854, height: 854, ..ST7701S };
 
 /// A normally-black IPS glass, which its init table turns right with INVON (Waveshare's
