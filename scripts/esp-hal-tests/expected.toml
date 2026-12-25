@@ -323,24 +323,6 @@ reason = "not modelled: the LCD mode of the ESP32's I2S"
 
 [[expected]]
 binary = "i2s"
-targets = ["esp32s3", "esp32c3", "esp32c5", "esp32c6", "esp32p4", "esp32s31"]
-tests = ["pdm_rx_tests::pdm_rx_init_and_read_i2s0"]
-reason = "not modelled: PDM"
-
-[[expected]]
-binary = "i2s"
-targets = ["esp32s3", "esp32p4", "esp32s31"]
-tests = ["pdm_rx_tests::pdm_rx_init_and_read_i2s1"]
-reason = "not modelled: PDM"
-
-[[expected]]
-binary = "i2s"
-targets = ["esp32p4"]
-tests = ["pdm_rx_tests::pdm_rx_init_and_read_i2s2"]
-reason = "not modelled: PDM"
-
-[[expected]]
-binary = "i2s"
 targets = ["esp32s3", "esp32c5", "esp32c6", "esp32p4", "esp32s31"]
 tests = [".*mclk.*"]
 reason = "known gap: MCLK does not reach a pad for the pulse counter"
