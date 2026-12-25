@@ -127,8 +127,13 @@ impl Device for SarAdc {
                 let old = self.ram.read(off);
                 self.ram.write(off, value);
                 if value & !old & (1 << 29) != 0 {
+                    // SARADC1_ONETIME_SAMPLE (31) and SARADC2_.. (30) say which unit samples. A
+                    // channel without a pad converts too: the self-calibrations of ESP-IDF
+                    // (`adc_hal_self_calibration`) and esp-hal read channel 15 of ADC1 with its
+                    // input tied to ground inside, and wait for its end. It reads 0 V here,
+                    // without the offset a real one has.
                     let channel = (value >> 25) & 15;
-                    let unit = channel >> 3;
+                    let unit = if value & 1 << 31 != 0 { Some(0) } else if value & 1 << 30 != 0 { Some(1) } else { None };
                     let pin = match (self.c6, channel) {
                         (true, 0..=5) if self.c5 => Some(channel as u8 + 1),
                         _ if self.c5 => None,
@@ -136,11 +141,10 @@ impl Device for SarAdc {
                         (false, 8) => Some(5),
                         _ => None,
                     };
-                    if let Some(pin) = pin.filter(|_| value & (1 << (31 - unit)) != 0) {
+                    if let Some(unit) = unit {
                         let calibration = if self.c6 { Calibration::C6 } else { Calibration::C3 };
-                        let raw = self.analog.convert(pin, self.now_cycles, |v| {
-                            voltage_code(v, (value >> 23) & 3, calibration)
-                        });
+                        let code = |v| voltage_code(v, (value >> 23) & 3, calibration);
+                        let raw = match pin.filter(|_| channel >> 3 == unit) { Some(pin) => self.analog.convert(pin, self.now_cycles, code), None => code(0.0) };
                         self.ram.write(0x2c + 4 * unit, raw);
                         self.raw |= 1 << (31 - unit);
                     }
@@ -157,6 +161,16 @@ impl Device for SarAdc {
 #[cfg(test)]
 mod calibration_tests {
     use super::*;
+    /// The self-calibrations sample channel 15 of ADC1, which has no pad, and wait for its end.
+    #[test]
+    fn a_channel_without_a_pad_converts_for_the_unit_told_to() {
+        for (c6, unit) in [(true, 0), (false, 0), (false, 1)] {
+            let mut a = SarAdc::new(c6, 160_000_000);
+            a.write(0x2c + 4 * unit, 0);
+            a.write(0x20, 1 << (31 - unit) | 15 << 25 | 1 << 29);
+            assert_eq!((a.read(0x44), a.read(0x2c + 4 * unit)), (1 << (31 - unit), 0), "c6 {c6} unit {unit}");
+        }
+    }
     #[test]
     fn idf44_forward_matches_hand_computed_points() {
         // atten3, digi 900: coeff_a = 944444; raw 1000 → v = 944 mV, error = -0 - 60 + 115 - 59 + 10 = 6 → 938
