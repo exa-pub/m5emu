@@ -597,7 +597,7 @@ impl SocBus {
         if eof { r.int_raw |= 1 << 1; r.eof_desc = r.desc; r.rx_eof_pos = 0; }                  // IN_SUC_EOF
         let closed = std::mem::replace(&mut r.desc, next);
         r.buf_pos = 0;
-        if next == 0 { r.list_ended(closed); }
+        if next == 0 { r.list_ended(closed, eof); }
         true
     }
 

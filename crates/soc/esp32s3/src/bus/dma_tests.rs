@@ -734,10 +734,10 @@ fn data_after_the_end_of_a_receive_list_raises_dscr_empty() {
     let mut bus = SocBus::new(1024, 1024, [0; 6]);
     arm_aes_input(&mut bus, 8, 0);
     bus.periph.gdma.inp[0].peri_sel = 3;
-    assert!(bus.scatter_dma_in(0, &[7; 8], Some(8), false).is_ok());
+    assert!(bus.scatter_dma_in(0, &[7; 8], Some(12), false).is_ok());
     let r = bus.periph.gdma.inp[0];
-    assert_eq!((r.running, r.int_raw), (false, 0b11), "IN_DONE and IN_SUC_EOF");
+    assert_eq!((r.running, r.int_raw), (false, 0b1), "IN_DONE");
     let ch = bus.periph.gdma.in_channel_for(3).expect("still the I2S's channel");
-    assert!(bus.scatter_dma_in(ch, &[7; 8], Some(8), false).is_err());
-    assert_eq!(bus.periph.gdma.inp[0].int_raw, 0b1_0011, "IN_DSCR_EMPTY");
+    assert!(bus.scatter_dma_in(ch, &[7; 8], Some(12), false).is_err());
+    assert_eq!(bus.periph.gdma.inp[0].int_raw, 0b1_0001, "IN_DSCR_EMPTY");
 }
