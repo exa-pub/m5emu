@@ -31,7 +31,7 @@ in the [catalog](../../../docs/catalog.md).
   the pixel clock. An always-out data phase on a GDMA descriptor ring (the HUB75 drivers) streams
   at the pixel clock in steps of at least 512 words, so its descriptor interrupts come up to a
   step late, and with the channel stopped the lines are taken to hold.
-- Not modelled: TWAI, SPI slaves, the ADC's DMA mode.
+- Not modelled: TWAI, touch, SPI slaves, the ADC's DMA mode.
 - GP-SPI: a transfer by DMA takes its clocks at an 80 MHz source, whichever is selected, with its data
   read at the start; one from the data registers ends at once.
 - PSRAM: the die answers only its own line mode's ID probe (quad read-ID 9Fh, octal

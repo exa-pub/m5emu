@@ -37,8 +37,8 @@ Espressif's single-core RISC-V SoC with dual-band Wi-Fi 6, BLE and 802.15.4. Thi
   [C6's README](../esp32c6/README.md#known-discrepancies)). The controller's microsecond clock and
   the modem LP timer it sleeps by are read off the controller's polling loops; their units (1 µs,
   100 kHz) and how the LP timer reports an edge or a target are guesses.
-- Not modelled: the ETM, PARLIO, the CLINT's timer, the LP core, LP_IO, the ADC's DMA mode, memory
-  protection, PCNT step events, 802.15.4 and the timing model (one cycle per instruction at 240
+- Not modelled: TWAI FD, the ETM, PARLIO, the CLINT's timer, the LP core, LP_IO, the ADC's DMA
+  mode, memory protection, PCNT step events, 802.15.4 and the timing model (one cycle per instruction at 240
   MHz, flash and PSRAM as fast as SRAM).
 
 ## Correctness

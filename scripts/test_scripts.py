@@ -26,6 +26,7 @@ import wiring_firmware  # noqa: E402
 import wiring_probe  # noqa: E402
 import wiring_sources  # noqa: E402
 idf_tests = importlib.import_module("idf-tests")
+esp_hal_tests = importlib.import_module("esp-hal-tests")
 
 BLACK, WHITE, RED = (0, 0, 0), (255, 255, 255), (255, 0, 0)
 
@@ -545,6 +546,30 @@ class IdfTests(unittest.TestCase):
         for e in idf_tests.tomllib.loads((idf_tests.DATA / "expected.toml").read_text()).get("expected", []):
             self.assertIn(e["app"], paths)
             self.assertTrue(e["tests"] and e["reason"])
+
+
+class EspHalTests(unittest.TestCase):
+    def test_a_frame_of_defmt(self):
+        # seven bytes and a bitmap of the zeros among them; then a run of eight up to a zero; a full run
+        self.assertEqual(esp_hal_tests.rzcobs(bytes([1, 2, 3, 4, 5, 6, 0b10])), bytes([1, 0, 2, 3, 4, 5, 6]))
+        self.assertEqual(esp_hal_tests.rzcobs(bytes(range(1, 9)) + bytes([0x81])), bytes(range(1, 9)) + b"\0")
+        self.assertEqual(esp_hal_tests.rzcobs(b"\x07" * 134 + b"\xff"), b"\x07" * 134)
+
+    def test_the_message_of_a_failure(self):
+        semihosting = "panicked at src/bin/a.rs:1:2:\nassertion failed\n[emu] semihosting exit 101\n"
+        self.assertEqual(esp_hal_tests.message(semihosting, ""), "src/bin/a.rs:1:2: assertion failed")
+        self.assertEqual(esp_hal_tests.message(semihosting, "INFO  x\nERROR panicked at 'a: \nb'\nTRACE y\n"), "panicked at 'a: b'")
+        self.assertEqual(esp_hal_tests.message("[emu] stopped: core 0 halted\n", ""), "stopped: core 0 halted")
+
+    def test_the_lists_name_what_exists(self):
+        load = lambda name: esp_hal_tests.tomllib.loads((esp_hal_tests.DATA / name).read_text())
+        chips = [d["id"] for d in load("boards.toml")["device"]]
+        self.assertEqual(sorted(chips), ["esp32", "esp32c3", "esp32c5", "esp32c6", "esp32p4", "esp32s3", "esp32s31"])
+        for e in load("expected.toml").get("expected", []):
+            self.assertLessEqual(set(e), {"binary", "tests", "targets", "reason", "either"})
+            self.assertTrue(e["reason"] and e["tests"], e)
+            self.assertLessEqual(set(e.get("targets", [])), set(chips), e)
+            for pattern in [e["binary"], *e["tests"]]: esp_hal_tests.re.compile(pattern)
 
 
 class WiringProbe(unittest.TestCase):

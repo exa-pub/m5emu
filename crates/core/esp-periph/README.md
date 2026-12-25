@@ -46,15 +46,15 @@ the blocks and walks their DMA descriptors.
 - Pads: only LEDC, MCPWM, RMT, UART TXD and I2S clocks reach them by the matrix.
 - Analog calibrations ([regi2c.rs](src/regi2c.rs)) end at once and measure nothing. MSPI sampling
   fails only at the clocks of [mspi_eye.rs](src/mspi_eye.rs). The die is always at 25 °C.
-- Not modelled on any SoC: ULP, flash encryption and secure boot.
+- Not modelled on any SoC: ULP, flash encryption, secure boot, I2C slaves, UHCI, sigma-delta.
 
 ## Correctness
 
 Evidence by [level](../../../CONTRIBUTING.md#evidence-levels); risks in
 [docs/risks.md](../../../docs/risks.md):
 
-- E5 (nightly): ESP-IDF's on-target tests, which pass on real chips (`scripts/idf-tests.py`), on
-  every SoC; `scripts/idf-tests/expected.toml` has the known failures.
+- E5 (nightly): tests that pass on real chips, ESP-IDF's (`scripts/idf-tests.py`) and esp-hal's
+  (`scripts/esp-hal-tests.py`), on every SoC; their `expected.toml` list the failures.
 - E4: every proof on the S3, C3, C5, C6, P4 and S31 goes through these models, and every ESP32
   proof through the register fallback (`mmio`), the watchdogs, SHA, MCPWM and the I2C core.
 - E3 against Espressif's descriptions: every register a model handles, on all seven SoCs, is

@@ -18,6 +18,7 @@ being [riscv-rv32](../../core/riscv-rv32); the devices are in the
 
 ## Known discrepancies
 
+- The random number register the Wi-Fi library reads (0x6003_507C) reads 0.
 - Not modelled: the ADC's DMA mode, dedicated GPIO, GP-SPI slaves, HMAC and DS, memory protection,
   TWAI. An SPI transfer takes no time. A software reset of the CPU restarts the peripherals too,
   where silicon keeps them.
