@@ -11,6 +11,7 @@ use emu_core::{Bus, Core, CostModel, LifecycleFacts, LifecycleKind, MemoryAccess
 use std::collections::{BTreeMap, HashMap};
 
 mod modeled;
+mod stdout;
 mod web;
 
 #[derive(Clone, Debug, emu_snap::Snap)]
@@ -39,9 +40,6 @@ pub static CONSOLE_BYTES: std::sync::atomic::AtomicU64 = std::sync::atomic::Atom
 /// per-source backlogs the web UI replays to a late client, and what goes to stdout.
 /// `Console::all` grows to this many bytes, then drops all but its last half.
 pub const CONSOLE_KEPT: usize = 1 << 20;
-/// How long a console stays silent before the start of a line it wrote is printed, in emulated
-/// milliseconds: far more than between two bytes at any baud a console uses, or a scheduler tick.
-const CONSOLE_QUIET_MS: u64 = 50;
 
 #[derive(emu_snap::Snap)]
 pub struct Console {
@@ -53,10 +51,8 @@ pub struct Console {
     pub prefix: bool,
     /// keep the text instead of printing it (the WebAssembly build has no stdout worth writing to)
     pub capture: bool,
-    /// per stream (USB, UART0, UART1, UART2), the start of a line not yet printed: stdout gets
-    /// whole lines, so that two consoles a firmware writes the same text to at different paces do
-    /// not cut into each other's lines; a stream quiet for `CONSOLE_QUIET_MS` (a prompt) has its
-    /// partial line printed
+    /// per stream (USB, UART0, UART1, UART2), the text not yet printed: stdout gets whole lines
+    /// (`machine/stdout.rs`)
     pub pending: [Vec<u8>; 4],
     /// the cycle each stream last had something
     pub heard_at: [u64; 4],
@@ -523,19 +519,16 @@ impl<S: Soc> Machine<S> {
         let mut o = std::io::stdout();
         let (mask, prefix, capture) = (self.console.mask, self.console.prefix, self.console.capture);
         let now = self.bus.cycles();
-        let mut emit = |bit: u32, tag: &str, d: Vec<u8>, all: &mut Vec<u8>, pending: &mut Vec<u8>, heard_at: &mut u64| {
+        let mut emit = |stream: usize, bit: u32, tag: &str, d: Vec<u8>, all: &mut Vec<u8>, pending: &mut Vec<u8>, heard_at: &mut u64| {
             if !d.is_empty() { *heard_at = now; }
             all.extend_from_slice(&d);
             if mask & bit == 0 || capture { return; }
-            // whole lines only, while the stream keeps writing; what is left waits for its end
-            let quiet = end || now.saturating_sub(*heard_at) >= S::CPU_HZ / 1000 * CONSOLE_QUIET_MS;
             pending.extend_from_slice(&d);
-            let cut = if quiet || pending.len() > 4096 { pending.len() } else { pending.iter().rposition(|&b| b == b'\n').map_or(0, |p| p + 1) };
-            if cut == 0 { return; }
-            let text: Vec<u8> = pending.drain(..cut).collect();
-            let mut n = text.len();
-            if prefix { for line in text.split_inclusive(|&b| b == b'\n') { let _ = o.write_all(tag.as_bytes()); let _ = o.write_all(line); n += tag.len(); } } else { let _ = o.write_all(&text); }
-            CONSOLE_BYTES.fetch_add(n as u64, std::sync::atomic::Ordering::Relaxed);
+            let quiet_ms = now.saturating_sub(*heard_at) / (S::CPU_HZ / 1000).max(1);
+            let text = stdout::STDOUT.take(stream, prefix.then_some(tag), pending, quiet_ms, end);
+            if text.is_empty() { return; }
+            let _ = o.write_all(&text);
+            CONSOLE_BYTES.fetch_add(text.len() as u64, std::sync::atomic::Ordering::Relaxed);
             let _ = o.flush();
         };
         for (i, d) in streams.into_iter().enumerate() {
@@ -551,7 +544,7 @@ impl<S: Soc> Machine<S> {
             }
             if let Some(w) = &self.web { if !d.is_empty() { w.send_text(&format!("{{\"t\":\"serial\",\"src\":\"{}\",\"data\":\"{}\"}}", src, crate::web::json_escape(&String::from_utf8_lossy(&d)))); } }
             let (bit, tag) = [(1, "[usb]  "), (2, "[uart0] "), (4, "[uart1] "), (4, "[uart2] ")][i];
-            emit(bit, tag, d, &mut self.console.all, &mut self.console.pending[i], &mut self.console.heard_at[i]);
+            emit(i, bit, tag, d, &mut self.console.all, &mut self.console.pending[i], &mut self.console.heard_at[i]);
         }
         // the end of everything printed, as the backlogs keep it: a long run does not grow without bound
         if self.console.all.len() > CONSOLE_KEPT { let cut = self.console.all.len() - CONSOLE_KEPT / 2; self.console.all.drain(..cut); }
