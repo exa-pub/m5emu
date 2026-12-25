@@ -43,8 +43,9 @@ S31 moved registers inside a block, the model says so at the block. The CPU is d
 - ESP-IDF's tests fail on: a pad held through deep sleep, deep sleep after a panic (the interrupt
   watchdog ends it), the RTC watchdog's interrupt stages, the UART's XON/XOFF, SPI receives of less
   than a byte.
-- Not modelled: SPI slaves, BLE and 802.15.4, the camera (LCD_CAM's CAM side),
-  LCD_CAM's i80 mode, the four MCPWMs (their registers moved and their output signals are not contiguous).
+- Not modelled: SPI slaves, PARLIO, the CORDIC, the CLINT's timer, the trace encoder, BLE and
+  802.15.4, the camera (LCD_CAM's CAM side), LCD_CAM's i80 mode, the four MCPWMs (their registers
+  moved and their output signals are not contiguous).
 
 ## Correctness
 

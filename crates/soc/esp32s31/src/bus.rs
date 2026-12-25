@@ -13,7 +13,7 @@
 //! (`emu_core::pagemap`), which the RISC-V JIT needs, and delivers device time lazily
 //! (`esp_soc::devtime`, see `docs/jit.md`).
 
-use crate::periph::{Peripherals, CLIC_BASE, CLIC_END, PERIPH_BASE, PERIPH_END};
+use crate::periph::{Peripherals, CLIC_BASE, CLIC_END, CLINT_BASE, CLINT_END, PERIPH_BASE, PERIPH_END};
 use emu_core::bus::{FastMem, TlbEntry};
 use emu_core::pagemap::PageMap;
 use riscv_rv32::bus::{Bus, Fault};
@@ -238,7 +238,7 @@ impl SocBus {
 
     #[inline]
     fn is_periph(addr: u32) -> bool {
-        (PERIPH_BASE..PERIPH_END).contains(&addr) || (CLIC_BASE..CLIC_END).contains(&addr) || (CACHE_BASE..CACHE_BASE + 0x1000).contains(&addr) || (DEBUG_BASE..DEBUG_END).contains(&addr)
+        (PERIPH_BASE..PERIPH_END).contains(&addr) || (CLIC_BASE..CLIC_END).contains(&addr) || (CLINT_BASE..CLINT_END).contains(&addr) || (CACHE_BASE..CACHE_BASE + 0x1000).contains(&addr) || (DEBUG_BASE..DEBUG_END).contains(&addr)
     }
 
     /// A register read: the devices see their time first, and their next deadline follows what
@@ -324,6 +324,7 @@ impl SocBus {
         if self.board_edges && matches!(a, 0x2058_3064 | 0x2058_3068) { self.irq_dirty |= esp_soc::gpio::deliver_board_inputs(&mut *self.board, &mut self.periph.gpio_s31.g, &mut self.gpio_events, self.cycles); }
         let w = match a {
             CLIC_BASE..=0x1080_1FFF => self.periph.clic[self.core].read(a - CLIC_BASE),
+            CLINT_BASE..=0x1001_FFFF => self.periph.clint[self.core ^ (a >> 16 & 1) as usize].read(a & 0xffff),
             CACHE_BASE..=0x2C00_0FFF => self.periph.cache.read(a - CACHE_BASE),
             DEBUG_BASE..=0x2D00_4FFF => self.periph.debug_blocks.read(a - DEBUG_BASE),
             FLASH_MMU_CONTENT => self.flash_mmu[self.flash_mmu_index as usize % MMU_ENTRIES],
@@ -346,6 +347,7 @@ impl SocBus {
         };
         match a {
             CLIC_BASE..=0x1080_1FFF => self.periph.clic[self.core].write(a - CLIC_BASE, v),
+            CLINT_BASE..=0x1001_FFFF => self.periph.clint[self.core ^ (a >> 16 & 1) as usize].write(a & 0xffff, v),
             CACHE_BASE..=0x2C00_0FFF => self.periph.cache.write(a - CACHE_BASE, v),
             DEBUG_BASE..=0x2D00_4FFF => self.periph.debug_blocks.write(a - DEBUG_BASE, v),
             FLASH_MMU_CONTENT => { let i = self.flash_mmu_index as usize % MMU_ENTRIES; if self.flash_mmu[i] != v & 0x3fff { self.flash_mmu[i] = v & 0x3fff; self.mmu_changed(); } }

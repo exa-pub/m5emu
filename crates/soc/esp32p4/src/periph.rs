@@ -17,7 +17,7 @@ use esp_periph::{fabric::{Clocks, Fabric, Part}, pcnt::Pcnt};
 use esp_periph::{device_set, mmio, Device, DeviceSet, Dispatch, Misc, RegRam, WriteEffect, NO_SOURCE};
 use esp_periph::{Aes, Rsa, Sha, Efuse, Gpio, GpSpi, Ledc, LedcLayout, Mcpwm, Rng, SpiMem, Systimer, TimerGroup, Uart, UartLayout, uart::UartPads, UsbSerialJtag};
 use esp_periph::{RST_POWERON, RST_SW_CPU, RST_SW_SYS};
-use esp32c5::periph::{Clic, SpiMemC5};
+use esp32c5::periph::{Clic, Clint, SpiMemC5};
 
 /// The model counts in cycles of the 360 MHz CPU clock of silicon before v3 (`Kconfig.cpu`).
 pub const CPU_HZ: u64 = 360_000_000;
@@ -42,6 +42,9 @@ pub const PERIPH_END: u32 = 0x5013_0000;
 /// registers at 0x2080_1000).
 pub const CLIC_BASE: u32 = 0x2080_0000;
 pub const CLIC_END: u32 = 0x2080_2000;
+/// The CLINT of the core making the access, and at +0x1_0000 the other core's (TRM table 2.8-2).
+pub const CLINT_BASE: u32 = 0x2000_0000;
+pub const CLINT_END: u32 = 0x2002_0000;
 /// The CPU's own blocks (`DR_REG_HPCPUTCP_BASE`): trace, bus monitor, the cache controller at +0x10000.
 pub const TCP_BASE: u32 = 0x3FF0_0000;
 pub const TCP_END: u32 = 0x3FF2_0000;
@@ -466,6 +469,7 @@ pub struct Peripherals {
     /// the temperature sensor (`LP_TSENSOR`, 0x5012_F000)
     pub tsens: esp_periph::sar_adc::Tsens,
     pub clic: [Clic; 2],
+    pub clint: [Clint; 2],
     /// the SD/MMC host (slot 1 is wired to the Wi-Fi co-processor on most boards)
     pub sdmmc: esp_periph::sdmmc::Sdmmc,
     /// the MIPI-DSI host and bridge, the AXI DMA that feeds it frames, the 2D-DMA (`dsi.rs`)
@@ -596,7 +600,7 @@ impl Peripherals {
             flash0: SpiMemC5(SpiMem::new(false)), flash1: SpiMemC5(SpiMem::new(true)),
             psram0: SpiMemC5(SpiMem::new(false)), psram1: SpiMemC5(SpiMem { psram_mr: esp_periph::spi_mem::MR_HEX, ..SpiMem::new(true) }),
             spi2: GpSpi::new(), rmt: P4Rmt(esp_periph::Rmt::new(CPU_HZ)), aes: Aes::new(), sha: Sha::new(), rsa: Rsa::new(), ecc: esp_periph::ecc::Ecc::new(esp_periph::ecc::ECC_P4), intmtx: IntMatrix::new(), hp_sys: HpSys::new(), clkrst: ClkRst::new(), ledc: Self::ledc(), mcpwm: [Self::mcpwm(0), Self::mcpwm(1)], lp: LpAon::new(), pmu: esp_periph::pmu::Pmu::new(esp_periph::pmu::PMU_P4), pau: esp_periph::regdma::Pau::new(esp_periph::regdma::PAU_P4), pmu_events: 0, rng: Rng::new(), ana_mst: esp32c6::periph::AnaMst::new(), tsens: Default::default(), sdmmc: esp_periph::sdmmc::Sdmmc::new(), dsi: crate::dsi::Dsi::new(), gdma: crate::dsi::DwGdma::new(CPU_HZ), dma2d: crate::dma2d::Dma2d::new(rev.0 >= 3), ppa: Default::default(), csi: Default::default(), isp: Default::default(), adc: Adc::default(), lp_adc: LpAdc::default(), usb2: esp_periph::Dwc2::new(),
-            clic: [Clic::new(3), Clic::new(3)], cache: Cache::new(), tcp: RegRam::new(),
+            clic: [Clic::new(3), Clic::new(3)], clint: Default::default(), cache: Cache::new(), tcp: RegRam::new(),
             misc: Misc::new(), spi_exec: false, clock: Self::new_clock(), last_status: [0; 5],
         }
     }
@@ -883,7 +887,7 @@ impl Peripherals {
         let st = [s4[0], s4[1], s4[2], s4[3], ((self.dma2d.irq_bits() >> 5) as u32 & 3) << (src::DMA2D_IN2 - 128)];
         self.intmtx.status = st;
         let before = [self.clic[0].pending(), self.clic[1].pending()];
-        for core in 0..2 { let lines = self.intmtx.lines(core, &st); self.clic[core].set_lines(lines); }
+        for core in 0..2 { let lines = self.clint[core].lines(self.intmtx.lines(core, &st)); self.clic[core].set_lines(lines); }
         let changed = st != self.last_status || before != [self.clic[0].pending(), self.clic[1].pending()];
         self.last_status = st;
         changed

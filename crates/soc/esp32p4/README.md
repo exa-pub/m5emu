@@ -54,11 +54,13 @@ flowchart LR
   the CSI-2 host are configured open loop and not modelled beyond their registers.
 - The board's parts catch up with device time when one is due, at least every 100 µs and at
   every read of GPIO_IN, so what an expander drives after an I2C write follows within 100 µs.
-- v3 runs on the registers of silicon before v3: the differences of `hw_ver3` are not modelled
-  (the 2D-DMA's channel counts aside), and v3 is counted at 360 MHz, not 400.
-- Not modelled: SPI3 (its transfers never end), SPI slaves, the ETM, PARLIO, BitScrambler, the LP
-  core, H.264, JPEG, the Ethernet MAC, the DW-GDMA's memory copies, the GDMA's CRC, the ADC's DMA mode. The PPA and 2D-DMA take no time. USB OTG HS is the shared DWC2 model
-  (device mode and register read-back).
+- v3 runs on the registers of silicon before v3: the differences of `hw_ver3` are not modelled (the
+  2D-DMA's channel counts and the random number generator aside), and v3 is counted at 360 MHz, not
+  400.
+- Not modelled: SPI3 (its transfers never end), SPI slaves, the ETM, PARLIO, the CLINT's timer, the
+  trace encoder, BitScrambler, the LP core, H.264, JPEG, the Ethernet MAC, the DW-GDMA's memory
+  copies, the GDMA's CRC, the ADC's DMA mode. The PPA and 2D-DMA take no time. USB OTG HS is the
+  shared DWC2 model (device mode and register read-back).
 
 ## Correctness
 

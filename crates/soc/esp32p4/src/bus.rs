@@ -15,7 +15,7 @@
 //! (`BOARD_STEP`) and at every read of GPIO_IN, and the next deadline of theirs bounds device
 //! time. A Wi-Fi co-processor on the SD host (`esp_soc::coproc`) runs in turns with this machine.
 
-use crate::periph::{Peripherals, CLIC_BASE, CLIC_END, PERIPH_BASE, PERIPH_END, TCP_BASE, TCP_END};
+use crate::periph::{Peripherals, CLIC_BASE, CLIC_END, CLINT_BASE, CLINT_END, PERIPH_BASE, PERIPH_END, TCP_BASE, TCP_END};
 use emu_core::bus::{FastMem, TlbEntry};
 use emu_core::pagemap::PageMap;
 use riscv_rv32::bus::{Bus, Fault};
@@ -236,7 +236,7 @@ impl SocBus {
     #[inline]
     fn is_periph(addr: u32) -> bool {
         ((PERIPH_BASE..PERIPH_END).contains(&addr) && !(LP_ROM_LOW..LP_RAM_HIGH).contains(&addr))
-            || (CLIC_BASE..CLIC_END).contains(&addr) || (TCP_BASE..TCP_END).contains(&addr)
+            || (CLIC_BASE..CLIC_END).contains(&addr) || (CLINT_BASE..CLINT_END).contains(&addr) || (TCP_BASE..TCP_END).contains(&addr)
     }
 
     /// A register read: the devices see their time first, and their next deadline follows what
@@ -354,6 +354,7 @@ impl SocBus {
         if self.board_edges && matches!(a, 0x500E_003C | 0x500E_0040) { self.irq_dirty |= esp_soc::gpio::deliver_board_inputs(&mut *self.board, &mut self.periph.gpio, &mut self.gpio_events, self.cycles); }
         let w = match a {
             CLIC_BASE..=0x2080_1FFF => self.periph.clic[self.core].read(a - CLIC_BASE),
+            CLINT_BASE..=0x2001_FFFF => self.periph.clint[self.core ^ (a >> 16 & 1) as usize].read(a & 0xffff),
             0x3FF1_0000..=0x3FF1_FFFF => self.periph.cache.read(a - 0x3FF1_0000),
             TCP_BASE..=0x3FF1_FFFF => self.periph.tcp.read(a - TCP_BASE),
             0x5008_C37C => self.flash_mmu[self.flash_mmu_index as usize % MMU_ENTRIES],
@@ -374,6 +375,7 @@ impl SocBus {
         };
         match a {
             CLIC_BASE..=0x2080_1FFF => self.periph.clic[self.core].write(a - CLIC_BASE, v),
+            CLINT_BASE..=0x2001_FFFF => self.periph.clint[self.core ^ (a >> 16 & 1) as usize].write(a & 0xffff, v),
             0x3FF1_0000..=0x3FF1_FFFF => self.periph.cache.write(a - 0x3FF1_0000, v),
             TCP_BASE..=0x3FF1_FFFF => self.periph.tcp.write(a - TCP_BASE, v),
             0x5008_C37C => { let i = self.flash_mmu_index as usize % MMU_ENTRIES; if self.flash_mmu[i] != v & 0x3fff { self.flash_mmu[i] = v & 0x3fff; self.mmu_changed(); } }

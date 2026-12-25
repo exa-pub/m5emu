@@ -19,7 +19,7 @@ use esp_periph::mac_time::MacTimeBlock;
 use esp_periph::{device_set, mmio, Device, DeviceSet, Dispatch, Misc, RegRam, WriteEffect, NO_SOURCE};
 use esp_periph::{Aes, Rsa, Sha, Efuse, Gpio, GpSpi, Ledc, LedcLayout, Rng, SpiMem, Systimer, TimerGroup, Uart, UartLayout, uart::UartPads, UsbSerialJtag};
 use esp_periph::{RST_POWERON, RST_SW_CPU, RST_SW_SYS};
-use esp32c5::periph::{Clic, SpiMemC5};
+use esp32c5::periph::{Clic, Clint, SpiMemC5};
 
 /// The model counts in cycles of a 320 MHz CPU clock (`Kconfig.cpu`: 240 or 320 MHz; ESP-IDF's
 /// default for the S31 is the higher one).
@@ -30,6 +30,11 @@ pub const PERIPH_END: u32 = 0x2082_0000;
 /// registers at 0x1080_1000).
 pub const CLIC_BASE: u32 = 0x1080_0000;
 pub const CLIC_END: u32 = 0x1080_2000;
+/// The CLINT of the core making the access, and at +0x1_0000 the other core's, as on the P4
+/// (esp-pacs `CLINT`, `CLINT_OTHER_CORE`:
+/// <https://github.com/esp-rs/esp-pacs/blob/13ec0a8/esp32s31/src/lib.rs>).
+pub const CLINT_BASE: u32 = 0x1000_0000;
+pub const CLINT_END: u32 = 0x1002_0000;
 
 /// Interrupt sources: the order of `INTERRUPT_CORE0_*_INT_MAP_REG` (`interrupt_core0_reg.h`,
 /// `include/soc/interrupts.h`). Only the first 128 can be raised by a model (the shared
@@ -623,6 +628,7 @@ pub struct Peripherals {
     /// the temperature sensor (`TSENS`, 0x2081_8000), the P4's block
     pub tsens: esp_periph::sar_adc::Tsens,
     pub clic: [Clic; 2],
+    pub clint: [Clint; 2],
     pub cache: Cache,
     /// trace, bus monitor, memory monitors (0x2D00_0000..0x2D00_5000)
     pub debug_blocks: RegRam,
@@ -720,7 +726,7 @@ impl Peripherals {
             flash0: SpiMemC5(SpiMem::new(false)), flash1: SpiMemC5(SpiMem::new(true)),
             psram0: SpiMemC5(SpiMem::new(false)), psram1: SpiMemC5(SpiMem { psram_mr: esp_periph::spi_mem::MR_S31, ..SpiMem::new(true) }),
             spi2: GpSpi::new(), spi3: GpSpi::new(), axi_dma: esp32c5::periph::AxiDma::new(), lcd_cam: S31LcdCam::new(), adc: S31Adc::default(), rmt: esp_periph::Rmt::new(CPU_HZ), sdmmc: esp_periph::sdmmc::Sdmmc::new(), ledc: [Self::ledc(0), Self::ledc(1)], aes: Aes::new(), sha: Sha::new(), rsa: Rsa::new(), ecc: esp_periph::ecc::Ecc::new(esp_periph::ecc::ECC_C5), intmtx: IntMatrix::new(), hp_sys: HpSys::new(), clkrst: ClkRst::new(), lp: LpAon::new(), pmu: esp_periph::pmu::Pmu::new(esp_periph::pmu::PMU_S31), pau: esp_periph::regdma::Pau::new(esp_periph::regdma::PAU_C5), pmu_events: 0, rng: Rng::new(), ana_mst: esp32c6::periph::AnaMst::new(),
-            clic: [Clic::new(3), Clic::new(3)], cache: Cache::new(), debug_blocks: RegRam::new(),
+            clic: [Clic::new(3), Clic::new(3)], clint: Default::default(), cache: Cache::new(), debug_blocks: RegRam::new(),
             misc: Misc::new(), spi_exec: false, clock: Self::new_clock(), last_status: [0; 4],
         }
     }
@@ -987,7 +993,7 @@ impl Peripherals {
         let st = Dispatch::source_status(self);
         self.intmtx.status = st;
         let before = [self.clic[0].pending(), self.clic[1].pending()];
-        for core in 0..2 { let lines = self.intmtx.lines(core, &st); self.clic[core].set_lines(lines); }
+        for core in 0..2 { let lines = self.clint[core].lines(self.intmtx.lines(core, &st)); self.clic[core].set_lines(lines); }
         let changed = st != self.last_status || before != [self.clic[0].pending(), self.clic[1].pending()];
         self.last_status = st;
         changed

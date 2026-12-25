@@ -187,6 +187,21 @@ impl Clic {
     fn edge_of(&self, c: u32) -> bool { (c >> 17) & 1 != 0 }
 }
 
+/// The CLINT of a hart with a CLIC (TRM "Core-Local Interrupts"; `soc/clint_reg.h`,
+/// <https://github.com/espressif/esp-idf/blob/bd705822bf0032c862422c999a8ef7d89bdff617/components/soc/esp32c5/include/soc/clint_reg.h>):
+/// MSIP at 0 is the level of CLIC interrupt 3. The machine timer (0x4000, 0xBFF8) is not modelled:
+/// its registers read back, it does not count and interrupt 7 never comes.
+#[derive(emu_snap::Snap)]
+pub struct Clint { msip: bool, ram: RegRam }
+impl Default for Clint { fn default() -> Self { Self::new() } }
+impl Clint {
+    pub fn new() -> Self { Clint { msip: false, ram: RegRam::new() } }
+    /// The CLIC's lines: the matrix drives 16 and up, the CLINT those below.
+    pub fn lines(&self, matrix: u64) -> u64 { matrix & !0xffff | (self.msip as u64) << 3 }
+    pub fn read(&self, off: u32) -> u32 { if off == 0 { self.msip as u32 } else { self.ram.read(off) } }
+    pub fn write(&mut self, off: u32, v: u32) { if off == 0 { self.msip = v & 1 != 0 } else { self.ram.write(off, v) } }
+}
+
 /// INTPRI (0x600C5000) is reduced to the four software-interrupt latches on the C5
 /// (`INTPRI_CPU_INTR_FROM_CPU_0..3_REG` at 0x90..0x9c); they are interrupt sources 23..26.
 #[derive(emu_snap::Snap)]
@@ -601,8 +616,7 @@ pub struct Peripherals {
     pub i2c_ana_mst: esp32c6::periph::AnaMst,
     pub assist_debug: AssistDebug,
     pub rng: Rng,
-    /// the CLINT (0x2000_0000): machine timer and software interrupt, unused by ESP-IDF here
-    pub clint: RegRam,
+    pub clint: Clint,
     pub misc: Misc,
     pub spi_exec: bool,
     clock: ClockTree<4>,
@@ -690,7 +704,7 @@ impl Peripherals {
             spi1: SpiMemC5(SpiMem::new(true)),
             gdma: AhbDma::new(), spi2: GpSpi::new(), sha: Sha::new(), ledc: Ledc::new(LedcLayout::C5), mcpwm: Mcpwm::new(80, 9), i2s: { let mut i = I2s::moved(CPU_HZ, 0x44, None); i.xtal_hz = 48_000_000; i }, sdio: esp_periph::sdio_slave::SdioSlave::new(esp_periph::sdio_slave::link()), modem: crate::modem::Modem::new(), ble: esp32c6::ble_bb::BleBb::new(CPU_HZ / 15 / 1_000_000), modem_lp_timer: crate::bt::ModemLpTimer::new(CPU_HZ / 15 / 100_000, esp32c6::modem_lp_timer::ARM_C5), ble_sec: esp32c6::ble_sec::BleSec::new(), wifi_mac: esp32c6::wifi::WifiMac::new(), wifi_time: MacTimeBlock::new(&esp_periph::mac_time::C5, CPU_HZ), aes: Aes::new(), rsa: Rsa::new(), ecc: esp_periph::ecc::Ecc::new(esp_periph::ecc::ECC_C5),
             intmtx: IntMatrix::new(), intpri: IntPri::new(), clic: Clic::new(3), cache: Cache::new(), lpsys: LpSysC5(LpSys::new()), pmu: esp_periph::pmu::Pmu::new(esp_periph::pmu::PMU_C5), pau: esp_periph::regdma::Pau::new(esp_periph::regdma::PAU_C5), pmu_events: 0, pcr: Pcr::new(),
-            ana_mst: AnaMst::new(), i2c_ana_mst: esp32c6::periph::AnaMst::new(), assist_debug: AssistDebug::new(), rng: Rng::new(), clint: RegRam::new(),
+            ana_mst: AnaMst::new(), i2c_ana_mst: esp32c6::periph::AnaMst::new(), assist_debug: AssistDebug::new(), rng: Rng::new(), clint: Clint::new(),
             misc: Misc::new(), spi_exec: false, clock: Self::new_clock(), last_status: [0; 4],
         }
     }
@@ -911,7 +925,7 @@ impl Peripherals {
         let st = Dispatch::source_status(self);
         self.intmtx.status = st;
         let before = self.clic.pending();
-        self.clic.set_lines(self.intmtx.lines(&st));
+        self.clic.set_lines(self.clint.lines(self.intmtx.lines(&st)));
         let changed = st != self.last_status || before != self.clic.pending();
         self.last_status = st;
         changed

@@ -75,6 +75,10 @@ pub const MISA_RV32IMAFC: u32 = 0x4000_1125;
 /// interrupt's level, as the 8-bit value the CLIC compares (`clicintctl` with the bits below
 /// NLBITS read as ones), in bits 23:16.
 pub fn clic_irq(id: u32, level: u8, shv: bool) -> u32 { (id & 0xfff) | (shv as u32) << 12 | (level as u32) << 16 }
+/// A core-local interrupt (the CLINT's) presented to a hart without a CLIC: the hart takes it when
+/// its bit in `mie` is set, where the interrupt controller has gated the others already.
+pub fn local_irq(id: u32) -> u32 { LOCAL_IRQ | id }
+const LOCAL_IRQ: u32 = 1 << 31;
 
 #[derive(emu_snap::Snap)]
 #[snap(after_load = "Cpu::forget_code")]
@@ -203,10 +207,13 @@ impl Cpu {
     pub fn fflags(&mut self, flags: u32) { if flags != 0 { self.fcsr |= flags & 0x1f; self.fpu_dirty(); } }
 
     /// Whether a CLIC interrupt `irq` (`clic_irq`) may be taken now, `mstatus.MIE` aside: its
-    /// level is above the hart's current level and the threshold. Without a CLIC any line may.
+    /// level is above the hart's current level and the threshold. Without a CLIC any line may, and
+    /// a `local_irq` when `mie` has it.
     #[inline]
     pub fn level_admits(&self, irq: u32) -> bool {
-        !self.clic || { let level = (irq >> 16) as u8; level > self.mil && level > self.mintthresh }
+        if !self.clic { return irq & LOCAL_IRQ == 0 || self.mie & 1 << (irq & 31) != 0; }
+        let level = (irq >> 16) as u8;
+        level > self.mil && level > self.mintthresh
     }
 
     pub fn reset(&mut self) {

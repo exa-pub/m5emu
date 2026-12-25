@@ -226,7 +226,7 @@ impl SocBus {
     pub(crate) fn refresh_lines(&mut self) { self.periph.refresh_lines(); self.lines_stale = false; }
     /// The interrupt each core is offered, as `Soc::irqs` reports it.
     pub(crate) fn presented(&self) -> [Option<u32>; 1] {
-        [self.periph.intc.lines.pending()]
+        [self.periph.interrupt()]
     }
 
     /// The CPU clock PCR selects (`clk_ll_cpu_get_*` in ESP-IDF's

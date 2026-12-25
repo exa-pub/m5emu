@@ -58,7 +58,7 @@ pub fn step_outcome<B: Bus>(cpu: &mut Cpu, bus: &mut B) -> StepOutcome {
             cpu.waiting = false;
             if cpu.mie_enabled() {
                 cpu.insn_count += 1; cpu.cycle_count += 1;
-                let id = if cpu.clic { line & 0xfff } else { line };
+                let id = line & if cpu.clic { 0xfff } else { 31 };
                 cpu.trap(0x8000_0000 | id, 0, pc);
                 if cpu.clic {
                     cpu.mil = (line >> 16) as u8;

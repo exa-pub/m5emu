@@ -463,7 +463,9 @@ pub struct Peripherals {
     pub ana_mst: AnaMst,
     pub assist_debug: AssistDebug,
     pub rng: Rng,
-    /// the CPU-subsystem window behind the PLIC: user-level PLIC and the CLINT, unmodelled
+    /// CLINT_MINT_SIP: the machine software interrupt, core-local interrupt 3
+    pub msip: bool,
+    /// the CPU-subsystem window behind the PLIC: user-level PLIC and the CLINT's timer, unmodelled
     pub cpu_sub: RegRam,
     /// register RAM behind unmodelled blocks, first-touch logging, pc attribution
     pub misc: Misc,
@@ -558,7 +560,7 @@ impl Peripherals {
             sha: Sha::new(), aes: Aes::new(), rsa: Rsa::new(), ecc: esp_periph::ecc::Ecc::new(esp_periph::ecc::ECC_C6),
             rmt: RmtC6::new(CPU_HZ), gdma: GdmaC6::new(), spi2: GpSpi::new(), radio: Ieee802154::new(), modem_bb: ModemBb::new(), wifi_mac: WifiMac::new(), wifi_time: MacTimeBlock::new(&esp_periph::mac_time::C6, CPU_HZ), sdio: esp_periph::sdio_slave::SdioSlave::new(esp_periph::sdio_slave::link()), ble_sec: crate::ble_sec::BleSec::new(), modem_lp_timer: crate::modem_lp_timer::ModemLpTimer::new(CPU_HZ / 10 / 100_000, crate::modem_lp_timer::ARM_C6), ble_bb: crate::ble_bb::BleBb::new(CPU_HZ / 10 / 1_000_000),
             intmtx: IntMatrix::new(), intc: Intc::new(), cache: Cache::new(), lpsys: LpSys::new(), pmu: esp_periph::pmu::Pmu::new(esp_periph::pmu::PMU_C6), pau: esp_periph::regdma::Pau::new(esp_periph::regdma::PAU_C6), pmu_events: 0, pcr: Pcr::new(), ana_mst: AnaMst::new(), assist_debug: AssistDebug::new(),
-            rng: Rng::new(), cpu_sub: RegRam::new(),
+            rng: Rng::new(), msip: false, cpu_sub: RegRam::new(),
             misc: Misc::new(), spi_exec: false, clock: Self::new_clock(),
             last_status: [0; 4],
         }
@@ -708,13 +710,14 @@ impl Peripherals {
         }
     }
 
-    /// The CPU-subsystem window (0x20001000): the machine-level PLIC is the interrupt controller;
-    /// the user-level PLIC and the CLINT read back what was written.
+    /// The CPU-subsystem window (0x20001000): the machine-level PLIC is the interrupt controller,
+    /// with the CLINT's software interrupt at +0x800. The user-level PLIC and the CLINT's timers read
+    /// back what was written.
     pub fn cpu_sub_read(&mut self, off: u32) -> u32 {
-        if off < 0x400 { self.intc.plic_read(off) } else { self.cpu_sub.read(off) }
+        match off { 0..0x400 => self.intc.plic_read(off), 0x800 => self.msip as u32, _ => self.cpu_sub.read(off) }
     }
     pub fn cpu_sub_write(&mut self, off: u32, v: u32) {
-        if off < 0x400 { self.intc.plic_write(off, v) } else { self.cpu_sub.write(off, v) }
+        match off { 0..0x400 => self.intc.plic_write(off, v), 0x800 => self.msip = v & 1 != 0, _ => self.cpu_sub.write(off, v) }
     }
 
     /// Advance every clocked device by `cycles` CPU cycles (16 MHz systimer, 80 MHz APB-domain
@@ -761,6 +764,12 @@ impl Peripherals {
 
     /// Which interrupt sources are asserted right now.
     pub fn source_status(&self) -> [u32; 4] { Dispatch::source_status(self) }
+
+    /// The interrupt the hart is offered: a line of the PLIC, or, below every one of them, the
+    /// CLINT's machine software interrupt, which no threshold masks (TRM 1.7.1).
+    pub fn interrupt(&self) -> Option<u32> {
+        self.intc.lines.pending().or(self.msip.then(|| riscv_rv32::state::local_irq(3)))
+    }
 
     /// Refresh the interrupt matrix; returns true if any source changed.
     pub fn refresh_lines(&mut self) -> bool {

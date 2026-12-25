@@ -36,8 +36,8 @@ the world's air; the CPU is [riscv-rv32](../../core/riscv-rv32). The devices are
   cursor's buffer, link state +24 as the time of the event's first PDU from the central, and
   receive buffer +24 as the item's state machine. Not modelled: active scanning, initiating and
   the central role, encryption, LE Coded, the per-packet interrupts (ST0 bits 27, 28), DTM.
-- Not modelled: the ETM, PARLIO, the LP core, LP_IO's pads, the ADC's DMA mode, HMAC and DS, memory
-  protection. An SPI transfer takes no time.
+- Not modelled: the ETM, PARLIO, the CLINT's timer, the LP core, LP_IO's pads, the ADC's DMA mode,
+  HMAC and DS, memory protection. An SPI transfer takes no time.
 - The LP timer is taken to be the C5's block with its arm register one word further, as its
   controller writes it.
 - The PHY calibrations of the C6 and C5 that wait on the modem block (`+0x418`, `+0x808..0x814`) are
