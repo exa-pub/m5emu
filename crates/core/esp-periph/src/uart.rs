@@ -17,6 +17,8 @@ use crate::regram::RegRam;
 use crate::Gpio;
 
 const RX_FIFO_SIZE: usize = 128;
+/// What the transmitter holds: its FIFO of 128 and the byte on the line.
+const TX_HOLDS: u64 = 128 + 1;
 const INT_RXFIFO_FULL: u32 = 1 << 0;
 const INT_TXFIFO_EMPTY: u32 = 1 << 1;
 pub const INT_FRM_ERR: u32 = 1 << 3;
@@ -182,7 +184,7 @@ impl Uart {
         (half_bits * tick * div16).div_ceil(2 * 16 * sclk)
     }
     /// Bytes not yet sent, the one on the line included.
-    fn tx_line(&self) -> u32 { if self.tx_byte_ticks == 0 { 0 } else { self.tx_busy.div_ceil(self.tx_byte_ticks).min(RX_FIFO_SIZE as u64) as u32 } }
+    fn tx_line(&self) -> u32 { if self.tx_byte_ticks == 0 { 0 } else { self.tx_busy.div_ceil(self.tx_byte_ticks).min(TX_HOLDS) as u32 } }
     /// Bytes in the transmit FIFO, behind the one on the line.
     fn tx_count(&self) -> u32 { self.tx_line().saturating_sub(1) }
     /// ST_UTX_OUT: the transmitter's state, 0 when it is idle (else shown as in its first data bit).
@@ -273,7 +275,7 @@ impl Uart {
                 self.tx_out.push(v as u8);
                 if self.line.is_some() { let baud = self.line_baud().unwrap_or(0); self.line.as_mut().unwrap().push((v as u8, baud)); }
                 let t = self.byte_ticks();
-                if t > 0 { self.tx_byte_ticks = t; self.tx_busy = (self.tx_busy + t).min(t * RX_FIFO_SIZE as u64); } else { self.int_raw |= INT_TX_DONE; }
+                if t > 0 { self.tx_byte_ticks = t; self.tx_busy = (self.tx_busy + t).min(t * TX_HOLDS); } else { self.int_raw |= INT_TX_DONE; }
                 if self.listened() { self.flight.push_back(v as u8); self.land(); } else { self.flight.clear(); }
             }
             0xc => { let was = self.rx_full_line(); self.int_ena = v; self.uncover(was); }
@@ -432,6 +434,19 @@ mod tests {
         assert!(u.irq());
         u.write(0x10, INT_RXFIFO_FULL);
         assert!(!u.irq()); assert_eq!(u.read(0x1c) & 0x3ff, 0); assert_eq!(u.read(0x0), 0);
+    }
+    /// A console that writes while the FIFO has room waits once it is full: 128 bytes behind the one
+    /// on the line, and room for one more with every frame sent.
+    #[test]
+    fn a_full_transmit_fifo_reads_as_full() {
+        let mut u = Uart::new(UartLayout::C6);
+        u.set_tx_clock(80_000_000, 16_000_000);
+        u.write(0x14, 694 | 7 << 20);
+        let count = |u: &mut Uart| u.read(0x1c) >> 16 & 0xff;
+        for _ in 0..129 { u.write(0x0, 0x55); }
+        assert_eq!(count(&mut u), 128);
+        Device::tick(&mut u, 1389);
+        assert_eq!(count(&mut u), 127);
     }
     /// The ESP32 ROM's switch to a UART whose bytes wait: enabled, it interrupts a moment later; a
     /// byte that arrives with the interrupt enabled does so at once.
