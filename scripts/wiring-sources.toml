@@ -1411,6 +1411,7 @@ label = "esp32-s3-touch-amoled-2.06"
 source = "xiaozhi"
 devices = ["esp32-s3-touch-amoled-2.16"]
 files = ["main/boards/waveshare/esp32-s3-touch-amoled-2.16/*.h", "main/boards/waveshare/esp32-s3-touch-amoled-2.16/*.cc"]
+turned = 1
 label = "esp32-s3-touch-amoled-2.16"
 defines = ["CONFIG_BOARD_TYPE_WAVESHARE_ESP32_S3_TOUCH_AMOLED_2_16=1"]
 
@@ -2071,6 +2072,7 @@ files = ["application/edge_agent/boards/espressif/esp_mosaico/board_*.yaml"]
 source = "esp-claw"
 devices = ["esp-sensairshuttle"]
 files = ["application/edge_agent/boards/espressif/esp_SensairShuttle/board_*.yaml"]
+turned = 1
 
 [[map]]
 source = "esp-claw"
@@ -2191,6 +2193,7 @@ files = ["hal/brookesia_hal_boards/boards/espressif/esp_mosaico_v1_2/board_*.yam
 source = "esp-brookesia"
 devices = ["esp-sensairshuttle"]
 files = ["hal/brookesia_hal_boards/boards/espressif/esp_sensair_shuttle/board_*.yaml"]
+turned = 1
 
 [[map]]
 source = "esp-brookesia"
@@ -2361,6 +2364,7 @@ files = ["bsp/esp32_p4_wifi6_touch_lcd_5/include/bsp/*.h", "bsp/esp32_p4_wifi6_t
 source = "waveshare-bsp"
 devices = ["esp32-p4-wifi6-touch-lcd-7b"]
 files = ["bsp/esp32_p4_wifi6_touch_lcd_7b/include/bsp/*.h", "bsp/esp32_p4_wifi6_touch_lcd_7b/*.c", "bsp/esp32_p4_wifi6_touch_lcd_7b/src/*.c"]
+turned = 2
 
 [[map]]
 source = "waveshare-bsp"
@@ -2376,6 +2380,7 @@ files = ["bsp/esp32_p4_wifi6_touch_lcd_xc/include/bsp/*.h", "bsp/esp32_p4_wifi6_
 source = "waveshare-bsp"
 devices = ["esp32-s3-cam", "esp32-s3-cam-lcd-1.83", "esp32-s3-cam-lcd-2", "esp32-s3-cam-lcd-2.8", "esp32-s3-cam-lcd-3.5"]
 files = ["bsp/esp32_s3_cam_ovxxxx/include/bsp/*.h", "bsp/esp32_s3_cam_ovxxxx/*.c", "bsp/esp32_s3_cam_ovxxxx/src/*.c"]
+turned = 1
 
 [[map]]
 source = "waveshare-bsp"
@@ -4592,3 +4597,38 @@ devices = ["freenove-media-kit-1.14"]
 role = "lcd.backlight"
 values = [20]
 why = "the sketches' name for the pin they pulse low, the 3.5 inch kit's panel reset; Freenove's xiaozhi fork has the backlight on 2 and its OpenAI image drives a PWM there"
+
+[[accept]]
+sources = ["xiaozhi"]
+devices = ["esp32-s3-touch-lcd-3.5", "esp32-s3-touch-lcd-3.5b", "esp32-touch-lcd-3.5"]
+role = "touch.map"
+values = ["480 320 1 1 1"]
+why = "off the 480 x 320 picture however the panel is mounted: it exchanges the axes and mirrors them within each other's size"
+
+[[accept]]
+sources = ["xiaozhi"]
+devices = ["esp32-p4-wifi6-touch-lcd-3.5"]
+role = "touch.map"
+values = ["320 480 1 1 0"]
+why = "exchanges the axes on a portrait picture, so Y up to 479 becomes X on 320 columns; Waveshare's BSP takes them as they come"
+
+[[accept]]
+sources = ["esp-claw"]
+devices = ["esp32-s3-touch-amoled-2.16"]
+role = "touch.map"
+values = ["480 480 0 0 0"]
+why = "no touch flags with a picture it exchanges the axes of; Waveshare's BSP and Brookesia exchange both, and Waveshare's factory image finds its buttons so"
+
+[[accept]]
+sources = ["esp-bsp"]
+devices = ["esp32-p4-function-ev-board", "esp32-p4x-function-ev-board"]
+role = "touch.map"
+values = ["800 1280 0 1 1"]
+why = "the size of the BSP's other panel (ILI9881C, 800 x 1280); the mirroring is ours"
+
+[[accept]]
+sources = ["esp-bsp"]
+devices = ["esp32-s3-box-3-tt21100"]
+role = "touch.map"
+values = ["320 240 0 0 0"]
+why = "the GT911's: for the TT21100 the BSP sets mirror_x once it has answered"

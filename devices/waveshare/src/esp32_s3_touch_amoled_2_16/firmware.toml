@@ -17,6 +17,16 @@ seconds = 10
 console = ["CST9217: Chip Type: 0x9220, ProjectID: 0x6854", "PCF85063A: PCF85063A initialized successfully", "DEV_LCD_TOUCH_SUB_I2C: Successfully initialized LCD touch: lcd_touch"]
 notes = "The launcher's first page (Button Test, Squareline, Calculator, DrawPanel), upright on the quarter-turned glass."
 
+[[firmware.proof]]
+name = "touch"
+seconds = 9
+script = """
+7.0 touch 130 110 1
+7.15 touch 130 110 0
+"""
+console = ["DEV_LCD_TOUCH_SUB_I2C: Successfully initialized LCD touch: lcd_touch"]
+notes = "A tap on the launcher's first icon opens it (Button Test): the touch panel's axes are the CO5300's, a quarter turn from the picture."
+
 [[firmware]]
 name = "xiaozhi v2.6.0 s3-touch-amoled-2.16"
 kind = "xiaozhi"

@@ -609,6 +609,34 @@ class WiringSources(unittest.TestCase):
             facts = {(r, v) for r, v, _ in wiring_sources.read_dts([f])}
         self.assertLessEqual({("i2c.sda", 34), ("addr", 0x38), ("touch.reset", 18)}, facts)
 
+    def test_a_touch_panel_s_map_is_read_with_its_function_s_variables(self):
+        text = """
+class Board {
+    void InitializeTouch() {
+        uint16_t width = DISPLAY_HEIGHT;
+        bool mirror_x = DISPLAY_MIRROR_X ? false : true;
+        if (turned) {
+            width = DISPLAY_WIDTH;
+        }
+        esp_lcd_touch_config_t tp_cfg = {
+            .x_max = width, .y_max = DISPLAY_WIDTH - 1,
+            .flags = { .swap_xy = 1, .mirror_x = mirror_x, .mirror_y = false, },
+        };
+        esp_lcd_touch_new_i2c_ft5x06(io, &tp_cfg, &tp);
+    }
+};"""
+        macros = {"DISPLAY_WIDTH": "320", "DISPLAY_HEIGHT": "(240)", "DISPLAY_MIRROR_X": "false"}
+        self.assertEqual(wiring_sources.touch_maps(text, macros), [("touch.map", "240 319 1 1 0", "ft5x06")])
+
+    def test_a_touch_panel_s_map_agrees_with_the_mount(self):
+        look = {"pixels": [320, 240], "touch": [320, 240]}
+        portrait = {"size": [240, 320], "mount": {"swap_xy": True, "mirror_x": True}}
+        self.assertTrue(wiring_sources.touch_agrees("320 240 0 0 0", {}, look))
+        self.assertTrue(wiring_sources.touch_agrees("240 320 1 1 0", portrait, look))
+        self.assertFalse(wiring_sources.touch_agrees("240 320 1 0 0", portrait, look))
+        self.assertFalse(wiring_sources.touch_agrees("240 320 1 1 0", {}, look))
+        self.assertTrue(wiring_sources.touch_agrees("320 240 0 1 1 2", {}, look), "a picture upside down, its touch with it")
+
     def test_the_extract_and_the_wiring_agree(self):
         errors, counts = wiring_sources.check()
         self.assertEqual(errors, [])

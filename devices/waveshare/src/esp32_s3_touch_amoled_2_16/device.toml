@@ -98,6 +98,9 @@ bus = "i2c"
 address = 0x5a
 int = 11
 reset = { from = "gpio40", active = "low" }
+# in the CO5300's axes, a quarter turn from the picture:
+# https://github.com/waveshareteam/Waveshare-ESP32-components/blob/f4968653c836e58f2487278ef16748ab205c9ba7/bsp/esp32_s3_touch_amoled_2_16/esp32_s3_touch_amoled_2_16.c#L564-L569
+mount = { swap_xy = true, mirror_y = true }
 
 [[device.wiring.part]]
 id = "rtc"

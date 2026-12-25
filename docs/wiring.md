@@ -65,8 +65,9 @@ is the one mounting that shows the vendor's firmware upright and in its colours 
 inversion settle it; the golden shows it).
 
 `scripts/wiring_sources.py --check` compares the wiring with board definitions that others
-published (its extract is `tests/wiring/sources.json`); `scripts/wiring_firmware.py` compares it
-with the pins that the vendors' firmware uses in a run of the proofs.
+published, its touch mounts with theirs (extract: `tests/wiring/sources.json`);
+`scripts/wiring_firmware.py`
+compares it with the pins that the vendors' firmware uses in a run of the proofs.
 
 A hook is a part written in Rust for logic data cannot say: it implements `board_kit::data::Hook`
 (its outputs by name, its inputs, which the part's `chip_inputs` drive from lines, the keys it

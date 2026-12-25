@@ -5,6 +5,7 @@
     python3 scripts/wiring_sources.py --report [device..] # every fact: agrees, differs, not wired
     python3 scripts/wiring_sources.py --fetch DIR         # clone the sources at their pinned commits
     python3 scripts/wiring_sources.py --extract DIR       # read them again into the extract
+                                                          # (--only SOURCE: that source alone)
 
 The sources are the board support files of independent projects: xiaozhi-esp32, arduino-esp32,
 CircuitPython, Zephyr, NuttX, Meshtastic, ESPHome, Tactility, Bruce, ESP32_Display_Panel, and
@@ -18,6 +19,11 @@ A fact is compared only where our wiring has the role at all; a pin the source n
 not wire is listed by --report as `not wired`. A role may have several pins (two I2C buses): a
 source's value must be one of ours. An `accept` entry names a difference by device, source, role
 and value, with its reason; an entry that no longer matches a difference is an error too.
+
+A touch panel's axes are the fact `touch.map`: the size and the swap and mirror flags firmware
+gives esp_lcd_touch. The page's corners go through our `size` and `mount` and back through it,
+and must come out where they were. Where a source's picture lies turned on the glass, its map
+entry says by how many quarter turns clockwise (`turned`).
 """
 import argparse
 import ast
@@ -226,11 +232,107 @@ def read_c(files, defines=(), names=()):
         n = number(m.group(2), macros) if to else None
         if n is not None and 0 <= n <= 62:
             facts.append(Fact(to, n, f"{m.group(1)} = {m.group(2).strip()}"))
+    facts += touch_maps(text, macros)
     for m in DRIVER.finditer(text):
         facts.append(Fact("chip", m.group(1).split("(")[0], m.group(0)))
     for m in re.finditer(r"\bnew (\w+)\s*\(\s*\w+\s*,\s*(0x[0-9a-fA-F]+)\s*[,)]", text):
         facts.append(Fact("addr", int(m.group(2), 16), m.group(1)))
     return facts
+
+
+# --- touch panels ----------------------------------------------------------------------------
+
+def c_value(text, names, depth=0):
+    """The value of a C expression of numbers, truth values, + - * /, `?:` and names with a value
+    (`names`: macros and constants, their text); None for anything else."""
+    t = re.sub(r"static_cast<\w+>|\(\s*(?:u?int\d*_t|int|bool|size_t)\s*\)", "", text).strip()
+    m = re.fullmatch(r"([^?:]+)\?([^?:]+):([^?:]+)", t)
+    if m:
+        test = c_value(m.group(1), names, depth + 1)
+        return None if test is None else c_value(m.group(2 if test else 3), names, depth + 1)
+    known = True
+
+    def name(m):
+        nonlocal known
+        w = m.group(0)
+        if w in ("true", "false"):
+            return str(int(w == "true"))
+        v = c_value(names[w], {k: x for k, x in names.items() if k != w}, depth + 1) if w in names and depth < 8 else None
+        known = known and v is not None
+        return str(v)
+    t = re.sub(r"\b[A-Za-z_]\w*\b", name, t)
+    if not known or not re.fullmatch(r"[\d\s()+*/-]+", t):
+        return None
+    try:
+        return int(eval(t, {"__builtins__": {}}))   # digits and operators only
+    except (SyntaxError, ZeroDivisionError, TypeError):
+        return None
+
+
+def flat(body):
+    """The statements of a C function body outside its inner blocks, initialisers kept."""
+    out, depth = [], 0
+    for part in re.split(r"(=\s*\{|[{}])", body):
+        if part.endswith("{"):
+            depth += 1
+        elif part == "}":
+            depth -= 1
+        elif depth <= 0:
+            out.append(part)
+    return "".join(out)
+
+
+def touch_maps(text, macros):
+    """What each `esp_lcd_touch_config_t` of a C source makes of its panel's coordinates, as Facts
+    `touch.map`: "x_max y_max swap_xy mirror_x mirror_y" by the name of the driver it goes to."""
+    facts = []
+    for m in re.finditer(r"\besp_lcd_touch_config_t\s+(\w+)\s*=\s*\{", text):
+        var, depth, end = m.group(1), 1, m.end()
+        while depth and end < len(text):
+            depth += {"{": 1, "}": -1}.get(text[end], 0)
+            end += 1
+        # the function around it: from the last line indented less than a statement
+        starts = [f.start() for f in re.finditer(r"^(?: {4})?(?!\s|if\b|for\b|while\b|switch\b|else\b)[\w:*&<> ]+\([^;{}]*\)\s*(?:const |override )*\{", text[:m.start()], re.M)]
+        start = starts[-1] if starts else 0
+        names = dict(macros)
+        for d in re.finditer(r"\b(?:u?int\d*_t|int|bool|size_t|auto)\s+(\w+)\s*=\s*([^;{}]+);", flat(text[text.find("{", start) + 1:m.start()])):
+            names[d.group(1)] = re.sub(rf"\b{d.group(1)}\b", macros.get(d.group(1), "?"), d.group(2))
+        after = text[end:end + 4000]
+        driver = re.search(rf"esp_lcd_touch_new_(?:i2c|spi)_(\w+)\s*\([^;]*&{var}\b", after)
+        value = {}
+        for key in ("x_max", "y_max", "swap_xy", "mirror_x", "mirror_y"):
+            k = re.search(rf"\.{key}\s*=\s*([^,;{{}}]+)", text[m.end():end]) or re.search(rf"\b{var}\.(?:flags\.)?{key}\s*=\s*([^;]+);", after)
+            value[key] = c_value(k.group(1), names) if k else 0
+            if k and k.group(1).strip().endswith(f"flags.{key}"):   # handed in: the default configuration's
+                k = re.search(rf"\.touch_flags\s*=\s*\{{[^}}]*\.{key}\s*=\s*(\w+)", text)
+                value[key] = c_value(k.group(1), names) if k else None
+        if driver and value["x_max"] and value["y_max"] and None not in value.values():
+            facts.append(Fact("touch.map", " ".join(str(int(v)) for v in value.values()), driver.group(1)))
+    return facts
+
+
+def touch_agrees(theirs, part, look):
+    """Does firmware with the map `theirs` find a touch where the finger is? The page's corners
+    through our panel (its `size` and `mount`, as `TouchPort::panel_point` does), then through
+    esp_lcd_touch (mirror, then swap), then turned with that firmware's picture (the map's
+    `turned`, quarter turns clockwise against the page's own picture)."""
+    x_max, y_max, swap, mx, my, turned = (*map(int, theirs.split()), 0)[:6]
+    (w, h), mount = part.get("size", look["touch"]), part.get("mount", {})
+    for px in (0, look["touch"][0] - 1):
+        for py in (0, look["touch"][1] - 1):
+            x, y = (py, px) if mount.get("swap_xy") else (px, py)
+            if x >= w or y >= h:
+                return False
+            x, y = w - 1 - x if mount.get("mirror_x") else x, h - 1 - y if mount.get("mirror_y") else y
+            x, y = x_max - x if mx else x, y_max - y if my else y
+            if swap:
+                x, y = y, x
+            pw, ph = look["touch"] if turned % 2 == 0 else look["touch"][::-1]
+            for _ in range(turned):
+                x, y, pw, ph = ph - 1 - y, x, ph, pw
+            if abs(x - px) > 1 or abs(y - py) > 1:  # x_max is the size or the last pixel
+                return False
+    return True
 
 
 def dts_tree(text):
@@ -400,6 +502,10 @@ def read_board_manager(files, defines=(), names=()):
                     for v in a if isinstance(a, list) else [a]:
                         if isinstance(v, int) and chip:
                             facts.append(Fact("addr", v >> 1 if kind == "audio_codec" else v, str(chip)))
+            t = cfg.get("touch_config") or {}
+            if chip and what == "touch" and t.get("x_max"):
+                flags = t.get("flags") or {}
+                facts.append(Fact("touch.map", " ".join(str(int(v)) for v in (t["x_max"], t["y_max"], *(flags.get(k) or 0 for k in ("swap_xy", "mirror_x", "mirror_y")))), str(chip)))
             if chip and chip not in ("internal", "none", "generic", "gpio") and kind in ("audio_codec", "display_lcd", "lcd_touch", "gpio_expander", "custom", "power_ctrl"):
                 facts.append(Fact("chip", str(chip), name))
     return facts
@@ -718,6 +824,8 @@ def ours(dev):
     for p in parts:
         what = ("lcd" if "dc" in p or "backlight" in p or "panel" in p or "glass" in p or p["id"] in DISPLAY_IDS else
                 "touch" if p["id"] in ("touch", "tp") else "sd" if p["id"] in cards else "cam" if p["id"].startswith("camera") else p["id"])
+        if what == "touch" and dev.get("look", {}).get("touch"):
+            out["touch"]["panel"] = (p, dev["look"])
         for key in ("dc", "te", "busy", "int", "backlight", "pwdn", "reset", "enable"):
             put({"enable": "amp.enable"}.get(key, f"{what}.{key}") if key != "int" or what == "touch" else "chip.int", p.get(key), p["id"])
         if "reset" in p:
@@ -791,6 +899,12 @@ def same_chip(theirs, chip):
 def judge(fact, mine):
     """('agrees' | 'differs' | 'not wired', what of ours) of one fact against `ours`."""
     r, v, name = fact
+    if r == "touch.map":
+        panel = mine["touch"].get("panel")
+        if not panel or not same_chip(name, panel[0].get("chip", "")):
+            return "not wired", ""
+        part, look = panel
+        return "agrees" if touch_agrees(v, part, look) else "differs", f"size {part.get('size', look['touch'])}, mount {part.get('mount', {})}"
     if r == "addr":
         chips = [c for cs in mine["addr"].values() for c in cs]
         named = [c for c in chips if same_chip(re.sub(r"_?(?:I2C_)?_?ADDR(?:ESS)?", "", name), c)]
@@ -878,11 +992,17 @@ def fetch(root):
         print(f"{name}: {s['commit'][:12]}")
 
 
-def extract(root):
-    """Read the sources again into tests/wiring/sources.json."""
+def extract(root, only=()):
+    """Read the sources again into tests/wiring/sources.json; the sources in `only` alone when it
+    names some, the rest of the extract kept."""
     doc = tomllib.loads(MAP.read_text())
     devices = collections.defaultdict(dict)
+    if only:
+        for d, by in json.loads(EXTRACT.read_text())["devices"].items():
+            devices[d] = {s: f for s, f in by.items() if s.split(":")[0] not in only}
     for m in doc["map"]:
+        if only and m["source"] not in only:
+            continue
         s = doc["source"][m["source"]]
         files = []
         for pattern in m["files"]:
@@ -891,6 +1011,8 @@ def extract(root):
                 print(f"{m['source']}: no {pattern}", file=sys.stderr)
             files += [h for h in hits if h.is_file()]
         facts = sorted(set(READERS[m.get("reader", s["reader"])](files, m.get("defines", []), m.get("names", []))))
+        if m.get("turned"):
+            facts = [f._replace(value=f"{f.value} {m['turned']}") if f.role == "touch.map" else f for f in facts]
         if not facts:
             print(f"{m['source']}: nothing read for {m['devices']} from {m['files']}", file=sys.stderr)
         key = m["source"] + (f":{m['label']}" if "label" in m else "")
@@ -911,11 +1033,12 @@ def main():
     ap.add_argument("--differs", action="store_true", help="with --report: only the facts that differ")
     ap.add_argument("--fetch", metavar="DIR", type=pathlib.Path)
     ap.add_argument("--extract", metavar="DIR", type=pathlib.Path)
+    ap.add_argument("--only", metavar="SOURCE", action="append", default=[], help="with --extract: read this source alone again")
     a = ap.parse_args()
     if a.fetch:
         fetch(a.fetch)
     if a.extract:
-        extract(a.extract)
+        extract(a.extract, a.only)
     if a.report:
         for family, dev, source, f, verdict, mine in results(a.targets):
             if verdict == "differs" or not a.differs:

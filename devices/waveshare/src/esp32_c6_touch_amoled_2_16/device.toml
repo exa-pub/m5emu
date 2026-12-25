@@ -87,6 +87,9 @@ bus = "i2c"
 address = 0x5a
 int = 5
 reset = { from = "gpio11", active = "low" }
+# in the CO5300's axes, a quarter turn from the picture:
+# https://github.com/78/xiaozhi-esp32/blob/caf76ef1b4d2f449da0a525ee3cacde3b103c429/main/boards/waveshare/esp32-c6-touch-amoled-2.16/esp32-c6-touch-amoled-2.16.cc#L270-L284
+mount = { swap_xy = true, mirror_y = true }
 
 [[device.wiring.part]]
 id = "rtc"

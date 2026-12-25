@@ -49,7 +49,11 @@ part = [
   # echo reference: the ES8311's DAC_P through R54, R56 2.2k, C68 470 nF, R58 10k / R60 20k,
   # C72 220 nF into AEC_P, R109 (0 Ω), MIC3P (CoreP4X_SCH_20261112 sheet 4 "AEC")
   { id = "adc", chip = "es7210", bus = "i2c", address = 0x40, i2s = "i2s", din = 5, supply = "audio", echo_of = "codec", echo_inputs = [3] },
-  { id = "touch", chip = "cst3530", bus = "i2c", address = 0x58, int = 1 },
+  # half a turn from the picture, as the ST7102's scan is: M5GFX turns both by two quarters, xiaozhi
+  # mirrors both axes
+  # https://github.com/m5stack/M5GFX/blob/504242a08f9f0518455596316cd83e92c66aeb10/src/board_detect/m5/generated/esp32p4_board_data.hpp#L93-L120,
+  # https://github.com/78/xiaozhi-esp32/blob/caf76ef1b4d2f449da0a525ee3cacde3b103c429/main/boards/m5stack/corep4x/m5stack_corep4x.cc#L442-L458
+  { id = "touch", chip = "cst3530", bus = "i2c", address = 0x58, int = 1, mount = { mirror_x = true, mirror_y = true } },
   { id = "ioe", chip = "m5ioe1", bus = "i2c", address = 0x4f },
   { id = "pm", chip = "m5pm1", bus = "i2c", address = 0x6e },
   { id = "imu", chip = "lsm6ds3tr_c", bus = "i2c", address = 0x6a },

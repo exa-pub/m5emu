@@ -42,7 +42,9 @@ bus = [
   { id = "spi", kind = "spi", sclk = 24, mosi = 23 },
 ]
 part = [
-  { id = "touch", chip = "cst816", variant = "cst816d", bus = "i2c", address = 0x15 },
+  # Y runs against the glass's rows: https://github.com/espressif/esp-bsp/blob/850ee485e9b03c32bc2a2bbc433dbfe98c132a6d/bsp/esp_sensairshuttle/src/bsp_display.c#L203-L214;
+  # ESP-Claw and Brookesia, whose picture lies a quarter turn round, come to the same
+  { id = "touch", chip = "cst816", variant = "cst816d", bus = "i2c", address = 0x15, mount = { mirror_y = true } },
   # the 1.83" glass is rows 0 to 283 of the RAM: esp-bsp draws them with no gap and no mirror
   # (`bsp_display.c` L125-126), ESP-Claw and Brookesia with the axes swapped, X mirrored and no gap,
   # xiaozhi with MY and a gap of 36, which is row 319 - 36 = 283 down to 0
