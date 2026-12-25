@@ -15,6 +15,7 @@ The tables of a family's `wiring` besides its buses and parts ([wiring-parts.md]
   `ratio` of the divider.
 - `input`: a level the board drives, `to` a SoC pin (`gpio21`) or an expander's input
   (`io.p10`), high while `from` (a line) is asserted, floating while it floats.
+- `analog`: a pad `pin` at the voltage of `from`, a chip's analog output (`dac.vout`).
 - `load`: `base_ma` and `terms`, each `ma` × the value of `of` (`backlight`, an output, a line or
   a source, SoC pins included), `ceil`ed if asked; with `on_ma` the term is `on_ma + ma × value`
   while the value is above 0. Without it, 70 + 85 × backlight mA.

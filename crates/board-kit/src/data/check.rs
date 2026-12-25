@@ -217,6 +217,7 @@ fn lines<'a>(spec: &'a WiringSpec, f: &mut dyn FnMut(&str, &'a Line) -> Check) -
         for (n, l) in &p.chip_inputs { walk(&format!("part {} {n}", p.id), l, f)?; }
     }
     for i in &spec.input { walk(&format!("input to {}", i.to), &i.from, f)?; }
+    for a in &spec.analog { walk(&format!("analog pin {}", a.pin), &a.from, f)?; }
     if let Some(c) = &spec.coprocessor { walk("coprocessor enable", &c.enable, f)?; }
     Ok(())
 }
@@ -276,6 +277,7 @@ fn pins<'a>(spec: &'a WiringSpec, f: &mut dyn FnMut(&str, u8) -> Check) -> Check
     for s in &spec.strip { f(&format!("strip {}", s.id), s.pin)?; }
     for p in &spec.pull { f("pull", p.pin)?; }
     if let Some(b) = &spec.battery { f("battery", b.pin)?; }
+    for a in &spec.analog { f("analog", a.pin)?; }
     if let Some(p) = spec.speaker { f("speaker", p)?; }
     lines(spec, &mut |at, l| {
         let named = |s: &str| s.strip_prefix("gpio").and_then(|n| n.parse::<u8>().ok());

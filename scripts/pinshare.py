@@ -213,6 +213,8 @@ def uses(dev):
         if i["to"].startswith("gpio"):
             src = i["from"] if isinstance(i["from"], str) else ""
             put(int(i["to"][4:]), Use("input", src.split(".")[0], "input", "in"))
+    for a in w.get("analog", []):
+        put(a["pin"], Use("input", str(a["from"]).split(".")[0], "analog", "in"))
     if "battery" in w:
         put(w["battery"]["pin"], Use("battery", "battery", "battery", "in"))
     if "speaker" in w:

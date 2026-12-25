@@ -7,7 +7,7 @@ use esp_periph::i2c::I2cDevice;
 use proptest::prelude::*;
 
 /// Every I2C chip model, by index (`I2C_CHIPS` of them).
-const I2C_CHIPS: usize = 77;
+const I2C_CHIPS: usize = 78;
 fn i2c_chip(i: usize) -> Box<dyn I2cDevice> {
     match i {
         0 => Box::new(chips::audio::aw87559::Aw87559::default()),
@@ -87,6 +87,7 @@ fn i2c_chip(i: usize) -> Box<dyn I2cDevice> {
         74 => Box::new(chips::touch::tt21100::Tt21100::default()),
         75 => Box::new(chips::audio::tlv320aic3204::Tlv320aic3204::new(chips::audio::tlv320aic3204::Output::Headphone)),
         76 => Box::new(chips::touch::si12t::Si12t::default()),
+        77 => Box::new(chips::analog::mcp4725::Mcp4725::default()),
         _ => unreachable!(),
     }
 }

@@ -498,11 +498,12 @@ impl<S: Soc> Machine<S> {
         self.drain_console();
     }
 
-    /// The board's supply came or went since the last look: the front-end that owns the run loop
-    /// stops or starts the chip.
+    /// Once a millisecond: a voltage a chip of the board changed reaches the ADC, and where the
+    /// board's supply came or went the front-end that owns the run loop stops or starts the chip.
     pub(crate) fn check_power(&mut self) {
         let step = (S::CPU_HZ / 1000).max(1);
         self.power_at = (self.bus.cycles() / step + 1) * step;
+        for (pin, volts) in self.bus.board().analog_changes() { self.bus.analog_set(pin, esp_periph::AnalogSource::Const(volts)); }
         let powered = self.bus.board_ref().powered();
         if powered == self.host.powered { return; }
         self.host.powered = powered;

@@ -153,6 +153,8 @@ pub trait Wiring: emu_snap::Snap {
     /// display fitted, for boards where it can be told by a pin. A pin left out is not driven by
     /// the board: it reads what the pad's pulls make it.
     fn inputs(&self, _rails: &Rails, _panel: Option<&chips::display::PanelSpec>) -> Vec<(u8, bool)> { Vec::new() }
+    /// The voltages chips of the board put on analog pads: (pin, V).
+    fn analog(&self) -> Vec<(u8, f32)> { Vec::new() }
     /// The camera's PWDN (active high) and RESETB (asserted = `true`) where something besides
     /// SoC pins drives them — an IO expander's output, a power chip's rail: `(power_down, reset)`,
     /// or'ed with what the pins given to `Board::with_camera` say.
@@ -309,6 +311,8 @@ pub struct Board {
     edges: Vec<BoardEdge>,
     released: Vec<u8>,
     extra_inputs: Vec<(u8, bool)>,
+    /// what `analog_changes` last said
+    analog: Vec<(u8, f32)>,
     cycle: u64,
     /// the SoC's cycles a second: what turns its cycles into board time (ns)
     cycles_per_second: u64,
@@ -427,7 +431,7 @@ impl Board {
     /// `new` with the wiring boxed.
     pub fn with_wiring(info: &'static DeviceInfo, wiring: Box<dyn Wiring>) -> Self {
         Board { info, i2c: Vec::new(), spi: Vec::new(), pmic: None, rtc: None, imu: None, env: None, light: None, mag: None, touch: None, display_chip: None, keys: Vec::new(), ladder_keys: Vec::new(), ladders: Vec::new(), battery_pads: Vec::new(), touch_keys: Vec::new(), strips: Vec::new(), led_chips: Vec::new(), encoders: Vec::new(), pulls: Vec::new(), speaker_pin: None, audio_in: Vec::new(), audio_out: Vec::new(), references: Vec::new(), chip_sides: Vec::new(), air: Air::default(), i2s_pins: None, camera: None, expander_lines: Vec::new(), i2c_controllers: 2,
-                wiring, lines: Lines::default(), rails: Rails::default(), edges: Vec::new(), released: Vec::new(), extra_inputs: Vec::new(),
+                wiring, lines: Lines::default(), rails: Rails::default(), edges: Vec::new(), released: Vec::new(), extra_inputs: Vec::new(), analog: Vec::new(),
                 cycle: 0, cycles_per_second: UNTOLD_CYCLES_PER_SECOND, state_version: 0, gpio_events: 0, spi_transfers: 0, watched: u64::MAX, advanced_ns: 0, next_step: 0, ext_levels: Vec::new(), display_turns: 0, coprocessor: None,
                 sd_host: Vec::new(), card_power: Arc::new(std::sync::atomic::AtomicBool::new(true)), uarts: Vec::new(), uart_powered: true, usb: None, hub75: None, cold: Vec::new(), part_types: Vec::new() }
     }
@@ -1229,7 +1233,15 @@ impl BoardModel for Board {
             let mv = if st.battery_present { st.battery_mv } else { 0.0 };
             for &(pin, ratio) in &self.battery_pads { v.push((pin, (mv / 1000.0) as f32 * ratio)); }
         }
+        v.extend(self.wiring.analog());
         v
+    }
+    fn analog_changes(&mut self) -> Vec<(u8, f32)> {
+        let now = self.wiring.analog();
+        if now == self.analog { return Vec::new(); }
+        let changed = now.iter().filter(|l| !self.analog.contains(l)).copied().collect();
+        self.analog = now;
+        changed
     }
     fn input_levels(&self) -> Vec<(u8, bool)> {
         // an open contact drives nothing (`contact`)

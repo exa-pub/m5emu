@@ -395,3 +395,17 @@ fn a_part_without_its_clock_is_silent_on_the_board() {
     board.i2s_pins(&I2sPins { unit: 0, tx: false, side: I2sSide { pdm: false, slave: false, loopback: false, rate: 16_000, bck_hz: 512_000 }, clocks: Vec::new() });
     assert!(board.i2s_input(11, 16_000, 2, 4).is_none());
 }
+
+/// A DAC's output is on the pad `analog` names, and what firmware writes to it moves the pad.
+#[test]
+fn an_analog_output_drives_its_pad() {
+    let dac = "[[device]]\nid = \"a\"\nwiring.part = [{ id = \"dac\", chip = \"mcp4725\", bus = \"i2c\", address = 0x60 }]\nwiring.analog = [{ pin = 5, from = \"dac.vout\" }]";
+    let family: &'static Family = Box::leak(Box::new(Family::parse(&TOML.replacen("[[device]]\nid = \"a\"", dac, 1)).unwrap()));
+    let mut board = build(&family.devices[0], HOOKS).unwrap();
+    board.i2c_controllers = 1;
+    assert_eq!((board.analog_levels(), board.analog_changes()), (vec![(5, 1.65)], vec![(5, 1.65)]), "half scale at first");
+    let (_, _, mut chip) = board.i2c_devices().into_iter().find(|e| e.1 == 0x60).unwrap();
+    assert!(chip.start(false) && chip.write(0x04) && chip.write(0x00));
+    chip.stop();
+    assert_eq!((board.analog_changes(), board.analog_changes()), (vec![(5, 0.825)], vec![]));
+}

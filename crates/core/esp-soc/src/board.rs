@@ -255,6 +255,8 @@ pub trait BoardModel: emu_snap::Snap {
     fn input_levels(&self) -> Vec<(u8, bool)> { Vec::new() }
     /// Voltages the board puts on analog pads (keys on a resistor ladder): (GPIO, volts).
     fn analog_levels(&self) -> Vec<(u8, f32)> { Vec::new() }
+    /// Those a chip of the board drives (a DAC's output) that changed since the last call.
+    fn analog_changes(&mut self) -> Vec<(u8, f32)> { Vec::new() }
     /// The pins resistors on the board pull up (the lines of an I2C bus) and down, as masks:
     /// they read so while nothing drives them, whatever pull the pad has.
     fn board_pulls(&self) -> (u64, u64) { (0, 0) }

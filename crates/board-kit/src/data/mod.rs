@@ -42,6 +42,9 @@ pub struct WiringSpec {
     /// levels the board puts on SoC pins (`gpioN`) or on IO expander inputs (`part.pN`)
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub input: Vec<InputSpec>,
+    /// voltages chips of the board put on analog pads (a DAC's output)
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub analog: Vec<AnalogSpec>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub key: Vec<KeySpec>,
     /// resistor ladders of keys on an analog pad
@@ -425,6 +428,15 @@ pub struct InputSpec {
     #[serde(default, skip_serializing_if = "Option::is_none")] pub guess: Option<String>,
     /// the state of the world the model picks for this value (on USB, a charged cell), not a guess
     #[serde(default, skip_serializing_if = "Option::is_none")] pub assumed: Option<String>,
+}
+
+/// An analog pad `pin` at the voltage of `from`, a chip's analog output (`dac.vout`).
+#[derive(Clone, Debug, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct AnalogSpec {
+    pub pin: u8,
+    pub from: Line,
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub guess: Option<String>,
 }
 
 /// A key of the look: between `pin` and ground (or `active = "high"`: the pin is driven high

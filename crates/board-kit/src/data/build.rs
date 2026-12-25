@@ -248,6 +248,7 @@ pub fn build(info: &'static DeviceInfo, hooks: &[HookDef]) -> Result<Board, Stri
         };
         Ok((to, l))
     }).collect::<Result<Vec<_>, String>>()?;
+    let analog = spec.analog.iter().map(|a| Ok((a.pin, c.line(&a.from).map_err(|e| format!("analog pin {}: {e}", a.pin))?))).collect::<Result<Vec<_>, String>>()?;
     let mut held = Vec::new();
     for k in &held_keys {
         // without a pin the key reaches the board only through `key.<id>`
@@ -288,7 +289,7 @@ pub fn build(info: &'static DeviceInfo, hooks: &[HookDef]) -> Result<Board, Stri
         Ok((k.id.as_str(), f, row, col))
     }).collect::<Result<Vec<_>, String>>()?;
     let wiring = DataWiring::new(&c, hook_parts, held, hook_keys, latch, rails, enables, monitors, inputs, camera_lines, ext)?.with_parts(ints, outs, uart_supply, coprocessor, touch_int, gates.iter().map(|g| (g.1.clone(), g.2.clone(), g.3.clone())).collect())
-        .with_hooks(hook_inputs, keypad);
+        .with_hooks(hook_inputs, keypad).with_analog(analog);
     check::unread(spec, has_display)?;
     let mut wiring = wiring;
     wiring.toggles = toggles;

@@ -400,6 +400,8 @@ def wiring_rows(w):
     for i in w.get("input", []):
         if i["to"].startswith("gpio"):
             put(int(i["to"][4:]), f"driven from {line_text(i['from'])}")
+    for a in w.get("analog", []):
+        put(a["pin"], f"analog, {line_text(a['from'])}")
     if "battery" in w:
         put(w["battery"]["pin"], f"battery / {round(1 / w['battery']['ratio'], 2)}")
     if "coprocessor" in w:
@@ -480,7 +482,7 @@ def wiring_section(devs):
         lines += ["", "Lines (asserted when the source is high, or a rail is on, unless marked):", ""]
         lines += [f"- `{n}`: {cell(named[n])}" for n in sorted(named)]
     def tables(w):
-        yield from w.get("part", []) + w.get("key", []) + w.get("bus", []) + w.get("ladder", []) + w.get("input", [])
+        yield from w.get("part", []) + w.get("key", []) + w.get("bus", []) + w.get("ladder", []) + w.get("input", []) + w.get("analog", [])
         yield from (l for l in w.get("lines", {}).values() if isinstance(l, dict))
         yield w.get("load", {})
         yield w.get("coprocessor", {})
