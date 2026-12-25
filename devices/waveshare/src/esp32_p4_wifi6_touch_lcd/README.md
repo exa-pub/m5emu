@@ -64,7 +64,7 @@ the 4B, RJ45 only with the 86 Panel bottom board); CH343P (USB-UART bridge)
 - 4B: white 86-type panel 86.5 x 86.5 x 14 mm, visible 71.93 x 71.93 mm, right edge: 2 buttons
   and 2 USB-C; other sizes are open-frame boards (drawings on their wiki pages);
   [4B mechanical PDF](https://github.com/waveshareteam/ESP32-P4-WIFI6-Touch-LCD-4B/blob/main/hardware/mechanical/ESP32-P4-WIFI6-Touch-LCD-4B-Dimensions.pdf)
-- inputs: BOOT button (GPIO35); RESET button; capacitive touch GT911
+- inputs: BOOT button (GPIO35); RESET button
 - battery: none on the 4B (rechargeable RTC backup battery header on the P4 VBAT)
 - co-processor: ESP32-C6-MINI-1U-H8 on the 4B (U.FL antenna, 8 MB flash), ESP32-C6-MINI-1 on the
   other sizes per docs; USB 2.0 HS OTG; TF card (SDIO 3.0); 40-pin header on 4.3/5/3.4C/4C
@@ -72,6 +72,7 @@ the 4B, RJ45 only with the 86 Panel bottom board); CH343P (USB-UART bridge)
 ## Known discrepancies
 
 - The microSD's supply switch (GPIO 45) is taken as on.
+- The 7B's touch axes: ours are the factory application's; the BSP's differ.
 - Which ES7210 input carries the loopback (MIC3 or MIC4) is not pinned down.
 
 ## Wiring
