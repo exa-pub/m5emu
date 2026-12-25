@@ -76,6 +76,11 @@ pub struct SocBus {
     pub cpu_clock: esp_soc::cpu_clock::CpuClock,
 }
 
+impl esp_soc::rx_ring::RxMemory for SocBus {
+    fn rx_word(&mut self, addr: u32) -> u32 { self.sram32(addr) }
+    fn rx_store(&mut self, addr: u32, data: &[u8]) -> bool { self.sram_store(addr, data) }
+}
+
 impl SocBus {
     /// Attach controller devices and restore inputs driven by the persistent board.
     pub fn attach_board_devices(&mut self) {
@@ -490,23 +495,18 @@ impl SocBus {
         self.periph.wifi_mac.air.rx_result(ppdu.id, accepted, now_us);
     }
 
-    /// One received frame into the next RX descriptor, behind the control header this MAC puts in
-    /// front. The layout is the one `wDev_ProcessRxSucData` reads, which is not the public
+    /// One received frame into the RX ring (`esp_soc::rx_ring`), behind the control header this MAC
+    /// puts in front. The layout is the one `wDev_ProcessRxSucData` reads, which is not the public
     /// `esp_wifi_rxctrl_t`: 84 fixed bytes (byte 0 the RSSI, byte 3 bits 4 and 5 the address
     /// match, byte 8 the end state, bytes 12..15 the timestamp, bytes 33..34 bits 9:0 the length
     /// of a channel-estimate dump), that dump, then 8 bytes with the frame length (14 bits, FCS
-    /// included) and the receive state, then the frame and its FCS. No channel estimate is
+    /// included) and the receive state, then the frame. No channel estimate is
     /// produced, so the header is 92 bytes. The library writes the channel into byte 21 itself.
     fn wifi_rx_deliver(&mut self, frame: &[u8], meta: &RxMeta) -> bool {
         const RX_CTRL: usize = 92;
         let mac = &self.periph.wifi_mac;
-        if mac.rx_next == 0 { return false; }
-        let desc = mac.addr(mac.rx_next);
+        let (list, first) = (esp_soc::rx_ring::RxList { base: mac.addr(0), length_bits: 14 }, mac.rx_next);
         let log = mac.air.logs_frames();
-        let (dw0, buf, next) = (self.sram32(desc), self.sram32(desc.wrapping_add(4)), self.sram32(desc.wrapping_add(8)));
-        let total = RX_CTRL + frame.len() + 4;
-        // hardware-owned, empty, and big enough (size is the low 14 bits)
-        if dw0 & (1 << 31) == 0 || dw0 & (1 << 30) != 0 || ((dw0 & 0x3fff) as usize) < total { return false; }
         let group = frame.len() >= 5 && frame[4] & 1 == 1;
         let mut words = [0u32; RX_CTRL / 4];
         // MAC version 2's `esp_wifi_rxctrl_t` (ESP-IDF v5.5 `esp_wifi_he_types.h`): the RSSI, the
@@ -518,14 +518,10 @@ impl SocBus {
         words[9] = esp_soc::rx_ctrl::bb_format(meta.phy) << 24;
         words[21] = (frame.len() as u32 + 4) & 0x3fff;                  // byte 84: the frame's length with its FCS
         words[22] = 0;                                                  // byte 88: receive state, 0 = good
-        let mut b: Vec<u8> = words.iter().flat_map(|w| w.to_le_bytes()).collect();
-        b.extend_from_slice(frame);
-        b.extend_from_slice(&world::wifi::fcs(frame).to_le_bytes());
-        if !self.sram_store(buf, &b) { return false; }
-        let filled = (dw0 & !(0x3fff << 14)) | (total as u32) << 14 | 1 << 30;           // length, has_data; size and owner stay
-        self.sram_store(desc, &filled.to_le_bytes());
-        self.periph.wifi_mac.rx_filled(desc, next);
-        if log { eprintln!("[wifi] RX -> desc {:#010x} (was {:#010x}, next {:#010x}) buf {:#010x} {}", desc, dw0, next, buf, world::wifi::describe(frame)); }
+        let header: Vec<u8> = words.iter().flat_map(|w| w.to_le_bytes()).collect();
+        let Some(filled) = list.store(self, first, &header, esp_soc::rx_ring::stored_mpdu(frame, true)) else { return false };
+        self.periph.wifi_mac.rx_filled(filled.last, filled.next);
+        if log { eprintln!("[wifi] RX -> desc {:#010x} (next {:#010x}) {}", filled.last, filled.next, world::wifi::describe(frame)); }
         self.irq_dirty = true;
         true
     }

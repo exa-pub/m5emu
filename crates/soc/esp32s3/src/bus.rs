@@ -754,17 +754,10 @@ impl SocBus {
         self.periph.wifi.air.rx_result(ppdu.id, accepted, now_us);
     }
 
-    /// Write one received frame into the next RX descriptor (rx_ctrl header + frame + FCS) and raise the RX event.
+    /// One received frame into the RX ring (`esp_soc::rx_ring`), behind its `rx_ctrl` header, and the RX event.
     #[allow(clippy::identity_op, reason = "rx_state zero remains visible in the packed descriptor layout")]
     fn wifi_rx_deliver(&mut self, frame: &[u8], meta: &RxMeta) -> bool {
-        let desc = self.periph.wifi.rx_next | crate::periph::DMA_ADDR_BASE;
-        if desc == 0 { return false; }
-        let dw0 = self.read32_unpriced(desc).unwrap_or(0); let buf = self.read32_unpriced(desc + 4).unwrap_or(0); let next = self.read32_unpriced(desc + 8).unwrap_or(0);
-        let size = (dw0 & 0xfff) as usize;
-        let total = 48 + frame.len() + 4;
-        if dw0 & (1 << 31) == 0 || buf == 0 || size < total { return false; }
         let (chan, log) = (meta.channel as u32, self.periph.wifi.air.logs_frames());
-        let mut b = Vec::with_capacity(total);
         // rx_ctrl word 0 (silicon: a real broadcast beacon reads 0x111b20ad — bit 28 set, signed rssi in the low
         // byte). The MAC has already address-filtered, so every delivered frame is "for us"; use the same flags
         // for unicast and broadcast (an invented "filter_match" nibble made the blob discard unicast frames).
@@ -781,16 +774,14 @@ impl SocBus {
         let w2: u32 = (meta.ampdu.map_or(0, |(n, _)| n as u32) << 8) | (chan << 16) | (chan << 20);   // ampdu_cnt, channel, secondary
         let w5: u32 = meta.noise_dbm as u8 as u32;                                         // noise floor (signed dBm)
         let w11: u32 = ((frame.len() + 4) as u32 & 0xfff) | (0 << 24);                    // sig_len (incl. FCS), rx_state OK
-        for w in [w0, w1, w2, meta.timestamp_us as u32, 0, w5, 0, 0, 0, 0, 0, w11] { b.extend_from_slice(&w.to_le_bytes()); }
-        b.extend_from_slice(frame); b.extend_from_slice(&world::wifi::fcs(frame).to_le_bytes());
-        let mut i = 0usize;
-        while i + 4 <= b.len() { let v = u32::from_le_bytes([b[i], b[i + 1], b[i + 2], b[i + 3]]); let _ = self.write32_unpriced(buf + i as u32, v); i += 4; }
-        while i < b.len() { let _ = self.write8_unpriced(buf + i as u32, b[i]); i += 1; }
-        let ndw0 = (dw0 & !(0xfff << 12)) | ((total as u32) << 12) | (1 << 30) | (1 << 31);   // length; owner AND has_data set (verified on silicon 2026-08-25: dw0=0xc0..)
-        let _ = self.write32_unpriced(desc, ndw0);
+        let header: Vec<u8> = [w0, w1, w2, meta.timestamp_us as u32, 0, w5, 0, 0, 0, 0, 0, w11].iter().flat_map(|w| w.to_le_bytes()).collect();
+        // a filled descriptor has has_data and keeps its owner bit (verified on silicon 2026-08-25: dw0=0xc0..)
+        let list = esp_soc::rx_ring::RxList { base: crate::periph::DMA_ADDR_BASE, length_bits: 12 };
+        let first = self.periph.wifi.rx_next;
+        let Some(esp_soc::rx_ring::Filled { last: desc, next }) = list.store(self, first, &header, esp_soc::rx_ring::stored_mpdu(frame, true)) else { return false };
         let w = &mut self.periph.wifi;
         w.rx_last = (desc & 0xf_ffff) | (1 << 24); w.rx_next = next & 0xf_ffff; w.rx_filled_desc = desc; w.events |= (1 << 14) | (1 << 24);   // RX data (wDev_ProcessFiq tests 0x1004000)   // registers hold masked descriptor addrs; rx_last has a 0x01 prefix (silicon)
-        if log { let d = world::wifi::describe(frame); if d.contains("auth")||d.contains("assoc") { eprintln!("[wifi] RX AUTH/ASSOC -> desc {:#010x} buf {:#010x} {}", desc, buf, d); } else { eprintln!("[wifi] RX -> desc {:#010x} {}", desc, d); } }
+        if log { let d = world::wifi::describe(frame); if d.contains("auth")||d.contains("assoc") { eprintln!("[wifi] RX AUTH/ASSOC -> desc {:#010x} {}", desc, d); } else { eprintln!("[wifi] RX -> desc {:#010x} {}", desc, d); } }
         self.irq_dirty = true;
         true
     }
@@ -809,6 +800,13 @@ impl SocBus {
             self.bump(e.vbase, o - e.off as usize, 1);
         }
         Ok(())
+    }
+}
+
+impl esp_soc::rx_ring::RxMemory for SocBus {
+    fn rx_word(&mut self, addr: u32) -> u32 { self.read32_unpriced(addr).unwrap_or(0) }
+    fn rx_store(&mut self, addr: u32, data: &[u8]) -> bool {
+        data.iter().enumerate().all(|(i, &b)| self.write8_unpriced(addr.wrapping_add(i as u32), b).is_ok())
     }
 }
 

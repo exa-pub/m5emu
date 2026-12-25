@@ -133,6 +133,11 @@ pub struct SocBus {
     pub air_host: esp_soc::ble::peer::AirHost,
 }
 
+impl esp_soc::rx_ring::RxMemory for SocBus {
+    fn rx_word(&mut self, addr: u32) -> u32 { self.word(addr) }
+    fn rx_store(&mut self, addr: u32, data: &[u8]) -> bool { self.guest_write(addr, data); true }
+}
+
 impl SocBus {
     pub fn new(flash_size: usize, psram_size: usize, mac: [u8; 6]) -> Self {
         let mut b = SocBus {
@@ -893,15 +898,9 @@ impl SocBus {
         }
         (n, bytes)
     }
-    /// One received frame into the next descriptor: the 28-byte `wifi_pkt_rx_ctrl` of this chip,
-    /// the frame, its FCS; then the receive events. False when no descriptor could take it.
+    /// One received frame into the ring (`esp_soc::rx_ring`), behind the 28-byte `wifi_pkt_rx_ctrl`
+    /// of this chip; then the receive events. False when the ring has no room for it.
     fn wifi_rx_deliver(&mut self, frame: &[u8], meta: &RxMeta) -> bool {
-        let desc = self.periph.wifi.rx_next;
-        if desc == 0 { return false; }
-        let desc = desc | DMA_ADDR_BASE;
-        let (dw0, buf, next) = (self.word(desc), self.word(desc.wrapping_add(4)), self.word(desc.wrapping_add(8)));
-        let total = 28 + frame.len() + 4;
-        if dw0 & (1 << 31) == 0 || dw0 & (1 << 30) != 0 || buf == 0 || ((dw0 & 0xfff) as usize) < total { return false; }
         let (chan, log) = (meta.channel as u32, self.periph.wifi.air.logs_frames());
         let sig_len = (frame.len() + 4) as u32 & 0xfff;
         // word 0: rssi, rate, legacy length, and the address-filter results (slots 0 and 1 of 0x040.. / 0x000..)
@@ -919,13 +918,10 @@ impl SocBus {
         let ampdu_cnt = meta.ampdu.map_or(0, |(n, _)| n as u32);
         let w2 = (meta.noise_dbm as u8 as u32) | (ampdu_cnt << 8) | (chan << 16) | ((meta.secondary as u32) << 20);   // noise floor (signed dBm)
         let w6 = sig_len | (sig_len << 12);                                               // rx_state 0: no error
-        let mut b = Vec::with_capacity(total);
-        for w in [w0, w1, w2, meta.timestamp_us as u32, 0, 0, w6] { b.extend_from_slice(&w.to_le_bytes()); }
-        b.extend_from_slice(frame);
-        b.extend_from_slice(&world::wifi::fcs(frame).to_le_bytes());
-        self.guest_write(buf, &b);
-        // length recorded; has_data and owner both set, as the hardware leaves them
-        let _ = self.write32(desc, (dw0 & !(0xfff << 12)) | ((total as u32) << 12) | (1 << 30) | (1 << 31));
+        let header: Vec<u8> = [w0, w1, w2, meta.timestamp_us as u32, 0, 0, w6].iter().flat_map(|w| w.to_le_bytes()).collect();
+        let list = esp_soc::rx_ring::RxList { base: DMA_ADDR_BASE, length_bits: 12 };
+        let (first, matched) = (self.periph.wifi.rx_next, w0 & 7 << 28 != 0);
+        let Some(esp_soc::rx_ring::Filled { last: desc, next }) = list.store(self, first, &header, esp_soc::rx_ring::stored_mpdu(frame, matched)) else { return false };
         let w = &mut self.periph.wifi;
         w.rx_last = (desc & 0xf_ffff) | (1 << 24);
         w.rx_next = next & 0xf_ffff;
