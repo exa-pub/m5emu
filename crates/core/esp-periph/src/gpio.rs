@@ -312,6 +312,17 @@ impl Gpio {
         }
         false
     }
+    /// The level of peripheral input `sig` where a GPIO output of the chip holds the line it comes
+    /// from (the pad, or one a wire connects to it); `None` where the board decides.
+    pub fn held_line(&self, sig: u32) -> Option<bool> {
+        let (pin, _) = self.input_route(sig).filter(|r| r.0 < self.pins)?;
+        let (mut pads, plain) = (self.wired(pin) & self.drive().driving & !self.signal_pads, (self.output_mask + 1) / 2);
+        while pads != 0 {
+            if self.func_out_sel[pads.trailing_zeros() as usize] & self.output_mask == plain { return self.input_level(sig); }
+            pads &= pads - 1;
+        }
+        None
+    }
     /// The level of peripheral input signal `sig` as the GPIO matrix routes it; `None` as in
     /// `input_route`.
     pub fn input_level(&self, sig: u32) -> Option<bool> {

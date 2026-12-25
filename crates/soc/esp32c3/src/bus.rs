@@ -391,9 +391,7 @@ impl SocBus {
         } else {
             self.board.spi_transfer(2, &transfer.tx, transfer.rx_len)
         };
-        // in full duplex the host hears its own MOSI when the matrix takes MISO from that pad
-        let looped = transfer.full_duplex && transfer.mosi && transfer.rx_len > 0 && self.periph.gpio.loops(64, 65);
-        let rx = if looped { transfer.tx[transfer.pre_len.min(transfer.tx.len())..].to_vec() } else { rx };
+        let rx = transfer.heard(&self.periph.gpio, 64, 65, rx);
         // DMA_RX_ENA: the received bytes go into the GDMA's list (peripheral 0)
         if transfer.dma_rx && transfer.rx_len > 0 {
             let mut g = std::mem::take(&mut self.periph.gdma.state);
@@ -746,6 +744,8 @@ mod tests {
         assert_eq!(bus.tick(64), u32::from(!bus.dtime.lazy()));
         bus.read32(0x6001_6010).unwrap();
         assert_eq!(bus.dtime.pending(), 0, "an access delivers what was collected");
+    }
+
     /// TX_STOP in a high level with IDLE_OUT_EN: the output goes to its idle level then, not with
     /// the next transmission, whose receiver would take it for the first edge.
     #[test]
@@ -761,8 +761,6 @@ mod tests {
         bus.tick(64);
         bus.read32(0x6001_6010).unwrap();
         assert!(!level(&bus));
-    }
-
     }
 
     /// esp-idf's i2s_ll_tx_update / i2s_ll_rx_update set TX_CONF/RX_CONF.UPDATE (bit 8) and spin

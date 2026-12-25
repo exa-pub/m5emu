@@ -560,11 +560,13 @@ impl SocBus {
         let pins = self.spi_pins(i, t.cs);
         let mut rx = self.board.spi_exchange(&SpiTransfer { host: i as u8, pins, pre: &t.pre, pre_bits: t.pre_bits, dummy_bits: t.dummy_bits, tx: &tx, tx_bits: t.tx_bits.min(tx.len() * 8),
                                                          rx_bits: t.rx_bits, full_duplex: t.full_duplex, cs_keep: t.cs_keep });
-        // the host's own MOSI (HSPID 10, VSPID 65) on the pad its MISO (HSPIQ 9, VSPIQ 64) comes from:
-        // in full duplex it hears what it sends
+        // the host's own MOSI (HSPID 10, VSPID 65) where its MISO (HSPIQ 9, VSPIQ 64) comes from: in
+        // full duplex it hears what it sends; or a level the chip itself holds that line at
         let (q, d) = if i == 2 { (9, 10) } else { (64, 65) };
         let g = &self.periph.gpio.g;
-        if t.full_duplex && t.rx_bits > 0 && g.input_route(q).is_some_and(|(pin, invert)| !invert && pin < 40 && g.func_out_sel[pin as usize] & 0x3ff == d) { rx = tx.clone(); }
+        let read = t.single_miso && t.rx_bits > 0;
+        if read && t.full_duplex && g.loops(q, d) { rx = tx.clone(); }
+        else if let Some(level) = g.held_line(q).filter(|_| read) { rx = vec![if level { 0xff } else { 0 }; t.rx_bits.div_ceil(8)]; }
         if let Some(desc) = t.rx_dma { self.dma_scatter(desc, &rx); }
         self.periph.spi[i].finish_transfer(&t, &rx);
     }
@@ -714,7 +716,7 @@ impl SocBus {
             self.speaker.line(now, rate, &levels);
             return;
         }
-        if let Some(pin) = line { self.i2s_loop(i, pin, data); }
+        self.i2s_loop(i, data);
         let mut samples = self.periph.i2s[i].samples_of(data);
         if self.periph.i2s[i].serial_out() {
             if let Some(pin) = self.periph.gpio.pin_for_signal(i2s::SIG_DATA_OUT[i]) {
@@ -726,13 +728,12 @@ impl SocBus {
         }
         self.periph.i2s[i].sent(&samples);
     }
-    /// The frames unit `from` sends on `pin` (left, right as `samples_of` has them), for a running
-    /// receiver whose data input the matrix takes from the same pad. The two are taken to share a
+    /// The frames unit `from` sends (left, right as `samples_of` has them), for a running receiver
+    /// whose data input the matrix or a wire takes them to. The two are taken to share a
     /// clock: a frame out is a frame in.
-    fn i2s_loop(&mut self, from: usize, pin: u8, data: &[u8]) {
+    fn i2s_loop(&mut self, from: usize, data: &[u8]) {
         for to in 0..2 {
-            let sel = self.periph.gpio.g.func_in_sel[if to == 0 { 155 } else { 181 }];
-            if sel & 0x80 == 0 || (sel & 0x3f) as u8 != pin { continue; }
+            if !self.periph.gpio.g.loops(if to == 0 { 155 } else { 181 }, i2s::SIG_DATA_OUT[from]) { continue; }
             if !self.periph.i2s[to].rx_running() { self.i2s_line[to].clear(); continue; }
             let channels = self.periph.i2s[from].channels() as usize;
             let samples = self.periph.i2s[from].samples_of(data);
@@ -742,11 +743,9 @@ impl SocBus {
             queue.drain(..excess);
         }
     }
-    /// Receive data from a transmitter of the chip on the same pad (`i2s_loop`), if one drives it.
+    /// Receive data from a transmitter of the chip (`i2s_loop`), if one drives the line.
     fn i2s_looped(&mut self, i: usize, bytes: u32) -> Option<Vec<u8>> {
-        let sel = self.periph.gpio.g.func_in_sel[if i == 0 { 155 } else { 181 }];
-        let pin = (sel & 0x80 != 0).then_some((sel & 0x3f) as usize).filter(|&p| p < 40)?;
-        if !i2s::SIG_DATA_OUT.contains(&(self.periph.gpio.g.func_out_sel[pin] & 0x1ff)) { return None; }
+        if !i2s::SIG_DATA_OUT.iter().any(|&out| self.periph.gpio.g.loops(if i == 0 { 155 } else { 181 }, out)) { return None; }
         let dev = &mut self.periph.i2s[i];
         let frames = if dev.rx_layout().1 == 1 { dev.samples_needed(bytes) } else { (bytes / dev.rx_frame_bytes()) as usize };
         let queue = &mut self.i2s_line[i];

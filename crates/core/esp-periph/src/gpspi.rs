@@ -4,7 +4,9 @@
 //! applies it (as LovyanGFX uses it to clock a read's dummy bit); that the level waits for UPDATE is
 //! a guess. A transaction that ends inside a GDMA descriptor leaves the rest of it to the next: the
 //! GDMA's FIFO prefetch is not modelled, so OUT_EOF for such a descriptor rises only when the next
-//! transaction reads its last byte.
+//! transaction reads its last byte, and OUT_DSCR_ERR for a first descriptor the CPU owns comes with
+//! the transaction, not with OUTLINK_START as on every chip with a GDMA (esp-hal's test
+//! test_dma_retries_after_tx_start_error).
 use crate::device::{Device, WriteEffect};
 use crate::regram::RegRam;
 
@@ -24,12 +26,26 @@ pub struct GpSpiTransfer {
     pub mosi: bool,
     /// DOUTDIN: MOSI and MISO in the same clocks
     pub full_duplex: bool,
+    /// the data comes in on MISO, not on the MOSI line (USER.SIO, 17) or on several lines
+    /// (CTRL.FREAD_DUAL/QUAD/OCT, 14 to 16)
+    pub single_miso: bool,
     /// MISC.CS_KEEP_ACTIVE (bit 30, esp-idf soc/esp32s3 spi_reg.h): chip select stays asserted afterwards
     pub cs_keep: bool,
     /// DMA_CONF.DMA_RX_ENA (bit 27): the received data goes to the GDMA in-channel as well
     pub dma_rx: bool,
     data_len: usize,
     rx_word_base: usize,
+}
+
+impl GpSpiTransfer {
+    /// What the master reads, `answer` being the board's: its own MOSI (matrix signal `mosi`) in full
+    /// duplex, where the matrix or a wire takes that to its MISO, or the level of a line that the
+    /// chip itself holds.
+    pub fn heard(&self, gpio: &crate::Gpio, miso: u32, mosi: u32, answer: Vec<u8>) -> Vec<u8> {
+        if self.rx_len == 0 || !self.single_miso { return answer; }
+        if self.full_duplex && self.mosi && gpio.loops(miso, mosi) { return self.tx[self.pre_len.min(self.tx.len())..].to_vec(); }
+        match gpio.held_line(miso) { Some(level) => vec![if level { 0xff } else { 0 }; self.rx_len], None => answer }
+    }
 }
 
 /// General-purpose SPI master as the Arduino HAL / IDF `spi_master` use it. The CPU fills
@@ -98,7 +114,7 @@ impl GpSpi {
         }
         let rx_len = if user & (1 << 28) != 0 { data_bits.div_ceil(8) as usize } else { 0 };
         let rx_word_base = if user & (1 << 24) != 0 { 8 } else { 0 };
-        self.pending = Some(GpSpiTransfer { tx, rx_len, pre_len, dummy_bits, data_bits: data_bits as usize, mosi: user & (1 << 27) != 0, full_duplex: user & 1 != 0, cs_keep: self.regs.read(0x20) & (1 << 30) != 0, dma_rx: self.regs.read(0x30) & (1 << 27) != 0, data_len, rx_word_base });
+        self.pending = Some(GpSpiTransfer { tx, rx_len, pre_len, dummy_bits, data_bits: data_bits as usize, mosi: user & (1 << 27) != 0, full_duplex: user & 1 != 0, single_miso: user & (1 << 17) == 0 && self.regs.read(0x08) & (7 << 14) == 0, cs_keep: self.regs.read(0x20) & (1 << 30) != 0, dma_rx: self.regs.read(0x30) & (1 << 27) != 0, data_len, rx_word_base });
     }
 
     pub fn has_pending_transfer(&self) -> bool { self.pending.is_some() }
@@ -358,5 +374,28 @@ mod octal_timing_tests {
             spi.write(0x1c, 64 - 1);
             assert_eq!(spi.wire_source_cycles(), 8);
         }
+    }
+
+    /// The S3's SPI2: MOSI (FSPID, 103) out on pad 4, MISO (FSPIQ, 102) in from pad 5, a wire between.
+    #[test]
+    fn a_spi_master_hears_itself_over_a_wire_and_a_line_the_chip_holds() {
+        let (miso, mosi, answer) = (102, 103, vec![0xff, 0xff]);
+        let mut transfer = GpSpiTransfer { tx: vec![0x9f, 0x12, 0x34], pre_len: 1, rx_len: 2, mosi: true, full_duplex: true, single_miso: true, dummy_bits: 0, data_bits: 16, cs_keep: false, dma_rx: false, data_len: 2, rx_word_base: 0 };
+        let mut gpio = crate::Gpio::new();
+        gpio.write(0x154 + 4 * miso, 5 | 1 << 7);
+        gpio.write(0x554 + 4 * 4, mosi);
+        gpio.write(0x24, 1 << 4);
+        assert_eq!(transfer.heard(&gpio, miso, mosi, answer.clone()), answer, "the board answers");
+        gpio.set_board_wires(vec![1 << 4 | 1 << 5]);
+        assert_eq!(transfer.heard(&gpio, miso, mosi, answer.clone()), [0x12, 0x34], "over the wire");
+        // pad 4 is a plain output now, low and then high
+        gpio.write(0x554 + 4 * 4, 256);
+        assert_eq!(transfer.heard(&gpio, miso, mosi, answer.clone()), [0, 0]);
+        // a read on the MOSI line, as M5GFX asks a panel for its ID
+        transfer.single_miso = false;
+        assert_eq!(transfer.heard(&gpio, miso, mosi, answer.clone()), answer);
+        transfer.single_miso = true;
+        gpio.write(0x8, 1 << 4);
+        assert_eq!(transfer.heard(&gpio, miso, mosi, vec![0, 0]), [0xff, 0xff]);
     }
 }

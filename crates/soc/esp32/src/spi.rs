@@ -35,6 +35,9 @@ pub struct Transfer {
     pub tx_bits: usize,
     pub rx_bits: usize,
     pub full_duplex: bool,
+    /// the data comes in on MISO, not on the MOSI line (USER.SIO, 16) or on several lines
+    /// (CTRL.FREAD_DUAL 14, _QUAD 20, _DIO 23, _QIO 24)
+    pub single_miso: bool,
     /// first descriptor of the outgoing chain when the data phase is DMA
     pub tx_dma: Option<u32>,
     /// first descriptor of the incoming chain when the read phase is DMA
@@ -149,6 +152,7 @@ impl Spi {
         t.tx_bits = self.mosi_bits();
         t.rx_bits = self.miso_bits();
         t.full_duplex = user & USER_DOUTDIN != 0;
+        t.single_miso = user & 1 << 16 == 0 && self.regs.read(0x08) & (1 << 14 | 1 << 20 | 3 << 23) == 0;
         if t.tx_bits > 0 {
             if self.tx_dma { t.tx_dma = Some(crate::periph::DMA_ADDR_BASE | (self.regs.read(0x104) & 0xf_ffff)); }
             else { t.tx = self.w_bytes(if user & USER_MOSI_HIGHPART != 0 { 8 } else { 0 }, t.tx_bits.div_ceil(8).min(64)); }

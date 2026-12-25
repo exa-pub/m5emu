@@ -659,9 +659,7 @@ impl SocBus {
         } else {
             self.board.spi_transfer(2, &transfer.tx, transfer.rx_len)
         };
-        // in full duplex the host hears its own MOSI when the matrix takes MISO from that pad
-        let looped = transfer.full_duplex && transfer.mosi && transfer.rx_len > 0 && self.periph.gpio.loops(54, 55);
-        let rx = if looped { transfer.tx[transfer.pre_len.min(transfer.tx.len())..].to_vec() } else { rx };
+        let rx = transfer.heard(&self.periph.gpio, 54, 55, rx);
         // DMA_RX_ENA: the received bytes go into the AXI DMA's list
         if transfer.dma_rx && transfer.rx_len > 0 {
             let mut g = std::mem::take(&mut self.periph.axi_dma.dma.inner.gdma);

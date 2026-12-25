@@ -183,15 +183,9 @@ impl SocBus {
     /// One GP-SPI2 transaction on the wires: what the board answers.
     fn spi_board_exchange(&mut self, host: u8, transfer: &esp_periph::gpspi::GpSpiTransfer, pins: Option<esp_soc::board::SpiPins>) -> Vec<u8> {
         let answer = self.spi_board_answer(host, transfer, pins);
-        // the host's own MOSI on the pad its MISO comes from: in full duplex it hears what it sends
-        if transfer.full_duplex && transfer.mosi && transfer.rx_len > 0 && self.spi_looped(host) { return transfer.tx[transfer.pre_len.min(transfer.tx.len())..].to_vec(); }
-        answer
-    }
-    /// The matrix takes `host`'s MISO (FSPIQ 102, SPI3_Q 67) from a pad its MOSI (FSPID 103, SPI3_D
-    /// 68) goes to.
-    fn spi_looped(&self, host: u8) -> bool {
+        // MISO and MOSI: FSPIQ 102 and FSPID 103, SPI3_Q 67 and SPI3_D 68
         let (q, d) = if host == 2 { (102, 103) } else { (67, 68) };
-        self.periph.gpio.input_route(q).is_some_and(|(pin, invert)| !invert && (pin as usize) < 49 && self.periph.gpio.func_out_sel[pin as usize] & 0x3ff == d)
+        transfer.heard(&self.periph.gpio, q, d, answer)
     }
     fn spi_board_answer(&mut self, host: u8, transfer: &esp_periph::gpspi::GpSpiTransfer, pins: Option<esp_soc::board::SpiPins>) -> Vec<u8> {
         match pins {
@@ -383,8 +377,8 @@ impl SocBus {
         let sel = self.periph.gpio.func_in_sel[if which == 0 { 25 } else { 30 }];
         let pin = (sel & 0x80 != 0).then_some((sel & 0x3f) as u8).filter(|&p| p < 49);
         if pin.is_some() { self.i2s_pins(which, false); }
-        // a transmitter of the chip on the same pad: its frames, as they went out
-        let looped = pin.is_some_and(|p| matches!(self.periph.gpio.func_out_sel[p as usize] & 0x1ff, 25 | 30));
+        // a transmitter of the chip on that line: its frames, as they went out
+        let looped = [25, 30].iter().any(|&out| self.periph.gpio.loops(if which == 0 { 25 } else { 30 }, out));
         let wire = if looped {
             let queue = &mut self.i2s_line[which];
             (0..frames * slots as usize).map(|_| queue.pop_front().unwrap_or(0)).collect()
@@ -452,19 +446,18 @@ impl SocBus {
         bytes.truncate(bytes.len() / bpf * bpf);
         let pin = self.periph.gpio.pin_for_signal(if which == 0 { 25 } else { 30 });
         if pin.is_some() { self.i2s_pins(which, true); }
-        if let Some(pin) = pin { self.i2s_loop(which, pin, &bytes); }
+        self.i2s_loop(which, &bytes);
         let i2s = if which == 0 { &mut self.periph.i2s0 } else { &mut self.periph.i2s1 };
         esp_soc::audio::i2s_transmit(i2s, &bytes, pin, &mut *self.board, &mut self.pwm.speaker, self.cycles);
     }
 
-    /// The frames controller `from` sends on `pin`, for a running receiver whose data input the
-    /// matrix takes from the same pad. The two are taken to share a clock: a frame out is a frame
+    /// The frames controller `from` sends, for a running receiver whose data input the matrix or a
+    /// wire takes them to. The two are taken to share a clock: a frame out is a frame
     /// in, its slots matched by number.
-    fn i2s_loop(&mut self, from: usize, pin: u8, bytes: &[u8]) {
-        const DATA_IN: [usize; 2] = [25, 30];
+    fn i2s_loop(&mut self, from: usize, bytes: &[u8]) {
+        const DATA: [u32; 2] = [25, 30];          // I2SnI_SD_IN and I2SnO_SD_OUT
         for to in 0..2 {
-            let sel = self.periph.gpio.func_in_sel[DATA_IN[to]];
-            if sel & 0x80 == 0 || (sel & 0x3f) as u8 != pin { continue; }
+            if !self.periph.gpio.loops(DATA[to], DATA[from]) { continue; }
             let units = [&self.periph.i2s0, &self.periph.i2s1];
             if !units[to].rx_running() { self.i2s_line[to].clear(); continue; }
             let (samples, slots) = units[from].tx_frames(bytes);
