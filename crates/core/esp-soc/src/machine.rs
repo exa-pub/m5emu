@@ -15,7 +15,7 @@ mod stdout;
 mod web;
 
 #[derive(Clone, Debug, emu_snap::Snap)]
-pub enum ScriptAction { Gpio(u8, bool), Serial(String), Uart(usize, String), Stop, Touch(u16, u16, bool), Poke(u32, u32), Ble(String), Analog(u8, esp_periph::AnalogSource),
+pub enum ScriptAction { CoprocessorReset, Gpio(u8, bool), Serial(String), Uart(usize, String), Stop, Touch(u16, u16, bool), Poke(u32, u32), Ble(String), Analog(u8, esp_periph::AnalogSource),
     /// Sound for the board's microphones, as the page sends it: rate and mono samples.
     Mic(u32, Vec<i16>),
     /// A command for the board, as the page sends it inside `{"t":"board","cmd":…}`.
@@ -434,6 +434,13 @@ impl<S: Soc> Machine<S> {
     pub fn set_world(&mut self, clock: &world::Clock) {
         self.bus.set_world(clock);
         self.bus.board().set_world(clock);
+    }
+
+    /// Restart the board's co-processor from outside (`SocBus::reset_coprocessor`).
+    pub fn reset_coprocessor(&mut self) -> Result<(), String> {
+        self.bus.reset_coprocessor().map_err(|e| format!("coprocessor: {e}"))?;
+        *self.bus.irq_dirty() = true;
+        Ok(())
     }
 
     /// Cold boot from the mask ROM reset vector (needs ROM + flash image with bootloader).
@@ -1253,6 +1260,7 @@ impl<S: Soc> Machine<S> {
                 ScriptAction::Touch(x, y, d) => { self.bus.touch_input(x, y, d); }
                 ScriptAction::Poke(a, v) => { let _ = self.bus.write32_unpriced(a, v); }
                 ScriptAction::Mic(rate, samples) => self.bus.mic_input(rate, &samples),
+                ScriptAction::CoprocessorReset => if let Err(error) = self.reset_coprocessor() { eprintln!("[script] refused: {error}"); },
                 ScriptAction::Board(cmd) => {
                     if let Err(e) = self.bus.board_command(&cmd) { eprintln!("[script] refused: board: {e}"); }
                     *self.bus.irq_dirty() = true;
@@ -1378,7 +1386,7 @@ impl<S: Soc> Machine<S> {
     // ------------------------------------------------------------------ scripts
     /// Parse a script: one action per line, `<seconds> <cmd> [args]`.
     ///   press <pin> [ms]   release <pin>   gpio <pin> <0|1>   serial <text...>   key <text with \xNN escapes>   knob <cw|ccw> [detents]   touch <x> <y> <0|1>   poke <addr> <value>
-    ///   mic <hz> <seconds> [amplitude]   micwav <file.wav> [gain]   board <json>   stop
+    ///   mic <hz> <seconds> [amplitude]   micwav <file.wav> [gain]   board <json>   coprocessor reset   stop
     /// Pins are numbers or the board's names (`btn1`, `sw`, ...); buttons/encoder are active-low with pull-ups (release = 1).
     pub fn load_script(&mut self, text: &str) -> Result<(), String> {
         let hz = S::CPU_HZ as f64;
@@ -1472,6 +1480,9 @@ impl<S: Soc> Machine<S> {
                     if !self.bus.ble_enabled() { return Err(format!("line {}: BLE requires --ble and the application ELF", ln + 1)); }
                     ev.push((c, ScriptAction::Ble(rest.to_string())));
                 },
+                // coprocessor reset: the board's second chip restarts, the main chip is not told
+                "coprocessor" if rest != "reset" => return Err(format!("line {}: coprocessor reset", ln + 1)),
+                "coprocessor" => ev.push((c, ScriptAction::CoprocessorReset)),
                 "stop" if !rest.is_empty() => return Err(format!("line {}: stop takes nothing", ln + 1)),
                 "stop" => ev.push((c, ScriptAction::Stop)),
                 "waituart0" => { let mut p = rest.splitn(2, char::is_whitespace); let to: f64 = p.next().and_then(|x| x.parse().ok()).and_then(time).ok_or_else(|| format!("line {}: waituart0 <timeout_s> <text>", ln + 1))?;

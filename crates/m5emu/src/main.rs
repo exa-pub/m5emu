@@ -143,6 +143,7 @@ script lines (--script): SECONDS COMMAND [ARGS], e.g. `5.0 touch 108 212 1`
   ble COMMAND                                    the packet-level BLE peer (needs --ble)
   waituart0 TIMEOUT TEXT [|| TEXT ...]           wait up to TIMEOUT seconds for TEXT, or one of several,
                                                  on UART0
+  coprocessor reset                              the board's second chip restarts; the main chip is not told
   stop                                           end the run
   bt inquire [S] | connect [ADDR] | pin DIGITS | spp | send TEXT | a2dp | play tone HZ SECONDS | stop | disconnect
                                                  the world's Bluetooth phone

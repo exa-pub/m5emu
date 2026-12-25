@@ -208,6 +208,10 @@ pub trait SocBus: Bus {
         for (pin, volts) in self.board_ref().analog_levels() { self.analog_set(pin, esp_periph::AnalogSource::Const(volts)); }
     }
     fn board_ref(&self) -> &dyn BoardModel;
+    /// A pulse on the enable of the board's co-processor from outside the main chip, which is not
+    /// told: what a brown-out or a watchdog does to it. The main chip's own drive of the enable
+    /// stays as it is.
+    fn reset_coprocessor(&mut self) -> Result<(), String> { Err("this device has no co-processor".into()) }
     /// The sound for the host's speaker since the last call: interleaved samples, sample rate,
     /// channels; `None` when nothing played. It is what the SoC's audio outputs (I2S, and a
     /// speaker on a pin where the chip models it) sent, after the parts on their lines made of

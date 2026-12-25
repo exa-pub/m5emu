@@ -34,6 +34,9 @@ pub trait Coprocessor: emu_snap::Snap {
     fn run_until_ns(&mut self, ns: u64);
     /// Its enable input: low holds the chip in reset, the rising edge starts it.
     fn set_enable(&mut self, high: bool);
+    /// A pulse on its enable from outside: the power-on reset a rising edge gives. Refused while
+    /// the chip does not run.
+    fn pulse_enable(&mut self) -> Result<(), String>;
     fn report(&mut self) -> String { String::new() }
     /// Its chip's end-of-run summary (what its WiFi did, ...), for the main chip's report.
     fn summary(&self) -> String { String::new() }
@@ -105,6 +108,12 @@ impl<S: Soc + 'static> Coprocessor for MachineCoprocessor<S> {
             self.base_ns = self.now_ns;
             self.base_cycles = self.machine.bus.cycles();
         }
+    }
+    fn pulse_enable(&mut self) -> Result<(), String> {
+        if !self.enabled { return Err(format!("the {} is held in reset, or has stopped", S::NAME)); }
+        self.set_enable(false);
+        self.set_enable(true);
+        Ok(())
     }
     fn report(&mut self) -> String { self.machine.flush_console(); String::new() }
     fn summary(&self) -> String {

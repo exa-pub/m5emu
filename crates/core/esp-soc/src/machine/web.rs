@@ -17,6 +17,7 @@
 //!   {"t":"key","src":"uart0","data":TEXT}        bytes into a UART (uart0..2) or the USB port (usb), as typed
 //!   {"t":"serial","line":TEXT}                   a line plus newline into UART0 (or `src`)
 //!   {"t":"reset"}                                the board's reset button
+//!   {"t":"coprocessor","action":"reset"}         the board's second chip restarts, the main one is not told
 //!   {"t":"board","cmd":{...}}                    anything the board model takes (power, sensors, card)
 //!   {"t":"gpio","pin":N,"level":0|1} / {"t":"gpio","pin":N,"release":1}
 //!   {"t":"adc","pin":N,"raw":0..4095}
@@ -266,6 +267,7 @@ impl<S: Soc> Machine<S> {
                 *self.bus.irq_dirty() = true;
                 if self.host.paused { self.host.requests.push(HostRequest::Resume); }
             }
+            "coprocessor" => self.reset_coprocessor()?,
             "board" => {
                 let cmd = message.get("cmd").ok_or("board message without cmd")?;
                 let cmd = self.confine_paths(cmd)?;

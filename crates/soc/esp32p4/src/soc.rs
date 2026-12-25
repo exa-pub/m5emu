@@ -155,6 +155,7 @@ impl esp_soc::SocBus for SocBus {
         cause
     }
     fn sw_reset(&self) -> bool { self.periph.lp.sw_reset }
+    fn reset_coprocessor(&mut self) -> Result<(), String> { self.host_edit(); self.pulse_coprocessor() }
     fn request_reset(&mut self, cause: u32) { self.host_edit(); self.periph.lp.sw_reset = true; self.periph.lp.reset_cause = cause; }
     fn reset_cause(&self) -> u32 { self.periph.lp.reset_cause }
     fn last_fault(&self) -> Option<(u32, bool)> { self.last_fault }

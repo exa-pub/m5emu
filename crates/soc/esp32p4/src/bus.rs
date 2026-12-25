@@ -463,6 +463,16 @@ impl SocBus {
         cp.set_enable(level);
     }
 
+    /// The co-processor restarts now, by a pulse on its enable from outside this chip.
+    pub(crate) fn pulse_coprocessor(&mut self) -> Result<(), String> {
+        let ns = (self.cycles as u128 * 1_000_000_000 / crate::periph::CPU_HZ as u128) as u64;
+        match (&mut self.coproc, self.board.coprocessor()) {
+            (Some((cp, _)), _) => { cp.run_until_ns(ns); cp.pulse_enable() }
+            (None, Some(w)) => Err(format!("the board's {} has no firmware (--coprocessor FILE)", w.soc)),
+            (None, None) => Err("this device has no co-processor".into()),
+        }
+    }
+
     /// The co-processor runs in turns with this chip, `COPROC_SLICE_NS` at a time.
     fn advance_coprocessor(&mut self) {
         let Some((cp, _)) = &mut self.coproc else { return };

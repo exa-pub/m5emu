@@ -330,6 +330,7 @@ components:
         - $ref: "#/components/schemas/SerialCommand"
         - $ref: "#/components/schemas/KeyboardCommand"
         - $ref: "#/components/schemas/ResetCommand"
+        - $ref: "#/components/schemas/CoprocessorCommand"
         - $ref: "#/components/schemas/RunCommand"
         - $ref: "#/components/schemas/GpioCommand"
         - $ref: "#/components/schemas/AdcCommand"
@@ -344,6 +345,7 @@ components:
           serial: "#/components/schemas/SerialCommand"
           key: "#/components/schemas/KeyboardCommand"
           reset: "#/components/schemas/ResetCommand"
+          coprocessor: "#/components/schemas/CoprocessorCommand"
           run: "#/components/schemas/RunCommand"
           gpio: "#/components/schemas/GpioCommand"
           adc: "#/components/schemas/AdcCommand"
@@ -389,6 +391,18 @@ components:
       required: [t]
       properties:
         t: { const: reset }
+
+    CoprocessorCommand:
+      description: >-
+        Restart the board's co-processor (the ESP32-C6 beside an ESP32-P4) by a pulse on its enable,
+        as a brown-out or its watchdog would: it boots again, its SDIO card starts over, and the main
+        chip is not told. Refused on a device without one, without firmware for it, or while the main
+        chip holds it in reset.
+      type: object
+      required: [t, action]
+      properties:
+        t: { const: coprocessor }
+        action: { type: string, enum: [reset] }
 
     RunCommand:
       type: object

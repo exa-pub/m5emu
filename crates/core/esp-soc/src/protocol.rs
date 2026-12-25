@@ -20,6 +20,7 @@ pub const MESSAGES: &[(&str, &[(&str, Kind)])] = &[
     ("serial", &[("line", Kind::Str)]),
     ("key", &[("data", Kind::Str)]),
     ("reset", &[]),
+    ("coprocessor", &[("action", Kind::Str)]),
     ("run", &[("action", Kind::Str)]),
     ("gpio", &[("pin", Kind::Int)]),
     ("adc", &[("pin", Kind::Int), ("raw", Kind::Int)]),
@@ -77,6 +78,7 @@ pub fn check_message(text: &str) -> Result<(), String> {
         "gpio" | "adc" if !(0..=MAX_PIN).contains(&int("pin").unwrap_or(-1)) => Err(format!("{t}: pin is 0 to {MAX_PIN}")),
         "gpio" if message.get("level").is_none() && message.get("release").is_none() => Err("gpio: `level` or `release`".into()),
         "adc" if !(0..4096).contains(&int("raw").unwrap_or(-1)) => Err("adc: raw is 0 to 4095".into()),
+        "coprocessor" if message.get("action").and_then(Json::as_str) != Some("reset") => Err("coprocessor: action is reset".into()),
         "run" if !matches!(message.get("action").and_then(Json::as_str), Some("pause" | "resume")) => Err("run: action is pause or resume".into()),
         "serial" | "key" if !matches!(message.get("src").map(|v| v.as_str()), None | Some(Some("uart0" | "uart1" | "uart2" | "usb"))) => Err(format!("{t}: src is uart0, uart1, uart2 or usb")),
         "board" if message.get("cmd").and_then(|c| c.get("t")).and_then(Json::as_str).is_none() => Err("board: cmd needs `t`, the board command's kind".into()),
@@ -95,11 +97,12 @@ mod tests {
     #[test]
     fn messages_are_checked_against_the_protocol() {
         for ok in [r#"{"t":"touch","x":1,"y":2,"down":1}"#, r#"{"t":"reset"}"#, r#"{"t":"board","cmd":{"t":"key","name":"A","down":true}}"#,
-                   r#"{"t":"gpio","pin":48,"level":1}"#, r#"{"t":"serial","line":"x","src":"usb"}"#, r#"{"t":"wifi","ssid":"a","psk":""}"#] {
+                   r#"{"t":"gpio","pin":48,"level":1}"#, r#"{"t":"serial","line":"x","src":"usb"}"#, r#"{"t":"wifi","ssid":"a","psk":""}"#,
+                   r#"{"t":"coprocessor","action":"reset"}"#] {
             assert_eq!(check_message(ok), Ok(()), "{ok}");
         }
         for bad in ["", "[]", "{}", r#"{"t":"jump"}"#, r#"{"t":"touch","x":1,"y":2}"#, r#"{"t":"touch","x":"1","y":2,"down":1}"#,
-                    r#"{"t":"gpio","pin":64}"#, r#"{"t":"gpio","pin":4}"#, r#"{"t":"gpio","pin":4,"levl":1}"#, r#"{"t":"wifi","ssid":"a","chanel":3}"#, r#"{"t":"adc","pin":1,"raw":4096}"#, r#"{"t":"run","action":"stop"}"#, r#"{"t":"board","cmd":{}}"#,
+                    r#"{"t":"gpio","pin":64}"#, r#"{"t":"gpio","pin":4}"#, r#"{"t":"gpio","pin":4,"levl":1}"#, r#"{"t":"wifi","ssid":"a","chanel":3}"#, r#"{"t":"adc","pin":1,"raw":4096}"#, r#"{"t":"run","action":"stop"}"#, r#"{"t":"coprocessor"}"#, r#"{"t":"coprocessor","action":"stop"}"#, r#"{"t":"board","cmd":{}}"#,
                     r#"{"t":"wifi","ssid":"a","psk":"short"}"#, r#"{"t":"wifi","ssid":"a","profile":"nonesuch"}"#, r#"{"t":"get","what":"sd","id":1}"#,
                     r#"{"t":"key","data":"x","src":"uart9"}"#] {
             assert!(check_message(bad).is_err(), "{bad}");
