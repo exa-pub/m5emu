@@ -126,16 +126,19 @@ impl esp_soc::SocBus for SocBus {
         p.misc.log_unknown = old.misc.log_unknown;
         // the LP domain (blocks from 0x5011_0000: PMU, LP analog, LP peripherals) keeps its
         // registers through a digital reset, unmodelled ones included
-        p.misc.generic = old.misc.generic.into_iter().filter(|&(block, _)| block >= 0x110).collect();
+        // (a power-on resets it too)
+        if cause != esp_periph::RST_POWERON {
+            p.misc.generic = old.misc.generic.into_iter().filter(|&(block, _)| block >= 0x110).collect();
+            p.lp = old.lp;
+            p.pmu = old.pmu;
+            // the PLL and bias settings behind the analog I2C master are analog state: a digital
+            // reset leaves them as they were (and the LP clock selection still points at the CPLL)
+            p.ana_mst = old.ana_mst;
+        }
         p.usb.connected = old.usb.connected;
-        p.lp = old.lp;
-        if cause != esp_periph::RST_POWERON { p.pmu = old.pmu; }
         p.pmu.digital_reset();
         p.rng.continue_from(&old.rng);
         p.lp_adc = old.lp_adc;
-        // the PLL and bias settings behind the analog I2C master are analog state: a digital
-        // reset leaves them as they were (and the LP clock selection still points at the CPLL)
-        p.ana_mst = old.ana_mst;
         p.lp.sw_reset = false;
         p.lp.wdt = esp32c6::periph::LpSys::new_wdt();        // the watchdog disarmed by the reset
         p.lp.reset_cause = cause;

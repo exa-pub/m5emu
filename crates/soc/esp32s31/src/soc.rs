@@ -129,15 +129,18 @@ impl esp_soc::SocBus for SocBus {
         let p = &mut self.periph;
         p.efuse = old.efuse;
         p.misc.log_unknown = old.misc.log_unknown;
-        // the LP domain (blocks from 0x2070_0000) keeps its registers through a digital reset
-        p.misc.generic = old.misc.generic.into_iter().filter(|&(block, _)| block >= 0x700).collect();
+        // the LP domain (blocks from 0x2070_0000) keeps its registers through a digital reset, not
+        // through a power-on
+        if cause != esp_periph::RST_POWERON {
+            p.misc.generic = old.misc.generic.into_iter().filter(|&(block, _)| block >= 0x700).collect();
+            p.lp = old.lp;
+            p.pmu = old.pmu;
+            p.ana_mst = old.ana_mst;
+        }
         p.usb.connected = old.usb.connected;
-        p.lp = old.lp;
-        if cause != esp_periph::RST_POWERON { p.pmu = old.pmu; }
         p.pmu.digital_reset();
         p.rng.continue_from(&old.rng);
         p.wifi_mac.mac.air = old.wifi_mac.mac.air.surviving_reboot(); p.wifi_mac.mac.log = old.wifi_mac.mac.log;
-        p.ana_mst = old.ana_mst;
         p.lp.sw_reset = false;
         p.lp.wdt = esp32c6::periph::LpSys::new_wdt();        // the watchdog disarmed by the reset
         p.lp.reset_cause = cause;

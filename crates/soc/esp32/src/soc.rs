@@ -224,8 +224,9 @@ impl esp_soc::SocBus for SocBus {
         }
         p.misc.log_unknown = old.misc.log_unknown;
         for i in 0..2 { p.spi[i].jedec = old.spi[i].jedec; p.spi[i].status = old.spi[i].status; }
-        // the RTC domain: registers, the slow clock, host-set ADC values
-        p.rtc = old.rtc;
+        // the RTC domain (registers, the slow clock) survives all but a power-on; what the host set
+        // at the ADC's pads is outside the chip
+        if cause == RST_POWERON { p.rtc.adc_raw = old.rtc.adc_raw; p.rtc.log = old.rtc.log; } else { p.rtc = old.rtc; }
         p.rtc.sw_reset = false;
         p.rtc.set_reset_state(cause);
         p.rtc.reset_cause = RST_POWERON;
