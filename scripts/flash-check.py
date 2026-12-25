@@ -170,10 +170,12 @@ def main():
     ap.add_argument("--esptool", default="esptool", help="the esptool command")
     ap.add_argument("--no-stub", action="store_true", help="without esptool's stub loader: the mask ROM does the work")
     ap.add_argument("--out", type=pathlib.Path, default=regress.ROOT / "target/flash-check", help="logs, flash contents and screens")
-    ap.add_argument("--timeout", type=float, default=900, help="the longest one command may take, in seconds")
+    ap.add_argument("--timeout", type=float, help="the longest one command may take, in seconds (default 900, without the stub 3600: "
+                    "the ROM takes blocks of 1 KB, and pyserial's RFC 2217 port waits 50 ms at every change of its timeout)")
     ap.add_argument("-j", "--jobs", type=int, default=2, help="boards at a time")
     ap.add_argument("--list-files", action="store_true", help="print the firmware files of the cases, for scripts/fetch-firmware.sh")
     args = ap.parse_args()
+    args.timeout = args.timeout or (3600 if args.no_stub else 900)
     proofs = {(p["device"], p["name"]): p for p in regress.proofs()}
     if args.list_files:
         print(*sorted({f for c in CASES for f in (proofs[c[:2]]["file"], proofs[c[:2]].get("coprocessor")) if f}))

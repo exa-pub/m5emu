@@ -281,7 +281,7 @@ jobs:
         # the ROM's loader needs no stub: one board of each kind of port is enough for it
         run: |
           python3 scripts/flash-check.py --bin "$PWD/target/release/m5emu" --esptool "$PWD/esptool/bin/esptool" --out target/flash-check -j 4
-          python3 scripts/flash-check.py --bin "$PWD/target/release/m5emu" --esptool "$PWD/esptool/bin/esptool" --out target/flash-check-rom -j 4 --no-stub esp32-c6-lcd-0.85 esp32-s31-function-coreboard-1
+          python3 scripts/flash-check.py --bin "$PWD/target/release/m5emu" --esptool "$PWD/esptool/bin/esptool" --out target/flash-check-rom -j 4 --no-stub esp32-c6-lcd-0.85 core2-v1.3
 
       - name: Logs of a failure
         if: failure()
