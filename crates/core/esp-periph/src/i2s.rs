@@ -16,7 +16,20 @@
 //! [i2s_ll.h](https://github.com/espressif/esp-idf/blob/2ef4b3a9efb42740056f535aa2ff3312f8434c38/components/esp_hal_i2s/esp32s3/include/hal/i2s_ll.h#L848-L860),
 //! [i2s_pdm.c](https://github.com/espressif/esp-idf/blob/2ef4b3a9efb42740056f535aa2ff3312f8434c38/components/esp_driver_i2s/i2s_pdm.c#L35-L58).
 //!
-//! Known discrepancies: what a disabled slot sends of the 32-bit CONF_SINGLE_DATA is taken as
+//! With TX_START set, STATE.TX_IDLE tells whether there was data for the last frame, which is how
+//! software learns that a transfer is over (C5 TRM v1.1, 35.13.1, steps 9 to 11, where TX_START is
+//! cleared last; esp-hal e985953b, src/i2s/master/mod.rs `I2sWriteDmaTransfer::is_done`). Then the
+//! master stops its clocks with TX_STOP_EN (35.8.1). Under SIG_LOOPBACK a side that is a slave runs
+//! only while the other one gives it its clocks.
+//!
+//! INT_RAW: TX_DONE (1) when the data ran out, RX_DONE (0) after each RX_EOF_NUM bytes received
+//! ("all data in I2S TX FIFO has been sent"; "the number of bytes received" against RX_EOF_NUM: C5
+//! TRM v1.1, 35.12). RX_DONE_MODE is not looked at, as the TRM's two descriptions of it disagree;
+//! the hung interrupts are not modelled.
+//!
+//! Known discrepancies: a frame the DMA has nothing for is sent as nothing, where without TX_STOP_EN
+//! the last one is repeated; a receiver looped back takes the slots by number, whatever the two
+//! sides' data widths; what a disabled slot sends of the 32-bit CONF_SINGLE_DATA is taken as
 //! its upper half (a guess; ESP-IDF leaves it 0); raw PDM transmit (without the filter) is
 //! taken as standard frames.
 //!
@@ -53,6 +66,12 @@ pub struct I2s {
     pub sample_rate: u32,
     pub bytes_per_frame: u32,
     acc: u64,
+    /// the frames due in the last step, and those of them the DMA had no data for; none for the last one
+    due: u32, short: u32, dry: bool,
+    /// data has gone out since the last TX_DONE
+    sending: bool,
+    /// bytes received since the receiver's reset or the last RX_DONE
+    rx_bytes: u32,
     /// what left the transmitter after the board's parts on its data line made of it, of each
     /// frame the slots that carry the DMA's channels (the first two of them, `pcm_channels`),
     /// until the host takes it (`take_host_audio`)
@@ -111,9 +130,22 @@ impl I2s {
             (((conf1 >> 7) & 0x3f) as u64 + 1, ((conf1 >> 13) & 0x1f) + 1, ((conf1 >> 18) & 0x3f) as u64 + 1, conf & (1 << 5) != 0)
         }
     }
-    fn blank(cpu_hz: u64) -> Self { I2s { cpu_hz, rx_conf: 0, tx_conf: 0, int_raw: 0, int_ena: 0, ram: RegRam::new(), tx_conf1: 0, tx_clkm_conf: 0, tx_clkm_div_conf: 0, tx_tdm_ctrl: 0xffff, sample_rate: 44100, bytes_per_frame: 1, acc: 0, pcm: Vec::new(), pcm_channels: 1, frames_out: 0, tx_started_log: false,
+    fn blank(cpu_hz: u64) -> Self { I2s { cpu_hz, rx_conf: 0, tx_conf: 0, int_raw: 0, int_ena: 0, ram: RegRam::new(), tx_conf1: 0, tx_clkm_conf: 0, tx_clkm_div_conf: 0, tx_tdm_ctrl: 0xffff, sample_rate: 44100, bytes_per_frame: 1, acc: 0, due: 0, short: 0, dry: false, sending: false, rx_bytes: 0, pcm: Vec::new(), pcm_channels: 1, frames_out: 0, tx_started_log: false,
         // reset values: RX_CONF1 BCK_DIV 6, BITS_MOD and HALF_SAMPLE_BITS and TDM_CHAN_BITS 15, MSB_SHIFT; RX_CLKM_CONF DIV_NUM 2; RX_TDM_CTRL slot 0..15 enabled
         rx_conf1: 0x2f3c_6300, rx_clkm_conf: 2, rx_clkm_div_conf: 0x200, rx_tdm_ctrl: 0xffff, rx_acc: 0, frames_in: 0, layout: I2sLayout::S3, xtal_hz: 40_000_000, apll_hz: 0 } }
+    /// SIG_LOOPBACK: the sides share one BCK and WS (TX_CONF bit 27, or 30 in the moved layout).
+    fn shared_clocks(&self) -> bool { self.tx_conf & (1 << if self.moved_layout() { 30 } else { 27 }) != 0 }
+    /// A slave whose clocks come from the unit's other side, the master.
+    fn clocked_by_other(&self, conf: u32, other: u32) -> bool { self.shared_clocks() && conf & (1 << 3) != 0 && other & (1 << 3) == 0 }
+    /// The DMA brought `frames` of those due (`frames_due`).
+    pub fn brought(&mut self, frames: u32) {
+        self.short = self.short.saturating_sub(frames);
+        self.dry = self.short != 0;
+        self.sending |= frames != 0;
+        self.tx_done();
+    }
+    /// TX_DONE, once after the last data.
+    fn tx_done(&mut self) { if self.dry && self.sending { self.sending = false; self.int_raw |= 1 << 1; } }
     pub fn tx_running(&self) -> bool { self.tx_conf & (1 << 2) != 0 }
     /// Packed DMA sample width, independent of padding in the wire's time slots.
     pub fn sample_bytes(&self) -> usize { self.geometry(self.tx_conf, self.tx_conf1).1.div_ceil(8) as usize }
@@ -121,7 +153,7 @@ impl I2s {
         match off {
             0xc => self.int_raw, 0x10 => self.int_raw & self.int_ena, 0x14 => self.int_ena,
             0x20 => self.rx_conf & !(1 << 8) & !3, 0x24 => self.tx_conf & !(1 << 8) & !3,   // update/reset bits self-clear
-            0x6c => if self.tx_running() { 0 } else { 1 },                                   // STATE: tx_idle
+            0x6c => u32::from(!self.tx_running() || self.dry),                               // STATE: TX_IDLE
             0x54 => self.tx_tdm_ctrl,
             0x28 => self.rx_conf1, 0x30 => self.rx_clkm_conf, 0x38 => self.rx_clkm_div_conf, 0x50 => self.rx_tdm_ctrl,
             0x80 => 0x2003070,
@@ -131,7 +163,7 @@ impl I2s {
     pub fn write(&mut self, off: u32, v: u32) {
         match off {
             0x14 => self.int_ena = v, 0x18 => self.int_raw &= !v,
-            0x20 => { if v & 3 != 0 { self.rx_acc = 0; } self.rx_conf = v; }
+            0x20 => { if v & 3 != 0 { self.rx_acc = 0; self.rx_bytes = 0; } self.rx_conf = v; }
             0x24 => { self.tx_conf = v; self.update_rate(); }
             0x28 => self.rx_conf1 = v, 0x30 => self.rx_clkm_conf = v, 0x38 => self.rx_clkm_div_conf = v, 0x50 => self.rx_tdm_ctrl = v,
             0x2c => { self.tx_conf1 = v; self.ram.write(off, v); self.update_rate(); }
@@ -180,7 +212,7 @@ impl I2s {
     /// layout, with the other side a master; `soc/<chip>/register/soc/i2s_struct.h`), its frame
     /// rate and bit clock (in PDM receive the PDM clock: 64 or 128 a frame).
     pub fn side(&self, tx: bool) -> I2sSide {
-        let shared = self.tx_conf & (1 << if self.moved_layout() { 30 } else { 27 }) != 0;
+        let shared = self.shared_clocks();
         let slave = |conf: u32| conf & (1 << 3) != 0;
         if tx {
             // in PDM through the filter the bit clock is the PDM clock, 64 x FP / FS a frame
@@ -231,6 +263,7 @@ impl I2s {
     pub fn cycles_until_rx_frame(&self) -> Option<u64> {
         // asked at every deadline, of an idle side too: its rate only when it runs
         if !self.rx_running() { return None; }
+        if self.clocked_by_other(self.rx_conf, self.tx_conf) { return self.cycles_until_tx_frame(); }
         let rate = self.rx_rate() as u64;
         (rate != 0).then(|| self.cpu_hz.saturating_sub(self.rx_acc).div_ceil(rate))
     }
@@ -242,6 +275,11 @@ impl I2s {
     /// Frames due after `cycles` CPU cycles at the receive rate.
     pub fn rx_frames_due(&mut self, cycles: u64) -> u32 {
         if !self.rx_running() { self.rx_acc = 0; return 0; }
+        // on the transmitter's clocks it takes a frame when that one sends one
+        if self.clocked_by_other(self.rx_conf, self.tx_conf) {
+            let stop = self.tx_conf & (1 << if self.moved_layout() { 4 } else { 13 }) != 0;     // TX_STOP_EN
+            return if self.tx_running() { self.due - if stop { self.short } else { 0 } } else { 0 };
+        }
         self.rx_acc += cycles * self.rx_rate() as u64;
         let n = (self.rx_acc / self.cpu_hz) as u32;
         self.rx_acc %= self.cpu_hz;
@@ -263,6 +301,9 @@ impl I2s {
             }
             self.frames_in += 1;
         }
+        self.rx_bytes += out.len() as u32;
+        let eof = self.rx_eof_bytes();
+        if eof != 0 && self.rx_bytes >= eof { self.rx_bytes %= eof; self.int_raw |= 1; }
         out
     }
     /// Bytes after which the receiver marks a DMA descriptor EOF (RXEOF_NUM, a byte count in
@@ -363,10 +404,13 @@ impl I2s {
     }
     /// Number of frames due after `cycles` CPU cycles at the configured sample rate.
     pub fn frames_due(&mut self, cycles: u64) -> u32 {
-        if !self.tx_running() { self.acc = 0; return 0; }
+        self.tx_done();
+        if !self.tx_running() { (self.acc, self.due, self.dry) = (0, 0, false); return 0; }
+        if self.clocked_by_other(self.tx_conf, self.rx_conf) && !self.rx_running() { self.due = 0; return 0; }
         self.acc += cycles * self.sample_rate as u64;
         let n = (self.acc / self.cpu_hz) as u32;
         self.acc %= self.cpu_hz;
+        (self.due, self.short, self.dry) = (n, n, self.dry || n != 0);
         n
     }
 }
@@ -479,6 +523,51 @@ mod frame_tests {
         let pins = I2sPins::of(0, false, 8, sel, &signals, |_, t| i.side(t));
         assert_eq!(pins.clocks.len(), 1);
         assert_eq!(pins.on(4).map(|c| (c.kind, c.pdm, c.hz)), Some((I2sClockKind::Ws, true, rx.bck_hz)));
+    }
+
+    /// TX_START stays set at the end of a transfer: TX_IDLE tells that the data ran out, and with
+    /// TX_STOP_EN the receiver on the transmitter's clocks (SIG_LOOPBACK) stops with it.
+    #[test]
+    fn the_transmitter_goes_idle_without_data_and_stops_the_slave_receivers_clocks() {
+        let mut i = I2s::new(240_000_000);
+        i.write(0x20, 1 << 3 | 1 << 2);                                   // RX: slave, running
+        i.write(0x24, 1 << 27 | 1 << 13);                                 // TX: SIG_LOOPBACK, TX_STOP_EN
+        let frame = 240_000_000 / i.sample_rate as u64 + 1;
+        assert_eq!((i.frames_due(8 * frame), i.rx_frames_due(8 * frame), i.read(0x6c)), (0, 0, 1), "no clocks yet");
+        i.write(0x24, 1 << 27 | 1 << 13 | 1 << 2);
+        assert_eq!((i.read(0x6c), i.cycles_until_rx_frame()), (0, i.cycles_until_tx_frame()));
+        assert_eq!(i.frames_due(8 * frame), 8);
+        i.brought(8);
+        assert_eq!((i.read(0x6c), i.rx_frames_due(8 * frame)), (0, 8));
+        assert_eq!(i.frames_due(8 * frame), 8);
+        i.brought(3);
+        assert_eq!((i.read(0x6c), i.rx_frames_due(8 * frame)), (1, 3));
+        i.write(0x24, 1 << 27 | 1 << 2);
+        i.frames_due(8 * frame);
+        assert_eq!((i.read(0x6c), i.rx_frames_due(8 * frame)), (1, 8), "the clocks go on");
+    }
+
+    /// esp-hal ends a one-shot read on RX_DONE (e985953b, src/i2s/master/low_level/v3.rs#L251).
+    #[test]
+    fn the_done_interrupts_come_with_the_last_data() {
+        let mut i = tx16((1 << 16) | 3, 1 << 2);
+        i.frames_due(10 * 240_000_000 / 44_100);
+        assert_ne!(i.short, 0);
+        i.brought(i.short);
+        assert_eq!(i.read(0xc), 0);
+        for _ in 0..2 { i.frames_due(10 * 240_000_000 / 44_100); }       // no channel has data
+        assert_eq!(i.read(0xc), 1 << 1);
+        i.write(0x18, 1 << 1);
+        for _ in 0..2 { i.frames_due(10 * 240_000_000 / 44_100); }
+        assert_eq!(i.read(0xc), 0, "nothing more was sent");
+
+        i.write(0x28, 15 << 13);
+        i.write(0x50, 1 << 16 | 3);
+        i.write(0x64, 16);
+        i.rx_pack(&[0; 6]);
+        assert_eq!(i.read(0xc), 0);
+        i.rx_pack(&[0; 2]);
+        assert_eq!(i.read(0xc), 1);
     }
 
     /// An S3-layout transmitter with 16-bit samples and the slots of `tdm` (TX_TDM_CTRL).
