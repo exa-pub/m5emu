@@ -260,9 +260,6 @@ impl S31Gpio {
             0x34 => 0x20, 0x38 => 0x24, 0x3c => 0x28, 0x40 => 0x2c, 0x44 => 0x30, 0x48 => 0x34,
             0x64 => 0x3c, 0x68 => 0x40,
             0x74 | 0x78 | 0x7c => off - 0x74 + 0x44, 0x80 | 0x84 | 0x88 => off - 0x80 + 0x50,     // STATUS, W1TS, W1TC
-            // GPIO_INT_0 and GPIO_INT_01: what INTR0 (INT_ENA bit 0) reports; ESP-IDF v6.1 uses no other
-            // (`gpio_ll_intr_enable_on_core`), and GPIO_INTR1..3 are not modelled
-            0xa4 => 0x5c, 0xb4 => 0x68,
             0xf4..=0x1b4 => off - 0xf4 + 0x74,
             0x2f4..=0x6f0 => off - 0x2f4 + 0x154,
             0xaf4..=0xbb4 => off - 0xaf4 + 0x554,
@@ -283,6 +280,9 @@ impl Default for S31Gpio { fn default() -> Self { Self::new() } }
 impl Device for S31Gpio {
     fn read(&mut self, off: u32) -> u32 {
         match off {
+            // GPIO_INT_n, and GPIO_INT_n1 with the pads above 31
+            0xa4..=0xb0 => self.g.interrupt_status((off as usize - 0xa4) / 4) as u32,
+            0xb4..=0xc0 => (self.g.interrupt_status((off as usize - 0xb4) / 4) >> 32) as u32,
             // the pin and output-select registers of all 62 pins (`pin[63]`, `func_out_sel_cfg[63]`)
             0x1b8..=0x1ec => self.g.pin_config(((off - 0xf4) / 4) as u8),
             0xbb8..=0xbec => self.g.func_out_sel.get(((off - 0xaf4) / 4) as usize).copied().unwrap_or(0x100),
@@ -291,13 +291,14 @@ impl Device for S31Gpio {
     }
     fn write(&mut self, off: u32, v: u32) -> WriteEffect {
         match off {
+            0xa4..=0xc0 => {}
             0x1b8..=0x1ec => self.g.set_pin_config(((off - 0xf4) / 4) as u8, v),
             0xbb8..=0xbec => self.g.set_out_sel(((off - 0xaf4) / 4) as u8, v),
             _ => match Self::map(off) { Some(o) => self.g.write(o, v), None => self.ram.fallback_write(off, v) },
         }
         WriteEffect::NONE
     }
-    fn irq_sources(&self) -> u64 { self.g.irq() as u64 }
+    fn irq_sources(&self) -> u64 { Device::irq_sources(&self.g) }
 }
 
 /// I2S0/1 (0x2038_7000, `register/soc/i2s_reg.h`): the S3's model (`esp_periph::I2s`), whose
@@ -669,7 +670,7 @@ device_set! { Peripherals; inline always; clock: (clock) CPU_HZ, [(ClockDomain::
     0x580 "TIMG0" (timg[0]) => [src::TG0_T0, src::TG0_T0 + 1, src::TG0_T0 + 2];
     0x581 "TIMG1" (timg[1]) => [src::TG1_T0, src::TG1_T0 + 1, src::TG1_T0 + 2];
     0x582 "IO_MUX" (io_mux) => [];
-    0x583 "GPIO" (gpio_s31) => [src::GPIO];
+    0x583 "GPIO" (gpio_s31) => [src::GPIO, src::GPIO + 1, src::GPIO + 2, src::GPIO + 3];
     0x585 "INTMTX" (intmtx) => [];
     0x586 "HP_SYS" (hp_sys) => [src::FROM_CPU0, src::FROM_CPU0 + 1, src::FROM_CPU0 + 2, src::FROM_CPU0 + 3];
     0x587 "HP_SYS_CLKRST" (clkrst) => [];
@@ -1016,6 +1017,17 @@ mod tests {
     fn the_rmt_reaches_its_dma_channel() {
         assert_eq!(S31AhbDma::peri_in(10), S31AhbDma::RMT);
         assert!((0..2).all(|n| S31AhbDma::i2s_peri(n) != S31AhbDma::RMT));
+    }
+    /// INT_ENA's bits 13 to 16 pick GPIO_INT_0 to 3, a source each; esp-hal gives core 1 the second.
+    #[test]
+    fn a_pins_enable_bit_picks_the_interrupt() {
+        let mut g = S31Gpio::new();
+        g.g.set_input(40, true);
+        for n in 0..4 {
+            g.write(0xf4 + 4 * 40, 1 << (13 + n) | 5 << 7);         // high level
+            assert_eq!(g.irq_sources(), 1 << n);
+            for m in 0..4 { assert_eq!((g.read(0xa4 + 4 * m), g.read(0xb4 + 4 * m)), (0, if m == n { 1 << 8 } else { 0 })); }
+        }
     }
     #[test]
     fn the_mac_registers_of_the_s31_library_reach_the_c5_model() {

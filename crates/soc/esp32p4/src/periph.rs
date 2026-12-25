@@ -334,16 +334,20 @@ impl Device for LpAdc {
 /// The P4's GPIO matrix (`register/hw_ver1/soc/gpio_struct.h`): the S3's words up to 0x70, then
 /// 57 pin registers from 0x74, the input selections from 0x158 and the output selections from
 /// 0x558 (the S3 has 49 pins, its selections from 0x154 and 0x554). 55 pads (GPIO 0-54) on the
-/// shared model; the second interrupt-status word of core 0 is at 0x60 (the S3's at 0x68).
+/// shared model. Its four interrupts have their status words at 0x5C, 0x64, 0x63C and 0x644, each
+/// with the high pads' word behind it.
 #[derive(emu_snap::Snap)]
 pub struct P4Gpio { pub g: Gpio, ram: esp_periph::RegRam }
 impl P4Gpio {
     pub const PINS: u8 = 55;
     pub fn new() -> Self { let mut g = Gpio::with_pins(Self::PINS).with_quiet_signals(58, 61); g.constant_one = 0x3f; P4Gpio { g, ram: esp_periph::RegRam::new() } }
+    /// The interrupt whose status word is at `off`.
+    fn interrupt(off: u32) -> usize { if off < 0x63c { (off as usize - 0x5c) / 8 } else { 2 + (off as usize - 0x63c) / 8 } }
     pub fn read(&mut self, off: u32) -> u32 {
         match off {
-            0x60 => self.g.read(0x68),
-            0x00..=0x70 => self.g.read(off),
+            0x5c | 0x64 | 0x63c | 0x644 => self.g.interrupt_status(Self::interrupt(off)) as u32,
+            0x60 | 0x68 | 0x640 | 0x648 => (self.g.interrupt_status(Self::interrupt(off)) >> 32) as u32,
+            0x00..=0x58 => self.g.read(off),
             0x74..=0x154 => self.g.pin_config(((off - 0x74) / 4) as u8),
             0x158..=0x554 => self.g.read(off - 4),
             0x558..=0x638 => self.g.func_out_sel.get(((off - 0x558) / 4) as usize).copied().unwrap_or(0x100),
@@ -352,8 +356,8 @@ impl P4Gpio {
     }
     pub fn write(&mut self, off: u32, v: u32) {
         match off {
-            0x60 => {}
-            0x00..=0x70 => self.g.write(off, v),
+            0x5c..=0x68 | 0x63c..=0x648 => {}
+            0x00..=0x58 => self.g.write(off, v),
             0x74..=0x154 => self.g.set_pin_config(((off - 0x74) / 4) as u8, v),
             0x158..=0x554 => self.g.write(off - 4, v),
             0x558..=0x638 => self.g.set_out_sel(((off - 0x558) / 4) as u8, v),
@@ -367,7 +371,7 @@ impl std::ops::DerefMut for P4Gpio { fn deref_mut(&mut self) -> &mut Gpio { &mut
 impl Device for P4Gpio {
     fn read(&mut self, off: u32) -> u32 { P4Gpio::read(self, off) }
     fn write(&mut self, off: u32, v: u32) -> WriteEffect { P4Gpio::write(self, off, v); WriteEffect::NONE }
-    fn irq_sources(&self) -> u64 { self.g.irq() as u64 }
+    fn irq_sources(&self) -> u64 { Device::irq_sources(&self.g) }
 }
 
 /// RMT (0x500A_2000): the S3's register map (`register/soc/rmt_reg.h`, IDF v5.5: CHnDATA at 0,
@@ -531,7 +535,7 @@ device_set! { Peripherals; inline always; clock: (clock) CPU_HZ, [(ClockDomain::
     0xc1 "MCPWM1" (mcpwm[1]) => [src::PWM0 + 1];
     0xd6 "INTMTX" (intmtx) => [];
     0xde "ADC" (adc) => [];
-    0xe0 "GPIO" (gpio) => [src::GPIO];
+    0xe0 "GPIO" (gpio) => [src::GPIO, src::GPIO + 1, src::GPIO + 2, src::GPIO + 3];
     0xe1 "IO_MUX" (io_mux) => [];
     0xe2 "SYSTIMER" (systimer) => [src::SYSTIMER_T0, src::SYSTIMER_T1, src::SYSTIMER_T2];
     0xe5 "HP_SYS" (hp_sys) => [src::FROM_CPU0, src::FROM_CPU0 + 1, src::FROM_CPU0 + 2, src::FROM_CPU0 + 3];
@@ -969,5 +973,23 @@ mod tests {
     fn the_chip_revision_is_in_mac_sys_2() {
         let mut e = efuse([0; 6], 3, 1);
         assert_eq!(Device::read(&mut e, 0x4c) & 0x3f, 0x31);
+    /// Each of INT_ENA's bits 13 to 16 has a source and status words of its own; esp-hal gives core 1
+    /// the second.
+    #[test]
+    fn a_pins_enable_bit_picks_the_interrupt() {
+        let mut p = Peripherals::new([0; 6], (3, 0));
+        let gpio = PERIPH_BASE + 0xe0000;
+        for (n, status) in [0x5c, 0x64, 0x63c, 0x644].into_iter().enumerate() {
+            for pin in [23u32, 40] {
+                p.write32(gpio + 0x74 + 4 * pin, 1 << (13 + n) | 5 << 7);            // high level
+                p.gpio.set_input(pin as u8, true);
+                p.refresh_lines();
+                for other in 0..4 { assert_eq!(p.intmtx.status[(src::GPIO + other) / 32] >> ((src::GPIO + other) % 32) & 1, (other == n) as u32, "interrupt {n}, source {other}"); }
+                assert_eq!((p.read32(gpio + status), p.read32(gpio + status + 4)), if pin < 32 { (1 << pin, 0) } else { (0, 1 << (pin - 32)) });
+                p.write32(gpio + 0x74 + 4 * pin, 0);
+            }
+        }
+    }
+
     }
 }

@@ -505,7 +505,7 @@ device_set! { Peripherals; inline always; clock: (clock) CPU_HZ, [(ClockDomain::
     0x8a "RSA" (rsa) => [src::RSA];
     0x8b "ECC" (ecc) => [76];
     0x90 "IO_MUX" (io_mux) => [];
-    0x91 "GPIO" (gpio) => [src::GPIO];
+    0x91 "GPIO" (gpio) => [src::GPIO, src::GPIO + 1];                // GPIO, GPIO_NMI
     0x96 "PCR" (pcr) => [];
     0xa0 "MODEM_BB" (modem_bb) => [];
     0xa1 "BLE_BB" optional (ble_bb) => [src::BT_MAC];

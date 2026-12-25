@@ -207,7 +207,7 @@ device_set! { Peripherals; inline always; clock: (clock) CPU_HZ, [(ClockDomain::
     0x10 "UART1" (uart[1]) => [src::UART1];
     0x02 "SPI1" (spi1) => [];
     0x03 "SPI0" (spi0) => [];
-    0x04 "GPIO" (gpio) => [src::GPIO];
+    0x04 "GPIO" (gpio) => [src::GPIO, src::GPIO + 1];                // GPIO, GPIO_NMI
     0x09 "IO_MUX" (io_mux) => [];
     // Pin clocks and sources participate only when active.
     0x13 "I2C0" optional (i2c) => [src::I2C_EXT0];

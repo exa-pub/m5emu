@@ -355,6 +355,7 @@ impl SocBus {
             FLASH_MMU_POWER_CTRL => { if self.flash_mmu_ctrl != v { self.flash_mmu_ctrl = v; self.mmu_changed(); } }
             PSRAM_MMU_POWER_CTRL => { if self.psram_mmu_ctrl != v { self.psram_mmu_ctrl = v; self.mmu_changed(); } }
             _ => {
+                let old_enable = self.periph.gpio_s31.g.enable;
                 self.periph.write32(a, v);
                 // HP_SYS_CLKRST_SOC_CLK_SEL, HP_SYS_CLKRST_CPU_FREQ_CTRL0: the CPU clock
                 if matches!(a, 0x2058_7000 | 0x2058_7004) { self.refresh_cpu_clock(); }
@@ -370,7 +371,8 @@ impl SocBus {
                 if a >> 12 == 0x20343 && self.periph.ahb_dma.dma.inner.gdma.m2m_pending() { let mut g = std::mem::take(&mut self.periph.ahb_dma.dma.inner.gdma); g.m2m_step(self); self.periph.ahb_dma.dma.inner.gdma = g; }
                 if a >> 12 == 0x20348 && self.periph.axi_dma.dma.inner.gdma.m2m_pending() { let mut g = std::mem::take(&mut self.periph.axi_dma.dma.inner.gdma); g.m2m_step(self); self.periph.axi_dma.dma.inner.gdma = g; }
                 // a matrix write may route a pad to a chip select or away from one
-                if !self.periph.gpio_s31.g.changes.is_empty() || ((0x2058_3000..0x2058_4000).contains(&a) && self.spi_cs_pads() != self.reported_cs) {
+                // a pad that starts or stops being driven low changes no level, but the board sees it
+                if !self.periph.gpio_s31.g.changes.is_empty() || old_enable != self.periph.gpio_s31.g.enable || ((0x2058_3000..0x2058_4000).contains(&a) && self.spi_cs_pads() != self.reported_cs) {
                     self.deliver_gpio_output();
                 }
                 if self.periph.sha.dma_pending { self.sha_dma_step(); }

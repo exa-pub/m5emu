@@ -73,8 +73,8 @@ pub struct SocBus {
     /// a co-processor on the board (`attach_coprocessor`), its enable pin, and when it next runs
     pub coproc: Option<(Box<dyn esp_soc::coproc::Coprocessor>, u8)>,
     coproc_next_ns: u64,
-    /// the level of its enable last seen, where the board drives it (`coproc::BOARD_ENABLE`)
-    coproc_board_enable: bool,
+    /// the level of its enable last seen
+    coproc_enable: bool,
     /// the board's chips run in emulated time (`BoardModel::uses_gpio_edges`)
     board_edges: bool,
     /// the PWM signals the pins carry as the board last heard of them, and the board's speaker on
@@ -136,7 +136,7 @@ impl SocBus {
             flash: vec![0xff; flash_size], psram: vec![0; psram_size],
             flash_mmu: vec![0; MMU_ENTRIES], psram_mmu: vec![0; MMU_ENTRIES], flash_mmu_index: 0, psram_mmu_index: 0,
             periph: Peripherals::new(mac, rev), board: Box::new(esp_soc::NoBoard), core: 0,
-            cycles: 0, last_fault: None, irq_dirty: true, lines_stale: true, gpio_events: None, debug: Default::default(), pc_hist: None, rev, coproc: None, coproc_next_ns: 0, coproc_board_enable: true, board_edges: false, pwm: esp_soc::board::PwmPins::new(crate::periph::P4Gpio::PINS, crate::periph::CPU_HZ), board_at: 0,
+            cycles: 0, last_fault: None, irq_dirty: true, lines_stale: true, gpio_events: None, debug: Default::default(), pc_hist: None, rev, coproc: None, coproc_next_ns: 0, coproc_enable: true, board_edges: false, pwm: esp_soc::board::PwmPins::new(crate::periph::P4Gpio::PINS, crate::periph::CPU_HZ), board_at: 0,
             pages: PageMap::new(&[0; 7]), dtime: Default::default(), cpu_clock: esp_soc::cpu_clock::CpuClock::new(crate::periph::CPU_HZ), i2s_loop: Default::default(),
         }.with_pages()
     }
@@ -381,6 +381,7 @@ impl SocBus {
             0x5008_E37C => { let i = self.psram_mmu_index as usize % MMU_ENTRIES; if self.psram_mmu[i] != v & 0x3fff { self.psram_mmu[i] = v & 0x3fff; self.mmu_changed(); } }
             0x5008_E380 => self.psram_mmu_index = v & 0x3ff,
             _ => {
+                let old_enable = self.periph.gpio.enable;
                 self.periph.write32(a, v);
                 // HP_SYS_CLKRST_ROOT_CLK_CTRL0, LP_AONCLKRST_HP_CLK_CTRL: the CPU clock
                 if matches!(a, 0x500e_6004 | 0x5011_1040) { self.refresh_cpu_clock(); }
@@ -399,7 +400,8 @@ impl SocBus {
                 if self.periph.aes.dma_pending { self.aes_dma_step(); }
                 if self.periph.dsi.out.is_some() { self.send_dsi(); }
                 if self.periph.dma2d.pending() || self.periph.ppa.pending() { self.run_dma2d(); }
-                if !self.periph.gpio.changes.is_empty() { self.deliver_gpio_output(); }
+                // a pad that starts or stops being driven low changes no level, but the board sees it
+                if !self.periph.gpio.changes.is_empty() || old_enable != self.periph.gpio.enable { self.deliver_gpio_output(); }
                 self.spi2_step();
             }
         }
@@ -427,12 +429,15 @@ impl SocBus {
         self.pwm.speaker.gpio(self.cycles, &g.changes);
         self.board.gpio_output_at(self.cycles, &g.changes, g.enable, g.out);
         // the co-processor's enable: pulled up on the board, so high unless driven low
+        // (`coproc::BOARD_ENABLE` is no pin)
         if let Some((cp, pin)) = &mut self.coproc {
-            if g.changes.iter().any(|&(p, _)| p == *pin) {
-                let bit = 1u64 << *pin;
+            let level = |bit: u64| g.enable & bit == 0 || g.out & bit != 0;
+            let high = 1u64.checked_shl(*pin as u32).map(level);
+            if let Some(high) = high.filter(|&h| h != self.coproc_enable) {
+                self.coproc_enable = high;
                 let ns = (self.cycles as u128 * 1_000_000_000 / crate::periph::CPU_HZ as u128) as u64;
                 cp.run_until_ns(ns);
-                cp.set_enable(g.enable & bit == 0 || g.out & bit != 0);
+                cp.set_enable(high);
             }
         }
         g.changes.clear();
@@ -447,7 +452,7 @@ impl SocBus {
         if let Some(s) = self.periph.sdmmc.cards.get_mut(slot as usize) { *s = Some(card); }
         self.coproc = Some((cp, enable_pin));
         // the chip starts enabled; a board that holds it off from power-on says so now
-        self.coproc_board_enable = true;
+        self.coproc_enable = true;
         self.follow_board_enable();
     }
 
@@ -456,8 +461,8 @@ impl SocBus {
     fn follow_board_enable(&mut self) {
         let Some((cp, esp_soc::coproc::BOARD_ENABLE)) = &mut self.coproc else { return };
         let Some(level) = self.board.coprocessor_enable() else { return };
-        if level == self.coproc_board_enable { return; }
-        self.coproc_board_enable = level;
+        if level == self.coproc_enable { return; }
+        self.coproc_enable = level;
         let ns = (self.cycles as u128 * 1_000_000_000 / crate::periph::CPU_HZ as u128) as u64;
         cp.run_until_ns(ns);
         cp.set_enable(level);
