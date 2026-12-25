@@ -52,6 +52,9 @@ impl Device for RmtCompact {
         match Self::map(off) {
             Some(o @ 0x70..=0x78) => to_compact(self.rmt.read(o)),
             Some(0xc4) => { let v = self.rmt.read(0xc4); v & 3 | v >> 2 & 4 }         // TX_SIM_EN is bit 2 here, 4 there
+            // a transmitter's STATUS has fields of its own: MEM_RADDR_EX 8:0, STATE 11:9,
+            // APB_MEM_WADDR 20:12, MEM_EMPTY 22 (`rmt_reg.h`)
+            Some(o @ (0x50 | 0x54)) => { let v = self.rmt.read(o); v & 0x1ff | (v >> 22 & 7) << 9 | (v >> 11 & 0x1ff) << 12 | (v >> 25 & 1) << 22 }
             Some(o) => self.rmt.read(o),
             None => self.ram.fallback_read(off),
         }

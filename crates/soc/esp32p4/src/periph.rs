@@ -380,9 +380,8 @@ impl Device for P4Gpio {
 /// RMT (0x500A_2000): the S3's register map (`register/soc/rmt_reg.h`, IDF v5.5: CHnDATA at 0,
 /// TX CONF0 of channels 0..3 at 0x20, STATUS at 0x50, INT_RAW/ST/ENA/CLR at 0x70..0x7C, TX_LIM at
 /// 0xA0, SYS_CONF at 0xC0, the same fields and interrupt bits) and 48 words of symbol memory per
-/// channel at 0x800 (`RMTMEM`), so the S3's transmitter model. Its clock is taken as 80 MHz
-/// (PLL_F80M, ESP-IDF's default RMT source), before the channel's divider; SYS_CONF's own
-/// divider is not modelled.
+/// channel at 0x800 (`RMTMEM`), so the S3's transmitter model. Its clock comes from HP_SYS_CLKRST
+/// (`Rmt::set_hp_clock`).
 #[derive(emu_snap::Snap)]
 pub struct P4Rmt(pub esp_periph::Rmt);
 impl Device for P4Rmt {
@@ -775,6 +774,8 @@ impl Peripherals {
         if addr == 0x500E_60C4 && v & (1 << 29) != 0 {
             let hz = self.ledc.external_clock_hz;
             self.ledc = Self::ledc();
+            // the RMT's in the same register, from bit 3 on
+            self.rmt.0.set_hp_clock(v);
             self.ledc.external_clock_hz = hz;
         }
         // HP_RST_EN1 bits 24 and 25 reset MCPWM0 and MCPWM1 (`HP_SYS_CLKRST_REG_RST_EN_PWMn`)

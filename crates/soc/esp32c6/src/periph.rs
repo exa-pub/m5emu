@@ -685,6 +685,12 @@ impl Peripherals {
             self.ledc.external_clock_hz = if conf & 3 != 1 || clock & (1 << 22) == 0 { 0 } else { match (clock >> 20) & 3 { 1 => 80_000_000, 2 => 17_500_000, 3 => 40_000_000, _ => 0 } };
             self.refresh_optional(0x07);
         }
+        // PCR_RMT_SCLK_CONF: DIV_A [5:0], DIV_B [11:6], DIV_NUM [19:12], SEL [21:20], EN [22]
+        // (`rmt_ll_set_group_clock_src`)
+        if addr == PERIPH_BASE + 0x96030 && v & (1 << 22) != 0 {
+            let source = match (v >> 20) & 3 { 1 => 80_000_000, 2 => 17_500_000, 3 => 40_000_000, _ => 0 };
+            self.rmt.rmt.set_group_clock(source, (v >> 12) & 0xff, v & 0x3f, (v >> 6) & 0x3f);
+        }
         // PCR_TIMERGROUPn_{TIMER,WDT}_CLK_CONF (0x40, 0x44; 0x4c, 0x50): SEL [21:20], EN [22]
         // (`timer_ll_set_clock_source`, `mwdt_ll_set_clock_source`)
         if let Some(n) = match addr.wrapping_sub(PERIPH_BASE + 0x96000) { 0x40 | 0x44 => Some(0), 0x4c | 0x50 => Some(1), _ => None } {
@@ -784,6 +790,22 @@ impl Peripherals {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// PCR_RMT_SCLK_CONF: the crystal over 10 makes a frame of 100 ticks last 25 us, and the
+    /// transmitter's STATUS has the C6's fields.
+    #[test]
+    fn the_rmt_runs_from_the_clock_the_pcr_selects() {
+        let mut p = Peripherals::new([0; 6]);
+        p.write32(0x6009_6030, 1 << 22 | 3 << 20 | 9 << 12);
+        p.write32(0x6000_6400, 50 | 1 << 15 | 50 << 16);
+        p.write32(0x6000_6404, 0);
+        p.write32(0x6000_6010, 1 << 16 | 1 << 8 | 1);
+        let us = CPU_HZ / 1_000_000;
+        p.tick(20 * us);
+        assert_eq!((p.read32(0x6000_6038) & 1, p.read32(0x6000_6028) >> 9 & 7), (0, 2));
+        p.tick(6 * us);
+        assert_eq!((p.read32(0x6000_6038) & 1, p.read32(0x6000_6028) & 0x3ffff), (1, 2), "ended, MEM_RADDR_EX past the marker");
+    }
 
     /// esp-hal's `SoftwareInterrupt::raise` waits until the status word shows the source.
     #[test]

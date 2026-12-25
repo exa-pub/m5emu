@@ -27,6 +27,8 @@ struct Channel {
     running: bool,
     /// item being sent, counted from the start of the channel's memory
     pos: usize,
+    /// items read, counted from there: the end marker is one of them
+    read: usize,
     /// APB ticks left of the current item
     left: u64,
     /// items sent since the last threshold event
@@ -101,6 +103,7 @@ impl Rmt {
     /// Start the item at the channel's position, at APB tick `at`; false when it is the end marker.
     fn load(&mut self, n: usize, at: u64) -> bool {
         let item = self.item(n, self.ch[n].pos);
+        self.ch[n].read = self.ch[n].pos + 1;
         let (d0, l0, d1, l1) = ((item & 0x7fff) as u16, item & 0x8000 != 0, ((item >> 16) & 0x7fff) as u16, item & 0x8000_0000 != 0);
         if d0 == 0 { return false; }
         let unit = self.unit(n);
@@ -190,11 +193,14 @@ impl Rmt {
             0x0a8 => self.int_ena,
             0x0fc => 0x1610_0000,
             0x800..=0xffc => self.mem[((off - 0x800) / 4) as usize],
-            // STATUS of a receiver: where it writes (MEM_WADDR_EX), full (28)
+            // STATUS: where a receiver writes (MEM_WADDR_EX 9:0), full (28), and the item a
+            // transmitter reads next (MEM_RADDR_EX 21:12), which after the end is one past the item
+            // with the end marker (`esp_periph::rmt::RmtTxCh::read_offset`)
             0x060..=0x07c => {
                 let n = ((off - 0x60) / 4) as usize;
                 let c = self.rx_config(n);
                 (n * 64 + self.rx[n].offset(&c)) as u32 | u32::from(self.rx[n].on && self.rx[n].written >= c.span) << 28
+                    | ((n * 64 + self.ch[n].read % c.span.max(1)) as u32) << 12
             }
             0x020..=0x05c | 0x0b0..=0x0cc | 0x0d0..=0x0ec => self.regs.read(off),      // CONF0 / CONF1, CARRIER_DUTY, TX_LIM: kept and used
             _ => self.regs.fallback_read(off),
@@ -215,7 +221,7 @@ impl Rmt {
                 if v & CONF1_MEM_WR_RST != 0 { self.rx[n].reset_pointer(); }
                 self.rx[n].enable(v & CONF1_RX_EN != 0);
                 if !self.ch[n].running && self.ch[n].plan.is_empty() { self.idle(n, self.now); }
-                if v & CONF1_MEM_RD_RST != 0 && !self.ch[n].running { self.ch[n].pos = 0; }
+                if v & CONF1_MEM_RD_RST != 0 && !self.ch[n].running { self.ch[n].pos = 0; self.ch[n].read = 0; }
                 if v & CONF1_TX_START != 0 && !self.ch[n].running { self.start(n); }
             }
             0x0a8 => self.int_ena = v,
@@ -279,6 +285,7 @@ mod tests {
         r.tick(1);
         assert!(r.irq() && !r.active());
         assert_eq!(r.done[0], (0, vec![(true, 32), (false, 68), (true, 32), (false, 68), (true, 32), (false, 68)]));
+        assert_eq!(r.read(0x60) >> 12 & 0x3ff, 4, "MEM_RADDR_EX: past the end marker, as esp-hal checks");
         r.write(0xac, 1);
         assert!(!r.irq());
     }

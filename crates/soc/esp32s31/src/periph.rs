@@ -862,6 +862,7 @@ impl Peripherals {
         if mmio::write32(self, addr, v).contains(WriteEffect::SPI_EXEC) { self.spi_exec = true; }
         if addr == 0x2058_7148 { self.ledc_clocks(v); }
         if (0x2058_7114..=0x2058_711c).contains(&addr) { self.timer_group_clocks(); }
+        if addr == 0x2058_70BC { self.rmt.set_hp_clock(v); }     // RMT_CTRL0
         // HP_SYS_CLKRST_I2Sn_{RX,TX}_CTRL0 and _DIV_CTRL0 (0xE8..0xF4 for I2S0, 0xFC..0x108 for I2S1,
         // `hp_sys_clkrst_reg.h`): clock enable [0], source [2:1] (0 XTAL, 1 APLL, 2 RC_FAST, 3
         // external, `esp32s31/include/hal/i2s_ll.h`), divider N [10:3]; X [8:0], Y [17:9], Z [26:18],

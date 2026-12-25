@@ -831,6 +831,12 @@ impl Peripherals {
             let w = if o == 0x34 || o == 0x30 { ((v >> 12) & 0xff) | ((v >> 22) & 1) << 26 | ((v >> 20) & 3) << 27 } else { v };
             Device::write(&mut self.i2s, o, w);
         }
+        // PCR_RMT_SCLK_CONF: the C6's fields, the sources in the order of PCR_LEDC_SCLK_CONF
+        // (`rmt_ll_set_group_clock_src`)
+        if addr == PERIPH_BASE + 0x96040 && v & (1 << 22) != 0 {
+            let source = match (v >> 20) & 3 { 0 => 48_000_000, 1 => 17_500_000, 2 => 80_000_000, _ => 0 };
+            self.rmt.rmt.set_group_clock(source, (v >> 12) & 0xff, v & 0x3f, (v >> 6) & 0x3f);
+        }
         if addr == PERIPH_BASE + 0x96048 || addr == PERIPH_BASE + 0x9604c {
             // PCR_LEDC_SCLK_CONF (0x4c): SCLK_SEL [21:20] 0 XTAL (48 MHz), 1 RC_FAST (17.5 MHz),
             // 2 PLL_F80M; SCLK_EN bit 22 (esp_hal_ledc esp32c5 `ledc_ll_set_slow_clk_sel`)
