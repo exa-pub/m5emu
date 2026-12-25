@@ -194,6 +194,27 @@ mod tests {
             assert_eq!(cpu.read_ur(register), Some(value));
         }
     }
+
+    /// Whatever ran before a reset, software sees the registers of a core just switched on.
+    #[test]
+    fn a_reset_core_is_a_new_one() {
+        for lx6 in [false, true] {
+            let mut new = Cpu { lx6, ..Cpu::new(0xcdcd) };
+            let mut used = Cpu { lx6, ..Cpu::new(0xcdcd) };
+            for n in 0..256 { (used.write_sr(n, !0), used.write_ur(n, !0)); }
+            used.ar.fill(!0); used.fr.fill(!0); used.qr.fill(!0);
+            (used.debugcause, used.interrupt, used.ext_irq_lines, used.waiting) = (!0, !0, !0, true);
+            used.insn_count = 7;
+            used.reset();
+            for n in 0..256 {
+                assert_eq!(used.read_sr(n), new.read_sr(n), "special register {n}");
+                assert_eq!(used.read_ur(n), new.read_ur(n), "user register {n}");
+            }
+            assert_eq!((used.pc, used.ar, used.fr, used.qr), (new.pc, new.ar, new.fr, new.qr));
+            assert!(!used.waiting && used.ext_irq_lines == 0);
+            assert_eq!((used.atomctl, used.insn_count), (0x28, 7), "the emulator's own count goes on");
+        }
+    }
 }
 
 /// Highest AR index an instruction touches (for the window-overflow check).

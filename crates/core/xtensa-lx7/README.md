@@ -8,9 +8,9 @@ checked: [docs/jit.md](../../../docs/jit.md).
 
 ## Known discrepancies
 
-- A CPU core leaves reset with its FPU enabled (CPENABLE = 1), on the ESP32 and the ESP32-S3:
-  inferred from esp-hal firmware, which uses FPU registers in every interrupt without enabling it,
-  and Arduino firmware that does in global constructors; both run on the chip.
+- After a reset a core's FPU is enabled (CPENABLE = 1, inferred from firmware that runs on the
+  chips: `reset_core` in the SoC crates) and its other registers are as at power-on. Silicon is
+  known to clear CCOUNT (ESP32, S3) and THREADPTR (S3); for the rest it is a guess (`Cpu::reset`).
 - ESP32-S3 PIE, where the TRM is silent: the butterflies' sums are cut to 16 bits before a product
   or shift, a `.qup` form shifts the registers from before its load, a fused store stores its
   register from before the result (as Espressif's emulator does, which its release notes say
