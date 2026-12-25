@@ -25,9 +25,9 @@ code here.
   lists no pads for them, so firmware that routes one to a wrong pad still shows right colours.
 - Echo references (`Board::with_audio_reference`): the wired codec input hears the first output of
   the codec on the speaker line (before any amplifier after it), frame for frame, through the
-  input's gain; the boards' dividers are one guessed level, filters and any delay not modelled. Boards without a
-  published schematic are wired as their xiaozhi configuration reads the reference (unverified, said
-  in their READMEs).
+  board's resistors and the input's gain; filters and any delay are not modelled. Boards without a
+  published schematic are wired as their xiaozhi configuration reads the reference, through the usual
+  divider or, where it reads it at 0 dB, directly (unverified, said in their READMEs).
 - The page's microphone is the sound the board's microphones hear, full scale 94 dB SPL; each adds
   its own noise ([audio/air.rs](../chips/src/audio/air.rs)).
 - What a part makes of the I2S clocks on its pins is partly guessed: `audio_clock` lists how.

@@ -124,7 +124,7 @@ Lines (asserted when the source is high, or a rail is on, unless marked):
 Guesses marked in the data:
 
 - the address (SA0 low) is not in the board code
-- the echo reference: the schematic is on oshwhub only, not read
+- the echo reference, with no resistors as xiaozhi reads it at 0 dB: the schematic is on oshwhub only, not read
 
 ## Correctness
 

@@ -83,7 +83,7 @@ Pins with more than one use, by the class of `scripts/pinshare.py` that explains
 Guesses marked in the data:
 
 - the amplifier is not named
-- the speaker is on the first output pair; which input carries the codec's output is not published (the right one is wired)
+- the echo reference's wire has no resistors, as xiaozhi reads it at 0 dB of gain; the speaker is on the first output pair; which input carries the codec's output is not published (the right one is wired)
 
 ## Correctness
 

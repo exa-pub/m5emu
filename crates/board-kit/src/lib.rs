@@ -673,11 +673,13 @@ impl Board {
     /// The board wires analog `inputs` of the part on I2S data input `in_pin` (bit n = its input
     /// n + 1: `chips::audio::es7210::MIC3`, or 1 left and 2 right of a stereo codec) to the
     /// output of the codec on I2S data output `out_pin` (an echo reference). They hear what that
-    /// codec drives, frame for frame, before any amplifier after it: its first output. Add the
-    /// parts on both lines first.
-    pub fn with_audio_reference(mut self, in_pin: u8, out_pin: u8, inputs: u8) -> Self {
+    /// codec drives, frame for frame, before any amplifier after it: its first output, through
+    /// `resistors` (`chips::audio::Line`: ohms in series, ohms across the input). Add the parts on
+    /// both lines first.
+    pub fn with_audio_reference(mut self, in_pin: u8, out_pin: u8, inputs: u8, (series, shunt): (f32, f32)) -> Self {
+        let dbv = self.audio_out.iter().find(|p| p.pin == out_pin).expect("with_audio_reference: no part on that output yet").chip.lock().unwrap().line_out_dbv();
         let port = self.audio_in.iter().find(|p| p.pin == in_pin).expect("with_audio_reference: no part on that input yet");
-        port.chip.lock().unwrap().set_reference_inputs(inputs);
+        port.chip.lock().unwrap().set_reference_inputs(inputs, chips::audio::Line { dbv, series, shunt });
         self.add_reference(in_pin, out_pin);
         self
     }
@@ -1670,9 +1672,10 @@ look = { width = 10.0, height = 10.0, corner = 1.0, color = "#000", screen = [0.
         use esp_periph::i2c::I2cDevice;
         let family: &'static Family = Box::leak(Box::new(Family::parse(TOML).unwrap()));
         let adc = shared(Es7210::new());
-        {   // 16-bit TDM, the four ADCs powered at one gain (esp_codec_dev's es7210 open and enable)
+        {   // 16-bit TDM, the four ADCs powered (esp_codec_dev's es7210 open and enable), MIC3 at the
+            // 6 dB that make up for 1 V rms into an ADC of 2 V
             let mut c = adc.lock().unwrap();
-            for (r, v) in [(0x00, 0xff), (0x12, 0x02), (0x11, 0x60), (0x43, 0x1a), (0x44, 0x1a), (0x45, 0x1a), (0x46, 0x1a),
+            for (r, v) in [(0x00, 0xff), (0x12, 0x02), (0x11, 0x60), (0x43, 0x1a), (0x44, 0x1a), (0x45, 0x12), (0x46, 0x1a),
                            (0x47, 0x08), (0x48, 0x08), (0x49, 0x08), (0x4a, 0x08), (0x4b, 0x0f), (0x4c, 0x0f), (0x00, 0x41)] {
                 c.start(false); c.write(r); c.write(v); c.stop();
             }
@@ -1681,7 +1684,7 @@ look = { width = 10.0, height = 10.0, corner = 1.0, color = "#000", screen = [0.
         let dac = shared(Fixed(live([Src::Left, Src::Zero]), chips::audio::Path::OFF));
         let pa = shared(chips::audio::ns4150b::Ns4150b::new());
         let mut b = Board::new(&family.devices[0], AlwaysOn).with_audio_in(10, &adc).with_audio_chip_out_then(11, &dac, &pa)
-            .with_audio_reference(10, 11, MIC3).ready();
+            .with_audio_reference(10, 11, MIC3, (0.0, f32::INFINITY)).ready();
         assert_eq!(b.audio_references(), [(10, 11, MIC3)]);
         let mut played = [1000i16, 0, -2000, 0];
         b.i2s_output(11, 16_000, 2, &mut played);
@@ -1696,13 +1699,13 @@ look = { width = 10.0, height = 10.0, corner = 1.0, color = "#000", screen = [0.
         // the CoreS3's pattern: the AW88298's speaker output into the ES7210's MIC3
         let family: &'static Family = Box::leak(Box::new(Family::parse(TOML).unwrap()));
         let amp = shared(Fixed(live([Src::Right, Src::Zero]), chips::audio::Path::OFF));
-        let codec = shared(Fixed(chips::audio::Path::OFF, chips::audio::Path { gain_db: [30.0; 2], ..live([Src::Left, Src::Right]) }));
+        let codec = shared(Fixed(chips::audio::Path::OFF, live([Src::Left, Src::Right])));
         let mut b = Board::new(&family.devices[0], AlwaysOn).with_audio_chip_in(10, &codec).with_audio_chip_out(11, &amp)
-            .with_audio_reference(10, 11, 2).ready();
+            .with_audio_reference(10, 11, 2, (0.0, f32::INFINITY)).ready();
         let mut played = [5, 700, 5, -700];
         b.i2s_output(11, 16_000, 2, &mut played);
         let heard = b.i2s_input(10, 16_000, 2, 2).unwrap();
-        assert_eq!([heard[1], heard[3]], [700, -700], "the right input of a stereo codec, at 30 dB");
+        assert_eq!([heard[1], heard[3]], [700, -700], "the right input of a stereo codec");
     }
 
     #[test]

@@ -35,10 +35,30 @@ pub const ANALOG_MIC_SNR_DB: f32 = 65.0;
 pub const DIGITAL_MIC_DBFS: f32 = -26.0;
 pub const DIGITAL_MIC_SNR_DB: f32 = 61.0;
 
-/// The level at which a board's divider brings its speaker's signal to a codec's reference input:
-/// full scale out reaches full scale in at the 30 dB of gain the drivers program (**guess**: the
-/// dividers are not modelled).
-pub const WIRED_REFERENCE_DB: f32 = -30.0;
+/// The wire of an echo reference: what an output drives at digital full scale and the board's
+/// resistors between it and an ADC's input, both legs of a differential pair together.
+#[derive(Clone, Copy, Debug, PartialEq, emu_snap::Snap)]
+pub struct Line {
+    /// the output's full scale, dBV
+    pub dbv: f32,
+    /// ohms in series with the input
+    pub series: f32,
+    /// ohms across the input (infinite: none)
+    pub shunt: f32,
+}
+
+impl Line {
+    /// The network most boards copy from Espressif's: 2.2k, 10k and 20k in each leg, then 4.3k across
+    /// (R133 to R145 of [ESP32-S3-Korvo-2](https://dl.espressif.com/dl/schematics/SCH_ESP32-S3-KORVO-2_V3_0_20210918.pdf),
+    /// sheet 3, "AEC"). Its capacitors, a band-pass around speech, are left out.
+    pub const DIVIDER: (f32, f32) = (64_400.0, 4_300.0);
+    /// The factor from a sample played to a sample at the input of an ADC at 0 dB, whose full
+    /// scale is `full_scale_dbv` and whose input resistance is `ohms`.
+    pub fn factor(&self, full_scale_dbv: f32, ohms: f32) -> f32 {
+        let across = 1.0 / (1.0 / ohms + 1.0 / self.shunt);
+        10f32.powf((self.dbv - full_scale_dbv) / 20.0) * across / (across + self.series)
+    }
+}
 
 /// What stands between the sound and the input of a part's capture path.
 #[derive(Clone, Copy, Debug, PartialEq)]

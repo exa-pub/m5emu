@@ -263,6 +263,11 @@ pub struct PartSpec {
     /// an echo reference: the inputs of this part (1-based) wired to the output of part `echo_of`
     #[serde(default, skip_serializing_if = "Option::is_none")] pub echo_of: Option<String>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")] pub echo_inputs: Vec<u8>,
+    /// the resistors between that output and each of these inputs, in ohms, both legs of a
+    /// differential pair together: in series, and across the input. Default: the divider most
+    /// boards copy from Espressif's (`chips::audio::Line::DIVIDER`); a direct wire is `echo_series = 0`
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub echo_series: Option<u32>,
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub echo_shunt: Option<u32>,
     /// a display's panel spec by name (`chips::display::spec_named`); default: the first of the
     /// device's `panels`
     #[serde(default, skip_serializing_if = "Option::is_none")] pub panel: Option<String>,

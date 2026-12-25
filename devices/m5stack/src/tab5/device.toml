@@ -43,7 +43,7 @@ part = [
   { id = "codec", chip = "es8388", variant = "out1", bus = "i2c", address = 0x10, i2s = "i2s", dout = 26 },
   # echo reference: the ES8388's HPOUT_L through R41 (0 Ω) into AEC_P, C83, the ES7210's MIC3P
   # (Tab5_Schematics_PDF sheet 4); the model takes the codec's first output for it
-  { id = "adc", chip = "es7210", bus = "i2c", address = 0x40, i2s = "i2s", din = 28, echo_of = "codec", echo_inputs = [3] },
+  { id = "adc", chip = "es7210", bus = "i2c", address = 0x40, i2s = "i2s", din = 28, echo_of = "codec", echo_inputs = [3], echo_series = 0 },
   # SPK_EN, the expander's P1, with R45 to ground (U6, U15)
   { id = "amp", chip = "ns4150b", after = "codec", enable = { from = "io1.p1", pull = "down" } },
   { id = "imu", chip = "bmi270", bus = "i2c", address = 0x68 },

@@ -38,7 +38,9 @@ merged and how lines are read; [wiring-board.md](wiring-board.md) lists the boar
   plays: an I2S data output, a PDM one, whose PCM an analog amplifier after its filter hears, or
   the `speaker` pin), `after` (an analog stage after another part: its `supply`, `reset` and `enable`
   silence what comes out of it, never the part before it), `echo_of` with `echo_inputs` (the inputs,
-  from 1, that hear that part's output); for a display `panel` (a spec name, default the first of
+  from 1, that hear that part's output) and the board's resistors in ohms, both legs of a pair
+  together: `echo_series` (0: a direct wire) and `echo_shunt` across the input (default: the divider
+  most boards copy from Espressif's); for a display `panel` (a spec name, default the first of
   the device's `panels`) or `glass` (`base`, `name`, `width`, `height`, `x`, `y`, `mem_width`,
   `mem_height` and mounting flags); for a touch panel `size` (default the look's `touch`) and
   `mount`; `megabytes` of a card (0: empty socket); `channel` (`left`, `right`) of an I2S
