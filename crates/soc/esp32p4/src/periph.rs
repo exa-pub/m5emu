@@ -602,7 +602,7 @@ impl Peripherals {
             efuse: efuse(mac, rev.0, rev.1),
             flash0: SpiMemC5(SpiMem::new(false)), flash1: SpiMemC5(SpiMem::new(true)),
             psram0: SpiMemC5(SpiMem::new(false)), psram1: SpiMemC5(SpiMem { psram_mr: esp_periph::spi_mem::MR_HEX, ..SpiMem::new(true) }),
-            spi2: GpSpi::new(), rmt: P4Rmt(esp_periph::Rmt::new(CPU_HZ)), aes: Aes::new(), sha: Sha::new(), rsa: Rsa::new(), ecc: esp_periph::ecc::Ecc::new(esp_periph::ecc::ECC_P4), intmtx: IntMatrix::new(), hp_sys: HpSys::new(), clkrst: ClkRst::new(), ledc: Self::ledc(), mcpwm: [Self::mcpwm(0), Self::mcpwm(1)], lp: LpAon::new(), pmu: esp_periph::pmu::Pmu::new(esp_periph::pmu::PMU_P4), pau: esp_periph::regdma::Pau::new(esp_periph::regdma::PAU_P4), pmu_events: 0, rng: Rng::new(), ana_mst: esp32c6::periph::AnaMst::new(), tsens: Default::default(), sdmmc: esp_periph::sdmmc::Sdmmc::new(), dsi: crate::dsi::Dsi::new(), gdma: crate::dsi::DwGdma::new(CPU_HZ), dma2d: crate::dma2d::Dma2d::new(rev.0 >= 3), ppa: Default::default(), csi: Default::default(), isp: Default::default(), adc: Adc::default(), lp_adc: LpAdc::default(), usb2: esp_periph::Dwc2::new(),
+            spi2: GpSpi::new(), rmt: P4Rmt(esp_periph::Rmt::new(CPU_HZ)), aes: Aes::new(), sha: Sha::new(), rsa: Rsa::new(), ecc: esp_periph::ecc::Ecc::new(if rev.0 >= 3 { esp_periph::ecc::ECC_C5 } else { esp_periph::ecc::ECC_P4 }), intmtx: IntMatrix::new(), hp_sys: HpSys::new(), clkrst: ClkRst::new(), ledc: Self::ledc(), mcpwm: [Self::mcpwm(0), Self::mcpwm(1)], lp: LpAon::new(), pmu: esp_periph::pmu::Pmu::new(esp_periph::pmu::PMU_P4), pau: esp_periph::regdma::Pau::new(esp_periph::regdma::PAU_P4), pmu_events: 0, rng: Rng::new(), ana_mst: esp32c6::periph::AnaMst::new(), tsens: Default::default(), sdmmc: esp_periph::sdmmc::Sdmmc::new(), dsi: crate::dsi::Dsi::new(), gdma: crate::dsi::DwGdma::new(CPU_HZ), dma2d: crate::dma2d::Dma2d::new(rev.0 >= 3), ppa: Default::default(), csi: Default::default(), isp: Default::default(), adc: Adc::default(), lp_adc: LpAdc::default(), usb2: esp_periph::Dwc2::new(),
             clic: [Clic::new(3), Clic::new(3)], clint: Default::default(), cache: Cache::new(), tcp: RegRam::new(),
             misc: Misc::new(), spi_exec: false, clock: Self::new_clock(), last_status: [0; 5],
         }
@@ -786,6 +786,15 @@ impl Peripherals {
         if addr == 0x500E_60C4 {
             for n in 0..2 { if v & (1 << (24 + n)) != 0 { self.mcpwm[n] = Self::mcpwm(n); } }
         }
+        // HP_RST_EN2 resets the crypto blocks, whose keys and operands go with it: CRYPTO 14 (all),
+        // AES 16, SHA 18, RSA 21, ECC 22 (`HP_SYS_CLKRST_REG_RST_EN_*`)
+        if addr == 0x500E_60C8 {
+            let reset = |bit: u32| v & (1 << 14 | 1 << bit) != 0;
+            if reset(16) { self.aes = Aes::new(); }
+            if reset(18) { self.sha = Sha::new(); }
+            if reset(21) { self.rsa = Rsa::new(); }
+            if reset(22) { self.ecc.reset(); }
+        }
         if addr == 0x500E_6094 || addr == 0x500E_60C4 { self.mcpwm_clocks(); }
         if addr == 0x500E_6094 || addr == 0x500E_6098 { self.timer_group_clocks(); }
         // HP_SYS_CLKRST_PERI_CLK_CTRL110..112 (0x68..0x70): UART0's and UART1's source and divider
@@ -909,6 +918,29 @@ mod tests {
         lp.write(0x1014, 1 << 13);
         assert_eq!((lp.sw_reset, lp.reset_cause), (true, RST_SW_CPU));
         assert_eq!(lp.read(0x1014) & 1 << 13, 0, "the bit is a strobe");
+    }
+    /// A point on P-192, checked with WORK_MODE 2 where each revision has it, its coordinates in
+    /// the operand memories after K.
+    #[test]
+    fn the_ecc_registers_are_those_of_the_revision() {
+        let (x, y) = ([0x82ff_1012, 0xf4ff_0afd, 0x43a1_8800, 0x7cbf_20eb, 0xb030_90f6, 0x188d_a80e], [0x1e79_4811, 0x73f9_77a1, 0x6b24_cdd5, 0x6310_11ed, 0xffc8_da78, 0x0719_2b95]);
+        for (rev, stride, mode) in [((1, 0), 0x20, 2 << 4), ((3, 0), 0x30, 2 << 5)] {
+            let mut p = Peripherals::new([0; 6], rev);
+            for (n, v) in [x, y].iter().enumerate() { for (k, &w) in v.iter().enumerate() { p.ecc.write(0x100 + (n as u32 + 1) * stride + 4 * k as u32, w); } }
+            p.ecc.write(0x1c, mode | 1);
+            assert_eq!(p.ecc.read(0x1c) >> 29 & 1, 1, "revision {rev:?}");
+        }
+    }
+    /// esp-hal ends an AES-GCM operation with a reset of the block and expects no key in it.
+    #[test]
+    fn a_reset_of_the_aes_block_clears_its_key() {
+        let mut p = Peripherals::new([0; 6], (3, 0));
+        let key = |p: &mut Peripherals| esp_periph::Device::read(&mut p.aes, 0);
+        esp_periph::Device::write(&mut p.aes, 0, 0xa55a_5aa5);
+        p.write32(0x500e_60c8, 1 << 18);
+        assert_eq!(key(&mut p), 0xa55a_5aa5);
+        p.write32(0x500e_60c8, 1 << 16);
+        assert_eq!(key(&mut p), 0);
     }
     /// `adc_oneshot_read` on ADC2 channel 3 (GPIO 52): EN_PAD and START in MEAS2_CTRL2, then DONE
     /// and DATA; a host-set raw code comes back as it is, START low drops DONE.
