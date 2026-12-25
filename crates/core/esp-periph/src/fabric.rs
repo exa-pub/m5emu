@@ -213,7 +213,7 @@ impl Fabric {
             let mut every = self.pad_needs(pin, gpio, parts);
             // through a passed signal the pad may be looked at on another pad
             for &(other, signal, _) in &self.passed {
-                if gpio.input_route(signal as u32).is_some_and(|(p, _)| p == pin) { every = least(every, self.pad_needs(other, gpio, parts)); }
+                if gpio.input_route(signal as u32).is_some_and(|(p, _)| p < MAX_PINS as u8 && gpio.wired(pin) & 1 << p != 0) { every = least(every, self.pad_needs(other, gpio, parts)); }
             }
             let Some(every) = every else { continue };
             match need.iter_mut().find(|n| (n.0, n.1) == (s, out)) { Some(n) => n.2 = n.2.min(every), None => need.push((s, out, every)) }
@@ -223,8 +223,9 @@ impl Fabric {
         self.followed = need.iter().map(|n| (n.0, n.1)).collect();
     }
     fn pad_needs(&self, pin: u8, gpio: &Gpio, parts: &[Part]) -> Option<u32> {
-        let interrupt = (gpio.int_ena_pins & 1 << pin != 0).then_some(1);
-        self.listeners.iter().filter(|l| l.0 == pin).fold(interrupt, |every, (_, l)| least(every, parts[l.sink as usize].device.needs(l.input as u32)))
+        let pads = gpio.wired(pin);
+        let interrupt = (gpio.int_ena_pins & pads != 0).then_some(1);
+        self.listeners.iter().filter(|l| l.0 < MAX_PINS as u8 && pads & 1 << l.0 != 0).fold(interrupt, |every, (_, l)| least(every, parts[l.sink as usize].device.needs(l.input as u32)))
     }
 
     /// Show listener `i` a level of its input, if it is another than before.

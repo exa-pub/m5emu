@@ -23,6 +23,8 @@ pub struct Gpio {
     /// pins a resistor on the board pulls up (an I2C bus's lines) or down: their level while
     /// nothing drives them, whatever weak pull the pad has
     board_pull_up: u64, board_pull_down: u64,
+    /// pads wires on the board connect, a mask for each wire: they have one level
+    wires: Vec<u64>,
     /// pins whose output is open drain (PAD_DRIVER): driven high, they are released
     open_drain: u64,
     external_mask: u64, external_levels: u64,
@@ -66,7 +68,7 @@ impl PadDrive {
 impl Gpio {
     pub fn new() -> Self { Self::with_pins(49) }
     /// A matrix of `pins` pads (at most `MAX_PINS`).
-    pub fn with_pins(pins: u8) -> Self { let pins = pins.min(MAX_PINS as u8); Gpio { pins, out: 0, enable: 0, input: Self::mask_of(pins), status: 0, pin: [0; MAX_PINS], func_in_sel: [0x3c; 256], func_out_sel: [0x100; MAX_PINS], ram: RegRam::new(), changes: Vec::new(), strap: 0x0f, input_changes: Vec::new(), pull_up: 0, pull_down: 0, board_pull_up: 0, board_pull_down: 0, open_drain: 0, external_mask: 0, external_levels: 0, int_ena_pins: 0, irq_ena: [0; 4], irq_low: 0, irq_high: 0, recorded: 0, input_select: 0x80, output_mask: 0x1ff, constant_one: 0x38, signal_pads: 0, signal_levels: 0, quiet: (u32::MAX, 0), quiet_pads: 0, input_enable: u64::MAX, rtc_pads: 0, rtc: PadDrive::default(), held_pads: 0, held: PadDrive::default() } }
+    pub fn with_pins(pins: u8) -> Self { let pins = pins.min(MAX_PINS as u8); Gpio { pins, out: 0, enable: 0, input: Self::mask_of(pins), status: 0, pin: [0; MAX_PINS], func_in_sel: [0x3c; 256], func_out_sel: [0x100; MAX_PINS], ram: RegRam::new(), changes: Vec::new(), strap: 0x0f, input_changes: Vec::new(), pull_up: 0, pull_down: 0, board_pull_up: 0, board_pull_down: 0, wires: Vec::new(), open_drain: 0, external_mask: 0, external_levels: 0, int_ena_pins: 0, irq_ena: [0; 4], irq_low: 0, irq_high: 0, recorded: 0, input_select: 0x80, output_mask: 0x1ff, constant_one: 0x38, signal_pads: 0, signal_levels: 0, quiet: (u32::MAX, 0), quiet_pads: 0, input_enable: u64::MAX, rtc_pads: 0, rtc: PadDrive::default(), held_pads: 0, held: PadDrive::default() } }
     /// The output signals `first..=last` leave their pad alone although GPIO_ENABLE is set: with
     /// OEN_SEL 0 the enable is the peripheral's, and these only drive in a mode whose levels no
     /// model puts on the pads. Used for SPI2's IO4 to IO7: 106 to 109 on the ESP32-S3, 58 to 61 on
@@ -182,10 +184,21 @@ impl Gpio {
         self.board_pull_down = down;
         self.resolve(changed)
     }
+    /// The wires of the board between pads, each as the mask of the pads it connects; returns
+    /// whether a level changed.
+    pub fn set_board_wires(&mut self, wires: Vec<u64>) -> bool {
+        if wires == self.wires { return false; }
+        let pads = wires.iter().chain(&self.wires).fold(0, |m, w| m | w);
+        self.wires = wires;
+        self.resolve(pads)
+    }
+    /// The pads that have `pin`'s level: itself and those a wire connects it to.
+    pub fn wired(&self, pin: u8) -> u64 { self.wires.iter().filter(|w| *w & 1 << pin != 0).fold(1 << pin, |m, w| m | w) }
     /// Preserve host drives across a chip reset, without retaining pad configuration or edges.
     pub fn restore_external(&mut self, old: &Self) {
         self.board_pull_up = old.board_pull_up;
         self.board_pull_down = old.board_pull_down;
+        self.wires = old.wires.clone();
         self.external_mask = old.external_mask;
         self.external_levels = old.external_levels;
         self.held_pads = old.held_pads;                      // a hold is in the RTC domain or outlasts the reset
@@ -196,15 +209,26 @@ impl Gpio {
     // INT_TYPE/INT_ENA: IDF v5.5.4 components/soc/esp32s3/register/soc/gpio_reg.h:278-301.
     // C3/C6 use the same fields; see docs/evidence/gpio-input-feedback/README.md.
     fn resolve(&mut self, mask: u64) -> bool {
-        let mask = mask & self.pin_mask();
+        let mut mask = mask & self.pin_mask();
         // Host-driven levels are ideal digital sources; opposing output drivers do not
         // model electrical contention. A floating pad reads HIGH; with both weak pulls on it
         // reads low (ESP-IDF's test `GPIO_io_pull_up/down_function` expects so on every chip); a
         // board's resistor (a few kΩ) wins over the pad's weak pulls (about 45 kΩ).
-        let d = self.drive();
-        let passive = self.board_pull_up | (!self.board_pull_down & !d.down);
+        let mut d = self.drive();
+        let (mut external, mut outside) = (self.external_mask, self.external_levels);
+        let (mut up, mut down) = (self.board_pull_up, self.board_pull_down);
+        for &w in &self.wires {
+            if mask & w == 0 { continue; }
+            mask |= w;
+            // of two that drive a wire against each other the low one wins (a guess)
+            let spread = |on: &mut u64, high: &mut u64| if *on & w != 0 { *high = if *on & w & !*high == 0 { *high | w } else { *high & !w }; *on |= w; };
+            spread(&mut external, &mut outside);
+            spread(&mut d.driving, &mut d.out);
+            for pull in [&mut up, &mut down, &mut d.down] { if *pull & w != 0 { *pull |= w; } }
+        }
+        let passive = up | (!down & !d.down);
         let driven = (d.out & d.driving) | (passive & !d.driving);
-        let levels = ((self.external_levels & self.external_mask) | (driven & !self.external_mask)) & d.input;
+        let levels = ((outside & external) | (driven & !external)) & d.input;
         let mut changed = (self.input ^ levels) & mask;
         self.input = (self.input & !mask) | (levels & mask);
         let input_changed = changed != 0;
@@ -277,9 +301,16 @@ impl Gpio {
         Some((pin, sel & invert != 0))
     }
     /// Whether input signal `input` comes, not inverted, from a pad that output signal `output`
-    /// drives: a peripheral looped back to itself or to another.
+    /// drives, or from one a wire connects to it: a peripheral looped back to itself or to another.
     pub fn loops(&self, input: u32, output: u32) -> bool {
-        self.input_route(input).is_some_and(|(pin, invert)| !invert && pin < self.pins && self.func_out_sel[pin as usize] & (self.output_mask * 2 + 1) == output)
+        let Some((pin, invert)) = self.input_route(input).filter(|r| r.0 < self.pins) else { return false };
+        let output = output | if invert { self.output_mask + 1 } else { 0 };
+        let mut pads = self.wired(pin);
+        while pads != 0 {
+            if self.func_out_sel[pads.trailing_zeros() as usize] & (self.output_mask * 2 + 1) == output { return true; }
+            pads &= pads - 1;
+        }
+        false
     }
     /// The level of peripheral input signal `sig` as the GPIO matrix routes it; `None` as in
     /// `input_route`.

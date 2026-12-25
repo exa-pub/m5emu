@@ -280,6 +280,8 @@ pub struct Board {
     pub encoders: Vec<EncoderPort>,
     /// resistors on the board that pull a pin up (`true`) or down, besides the I2C buses'
     pub pulls: Vec<(u8, bool)>,
+    /// wires between SoC pins (`BoardModel::board_wires`)
+    wires: Vec<u64>,
     pub speaker_pin: Option<u8>,
     /// what listens on the SoC's I2S data inputs and what plays its outputs
     pub audio_in: Vec<AudioPort<dyn AudioIn>>,
@@ -430,7 +432,7 @@ impl Board {
     pub fn new(info: &'static DeviceInfo, wiring: impl Wiring + 'static) -> Self { Self::with_wiring(info, Box::new(wiring)) }
     /// `new` with the wiring boxed.
     pub fn with_wiring(info: &'static DeviceInfo, wiring: Box<dyn Wiring>) -> Self {
-        Board { info, i2c: Vec::new(), spi: Vec::new(), pmic: None, rtc: None, imu: None, env: None, light: None, mag: None, touch: None, display_chip: None, keys: Vec::new(), ladder_keys: Vec::new(), ladders: Vec::new(), battery_pads: Vec::new(), touch_keys: Vec::new(), strips: Vec::new(), led_chips: Vec::new(), encoders: Vec::new(), pulls: Vec::new(), speaker_pin: None, audio_in: Vec::new(), audio_out: Vec::new(), references: Vec::new(), chip_sides: Vec::new(), air: Air::default(), i2s_pins: None, camera: None, expander_lines: Vec::new(), i2c_controllers: 2,
+        Board { info, i2c: Vec::new(), spi: Vec::new(), pmic: None, rtc: None, imu: None, env: None, light: None, mag: None, touch: None, display_chip: None, keys: Vec::new(), ladder_keys: Vec::new(), ladders: Vec::new(), battery_pads: Vec::new(), touch_keys: Vec::new(), strips: Vec::new(), led_chips: Vec::new(), encoders: Vec::new(), pulls: Vec::new(), wires: Vec::new(), speaker_pin: None, audio_in: Vec::new(), audio_out: Vec::new(), references: Vec::new(), chip_sides: Vec::new(), air: Air::default(), i2s_pins: None, camera: None, expander_lines: Vec::new(), i2c_controllers: 2,
                 wiring, lines: Lines::default(), rails: Rails::default(), edges: Vec::new(), released: Vec::new(), extra_inputs: Vec::new(), analog: Vec::new(),
                 cycle: 0, cycles_per_second: UNTOLD_CYCLES_PER_SECOND, state_version: 0, gpio_events: 0, spi_transfers: 0, watched: u64::MAX, advanced_ns: 0, next_step: 0, ext_levels: Vec::new(), display_turns: 0, coprocessor: None,
                 sd_host: Vec::new(), card_power: Arc::new(std::sync::atomic::AtomicBool::new(true)), uarts: Vec::new(), uart_powered: true, usb: None, hub75: None, cold: Vec::new(), part_types: Vec::new() }
@@ -544,6 +546,8 @@ impl Board {
     /// A resistor on the board that pulls `pin` up (`high`) or down: its level while nothing
     /// drives it, whatever pull the pad has.
     pub fn with_pull(mut self, pin: u8, high: bool) -> Self { self.pulls.push((pin, high)); self }
+    /// A wire between SoC pins: they have one level, whichever drives it.
+    pub fn with_wire(mut self, pins: &[u8]) -> Self { self.wires.push(pins.iter().fold(0, |m, p| m | 1 << p)); self }
     /// A rotary encoder `id` (a key of kind `encoder` in the look) on pins `clk` and `dt`.
     pub fn with_encoder(mut self, id: &'static str, clk: u8, dt: u8) -> Self {
         self.encoders.push(EncoderPort { id, clk, dt, levels: (true, true), pending: Default::default(), next_ns: 0 }); self
@@ -1106,6 +1110,7 @@ impl BoardModel for Board {
     fn camera_preview(&self, w: u32, h: u32) -> Option<Vec<u8>> { self.camera.as_ref().map(|c| c.preview(w, h)) }
     fn camera_dvp(&self) -> Option<esp_soc::board::DvpPins> { self.camera.as_ref()?.dvp }
     fn encoder(&self) -> Option<(u8, u8)> { self.encoders.first().map(|e| (e.clk, e.dt)) }
+    fn board_wires(&self) -> Vec<u64> { self.wires.clone() }
     /// An I2C bus's lines have their pull-up resistors on the board, and so have the contacts to
     /// ground (keys, encoders: a guess where no schematic says, as firmware that sets no pull of
     /// its own needs one); `with_pull` adds others, and says what a pin has where it differs.

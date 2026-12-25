@@ -400,6 +400,9 @@ def wiring_rows(w):
     for i in w.get("input", []):
         if i["to"].startswith("gpio"):
             put(int(i["to"][4:]), f"driven from {line_text(i['from'])}")
+    for pins in w.get("wire", []):
+        for p in pins:
+            put(p, "wired to " + ", ".join(f"GPIO{q}" for q in pins if q != p))
     for a in w.get("analog", []):
         put(a["pin"], f"analog, {line_text(a['from'])}")
     if "battery" in w:

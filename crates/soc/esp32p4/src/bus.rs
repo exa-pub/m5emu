@@ -204,7 +204,7 @@ impl SocBus {
         // the LP I2C controller reaches the same chips, where its pads are theirs: a third
         // endpoint of each (every chip has its pins, so a controller reaches only its own bus)
         for (bus, address, device) in self.board.i2c_devices() { if bus == 0 { self.periph.lp_i2c.attach(address, device); } }
-        self.irq_dirty |= { let (up, down) = self.board.board_pulls(); self.periph.gpio.set_board_pulls(up, down) };
+        self.irq_dirty |= { let (up, down) = self.board.board_pulls(); self.periph.gpio.set_board_pulls(up, down) | self.periph.gpio.set_board_wires(self.board.board_wires()) };
         for (pin, level) in self.board.input_levels() { self.irq_dirty |= self.periph.gpio.set_input(pin, level); }
     }
 

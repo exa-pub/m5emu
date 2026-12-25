@@ -103,3 +103,35 @@ fn an_open_drain_output_driven_high_is_released() {
     gpio.set_pulls(5, false, true);
     assert!(gpio.level(5), "push-pull high");
 }
+
+/// Two pads with a wire between them have one level: the one that is driven, an open-drain output
+/// that is high leaves it to the pulls of both, and a level of the board reaches both.
+#[test]
+fn a_wire_gives_two_pads_one_level() {
+    let mut gpio = esp_periph::Gpio::new();
+    let (a, b) = (1u32 << 9, 1u32 << 10);
+    gpio.set_pulls(9, false, true);
+    assert!(gpio.level(10), "a floating pad reads high");
+    assert!(gpio.set_board_wires(vec![(a | b) as u64]));
+    assert!(!gpio.level(10), "pad 9's pull-down pulls both");
+    gpio.write(0x08, b);
+    gpio.write(0x24, b);
+    assert!(gpio.level(9) && gpio.level(10));
+    gpio.write(0x74 + 4 * 10, 1 << 2);
+    assert!(!gpio.level(9), "open drain: released");
+    gpio.set_pulls(9, true, false);
+    assert!(gpio.level(9));
+    gpio.write(0x0c, b);
+    assert!(!gpio.level(9) && !gpio.level(10));
+    gpio.set_input(9, true);
+    assert!(gpio.level(10));
+
+    // a peripheral's signal goes round by it, inverted on both pads too
+    gpio.write(0x554 + 4 * 9, 71);
+    gpio.write(0x154 + 4 * 39, 0x80 | 10);
+    assert!(gpio.loops(39, 71));
+    gpio.write(0x154 + 4 * 39, 0x80 | 0x40 | 10);
+    assert!(!gpio.loops(39, 71));
+    gpio.write(0x554 + 4 * 9, 0x200 | 71);
+    assert!(gpio.loops(39, 71));
+}

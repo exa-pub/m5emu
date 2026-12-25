@@ -276,6 +276,7 @@ fn pins<'a>(spec: &'a WiringSpec, f: &mut dyn FnMut(&str, u8) -> Check) -> Check
     for l in &spec.ladder { f("ladder", l.pin)?; }
     for s in &spec.strip { f(&format!("strip {}", s.id), s.pin)?; }
     for p in &spec.pull { f("pull", p.pin)?; }
+    for p in spec.wire.iter().flatten() { f("wire", *p)?; }
     if let Some(b) = &spec.battery { f("battery", b.pin)?; }
     for a in &spec.analog { f("analog", a.pin)?; }
     if let Some(p) = spec.speaker { f("speaker", p)?; }
@@ -298,6 +299,10 @@ pub(super) fn wiring(spec: &WiringSpec, soc: &str, roles: &[Role]) -> Check {
     for (p, r) in spec.part.iter().zip(roles) { part(spec, p, r)?; }
     shared_selects(spec, roles)?;
     for k in &spec.key { key(k)?; }
+    for (i, w) in spec.wire.iter().enumerate() {
+        if w.len() < 2 { return Err(format!("wire {w:?}: from a pin to another")); }
+        if let Some(p) = w.iter().find(|p| w.iter().filter(|q| q == p).count() > 1 || spec.wire[..i].iter().flatten().any(|q| q == *p)) { return Err(format!("wire {w:?}: pin {p} twice")); }
+    }
     for (i, l) in spec.ladder.iter().enumerate() { if spec.ladder[..i].iter().any(|m| m.pin == l.pin) { return Err(format!("ladder: pin {} twice", l.pin)); } }
     for k in &spec.key { if let Some(p) = k.ladder { if !spec.ladder.iter().any(|l| l.pin == p) { return Err(format!("key {}: no `ladder` on pin {p} (there is {:?})", k.id, spec.ladder.iter().map(|l| l.pin).collect::<Vec<_>>())); } } }
     for (i, e) in spec.expander_line.iter().enumerate() { if spec.expander_line[..i].iter().any(|f| f.line == e.line) { return Err(format!("expander_line {} twice", e.line)); } }

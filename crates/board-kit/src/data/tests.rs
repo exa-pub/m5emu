@@ -130,6 +130,8 @@ fn contradictions_in_the_data_are_refused() {
     bad("wiring.bus = [{ id = \"spi\", kind = \"spi\", sclk = 11, mosi = 12 }]\nwiring.part = [{ id = \"sd\", chip = \"sdcard\", bus = \"spi\", cs = 13 }, { id = \"lcd\", chip = \"st7789\", panel = \"ST7789\", bus = \"spi\", cs = 13, dc = 14 }]", "parts sd and lcd: one `cs` on bus spi");
     bad(r#"wiring.key = [{ id = "boot", expander = "io", input = 1 }]"#, "`pin` does not go with `expander`");
     bad(r#"wiring.key = [{ id = "boot", encoder = [3, 4], latch = true }]"#, "exclude each other");
+    bad(r#"wiring.wire = [[9, 10], [10, 11]]"#, "wire [10, 11]: pin 10 twice");
+    bad(r#"wiring.wire = [[9]]"#, "from a pin to another");
     bad(r#"wiring.input = [{ to = "gpio9", from = 3 }, { to = "gpio9", from = 4 }]"#, "input to \"gpio9\" twice");
     // members a part does not follow
     bad(r#"wiring.part = [{ id = "amp", chip = "ns4150b", supply = "gpio3" }]"#, "part amp: `supply`: ns4150b");

@@ -56,6 +56,9 @@ pub struct WiringSpec {
     /// resistors that pull a pin up or down, besides the I2C buses' pull-ups
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub pull: Vec<PullSpec>,
+    /// SoC pins connected to each other: jumpers, a header's loop-back
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub wire: Vec<Vec<u8>>,
     /// a pad that reads the cell's voltage through a divider
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub battery: Option<BatterySpec>,

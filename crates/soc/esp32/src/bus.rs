@@ -173,7 +173,7 @@ impl SocBus {
         for (bus, address, device) in self.board.i2c_devices() {
             if let Some(i2c) = self.periph.i2c.get_mut(bus as usize) { i2c.attach(address, device); }
         }
-        self.irq_dirty |= { let (up, down) = self.board.board_pulls(); self.periph.gpio.g.set_board_pulls(up, down) };
+        self.irq_dirty |= { let (up, down) = self.board.board_pulls(); self.periph.gpio.g.set_board_pulls(up, down) | self.periph.gpio.g.set_board_wires(self.board.board_wires()) };
         for (pin, level) in self.board.input_levels() { self.irq_dirty |= self.periph.gpio.g.set_input(pin, level); }
         self.refresh_tick_budget();
     }
