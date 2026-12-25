@@ -102,6 +102,7 @@ aliases = ["core2", "core2v13", "m5stack-core2"]
 title = "M5Stack Core2 v1.3"
 summary = "AXP192, BMI270, FT6336U, BM8563, ILI9342C, microSD, I2S speaker, PDM microphone"
 components = ["axp192", "bmi270", "ft6336u", "bm8563", "ili9342c", "sdcard", "ns4168"]
+usb = [{ port = "usb", kind = "bridge", chip = "CH9102F" }]
 
 [[device]]
 id = "core2-v1.1"
@@ -109,6 +110,7 @@ aliases = ["core2v11"]
 title = "M5Stack Core2 v1.1"
 summary = "AXP2101 + INA3221, MPU6886, FT6336U, BM8563, ILI9342C, microSD, I2S speaker, PDM microphone"
 components = ["axp2101", "ina3221", "mpu6886", "ft6336u", "bm8563", "ili9342c", "sdcard", "ns4168"]
+usb = [{ port = "usb", kind = "bridge", chip = "CH9102" }]
 look.lamps = [{ source = "led", at = [2.2, 50.0, 1.4, 1.4], color = "#3b82f6" }]
 
 # The AXP2101: BLDO1 = backlight, ALDO4 = LCD and SD supply, DLDO1 = vibration motor, ALDO3 =
@@ -136,4 +138,5 @@ aliases = ["core2v10", "core2-v1"]
 title = "M5Stack Core2 v1.0"
 summary = "AXP192, MPU6886, FT6336U, BM8563, ILI9342C, microSD, I2S speaker, PDM microphone"
 components = ["axp192", "mpu6886", "ft6336u", "bm8563", "ili9342c", "sdcard", "ns4168"]
+usb = [{ port = "usb", kind = "bridge" }] # a CP2104 or a CH9102
 wiring.part = [{ id = "imu", chip = "mpu6886" }]

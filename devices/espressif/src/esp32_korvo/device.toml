@@ -18,6 +18,7 @@ summary = "ESP32-WROVER-E (16 MB flash, 8 MB PSRAM), ES8311 + NS4150, ES7210 wit
 parts = ["speaker", "mic", "leds", "wifi"]
 components = ["es8311", "es7210", "ns4150b", "ap5056", "CP2102N"]
 passive = ["MSM381A3729H9BPC microphone x3", "WS2812C x12"]
+usb = [{ port = "usb", kind = "bridge", chip = "CP2102N" }]
 
 [device.chip]
 soc = "esp32"

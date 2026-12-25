@@ -10,6 +10,7 @@ docs = ["https://docs.espressif.com/projects/esp-dev-kits/en/latest/esp32s3/esp3
 [common]
 parts = ["touch", "speaker", "mic", "wifi"]
 panels = ["GC9503"]
+usb = [{ port = "usb", kind = "serial-jtag" }, { port = "uart", kind = "bridge", chip = "CP2102N" }]
 
 [common.chip]
 soc = "esp32s3"

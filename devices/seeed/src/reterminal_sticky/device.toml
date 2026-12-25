@@ -18,6 +18,7 @@ parts = ["touch", "imu", "env", "rtc", "battery", "sd", "mic", "speaker", "wifi"
 panels = ["SSD1677"]
 components = ["ssd1677", "SSD2677", "gt911", "lsm6ds3tr_c", "sht40", "bq27220", "pcf8563", "sdcard", "BQ25616", "CH343P"]
 passive = ["PDM microphone", "buzzer"]
+usb = [{ port = "usb", kind = "bridge", chip = "CH343P", assumed = true }]
 
 [device.chip]
 soc = "esp32s3"

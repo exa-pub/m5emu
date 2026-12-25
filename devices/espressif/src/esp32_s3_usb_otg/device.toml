@@ -16,6 +16,7 @@ parts = ["power", "sd", "wifi"]
 panels = ["ST7789-240x240"]
 components = ["st7789", "sdcard"]
 passive = ["FSUSB42 (USB switch)", "CP2102N"]
+usb = [{ port = "uart", kind = "bridge", chip = "CP2102N" }]
 
 [device.chip]
 soc = "esp32s3"

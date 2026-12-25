@@ -9,6 +9,7 @@ docs = ["https://docs.espressif.com/projects/esp-dev-kits/en/latest/esp32s31/esp
 [common]
 parts = ["speaker", "mic", "leds"]
 expansion = []
+usb = [{ port = "usb", kind = "bridge", chip = "CP2102N" }]
 
 # ESP32-S31-WROOM-3-N16R16V (the board's user guide): 16 MB flash, 16 MB octal PSRAM.
 [common.chip]
