@@ -17,16 +17,29 @@ impl Drop for Handler {
 }
 
 impl Connection {
-    fn new(web: &WebServer) -> Self {
+    fn new(web: &WebServer) -> Self { Self::with_patience(web, PATIENCE) }
+
+    fn with_patience(web: &WebServer, patience: Duration) -> Self {
         let listener = TcpListener::bind(("127.0.0.1", 0)).unwrap();
         let socket = TcpStream::connect(listener.local_addr().unwrap()).unwrap();
         socket.set_read_timeout(Some(Duration::from_secs(3))).unwrap();
         let shared = web.shared.clone();
         let handler = std::thread::spawn(move || {
             let (stream, _) = listener.accept().unwrap();
-            handle_client(stream, shared);
+            handle_client(stream, shared, patience, Arc::new(Slot(Arc::new(AtomicUsize::new(1)))));
         });
         Self { socket, _handler: Handler(Some(handler)) }
+    }
+
+    /// Whether the handler ends by itself, `poke` called meanwhile; long before `PATIENCE`.
+    fn is_let_go(&mut self, mut poke: impl FnMut(&mut TcpStream)) -> bool {
+        let deadline = Instant::now() + Duration::from_secs(3);
+        while Instant::now() < deadline {
+            if self._handler.0.as_ref().unwrap().is_finished() { return true; }
+            poke(&mut self.socket);
+            std::thread::sleep(Duration::from_millis(2));
+        }
+        false
     }
 
     fn handshake(&mut self, origin: Option<&str>) {
@@ -414,4 +427,132 @@ fn a_client_that_does_not_read_its_picture_does_not_stop_the_machine() {
     let other = web.clone();
     std::thread::spawn(move || { other.set_state("on".into()); let _ = tx.send(()); });
     rx.recv_timeout(Duration::from_secs(2)).expect("the server's lock is held while the client is written to");
+}
+
+/// More than the socket buffers of both ends hold.
+fn long_answer(web: &WebServer) -> usize { web.set_state("x".repeat(32 << 20)); 32 << 20 }
+
+#[test]
+fn a_client_that_never_reads_its_answer_is_let_go() {
+    let web = socket_web();
+    long_answer(&web);
+    let mut c = Connection::with_patience(&web, Duration::from_millis(50));
+    c.socket.write_all(b"GET /api/state HTTP/1.1\r\nHost: localhost\r\n\r\n").unwrap();
+    assert!(c.is_let_go(|_| ()));
+}
+
+#[test]
+fn a_client_that_does_not_send_its_request_is_let_go() {
+    let web = socket_web();
+    let connect = || Connection::with_patience(&web, Duration::from_millis(50));
+    assert!(connect().is_let_go(|_| ()), "nothing sent");
+    let mut c = connect();
+    c.socket.write_all(b"GET / HTTP/1.1\r\nX: ").unwrap();
+    assert!(c.is_let_go(|s| { let _ = s.write_all(b"x"); }), "a head without end, byte by byte");
+    let mut c = connect();
+    c.socket.write_all(b"POST /api/firmware HTTP/1.1\r\nHost: localhost\r\nContent-Length: 10\r\n\r\nabc").unwrap();
+    assert!(c.is_let_go(|_| ()), "a body that stops");
+    assert!(web.poll_incoming_bin().is_empty());
+}
+
+/// The limit is on standing still, not on the whole transfer.
+#[test]
+fn a_slow_client_that_gets_on_is_served() {
+    let web = socket_web();
+    let length = long_answer(&web);
+    let patience = Duration::from_millis(250);
+    let started = Instant::now();
+    let mut c = Connection::with_patience(&web, patience);
+    c.socket.write_all(b"POST /api/firmware HTTP/1.1\r\nHost: localhost\r\nContent-Length: 15\r\n\r\n").unwrap();
+    for _ in 0..15 { std::thread::sleep(Duration::from_millis(20)); c.socket.write_all(b"x").unwrap(); }
+    assert!(c.head().starts_with("HTTP/1.1 200"));
+    assert!(started.elapsed() > patience);
+    let started = Instant::now();
+    let mut c = Connection::with_patience(&web, patience);
+    c.socket.write_all(b"GET /api/state HTTP/1.1\r\nHost: localhost\r\n\r\n").unwrap();
+    assert!(c.head().starts_with("HTTP/1.1 200"));
+    let mut piece = vec![0; length / 16];
+    for _ in 0..16 { std::thread::sleep(Duration::from_millis(20)); c.socket.read_exact(&mut piece).unwrap(); }
+    assert!(started.elapsed() > patience);
+}
+
+/// A WebSocket may be silent, and read as slowly as it likes, for longer than a request may.
+#[test]
+fn a_websocket_outlives_the_limits_of_a_request() {
+    let web = socket_web();
+    let patience = Duration::from_millis(50);
+    let snapshot = vec![0x5a; 16 << 20];
+    web.set_hello(vec![frame(2, &snapshot)]);
+    let mut c = Connection::with_patience(&web, patience);
+    c.handshake(None);
+    assert!(c.head().starts_with("HTTP/1.1 101"));
+    std::thread::sleep(patience * 4);
+    c.expect_frame(2, &snapshot);
+    c.socket.write_all(&masked_frame(9, b"still there")).unwrap();
+    c.expect_frame(10, b"still there");
+}
+
+/// Whether `serve` answers a request; the alternative is its 503, or a reset where the request
+/// reached a connection it had already closed.
+fn is_served(addr: std::net::SocketAddr) -> bool {
+    let mut s = TcpStream::connect(addr).unwrap();
+    s.set_read_timeout(Some(Duration::from_secs(3))).unwrap();
+    let _ = s.write_all(b"GET /api/state HTTP/1.1\r\nHost: localhost\r\n\r\n");
+    let mut line = [0; 12];
+    match s.read_exact(&mut line) {
+        Ok(()) if line == *b"HTTP/1.1 200" => true,
+        Ok(()) => { assert_eq!(line, *b"HTTP/1.1 503"); false }
+        Err(e) => { assert!(matches!(e.kind(), std::io::ErrorKind::ConnectionReset | std::io::ErrorKind::ConnectionAborted), "{e}"); false }
+    }
+}
+
+fn is_served_soon(addr: std::net::SocketAddr) -> bool {
+    let deadline = Instant::now() + Duration::from_secs(3);
+    while Instant::now() < deadline {
+        if is_served(addr) { return true; }
+        std::thread::sleep(Duration::from_millis(2));
+    }
+    false
+}
+
+fn serving(web: &WebServer, most: usize) -> std::net::SocketAddr {
+    let listener = TcpListener::bind(("127.0.0.1", 0)).unwrap();
+    let (addr, shared) = (listener.local_addr().unwrap(), web.shared.clone());
+    std::thread::spawn(move || serve(listener, shared, PATIENCE, most));
+    addr
+}
+
+#[test]
+fn connections_beyond_the_most_are_refused_until_one_ends() {
+    let web = socket_web();
+    let addr = serving(&web, 2);
+    let idle = [TcpStream::connect(addr).unwrap(), TcpStream::connect(addr).unwrap()];
+    // sending nothing, so that no reset overtakes the answer
+    let mut refused = TcpStream::connect(addr).unwrap();
+    refused.set_read_timeout(Some(Duration::from_secs(3))).unwrap();
+    let mut answer = String::new();
+    refused.read_to_string(&mut answer).unwrap();
+    assert!(answer.starts_with("HTTP/1.1 503 ") && answer.ends_with("too many connections"), "{answer}");
+    drop(idle);
+    assert!(is_served_soon(addr));
+}
+
+/// The thread that writes to a WebSocket outlasts the one that reads when the client says goodbye
+/// and leaves what was sent unread: the connection counts until both are gone.
+#[test]
+fn a_websocket_counts_until_its_writer_is_gone() {
+    let web = socket_web();
+    web.set_hello(vec![frame(2, &vec![0x5a; 32 << 20])]);
+    let addr = serving(&web, 1);
+    let mut s = TcpStream::connect(addr).unwrap();
+    s.write_all(b"GET /ws HTTP/1.1\r\nHost: localhost\r\nSec-WebSocket-Key: abc==\r\n\r\n").unwrap();
+    let deadline = Instant::now() + Duration::from_secs(3);
+    let wait = |clients: usize| while web.clients() != clients { assert!(Instant::now() < deadline); std::thread::sleep(Duration::from_millis(1)); };
+    wait(1);
+    s.write_all(&masked_frame(8, b"")).unwrap();
+    wait(0);
+    std::thread::sleep(Duration::from_millis(20));
+    assert!(!is_served(addr));
+    drop(s);
+    assert!(is_served_soon(addr));
 }

@@ -26,6 +26,10 @@ info:
     picture) are taken from the directory the emulator was started with (`--files DIR`) and
     must stay inside it; without that option no path is accepted.
 
+    A request's head has to arrive within 30 seconds, and its body and the answer have to get on
+    at least every 30 seconds, or the connection is closed. At most 64 connections are served at
+    a time, WebSockets included: one more is answered 503.
+
     The page uses a WebSocket on the same port (`ws://host:port/`) for what does not fit
     request and response: console output, display frames, audio, microphone input. That
     protocol is described at the top of `crates/core/esp-soc/src/machine/web.rs`.
