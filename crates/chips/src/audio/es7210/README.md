@@ -16,8 +16,9 @@ Everest Semiconductor four-channel audio ADC, I2C + I2S/TDM. I2C address 0x40-0x
 
 ## Known discrepancies
 
-- On the CoreS3 the microphones come through the chip at the gain firmware programs, taken to be
-  unchanged at 30 dB (the level the reference driver sets). The reset values are guesses.
+- The microphones come through at the gain firmware programs, from the level of
+  [audio/air.rs](../air.rs); an input wired to the speaker, at a guessed level. The reset values are
+  guesses.
 
 ## Correctness
 

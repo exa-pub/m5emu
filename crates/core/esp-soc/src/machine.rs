@@ -434,6 +434,12 @@ impl<S: Soc> Machine<S> {
         Ok(entry)
     }
 
+    /// The run's seed and epoch, for the chip and its board. Called once, before the run starts.
+    pub fn set_world(&mut self, clock: &world::Clock) {
+        self.bus.set_world(clock);
+        self.bus.board().set_world(clock);
+    }
+
     /// Cold boot from the mask ROM reset vector (needs ROM + flash image with bootloader).
     pub fn boot_rom(&mut self) { S::reset_core(&mut self.cores[0], 0); }
 

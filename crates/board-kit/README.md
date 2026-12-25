@@ -23,10 +23,11 @@ code here.
   power model when the page or a script changes it and at start, not as the cell drains.
 - Echo references (`Board::with_audio_reference`): the wired codec input hears the first output of
   the codec on the speaker line (before any amplifier after it), frame for frame, through the
-  input's gain; the boards' dividers, filters and any delay are not modelled. Boards without a
+  input's gain; the boards' dividers are one guessed level, filters and any delay not modelled. Boards without a
   published schematic are wired as their xiaozhi configuration reads the reference (unverified, said
   in their READMEs).
-- The page's microphone is the sound the board's microphones hear.
+- The page's microphone is the sound the board's microphones hear, full scale 94 dB SPL; each adds
+  its own noise ([audio/air.rs](../chips/src/audio/air.rs)).
 - What a part makes of the I2S clocks on its pins is partly guessed: `audio_clock` lists how.
 - Interrupts of motion and light sensors reach no pin: their models drive none.
 

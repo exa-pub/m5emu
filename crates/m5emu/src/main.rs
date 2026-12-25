@@ -134,7 +134,7 @@ script lines (--script): SECONDS COMMAND [ARGS], e.g. `5.0 touch 108 212 1`
   board JSON            a board command as the page sends it: {\"t\":\"key\",\"name\":\"a\",\"down\":true}
   press GPIO [MS], release GPIO, gpio GPIO 0|1   drive a pin; knob cw|ccw [N]   turn the encoder
   adc GPIO VOLTS, adcwave GPIO FILE RATE_HZ      a voltage on an analog pad
-  mic HZ SECONDS [AMPLITUDE]                     a tone for the microphones
+  mic HZ SECONDS [AMPLITUDE]                     a tone for the microphones (amplitude 1: 94 dB SPL)
   micwav FILE.wav [GAIN]                         a recording (16-bit PCM WAV) for the microphones;
                                                  what the speaker plays goes to --speaker-wav FILE
   poke ADDR VALUE                                a word into memory
@@ -611,7 +611,7 @@ fn run_on<C: Chip>(mut o: Options, device: board_kit::Device) -> Result<(), Stri
     m.host.input = journal;
     m.host_log(format!("world: seed {}, epoch {} ({} ms){}", clock.seed, clock.epoch_ms / 1000, clock.epoch_ms,
                        if o.replay.is_some() { ", replaying the host's network" } else if o.record.is_some() { ", recording the host's network" } else { "" }));
-    m.bus.set_world(&clock);
+    m.set_world(&clock);
     // a board without a clock chip says so; nothing to set then
     let _ = board_command(&mut m, format!("{{\"t\":\"rtc\",\"unix\":{}}}", clock.epoch_ms / 1000));
     if (o.record.is_some() || o.replay.is_some()) && (o.wifi.is_none() || !o.internet) { return Err("--record and --replay need the access point and its way to the host's network".into()); }

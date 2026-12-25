@@ -18,7 +18,7 @@
 //! Guesses (listed in the README): the input routing to the MICPGAs (P1_R52-57) is taken as
 //! connected; the PLL, the processing blocks and their coefficient RAM, the AGC, DRC and
 //! beep generator are stored but not modelled; register access auto-increments within a page.
-use super::{AudioChip, Framing, Paged, Path, Port, Src};
+use super::{AudioChip, Framing, Mic, Paged, Path, Port, Src};
 use esp_periph::i2c::I2cDevice;
 
 pub const ADDRESS: u8 = 0x18;
@@ -101,6 +101,8 @@ impl AudioChip for Tlv320aic3204 {
         Path { on, muted: mutes[0] && mutes[1], gain_db: db, route, port: self.port() }
     }
 
+    /// Full-scale input 0.5 V rms at a common mode of 0.9 V (datasheet, p. 9).
+    fn microphone(&self) -> Mic { Mic::on_adc(-6.0) }
     fn set_reset(&mut self, asserted: bool) { if asserted { self.regs.reset(); } }
 }
 

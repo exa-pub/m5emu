@@ -18,7 +18,8 @@
 //!
 //! Guesses (README): the framing; the version answered (2.0.6, an arbitrary value); the XMOS is an
 //! I2S slave (the firmware Seeed ships for a 16 kHz host master).
-use crate::audio::{AudioChip, Path, Port, Src};
+use crate::audio::{AudioChip, Mic, Path, Port, Src};
+use crate::audio::air::ANALOG_MIC_SNR_DB;
 use esp_periph::i2c::I2cDevice;
 use std::collections::HashMap;
 
@@ -65,6 +66,9 @@ impl I2cDevice for Xvf3800 {
 impl AudioChip for Xvf3800 {
     fn playback(&self) -> Path { Path { on: true, muted: false, gain_db: [0.0; 2], route: [Src::Left, Src::Right], port: Port::I2S16 } }
     fn capture(&self) -> Path { Path { on: true, muted: false, gain_db: [0.0; 2], route: [Src::Mix, Src::Mix], port: Port::I2S16 } }
+    /// **Guess**: the chip's gain control brings its microphones to full scale at 94 dB SPL, their
+    /// noise with them; what its noise suppression takes away is not modelled.
+    fn microphone(&self) -> Mic { Mic::digital(0.0, ANALOG_MIC_SNR_DB) }
 }
 
 #[cfg(test)]

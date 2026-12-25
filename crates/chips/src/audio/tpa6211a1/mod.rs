@@ -37,6 +37,6 @@ mod tests {
         let mut a = Tpa6211a1::new();
         assert!(!a.playback().live());
         a.set_shutdown_pin(true);
-        assert_eq!(a.playback().frame((1200, 7), (0, 0)), (1200, 0));
+        assert_eq!(a.playback().frame((1200.0, 7.0), (0, 0)), (1200, 0));
     }
 }

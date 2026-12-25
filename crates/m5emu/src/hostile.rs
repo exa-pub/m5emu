@@ -65,11 +65,9 @@ fn script(r: &mut SplitMix64) -> String {
 fn machine<C: Chip>(device: &str) -> Machine<C> {
     let d = devices::find(device).unwrap();
     let mut m = C::machine([2, 0, 0, 0, 0, 1], &d.info.chip, (d.build)()).unwrap();
-    m.bus_set_world();
+    m.set_world(&world::Clock::new(1, 1_765_200_000_000));
     m
 }
-trait World { fn bus_set_world(&mut self); }
-impl<C: Chip> World for Machine<C> { fn bus_set_world(&mut self) { esp_soc::SocBus::set_world(&mut self.bus, &world::Clock::new(1, 1_765_200_000_000)); } }
 
 /// `f` on the machine of `device`.
 macro_rules! on {

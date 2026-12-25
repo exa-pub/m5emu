@@ -9,12 +9,13 @@
 //! no samples and know no board.
 //!
 //! The board's side is [`AudioIn`] (a part that drives an I2S data input from the sound around
-//! the board, [`Air`]) and [`AudioOut`] (a part that turns the SoC's samples into sound). A part
+//! the board, [`Air`], heard through a microphone, [`Mic`]) and [`AudioOut`] (a part that turns the SoC's samples into sound). A part
 //! with its own model of the board side implements them directly (ES7210, AW88298); any
 //! [`AudioChip`] gets them through [`ChipIn`] and [`ChipOut`], so that what its registers and
 //! pins say — gain, mute, route, power, an amplifier's enable — applies to what the page hears
 //! and plays. Samples are 16-bit PCM whatever the word length on the wire: a 24- or 32-bit slot
 //! carries the same value in its upper bits, which is what the SoC's receiver keeps.
+pub mod air;
 pub mod aw8737a;
 pub mod aw87559;
 pub mod aw88298;
@@ -48,6 +49,8 @@ pub mod tas5805m;
 pub mod tlv320aic3104;
 pub mod tlv320aic3204;
 pub mod tpa6211a1;
+
+pub use air::{Air, Mic, WIRED_REFERENCE_DB};
 
 /// How a serial audio port frames its words.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, emu_snap::Snap)]
@@ -130,12 +133,12 @@ impl Path {
 
     /// One frame through the path: `input` is the (left, right) pair on the path's input side,
     /// `echo` the chip's playback output for `Src::Echo`. Saturates like the converters do.
-    pub fn frame(&self, input: (i16, i16), echo: (i16, i16)) -> (i16, i16) {
+    pub fn frame(&self, input: (f32, f32), echo: (i16, i16)) -> (i16, i16) {
         let pick = |s: Src| -> f32 {
             match s {
-                Src::Left => input.0 as f32,
-                Src::Right => input.1 as f32,
-                Src::Mix => (input.0 as f32 + input.1 as f32) / 2.0,
+                Src::Left => input.0,
+                Src::Right => input.1,
+                Src::Mix => (input.0 + input.1) / 2.0,
                 Src::Zero => 0.0,
                 Src::Echo(0) => echo.0 as f32,
                 Src::Echo(_) => echo.1 as f32,
@@ -156,12 +159,12 @@ impl Path {
     /// part is silent; slots beyond the second pass unchanged.
     pub fn play(&self, channels: u8, samples: &mut [i16]) {
         match channels {
-            1 => for s in samples.iter_mut() { *s = self.frame((*s, *s), (0, 0)).0; },
+            1 => for s in samples.iter_mut() { *s = self.frame((*s as f32, *s as f32), (0, 0)).0; },
             _ => {
                 let ch = channels as usize;
                 for f in samples.chunks_mut(ch) {
                     if f.len() < 2 { continue; }
-                    let (l, r) = self.frame((f[0], f[1]), (0, 0));
+                    let (l, r) = self.frame((f[0] as f32, f[1] as f32), (0, 0));
                     f[0] = l;
                     f[1] = r;
                 }
@@ -172,7 +175,7 @@ impl Path {
     /// (the first two carry the path's channels, further slots are 0), from `input` frames at the
     /// inputs (left microphone, right microphone) and the chip's own playback output `echo` for
     /// `Src::Echo` (zeros when shorter).
-    pub fn capture(&self, input: &[(i16, i16)], echo: &[(i16, i16)], slots: u8) -> Vec<i16> {
+    pub fn capture(&self, input: &[(f32, f32)], echo: &[(i16, i16)], slots: u8) -> Vec<i16> {
         let slots = slots.max(1) as usize;
         let mut out = Vec::with_capacity(input.len() * slots);
         for (i, &x) in input.iter().enumerate() {
@@ -192,6 +195,9 @@ pub trait AudioChip: emu_snap::Snap {
     fn playback(&self) -> Path { Path::OFF }
     /// Microphone or line in, I2S out.
     fn capture(&self) -> Path { Path::OFF }
+    /// What stands before the capture side's inputs where a board wires a microphone: by default
+    /// an analog one at an ADC that takes 1 V rms (AVDD / 3.3), as most of the codecs here do.
+    fn microphone(&self) -> Mic { Mic::on_adc(0.0) }
     /// The chip's reset (or power-down) pin: asserted, the chip returns to its reset state.
     fn set_reset(&mut self, _asserted: bool) {}
 }
@@ -269,43 +275,6 @@ impl Paged {
     pub fn next(&mut self) { self.p.ptr = (self.p.ptr & 0x80) | (self.p.ptr.wrapping_add(1) & 0x7F); }
 }
 
-use std::collections::VecDeque;
-
-/// The sound around the board, as the host's microphone hears it: mono samples at the host's
-/// rate, read back at whatever rate the parts that listen are clocked at.
-#[derive(emu_snap::Snap)]
-pub struct Air {
-    queue: VecDeque<i16>,
-    rate: u32,
-    phase: f64,
-    last: i16,
-}
-impl Default for Air { fn default() -> Self { Air { queue: VecDeque::new(), rate: 16_000, phase: 0.0, last: 0 } } }
-impl Air {
-    /// Sound from the host. About a quarter of a second is kept; older sound is dropped.
-    pub fn feed(&mut self, rate: u32, samples: &[i16]) {
-        if rate != self.rate { self.queue.clear(); self.rate = rate.max(1); }
-        self.queue.extend(samples.iter().copied());
-        let cap = (self.rate / 4).max(1024) as usize;
-        while self.queue.len() > cap { self.queue.pop_front(); }
-    }
-    /// `n` samples at `rate`. While the host sends nothing the sound dies away to silence.
-    pub fn take(&mut self, rate: u32, n: usize) -> Vec<i16> {
-        let step = self.rate as f64 / rate.max(1) as f64;
-        (0..n).map(|_| {
-            // `phase` is how much of the current host sample is left to read
-            while self.phase <= 0.0 {
-                self.phase += 1.0;
-                self.last = match self.queue.pop_front() { Some(s) => s, None => (self.last as i32 * 7 / 8) as i16 };
-            }
-            self.phase -= step;
-            self.last
-        }).collect()
-    }
-    /// Samples waiting.
-    pub fn queued(&self) -> usize { self.queue.len() }
-}
-
 /// A part that drives an I2S data line from what its microphones hear.
 pub trait AudioIn: Send + emu_snap::Snap {
     /// `frames` frames of `slots` interleaved samples at `rate` (the SoC clocks the line), from
@@ -356,8 +325,9 @@ pub fn scaled(sample: i16, gain: f64) -> i16 { (sample as f64 * gain).round().cl
 pub fn db(gain: f64) -> f64 { 10f64.powf(gain / 20.0) }
 
 /// An [`AudioChip`]'s capture path on an I2S data input: the sound around the board reaches its
-/// inputs (both microphone inputs hear the same mono sound, unless the board wires one to the
-/// speaker path: `set_reference_inputs`, bit 0 left, bit 1 right), and the frames its registers
+/// inputs (both microphones hear the same mono sound, each with its own noise, unless the board
+/// wires an input to the speaker path: `set_reference_inputs`, bit 0 left, bit 1 right), and the
+/// frames its registers
 /// make of it go to the SoC. The chip's internal loopback (`Src::Echo`) carries the reference
 /// the board passes, which for a chip that also plays is its own DAC output; without one it is
 /// silent.
@@ -367,12 +337,15 @@ impl<T: AudioChip + Send> ChipIn<T> {
     pub fn new(chip: std::sync::Arc<std::sync::Mutex<T>>) -> Self { ChipIn(chip, true, 0) }
     fn convert(&mut self, air: &mut Air, rate: u32, slots: u8, frames: usize, reference: &[i16]) -> Option<Vec<i16>> {
         if !self.1 { return None; }
-        let path = self.0.lock().unwrap().capture();
+        let (path, ear) = { let chip = self.0.lock().unwrap(); (chip.capture(), chip.microphone().ear()) };
         // a powered-down capture side does not drive its data line
         if !path.on { return None; }
         let r = |i: usize| reference.get(i).copied().unwrap_or(0);
-        let wired = |ch: u8, i: usize, s: i16| if self.2 & (1 << ch) != 0 { r(i) } else { s };
-        let input: Vec<(i16, i16)> = air.take(rate, frames).into_iter().enumerate().map(|(i, s)| (wired(0, i, s), wired(1, i, s))).collect();
+        let divider = db(WIRED_REFERENCE_DB as f64) as f32;
+        let mask = self.2;
+        let sound = air.take(rate, frames);
+        let mut input = |ch: u8, i: usize, s: i16| if mask & (1 << ch) != 0 { r(i) as f32 * divider } else { air.hear(s, &ear) };
+        let input: Vec<(f32, f32)> = sound.into_iter().enumerate().map(|(i, s)| (input(0, i, s), input(1, i, s))).collect();
         let echo: Vec<(i16, i16)> = (0..reference.len()).map(|i| (r(i), r(i))).collect();
         Some(path.capture(&input, &echo, slots))
     }
@@ -439,13 +412,13 @@ mod tests {
     #[test]
     fn a_path_applies_route_gain_and_mute() {
         let mut p = Path { on: true, muted: false, gain_db: [0.0, -6.0206], route: [Src::Right, Src::Left], port: Port::I2S16 };
-        assert_eq!(p.frame((1000, -2000), (0, 0)), (-2000, 500));
+        assert_eq!(p.frame((1000.0, -2000.0), (0, 0)), (-2000, 500));
         p.route = [Src::Mix, Src::Echo(1)];
-        assert_eq!(p.frame((1000, 3000), (7, 9)), (2000, 9), "echo is not scaled again");
+        assert_eq!(p.frame((1000.0, 3000.0), (7, 9)), (2000, 9), "echo is not scaled again");
         p.gain_db = [40.0, 0.0];
-        assert_eq!(p.frame((1000, 1000), (0, 0)).0, i16::MAX, "saturates");
+        assert_eq!(p.frame((1000.0, 1000.0), (0, 0)).0, i16::MAX, "saturates");
         p.muted = true;
-        assert_eq!(p.frame((1000, 1000), (0, 0)).0, 0);
+        assert_eq!(p.frame((1000.0, 1000.0), (0, 0)).0, 0);
         assert!(!Path::OFF.live());
     }
 
@@ -459,7 +432,7 @@ mod tests {
         p.play(1, &mut m);
         assert_eq!(m, [5, 6], "mono feeds both inputs");
         let c = Path { route: [Src::Left, Src::Echo(0)], ..p };
-        assert_eq!(c.capture(&[(7, 8), (9, 10)], &[(1, 0)], 4), [7, 1, 0, 0, 9, 0, 0, 0]);
+        assert_eq!(c.capture(&[(7.0, 8.0), (9.0, 10.0)], &[(1, 0)], 4), [7, 1, 0, 0, 9, 0, 0, 0]);
     }
 
     /// A chip whose paths are what the test sets.
@@ -485,18 +458,25 @@ mod tests {
     #[test]
     fn a_codec_s_inputs_wired_to_the_speaker_and_its_internal_loopback() {
         use std::sync::{Arc, Mutex};
-        let adc = Path { on: true, muted: false, gain_db: [0.0; 2], route: [Src::Left, Src::Right], port: Port::I2S16 };
+        let adc = Path { on: true, muted: false, gain_db: [30.0; 2], route: [Src::Left, Src::Right], port: Port::I2S16 };
+        let slots = |s: &[i16]| -> (Vec<i16>, Vec<i16>) { (s.iter().step_by(2).copied().collect(), s.iter().skip(1).step_by(2).copied().collect()) };
+        // -38 + 30 dB of 10000, within five standard deviations of the microphone's noise
+        let voice = |s: &[i16]| s.iter().all(|v| (v - 3981).abs() < 30);
         let mut inp = ChipIn::new(Arc::new(Mutex::new(Fixed(Path::OFF, adc))));
         let mut air = Air::default();
-        air.feed(16_000, &[1000; 8]);
+        air.feed(16_000, &[10_000; 8]);
         inp.set_reference_inputs(2);
         assert_eq!(inp.reference_inputs(), 2);
-        assert_eq!(inp.capture_with_reference(&mut air, 16_000, 2, 2, &[-300, -400]).unwrap(), [1000, -300, 1000, -400], "the right input hears the speaker");
+        let (left, right) = slots(&inp.capture_with_reference(&mut air, 16_000, 2, 2, &[-300, -400]).unwrap());
+        assert!(voice(&left), "{left:?}");
+        assert_eq!(right, [-300, -400], "the right input hears the speaker");
         // the ES8311's ADCL + DAC loopback (reg 0x44 = 0x58)
         let looped = Path { route: [Src::Left, Src::Echo(0)], ..adc };
         let mut inp = ChipIn::new(Arc::new(Mutex::new(Fixed(Path::OFF, looped))));
-        assert_eq!(inp.capture_with_reference(&mut air, 16_000, 2, 2, &[-300, -400]).unwrap(), [1000, -300, 1000, -400], "the loopback slot carries the DAC");
-        assert_eq!(inp.capture(&mut air, 16_000, 2, 1).unwrap(), [1000, 0], "nothing played: silence");
+        let (left, right) = slots(&inp.capture_with_reference(&mut air, 16_000, 2, 2, &[-300, -400]).unwrap());
+        assert!(voice(&left), "{left:?}");
+        assert_eq!(right, [-300, -400], "the loopback slot carries the DAC");
+        assert_eq!(slots(&inp.capture(&mut air, 16_000, 2, 1).unwrap()).1, [0], "nothing played: silence");
     }
 
     #[test]

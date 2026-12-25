@@ -14,7 +14,7 @@
 //! single-byte transfers). The chip state machine flag (0xFC) reads S0. The ALC, DRC, the
 //! equalisers, the ADC-to-DAC loopback (0x44 bit 7) and the power-up sequencing delays are
 //! not modelled: the path is on as soon as its bits say so.
-use super::{steps_db, AudioChip, Framing, Path, Port, Regs, Src};
+use super::{AudioChip, Framing, Mic, Path, Port, Regs, Src, steps_db};
 use esp_periph::i2c::I2cDevice;
 
 /// I2C address: 0b0011_00x, x = CE (datasheet §5 "I2C interface").
@@ -113,6 +113,9 @@ impl AudioChip for Es8311 {
         Path { on, muted: r.bit(0x0A, 6), gain_db: [db, db], route, port }
     }
 
+    /// Full-scale input AVDD / 3.3 V rms ([datasheet](https://files.waveshare.com/wiki/common/ES8311.DS.pdf), p. 11);
+    /// with DMIC_ON the microphone is a digital one.
+    fn microphone(&self) -> Mic { if self.regs.bit(0x14, 6) { Mic::DIGITAL } else { Mic::on_adc(0.0) } }
     fn set_reset(&mut self, asserted: bool) { if asserted { self.regs.reset(); } }
 }
 

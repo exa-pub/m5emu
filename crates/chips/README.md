@@ -35,8 +35,9 @@ number, which is what `components` in a `device.toml` refers to. It knows nothin
   glass; where only some firmware of a board disagrees it is that firmware's fault. MADCTL bits 1:0
   of the MIPI-DSI controllers (the scan directions some drivers mirror with) are not applied.
 - Codecs follow the SoC's I2S clocks whatever their own dividers say. A codec put on a data line
-  through its `AudioChip` path hears the same sound on both microphone inputs, and its echo
-  reference (the chip's own playback fed back) carries silence.
+  through its `AudioChip` path hears the same sound on both microphone inputs.
+- What a microphone makes of the sound (level, noise) follows its datasheet or a typical one;
+  the assumptions are at the top of [audio/air.rs](src/audio/air.rs).
 - Not modelled: the MPU9250 and SH200Q IMUs.
 
 ## Correctness

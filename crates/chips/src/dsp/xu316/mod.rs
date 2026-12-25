@@ -48,7 +48,8 @@
 //!
 //! Not modelled: firmware updates over DFU (DNLOAD blocks are accepted and dropped, the
 //! version stays), the pipeline stages' effect, the VNR value.
-use crate::audio::{AudioChip, Path, Port, Src};
+use crate::audio::{AudioChip, Mic, Path, Port, Src};
+use crate::audio::air::ANALOG_MIC_SNR_DB;
 use esp_periph::i2c::I2cDevice;
 use std::collections::HashMap;
 
@@ -187,6 +188,9 @@ impl AudioChip for Xu316 {
         if self.in_reset { return Path::OFF; }
         Path { on: true, muted: self.mic_muted, gain_db: [0.0; 2], route: [Src::Mix, Src::Mix], port: Port { master: true, ..Port::I2S16 } }
     }
+    /// **Guess**: the chip's gain control brings its microphones to full scale at 94 dB SPL, their
+    /// noise with them; what its noise suppression takes away is not modelled.
+    fn microphone(&self) -> Mic { Mic::digital(0.0, ANALOG_MIC_SNR_DB) }
     fn set_reset(&mut self, asserted: bool) {
         if asserted && !self.in_reset { self.values.clear(); self.resp.clear(); self.spi_out.clear(); self.ports[2] = 0; }
         self.in_reset = asserted;

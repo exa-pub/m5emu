@@ -160,11 +160,13 @@ impl Ambient {
     }
 }
 
-/// Samples of a tone at `db` dB SPL for a digital MEMS microphone, `n` at `rate` Hz from sample
-/// `phase`: such a microphone gives -26 dBFS at 94 dB SPL (the usual datasheet sensitivity,
-/// **guess** for any particular part).
+/// The level of a full-scale sine from the host, dB SPL at the device's microphones: 1 Pa rms, at
+/// which datasheets state their sensitivity. A louder sound clips.
+pub const FULL_SCALE_DB_SPL: f64 = 94.0;
+
+/// Samples of a tone at `db` dB SPL, `n` at `rate` Hz from sample `phase`.
 pub fn tone(db: f64, hz: f64, rate: u32, phase: u64, n: usize) -> Vec<i16> {
-    let amp = 32767.0 * 10f64.powf((db - 94.0 - 26.0) / 20.0) * std::f64::consts::SQRT_2;
+    let amp = 32767.0 * 10f64.powf((db - FULL_SCALE_DB_SPL) / 20.0);
     (0..n).map(|i| (amp.min(32767.0) * (2.0 * std::f64::consts::PI * hz * (phase + i as u64) as f64 / rate as f64).sin()) as i16).collect()
 }
 
@@ -187,7 +189,7 @@ mod tests {
         assert!((a.sample(3_000_000, (0.0, 0.0)).accel_g[0] + 1.0).abs() < 1e-9);
         a.command("ambient sound 80 tone 1000 at 2,0", 0).unwrap();
         assert!((a.sample(0, (0.0, 0.0)).sound.unwrap().0 - (80.0 - 6.0206)).abs() < 1e-3, "-6 dB at 2 m");
-        let t = tone(94.0, 1000.0, 16000, 0, 16);
-        assert!((t[4] as f64 - 32767.0 * 10f64.powf(-26.0 / 20.0) * 2f64.sqrt()).abs() < 2.0, "the peak of -26 dBFS RMS");
+        assert_eq!(tone(94.0, 1000.0, 16000, 0, 16)[4], 32767, "a full-scale sine");
+        assert_eq!(tone(74.0, 1000.0, 16000, 0, 16)[4], 3276);
     }
 }

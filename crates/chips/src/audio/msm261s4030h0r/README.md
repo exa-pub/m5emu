@@ -10,12 +10,12 @@ Modelled in m5emu: [mod.rs](mod.rs).
   L/R pin selects the slot; per the datasheets, unverified against code).
 - m5emu: modelled by the generic I2S microphone in [i2s_mic](../i2s_mic/mod.rs): the L/R pin picks
   the slot, `slot_word` makes the data word from a host sample, the capture path follows the enable.
+  Sensitivity and noise are the datasheet's (`Variant::microphone`), the level [audio/air.rs](../air.rs)'s.
 
 ## Known discrepancies
 
 - The data word is taken as two's complement, MSB first, left-justified in the slot, 24 bits (18 on
   the SPH0645), with the other slot reading 0; the datasheets were not machine-readable here.
-  Sensitivity is not modelled (a full-scale host sample is a full-scale word).
 
 ## Correctness
 

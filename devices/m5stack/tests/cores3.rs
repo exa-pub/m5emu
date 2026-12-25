@@ -47,8 +47,9 @@ fn the_microphones_reach_the_i2s_input_through_the_es7210() {
     assert_eq!(b.i2s_input(PIN_I2S_IN, 16_000, 2, 1), None, "not started");
     i2c_write(&mut b, 0x34, 0x90, 0x02);                  // ALDO2 on
     for (r, v) in [(0x00, 0xff), (0x00, 0x41), (0x06, 0x00), (0x43, 0x1b), (0x44, 0x1b), (0x47, 0x00), (0x48, 0x00), (0x4b, 0x00), (0x4c, 0xff)] { i2c_write(&mut b, 0x40, r, v); }
-    b.mic_input(16_000, &[1000, 2000]);
-    assert_eq!(b.i2s_input(PIN_I2S_IN, 16_000, 2, 2), Some(vec![1413, 1413, 2825, 2825]), "both microphones at 33 dB");
+    b.mic_input(16_000, &[10_000, 20_000]);
+    let heard = b.i2s_input(PIN_I2S_IN, 16_000, 2, 2).unwrap();
+    assert!(heard.iter().zip([2818i16, 2818, 5637, 5637]).all(|(h, level)| (h - level).abs() < 20), "both microphones at 33 dB: {heard:?}");
     i2c_write(&mut b, 0x34, 0x90, 0x00);                  // ALDO2 off: the ES7210 loses its registers
     i2c_write(&mut b, 0x34, 0x90, 0x02);
     assert_eq!(b.i2s_input(PIN_I2S_IN, 16_000, 2, 1), None);

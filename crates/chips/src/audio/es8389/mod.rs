@@ -16,7 +16,7 @@
 //! allowed", are taken as 9.5 dB; register 0xFF (version) reads 0; register access
 //! auto-increments; the state machine reaches "normal" at once; ALC, the ADC-DAC mixers, the
 //! echo reference esp_codec_dev selects through 0xF0 and the TDM slot layout are not modelled.
-use super::{steps_db, AudioChip, Framing, Path, Port, Regs, Src};
+use super::{AudioChip, Framing, Mic, Path, Port, Regs, Src, steps_db};
 use esp_periph::i2c::I2cDevice;
 
 /// I2C address for the AD1 and AD0 straps.
@@ -123,6 +123,8 @@ impl AudioChip for Es8389 {
         Path { on, muted: mute[0] && mute[1], gain_db: [ch_db(route[0]), ch_db(route[1])], route, port }
     }
 
+    /// Full-scale input 2.2 * AVDD / 3.3 V rms ([datasheet](https://files.waveshare.com/wiki/common/ES8389_DS.pdf), p. 12).
+    fn microphone(&self) -> Mic { Mic::on_adc(6.8) }
     fn set_reset(&mut self, asserted: bool) { if asserted { self.regs.reset(); } }
 }
 

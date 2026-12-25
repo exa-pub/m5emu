@@ -28,7 +28,7 @@ use chips::io_expander::IoExpander;
 use chips::power::PowerChip;
 use chips::storage::sdcard::{self, SdCard};
 use chips::led::sk6812::Strip;
-use chips::audio::{Air, AudioIn, AudioOut};
+use chips::audio::{Air, AudioIn, AudioOut, Mic};
 use chips::motion::Magnetometer;
 use chips::{CameraSensor, Environment, EnvironmentSensor, Light, LightSensor, Motion, MotionSensor, RealTimeClock, TouchPanel};
 use esp_periph::i2c::I2cDevice;
@@ -231,13 +231,15 @@ fn peak(samples: &[i16]) -> u16 { samples.iter().map(|s| s.unsigned_abs()).max()
 fn level(peak: u16) -> String { if peak == 0 { "silent".into() } else { format!("peak {:.1} dBFS", 20.0 * (peak as f64 / 32768.0).log10()) } }
 
 /// A microphone with a digital output and nothing to configure (a PDM microphone, which the
-/// SoC's receiver filters into PCM): every slot carries what it hears.
+/// SoC's receiver filters into PCM), of the usual sensitivity and noise: every slot carries what
+/// it hears.
 #[derive(emu_snap::Snap)]
 pub struct Microphone;
 impl AudioIn for Microphone {
     fn capture(&mut self, air: &mut Air, rate: u32, slots: u8, frames: usize) -> Option<Vec<i16>> {
         let slots = slots.max(1) as usize;
-        Some(air.take(rate, frames).into_iter().flat_map(|s| std::iter::repeat_n(s, slots)).collect())
+        let ear = Mic::DIGITAL.ear();
+        Some(air.take(rate, frames).into_iter().flat_map(|s| std::iter::repeat_n(air.hear(s, &ear).round() as i16, slots)).collect())
     }
 }
 
@@ -1033,6 +1035,7 @@ impl BoardModel for Board {
     }
     fn speaker_pin(&self) -> Option<u8> { self.speaker_pin }
     fn mic_input(&mut self, rate: u32, samples: &[i16]) { self.air.feed(rate, samples); }
+    fn set_world(&mut self, clock: &world::Clock) { self.air.seed(clock.stream(0, "microphone-noise")); }
     fn i2s_pins(&mut self, pins: &esp_soc::board::I2sPins) { self.i2s_pins = Some(pins.clone()); }
     fn i2s_input(&mut self, pin: u8, rate: u32, slots: u8, frames: usize) -> Option<Vec<i16>> {
         use audio_clock::Heard;
@@ -1662,7 +1665,7 @@ look = { width = 10.0, height = 10.0, corner = 1.0, color = "#000", screen = [0.
         assert_eq!(played, [0; 4], "the speaker is silent");
         let heard = b.i2s_input(10, 16_000, 4, 3).unwrap();
         assert_eq!(heard.chunks(4).map(|f| f[1]).collect::<Vec<_>>(), [1000, -2000, 0], "slot 1 (MIC3) carries the DAC, then silence");
-        assert!(heard.chunks(4).all(|f| f[0] == 0 && f[2] == 0 && f[3] == 0), "the microphones hear nothing");
+        assert!(heard.chunks(4).all(|f| [f[0], f[2], f[3]].iter().all(|v| v.abs() < 20)), "the microphones hear their own noise");
     }
 
     #[test]
@@ -1670,12 +1673,13 @@ look = { width = 10.0, height = 10.0, corner = 1.0, color = "#000", screen = [0.
         // the CoreS3's pattern: the AW88298's speaker output into the ES7210's MIC3
         let family: &'static Family = Box::leak(Box::new(Family::parse(TOML).unwrap()));
         let amp = shared(Fixed(live([Src::Right, Src::Zero]), chips::audio::Path::OFF));
-        let codec = shared(Fixed(chips::audio::Path::OFF, live([Src::Left, Src::Right])));
+        let codec = shared(Fixed(chips::audio::Path::OFF, chips::audio::Path { gain_db: [30.0; 2], ..live([Src::Left, Src::Right]) }));
         let mut b = Board::new(&family.devices[0], AlwaysOn).with_audio_chip_in(10, &codec).with_audio_chip_out(11, &amp)
             .with_audio_reference(10, 11, 2).ready();
         let mut played = [5, 700, 5, -700];
         b.i2s_output(11, 16_000, 2, &mut played);
-        assert_eq!(b.i2s_input(10, 16_000, 2, 2).unwrap(), [0, 700, 0, -700], "the right input of a stereo codec");
+        let heard = b.i2s_input(10, 16_000, 2, 2).unwrap();
+        assert_eq!([heard[1], heard[3]], [700, -700], "the right input of a stereo codec, at 30 dB");
     }
 
     #[test]

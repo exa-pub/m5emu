@@ -41,6 +41,6 @@ mod tests {
         let mut a = Ns4150b::new();
         assert!(!a.playback().live(), "es8311_pa_power(ES_PA_SETUP | ES_PA_DISABLE) at codec_new");
         a.set_ctrl(true);                                                // ES_PA_ENABLE, pa_reverted false
-        assert_eq!(a.playback().frame((-700, 5), (0, 0)), (-700, 0));
+        assert_eq!(a.playback().frame((-700.0, 5.0), (0, 0)), (-700, 0));
     }
 }

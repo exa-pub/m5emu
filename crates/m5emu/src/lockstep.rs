@@ -69,7 +69,7 @@ fn build_machine<C: Repeatable>(device: &str, image: &[u8], coproc: Option<&[u8]
     // the clock chip starts at the host's time: give both machines the same one
     let rtc = esp_soc::json::parse_json("{\"t\":\"rtc\",\"unix\":1765200000}")?;
     let _ = m.bus.board().host_command(&rtc);
-    m.bus.set_world(&clock());
+    m.set_world(&clock());
     if let Some(fw) = coproc {
         let w = m.bus.board_ref().coprocessor().ok_or_else(|| format!("{} has no co-processor", device.id()))?;
         let (cp, card) = crate::coproc::build(&w, fw, env("M5EMU_ROM").as_deref(), [0x24, 0x0a, 0xc4, 0x12, 0x34, 0xd6], &clock(), None, jit)?;

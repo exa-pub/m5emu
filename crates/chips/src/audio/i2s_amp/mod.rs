@@ -64,10 +64,10 @@ mod tests {
         let mut a = I2sAmp::new(Variant::Max98357a, Src::Mix);
         a.set_enable(false);                                             // Linux: SD_MODE requested low at probe
         assert!(!a.playback().live());
-        assert_eq!(a.playback().frame((100, 300), (0, 0)), (0, 0));
+        assert_eq!(a.playback().frame((100.0, 300.0), (0, 0)), (0, 0));
         a.set_enable(true);                                              // trigger START: SD_MODE high
-        assert_eq!(a.playback().frame((100, 300), (0, 0)), (200, 0));
+        assert_eq!(a.playback().frame((100.0, 300.0), (0, 0)), (200, 0));
         let d = I2sAmp::new(Variant::Pcm5102a, Src::Left);
-        assert_eq!(d.playback().frame((100, 300), (0, 0)), (100, 300), "a stereo DAC plays both slots");
+        assert_eq!(d.playback().frame((100.0, 300.0), (0, 0)), (100, 300), "a stereo DAC plays both slots");
     }
 }

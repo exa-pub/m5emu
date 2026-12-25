@@ -19,6 +19,7 @@ Modelled in m5emu: [mod.rs](mod.rs).
   both slots.
 - A path is on while reg 0x00 bit 7 is set: the driver's disable writes 0x7F and its enable does not
   write 0x80 again, so a second enable stays silent here.
+- The full-scale input is taken as 1 V rms (the datasheet leaves the field empty).
 - The mono line out (0x1A), the PLL, the ALC and the D2SE PGA are stored, not modelled; register
   access auto-increments.
 
