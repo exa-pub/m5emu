@@ -111,7 +111,9 @@ while IFS="$tab" read -r dir name sha format url members elfs; do
   echo "fetching $out"
   if ! curl -fsSL --retry 3 "$url" -o "$out.part"; then echo "$url: download failed" >&2; rm -f "$out.part"; status=1; continue; fi
   if [ "$sha" != "-" ] && [ "$(sha256_of "$out.part")" != "$sha" ]; then
-    echo "$url: SHA-256 is $(sha256_of "$out.part"), expected $sha (republished? pin the url to the commit or release that has this image)" >&2; rm -f "$out.part"; status=1; continue
+    echo "$url: not the recorded image, not kept: SHA-256 is $(sha256_of "$out.part"), firmware.toml has $sha." >&2
+    echo "  The file at this address was replaced. Pin the url to the commit or release that has the recorded one; if the address is rolling, the vendor published a new build: prove it, then record its sha256." >&2
+    rm -f "$out.part"; status=1; continue
   fi
   mv "$out.part" "$out"
   if [ "$format" = zip ]; then unzip_image "$out" "$members" || status=1; fi

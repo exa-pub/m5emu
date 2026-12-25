@@ -5,6 +5,7 @@ names the chips a proof reached.
 
     python3 -m unittest discover -s scripts -p 'test_*.py'
 """
+import hashlib
 import importlib
 import json
 import pathlib
@@ -76,6 +77,25 @@ class FetchFirmware(unittest.TestCase):
             (built / "x.elf").unlink()
             build.write_text('echo image > "$1"\n')
             self.assertNotEqual(self.fetch(tree).returncode, 0)
+
+    def test_a_replaced_file_is_named_and_not_kept_and_the_rest_is_fetched(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tree = pathlib.Path(tmp)
+            family, got = tree / "devices/v/src/f", tree / "firmware/v/f"
+            family.mkdir(parents=True), (tree / "scripts").mkdir()
+            shutil.copy(regress.ROOT / "scripts/fetch-firmware.sh", tree / "scripts")
+            entries = []
+            for name, recorded in [("a.bin", b"the old build"), ("b.bin", b"b.bin")]:
+                (tree / name).write_bytes(name.encode())
+                entries.append(f'[[firmware]]\nname = "{name}"\nformat = "merged-bin"\nurl = "{(tree / name).as_uri()}"\n'
+                               f'sha256 = "{hashlib.sha256(recorded).hexdigest()}"\n')
+            (family / "firmware.toml").write_text("".join(entries))
+            run = self.fetch(tree)
+            self.assertNotEqual(run.returncode, 0)
+            self.assertIn("a.bin: not the recorded image", run.stderr)
+            self.assertIn("the vendor published a new build", run.stderr)
+            self.assertNotIn("b.bin", run.stderr)
+            self.assertEqual([f.name for f in got.iterdir()], ["b.bin"])
 
 
 class FirmwareUrls(unittest.TestCase):
