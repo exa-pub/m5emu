@@ -316,7 +316,7 @@ impl Device for S31Gpio {
 /// RX_PDM2PCM_CONF at 0x4C).
 #[derive(emu_snap::Snap)]
 pub struct S31I2s { pub i2s: esp_periph::I2s, recomb: RegRam }
-impl S31I2s { pub fn new() -> Self { S31I2s { i2s: esp_periph::I2s::moved(CPU_HZ, 0x44, Some(0x4c)), recomb: RegRam::new() } } }
+impl S31I2s { pub fn new() -> Self { S31I2s { i2s: esp_periph::I2s::moved(CPU_HZ, 0x44, Some(0x4c), true), recomb: RegRam::new() } } }
 impl Default for S31I2s { fn default() -> Self { Self::new() } }
 impl Device for S31I2s {
     fn read(&mut self, off: u32) -> u32 { if (0x30..=0x40).contains(&off) { self.recomb.fallback_read(off) } else { Device::read(&mut self.i2s, off) } }

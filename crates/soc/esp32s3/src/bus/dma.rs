@@ -373,7 +373,7 @@ impl SocBus {
         let frames = i2s.rx_frames_due(cycles) as usize;
         if frames == 0 { return; }
         let (rate, slots, eof) = (i2s.rx_rate(), i2s.rx_slots(), i2s.rx_eof_bytes());
-        let Some(ch) = self.periph.gdma.in_channel_for(if which == 0 { 3 } else { 4 }) else { return };
+        let Some(ch) = self.periph.gdma.in_channel_for(if which == 0 { 3 } else { 4 }) else { self.irq_dirty |= i2s.rx_untaken(frames); return };
         let sel = self.periph.gpio.func_in_sel[if which == 0 { 25 } else { 30 }];
         let pin = (sel & 0x80 != 0).then_some((sel & 0x3f) as u8).filter(|&p| p < 49);
         if pin.is_some() { self.i2s_pins(which, false); }
@@ -385,11 +385,11 @@ impl SocBus {
         } else { pin.and_then(|pin| self.board.i2s_input(pin, rate, slots, frames)).unwrap_or_else(|| vec![0; frames * slots as usize]) };
         let i2s = if which == 0 { &mut self.periph.i2s0 } else { &mut self.periph.i2s1 };
         let data = i2s.rx_pack(&wire);
-        if self.scatter_dma_in(ch, &data, (eof != 0).then_some(eof), false).is_err() {
-            let r = &mut self.periph.gdma.inp[ch];
-            if r.desc != 0 { r.int_raw |= 1 << 3; }
-            r.running = false;
-        }
+        let mut r = self.periph.gdma.inp[ch];
+        let taken = r.push(&mut SdmmcMemory(self), &data, eof, false);
+        self.periph.gdma.inp[ch] = r;
+        let i2s = if which == 0 { &mut self.periph.i2s0 } else { &mut self.periph.i2s1 };
+        i2s.rx_taken(data.len(), taken);
         self.irq_dirty = true;
     }
 

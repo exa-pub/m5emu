@@ -1151,5 +1151,9 @@ impl esp_periph::sdmmc::DmaMemory for SdmmcMemory<'_> {
         for (i, b) in buf.iter_mut().enumerate() { match self.0.read8_unpriced(addr.wrapping_add(i as u32)) { Ok(v) => *b = v, Err(_) => return false } }
         true
     }
-    fn write(&mut self, addr: u32, data: &[u8]) -> bool { data.iter().enumerate().all(|(i, &b)| self.0.write8_unpriced(addr.wrapping_add(i as u32), b).is_ok()) }
+    fn write(&mut self, addr: u32, data: &[u8]) -> bool {
+        // DMA buffers are memory, never MMIO
+        let end = addr.wrapping_add(data.len().saturating_sub(1) as u32);
+        !SocBus::is_periph(addr) && !SocBus::is_periph(end) && data.iter().enumerate().all(|(i, &b)| self.0.write8_unpriced(addr.wrapping_add(i as u32), b).is_ok())
+    }
 }
