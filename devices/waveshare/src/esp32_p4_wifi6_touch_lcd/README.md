@@ -127,9 +127,14 @@ Pins with more than one use, by the class of `scripts/pinshare.py` that explains
 | amp | ns4150b |  | after codec | enable GPIO53 |
 | sd | sdcard | sd |  |  |
 
+Guesses marked in the data:
+
+- the 7B's touch panel is upright with the case, as the factory application takes it; Waveshare's BSP and xiaozhi take it half a turn round
+
 ## Correctness
 
 [Evidence](../../../../CONTRIBUTING.md#evidence-levels) counted by `scripts/catalog.py` (chips: their READMEs):
 
-- E4: 14 proofs on 9 of 9 devices ([firmware.toml](firmware.toml)), 14 with console checks, 13 with a golden (recorded here); they reached 10 of 10 modelled parts ([coverage](../../../../docs/coverage.json)).
+- E4: 16 proofs on 9 of 9 devices ([firmware.toml](firmware.toml)), 16 with console checks, 15 with a golden (recorded here); they reached 10 of 10 modelled parts ([coverage](../../../../docs/coverage.json)).
 - E3: no unit tests.
+- E1: 1 guess marked in the code.

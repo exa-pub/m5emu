@@ -105,13 +105,13 @@ Pins with more than one use, by the class of `scripts/pinshare.py` that explains
 | Part | Chip | Bus | Address, select | Lines |
 | --- | --- | --- | --- | --- |
 | pmic | axp2101 | i2c | 0x34 |  |
-| codec | es8311 | i2c | 0x18 | analog supply pmic.aldo1 |
+| codec | es8311 | i2c | 0x18 | analog supply pmic.aldo2 |
 | rtc | pcf85063a | i2c | 0x51 |  |
 | env | shtc3 | i2c | 0x70 |  |
 | sd | — (microSD) | sd |  |  |
 | imu | qmi8658 | i2c | 0x6b |  |
 | amp | ns4150b |  | after codec | enable `speaker` |
-| epd | ssd1677 | spi | CS GPIO10 | reset gpio46, active low; backlight low |
+| epd | ssd1677 | spi | CS GPIO10 | reset gpio46, active low; supply pmic.aldo3; backlight low |
 
 Lines (asserted when the source is high, or a rail is on, unless marked):
 
@@ -120,8 +120,7 @@ Lines (asserted when the source is high, or a rail is on, unless marked):
 
 Guesses marked in the data:
 
-- the TG28 is modelled as the AXP2101 its driver takes it for
-- the amplifier is taken as an NS4150B-like enable
+- the TG28 is modelled as the AXP2101 its driver takes it for; its start-up programming has ALDO3 on at 3.3 V: Waveshare's plain e-paper examples draw without any code for it (or R21, marked NC/47K, is fitted and holds the panel's switch closed)
 - the dial's keys read low while pressed
 
 ## Correctness
@@ -130,4 +129,4 @@ Guesses marked in the data:
 
 - E4: 3 proofs on 1 of 1 device ([firmware.toml](firmware.toml)), 3 with console checks, 3 with a golden (recorded here); they reached 5 of 5 modelled parts ([coverage](../../../../docs/coverage.json)).
 - E3: no unit tests.
-- E1: 3 guesses marked in the code.
+- E1: 2 guesses marked in the code.

@@ -124,8 +124,8 @@ Pins with more than one use, by the class of `scripts/pinshare.py` that explains
 | sd | sdcard | sd_spi | CS GPIO6 |  |
 | touch (esp32-c6-touch-amoled-1.8-v2) | cst820 | i2c | 0x15 | reset io.p5, active low |
 | touch (esp32-c6-touch-amoled-1.8) | ft3168 | i2c | 0x38 | reset io.p5, active low |
-| lcd (esp32-c6-touch-amoled-1.8-v2) | co5300 | qspi | CS GPIO5 | reset io.p4, active low |
-| lcd (esp32-c6-touch-amoled-1.8) | sh8601 | qspi | CS GPIO5 | reset io.p4, active low |
+| lcd (esp32-c6-touch-amoled-1.8-v2) | co5300 | qspi | CS GPIO5 | reset io.p4, active low; supply pmic.aldo2 |
+| lcd (esp32-c6-touch-amoled-1.8) | sh8601 | qspi | CS GPIO5 | reset io.p4, active low; supply pmic.aldo2 |
 
 Lines (asserted when the source is high, or a rail is on, unless marked):
 
@@ -134,7 +134,7 @@ Lines (asserted when the source is high, or a rail is on, unless marked):
 
 Guesses marked in the data:
 
-- the AXP2101's start-up programming (ALDO1 on, as on the S3 sibling)
+- the AXP2101's start-up programming (ALDO1 and ALDO2 on at 3.3 V)
 
 ## Correctness
 

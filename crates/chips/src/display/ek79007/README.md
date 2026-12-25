@@ -28,11 +28,11 @@ Fitipower display controller, MIPI-DSI.
 
 [Evidence](../../../../../CONTRIBUTING.md#evidence-levels) counted by `scripts/catalog.py` (other bullets are kept):
 
-- E4: 6 proofs reached it (6 with console checks, 4 with a golden picture) on 4 devices, of 6 on devices that carry it ([coverage](../../../../../docs/coverage.json)).
+- E4: 8 proofs reached it (8 with console checks, 6 with a golden picture) on 4 devices, of 8 on devices that carry it ([coverage](../../../../../docs/coverage.json)).
 - E3: no unit tests.
 - E3 (robustness): `tests/fuzz.rs` sends it any command and data stream without a panic.
 - E2: the facts under *For the model* cite pinned drivers or datasheets.
-- E1: 1 entry under [Known discrepancies](#known-discrepancies).
+- E1: 2 entries under [Known discrepancies](#known-discrepancies).
 
 ## Datasheets
 
