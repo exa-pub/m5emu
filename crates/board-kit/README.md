@@ -21,6 +21,8 @@ code here.
   the pull-up is on the board, not only in the pad, is a guess where no schematic is cited.
 - Battery voltage on an ADC pad (`with_battery_divider`): the pad follows the cell of the board's
   power model when the page or a script changes it and at start, not as the cell drains.
+- An RGB panel takes the LCD's data signals 0 to 15 as B, G, R from the lowest bit up: the wiring
+  lists no pads for them, so firmware that routes one to a wrong pad still shows right colours.
 - Echo references (`Board::with_audio_reference`): the wired codec input hears the first output of
   the codec on the speaker line (before any amplifier after it), frame for frame, through the
   input's gain; the boards' dividers are one guessed level, filters and any delay not modelled. Boards without a

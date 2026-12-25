@@ -460,7 +460,7 @@ impl S31LcdCam {
     /// What the panel takes at a time: a few µs of pixels
     pub const CHUNK: u64 = 512;
     pub fn new() -> Self { S31LcdCam { ram: RegRam::new(), int_raw: 0, int_ena: 0, cycles: 0, taken: 0, fifo: Default::default(), line: Vec::new(), frames: 0 } }
-    fn user(&self) -> u32 { self.ram.read(0x14) }
+    pub(crate) fn user(&self) -> u32 { self.ram.read(0x14) }
     /// LCD_START with LCD_RGB_MODE_EN.
     pub fn rgb_running(&self) -> bool { self.user() & (1 << 27) != 0 && self.ram.read(0x18) & (1 << 3) != 0 }
     /// (active width, active height, bytes per pixel, CPU cycles per frame) at pixel clock `lcd_hz`
