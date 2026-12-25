@@ -1062,7 +1062,7 @@ Espressif ESP32-S3-LCD-EV-Board (1, 2): [firmware.toml](../devices/espressif/src
 | Firmware | Kind | Version | Chip | Format | Size | SHA-256 | Source | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | [LVGL demos](https://dl.espressif.com/AE/esp-dev-kits/lvgl_demos-esp32s3-v5.5.bin) | demo |  | esp32s3 | merged-bin | 956 KB | `30b1501f9f2c…` | dl.espressif.com | **proven**: `lvgl-demos` screen, console, 10 s |
-| [86box smart panel](https://dl.espressif.com/AE/esp-dev-kits/86box_smart_panel-esp32s3-v5.5.bin) | demo |  | esp32s3 | merged-bin | 10.8 MB | `f42cc378b62d…` | dl.espressif.com | **proven**: `86box` screen, audio, 12 s |
+| [86box smart panel](https://dl.espressif.com/AE/esp-dev-kits/86box_smart_panel-esp32s3-v5.5.bin) | demo |  | esp32s3 | merged-bin | 10.8 MB | `87741e7bbcc1…` | dl.espressif.com | **proven**: `86box` screen, audio, 12 s |
 | [xiaozhi v2.6.0 (espressif-esp-s3-lcd-ev-board-1p4)](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_espressif-esp-s3-lcd-ev-board-1p4.zip) | xiaozhi | 2.6.0 | esp32s3 | zip | 3.0 MB | `123f88ba4153…` | [GitHub 78/xiaozhi-esp32 release v2.6.0](https://github.com/78/xiaozhi-esp32/releases/tag/v2.6.0) | **not run** |
 | [xiaozhi v2.6.0 (espressif-esp-s3-lcd-ev-board-1p5)](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_espressif-esp-s3-lcd-ev-board-1p5.zip) | xiaozhi | 2.6.0 | esp32s3 | zip | 3.0 MB | `687984e6db82…` | [GitHub 78/xiaozhi-esp32 release v2.6.0](https://github.com/78/xiaozhi-esp32/releases/tag/v2.6.0) | **proven**: `xiaozhi` screen, wifi-setup, 12 s |
 | [xiaozhi v2.6.0 (espressif-esp-s3-lcd-ev-board-2)](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_espressif-esp-s3-lcd-ev-board-2.zip) | xiaozhi | 2.6.0 | esp32s3 | zip | 3.0 MB | `f216f3b3e4f3…` | [GitHub 78/xiaozhi-esp32 release v2.6.0](https://github.com/78/xiaozhi-esp32/releases/tag/v2.6.0) | **firmware bug**: built for the LCD-EV-Board-2 (sub board 3): with sub board 2 no GT1151 answers at 0x14 (on main board v1.4 nothing answers on GPIO 47/48 either), the touch set-up fails and it restarts ([note](../devices/espressif/src/esp32_s3_lcd_ev_board/README.md)) |
@@ -1073,7 +1073,7 @@ Espressif ESP32-S3-LCD-EV-Board (1, 2): [firmware.toml](../devices/espressif/src
 | Firmware | Kind | Version | Chip | Format | Size | SHA-256 | Source | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | [LVGL demos](https://dl.espressif.com/AE/esp-dev-kits/lvgl_demos-esp32s3-v5.5.bin) | demo |  | esp32s3 | merged-bin | 956 KB | `30b1501f9f2c…` | dl.espressif.com | **not run** |
-| [86box smart panel](https://dl.espressif.com/AE/esp-dev-kits/86box_smart_panel-esp32s3-v5.5.bin) | demo |  | esp32s3 | merged-bin | 10.8 MB | `f42cc378b62d…` | dl.espressif.com | **not run** |
+| [86box smart panel](https://dl.espressif.com/AE/esp-dev-kits/86box_smart_panel-esp32s3-v5.5.bin) | demo |  | esp32s3 | merged-bin | 10.8 MB | `87741e7bbcc1…` | dl.espressif.com | **not run** |
 | [xiaozhi v2.6.0 (espressif-esp-s3-lcd-ev-board-1p4)](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_espressif-esp-s3-lcd-ev-board-1p4.zip) | xiaozhi | 2.6.0 | esp32s3 | zip | 3.0 MB | `123f88ba4153…` | [GitHub 78/xiaozhi-esp32 release v2.6.0](https://github.com/78/xiaozhi-esp32/releases/tag/v2.6.0) | **proven**: `xiaozhi` screen, audio, wifi-setup, 15 s |
 | [xiaozhi v2.6.0 (espressif-esp-s3-lcd-ev-board-1p5)](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_espressif-esp-s3-lcd-ev-board-1p5.zip) | xiaozhi | 2.6.0 | esp32s3 | zip | 3.0 MB | `687984e6db82…` | [GitHub 78/xiaozhi-esp32 release v2.6.0](https://github.com/78/xiaozhi-esp32/releases/tag/v2.6.0) | **firmware bug**: on the v1.4 sub-board the build's panel set-up fails (no panel handle) and it restarts: it is built for the v1.5 sub-board ([note](../devices/espressif/src/esp32_s3_lcd_ev_board/README.md)) |
 | [xiaozhi v2.6.0 (espressif-esp-s3-lcd-ev-board-2)](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_espressif-esp-s3-lcd-ev-board-2.zip) | xiaozhi | 2.6.0 | esp32s3 | zip | 3.0 MB | `f216f3b3e4f3…` | [GitHub 78/xiaozhi-esp32 release v2.6.0](https://github.com/78/xiaozhi-esp32/releases/tag/v2.6.0) | **firmware bug**: built for the LCD-EV-Board-2 (sub board 3): with sub board 2 no GT1151 answers at 0x14 (on main board v1.4 nothing answers on GPIO 47/48 either), the touch set-up fails and it restarts ([note](../devices/espressif/src/esp32_s3_lcd_ev_board/README.md)) |
@@ -1084,7 +1084,7 @@ Espressif ESP32-S3-LCD-EV-Board (1, 2): [firmware.toml](../devices/espressif/src
 | Firmware | Kind | Version | Chip | Format | Size | SHA-256 | Source | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | [LVGL demos](https://dl.espressif.com/AE/esp-dev-kits/lvgl_demos-esp32s3-v5.5.bin) | demo |  | esp32s3 | merged-bin | 956 KB | `30b1501f9f2c…` | dl.espressif.com | **proven**: `lvgl-demos` screen, console, 10 s |
-| [86box smart panel](https://dl.espressif.com/AE/esp-dev-kits/86box_smart_panel-esp32s3-v5.5.bin) | demo |  | esp32s3 | merged-bin | 10.8 MB | `f42cc378b62d…` | dl.espressif.com | **not run** |
+| [86box smart panel](https://dl.espressif.com/AE/esp-dev-kits/86box_smart_panel-esp32s3-v5.5.bin) | demo |  | esp32s3 | merged-bin | 10.8 MB | `87741e7bbcc1…` | dl.espressif.com | **not run** |
 | [xiaozhi v2.6.0 (espressif-esp-s3-lcd-ev-board-2)](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_espressif-esp-s3-lcd-ev-board-2.zip) | xiaozhi | 2.6.0 | esp32s3 | zip | 3.0 MB | `f216f3b3e4f3…` | [GitHub 78/xiaozhi-esp32 release v2.6.0](https://github.com/78/xiaozhi-esp32/releases/tag/v2.6.0) | **proven**: `xiaozhi` screen, wifi-setup, 8 s |
 
 #### espressif/esp32_s3_usb_otg
@@ -1095,7 +1095,7 @@ Espressif ESP32-S3-USB-OTG: [firmware.toml](../devices/espressif/src/esp32_s3_us
 
 | Firmware | Kind | Version | Chip | Format | Size | SHA-256 | Source | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| [Factory 1.0.3](https://dl.espressif.com/AE/esp-dev-kits/factory-esp32s3-1.0.3-v4.4.bin) | factory | 1.0.3 | esp32s3 | merged-bin | 3.3 MB | `20dc388f3ce9…` | dl.espressif.com | **proven**: `factory` screen, keys, 10 s |
+| [Factory 1.0.3](https://dl.espressif.com/AE/esp-dev-kits/factory-esp32s3-1.0.3-v4.4.bin) | factory | 1.0.3 | esp32s3 | merged-bin | 3.3 MB | `9a0484658d95…` | dl.espressif.com | **proven**: `factory` screen, keys, 10 s |
 | [CircuitPython 11.0.1 (espressif_esp32s3_usb_otg_n8)](https://downloads.circuitpython.org/bin/espressif_esp32s3_usb_otg_n8/en_US/adafruit-circuitpython-espressif_esp32s3_usb_otg_n8-en_US-11.0.1.bin) | circuitpython | 11.0.1 | esp32s3 | merged-bin | 1.8 MB | `e820c7d9f0a2…` | [downloads.circuitpython.org](https://circuitpython.org/board/espressif_esp32s3_usb_otg_n8/) | **proven**: `circuitpython` screen, console, 8 s |
 
 #### espressif/esp_hi

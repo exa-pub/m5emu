@@ -30,9 +30,9 @@ kind = "demo"
 format = "merged-bin"
 offset = 0x0
 url = "https://dl.espressif.com/AE/esp-dev-kits/86box_smart_panel-esp32s3-v5.5.bin"
-sha256 = "f42cc378b62ddc76a37cdbf10289d9f503357e4772084d79477a57f1d1b050d6"
+sha256 = "87741e7bbcc1212b9d7d3f80d5b1b6638399076ba0bc71f4999a793c8235ef39"
 size = 11320308
-notes = "Variant sub-board 3 (480x480). esp-dev-kits launchpad"
+notes = "Variant sub-board 3 (480x480). esp-dev-kits launchpad. The address is rolling: Espressif replaces the file with newer builds under the same name (this one is of 2026-12-24) and keeps no old one, so a sha256 that no longer matches means a new build to prove."
 
 [[firmware.proof]]
 device = "esp32-s3-lcd-ev-board"

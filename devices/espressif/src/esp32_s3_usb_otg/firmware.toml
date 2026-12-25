@@ -7,9 +7,9 @@ kind = "factory"
 format = "merged-bin"
 offset = 0x0
 url = "https://dl.espressif.com/AE/esp-dev-kits/factory-esp32s3-1.0.3-v4.4.bin"
-sha256 = "20dc388f3ce9122be85332ad1ac01671e5c6da2b1c726355ae154f4e77254352"
+sha256 = "9a0484658d95afdec26e02069e79f4c6a852e1b4c0565847288a9c29dd039d7e"
 size = 3493888
-notes = "ESP Launchpad's [factory] entry (https://dl.espressif.com/AE/esp-dev-kits/config.toml): \"ESP32-S3-USB-OTG All-in-One factory demo\", project usb_otg_dev"
+notes = "ESP Launchpad's [factory] entry (https://dl.espressif.com/AE/esp-dev-kits/config.toml): \"ESP32-S3-USB-OTG All-in-One factory demo\", project usb_otg_dev. The address is rolling: Espressif replaces the file with newer builds under the same name (this one is of 2026-12-24) and keeps no old one, so a sha256 that no longer matches means a new build to prove."
 
 [[firmware.proof]]
 name = "factory"
