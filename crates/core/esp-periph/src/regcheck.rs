@@ -34,6 +34,8 @@ pub struct RegSpec {
     pub wo: u32,
     /// also changed by the hardware (self-clearing, set by hardware, cleared by writing 1)
     pub vol: u32,
+    /// those of `vol` that software sets and the hardware clears when it is done
+    pub sc: u32,
     pub name: &'static str,
 }
 impl RegSpec {
@@ -48,8 +50,9 @@ pub fn parse(text: &'static str) -> Vec<RegSpec> {
         let mut it = line.split_ascii_whitespace();
         let mut h = || u32::from_str_radix(it.next().expect("regspec: short line"), 16).expect("regspec: not hex");
         let (addr, reset, rw, ro, wo, vol) = (h(), h(), h(), h(), h(), h());
-        let name = line.rsplit(' ').next().unwrap_or("");
-        out.push(RegSpec { addr, reset, rw, ro, wo, vol, name });
+        let name = it.next().unwrap_or("");
+        let sc = it.next().map_or(0, |v| u32::from_str_radix(v, 16).expect("regspec: not hex"));
+        out.push(RegSpec { addr, reset, rw, ro, wo, vol, sc, name });
     }
     out
 }
@@ -69,12 +72,14 @@ pub enum Kind {
     RwLost,
     /// a write-only (write-trigger) bit reads back what was written
     WoEcho,
+    /// a self-clearing bit still reads the 1 written: a driver that waits for it never goes on
+    ScHeld,
     /// the model panicked on the access
     Panic,
 }
 impl Kind {
     pub fn name(self) -> &'static str {
-        match self { Kind::Reset => "reset", Kind::Reserved => "reserved", Kind::ReservedWritten => "reserved-written", Kind::RoWritten => "ro-written", Kind::RwLost => "rw-lost", Kind::WoEcho => "wo-echo", Kind::Panic => "panic" }
+        match self { Kind::Reset => "reset", Kind::Reserved => "reserved", Kind::ReservedWritten => "reserved-written", Kind::RoWritten => "ro-written", Kind::RwLost => "rw-lost", Kind::WoEcho => "wo-echo", Kind::ScHeld => "sc-held", Kind::Panic => "panic" }
     }
 }
 
@@ -124,6 +129,7 @@ pub fn probe<P: DeviceSet + Dispatch>(make: &dyn Fn() -> P, r: &RegSpec) -> Prob
     add(Kind::RoWritten, ((v1 ^ v0) | (v2 ^ v0)) & r.ro, v1);
     add(Kind::RwLost, (!v1 | v2) & r.rw, v1 & !v2);
     add(Kind::WoEcho, v1 & r.wo, v1);
+    add(Kind::ScHeld, v1 & r.sc, v1);
     Probe::Checked(out)
 }
 

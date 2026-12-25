@@ -490,26 +490,28 @@
 60016010 reserved-written in-model RMT.CH0CONF0 bits=fe080000 got=fe7fff78  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 60016014 reset in-model RMT.CH1CONF0 bits=00710200 got=00000000  # not read by any proof (census.json of scripts/census.py)
 60016014 reserved-written in-model RMT.CH1CONF0 bits=fe080000 got=fe7fff78  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
-60016018 reset in-model RMT.CH2CONF0 bits=01ef0000 got=3110ff02
+60016018 reset in-model RMT.CH2CONF0 bits=01ef0000 got=3110ff02  # open: LEDC/RMT configuration words differ from the SVD in reset or self-clearing update bits (PARA_UP, CONF_UPDATE); the outputs the proofs check are modelled
 60016018 reserved-written in-model RMT.CH2CONF0 bits=cc000000 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 6001601c reserved-written in-model RMT.CH2CONF1 bits=ffff0000 got=ffff3ff9  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
-60016020 reset in-model RMT.CH3CONF0 bits=01ef0000 got=3110ff02
+6001601c sc-held in-model RMT.CH2CONF1 bits=00000008 got=ffff3ff9  # open: LEDC/RMT configuration words differ from the SVD in reset or self-clearing update bits (PARA_UP, CONF_UPDATE); the outputs the proofs check are modelled
+60016020 reset in-model RMT.CH3CONF0 bits=01ef0000 got=3110ff02  # open: LEDC/RMT configuration words differ from the SVD in reset or self-clearing update bits (PARA_UP, CONF_UPDATE); the outputs the proofs check are modelled
 60016020 reserved-written in-model RMT.CH3CONF0 bits=cc000000 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 60016024 reserved-written in-model RMT.CH3CONF1 bits=ffff0000 got=ffff3ff9  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
+60016024 sc-held in-model RMT.CH3CONF1 bits=00000008 got=ffff3ff9  # open: LEDC/RMT configuration words differ from the SVD in reset or self-clearing update bits (PARA_UP, CONF_UPDATE); the outputs the proofs check are modelled
 6001602c reset fallback RMT.CH1STATUS bits=00018000 got=00018000  # not read by any proof (census.json of scripts/census.py)
-60016030 reset fallback RMT.CH2STATUS bits=00000060 got=00000060
-60016034 reset fallback RMT.CH3STATUS bits=00000090 got=00000090
+60016030 reset fallback RMT.CH2STATUS bits=00000060 got=00000060  # open: LEDC/RMT configuration words differ from the SVD in reset or self-clearing update bits (PARA_UP, CONF_UPDATE); the outputs the proofs check are modelled
+60016034 reset fallback RMT.CH3STATUS bits=00000090 got=00000090  # open: LEDC/RMT configuration words differ from the SVD in reset or self-clearing update bits (PARA_UP, CONF_UPDATE); the outputs the proofs check are modelled
 60016048 reset in-model RMT.CH0CARRIER_DUTY bits=00400040 got=00000000  # not read by any proof (census.json of scripts/census.py)
 6001604c reset in-model RMT.CH1CARRIER_DUTY bits=00400040 got=00000000  # not read by any proof (census.json of scripts/census.py)
-60016050 reset in-model RMT.CH2_RX_CARRIER_RM bits=00000080 got=00000080
-60016054 reset in-model RMT.CH3_RX_CARRIER_RM bits=00000080 got=00000080
+60016050 reset in-model RMT.CH2_RX_CARRIER_RM bits=00000080 got=00000080  # open: LEDC/RMT configuration words differ from the SVD in reset or self-clearing update bits (PARA_UP, CONF_UPDATE); the outputs the proofs check are modelled
+60016054 reset in-model RMT.CH3_RX_CARRIER_RM bits=00000080 got=00000080  # open: LEDC/RMT configuration words differ from the SVD in reset or self-clearing update bits (PARA_UP, CONF_UPDATE); the outputs the proofs check are modelled
 60016058 reset in-model RMT.CH0_TX_LIM bits=00000080 got=00000000  # open: LEDC/RMT configuration words differ from the SVD in reset or self-clearing update bits (PARA_UP, CONF_UPDATE); the outputs the proofs check are modelled
 60016058 reserved-written in-model RMT.CH0_TX_LIM bits=ffe00000 got=ffefffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 6001605c reset in-model RMT.CH1_TX_LIM bits=00000080 got=00000000  # not read by any proof (census.json of scripts/census.py)
 6001605c reserved-written in-model RMT.CH1_TX_LIM bits=ffe00000 got=ffefffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
-60016060 reset in-model RMT.CH2_RX_LIM bits=00000080 got=00000000
+60016060 reset in-model RMT.CH2_RX_LIM bits=00000080 got=00000000  # open: LEDC/RMT configuration words differ from the SVD in reset or self-clearing update bits (PARA_UP, CONF_UPDATE); the outputs the proofs check are modelled
 60016060 reserved-written in-model RMT.CH2_RX_LIM bits=fffffe00 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
-60016064 reset in-model RMT.CH3_RX_LIM bits=00000080 got=00000000
+60016064 reset in-model RMT.CH3_RX_LIM bits=00000080 got=00000000  # open: LEDC/RMT configuration words differ from the SVD in reset or self-clearing update bits (PARA_UP, CONF_UPDATE); the outputs the proofs check are modelled
 60016064 reserved-written in-model RMT.CH3_RX_LIM bits=fffffe00 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 60016068 reset in-model RMT.SYS_CONF bits=05000010 got=00000000  # open: LEDC/RMT configuration words differ from the SVD in reset or self-clearing update bits (PARA_UP, CONF_UPDATE); the outputs the proofs check are modelled
 60016068 reserved-written in-model RMT.SYS_CONF bits=78000000 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
@@ -532,6 +534,7 @@
 600190c8 reserved-written in-model LEDC.INT_ENA bits=ffff0000 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 6001f000 reserved-written in-model TIMG0.T0CONFIG bits=000009ff got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 6001f000 wo-echo in-model TIMG0.T0CONFIG bits=00001000 got=ffffffff  # class: a write-only (write-trigger) bit reads back what was written; ESP-IDF's HAL never reads *_CLR, *_W1TS/W1TC or trigger registers back
+6001f000 sc-held in-model TIMG0.T0CONFIG bits=00000400 got=ffffffff  # reviewed: ALARM_EN, clear when the alarm goes off (and the C5's EN)
 6001f048 reserved-written in-model TIMG0.WDTCONFIG0 bits=00000fff got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 6001f048 wo-echo in-model TIMG0.WDTCONFIG0 bits=00400000 got=ffffffff  # class: a write-only (write-trigger) bit reads back what was written; ESP-IDF's HAL never reads *_CLR, *_W1TS/W1TC or trigger registers back
 6001f04c reserved-written in-model TIMG0.WDTCONFIG1 bits=0000fffe got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
@@ -542,6 +545,7 @@
 6001f0f8 rw-lost fallback TIMG0.NTIMG_DATE bits=0fffffff got=00000000  # not read by any proof (census.json of scripts/census.py)
 60020000 reserved-written in-model TIMG1.T0CONFIG bits=000009ff got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 60020000 wo-echo in-model TIMG1.T0CONFIG bits=00001000 got=ffffffff  # class: a write-only (write-trigger) bit reads back what was written; ESP-IDF's HAL never reads *_CLR, *_W1TS/W1TC or trigger registers back
+60020000 sc-held in-model TIMG1.T0CONFIG bits=00000400 got=ffffffff  # reviewed: ALARM_EN, clear when the alarm goes off (and the C5's EN)
 60020048 reserved-written in-model TIMG1.WDTCONFIG0 bits=00000fff got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 60020048 wo-echo in-model TIMG1.WDTCONFIG0 bits=00400000 got=ffffffff  # class: a write-only (write-trigger) bit reads back what was written; ESP-IDF's HAL never reads *_CLR, *_W1TS/W1TC or trigger registers back
 6002004c reserved-written in-model TIMG1.WDTCONFIG1 bits=0000fffe got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
@@ -558,6 +562,7 @@
 6002303c reserved-written in-model SYSTIMER.TARGET2_CONF bits=3c000000 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 600230fc rw-lost fallback SYSTIMER.DATE bits=ffffffff got=00000000  # not read by any proof (census.json of scripts/census.py)
 60024000 reserved-written in-model SPI2.SPI_CMD bits=fe7c0000 got=ff7fffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
+60024000 sc-held in-model SPI2.SPI_CMD bits=01000000 got=ff7fffff  # reviewed: USR, clear when the bus has run the transaction, which this probe has not
 60024034 reserved-written in-model SPI2.SPI_DMA_INT_ENA bits=ffe00000 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 600240f0 reset fallback SPI2.SPI_DATE bits=03017320 got=21010100  # not read by any proof (census.json of scripts/census.py)
 600240f0 reserved fallback SPI2.SPI_DATE bits=20000000 got=21010100  # not read by any proof (census.json of scripts/census.py)

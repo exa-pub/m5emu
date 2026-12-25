@@ -20,8 +20,8 @@ thread_local! {
 pub enum Fallback {
     /// the device's own answer: it stays (a constant, or storage the device wrote itself)
     Device = 1,
-    /// storage the firmware wrote: read-only bits read their reset value, write-only and reserved
-    /// bits 0
+    /// storage the firmware wrote: read-only bits read their reset value, write-only, reserved and
+    /// self-clearing bits 0 (what those start is taken to be over at once, as no model does it)
     Firmware = 2,
     /// storage nobody wrote: the register's reset value
     Untouched = 3,
@@ -48,7 +48,7 @@ fn take_fallback() -> u8 { UNMODELLED.with(|c| c.replace(0)) }
 fn complete(spec: &[RegSpec], addr: u32, v: u32, how: u8) -> u32 {
     let Ok(i) = spec.binary_search_by_key(&(addr & !3), |r| r.addr) else { return v };
     let r = &spec[i];
-    if how == Fallback::Untouched as u8 { r.reset & (r.rw | r.ro | r.vol) } else { (v & (r.rw | r.vol)) | (r.reset & r.ro) }
+    if how == Fallback::Untouched as u8 { r.reset & (r.rw | r.ro | r.vol) } else { (v & (r.rw | r.vol) & !r.sc) | (r.reset & r.ro) }
 }
 
 /// A local source the chip does not route anywhere.

@@ -30,3 +30,10 @@
 * reset in-model IO_MUX\.GPIO\d+ | open: the C5's IO_MUX resets every pad to 0; the SVD gives FUN_IE and drive strength 2 (0x1800), which pad behaviour here does not depend on
 * * * SYSTEM\.PERIP_(CLK|RST)_EN\d | reviewed: model choice, every peripheral clocked and out of reset from power-on (esp32s3 periph.rs); drivers enable clocks themselves either way
 * * * InC\d\..* | open: I2C controller words the model keeps in its own storage (status, FIFO configuration, command list) answer from that storage, not the SVD's reset values
+* sc-held in-model .*CONF1 | reviewed: RMT's MEM_OWNER, the receiver's (1) until the software takes the memory; no driver waits for it
+* sc-held fallback LEDC.*CONF1 | reviewed: DUTY_START, clear once the duty or the fade it starts is over, which takes the channel's timer
+* sc-held in-model I2S.*_CONF | reviewed: RX_START and TX_START stay while the port runs
+* sc-held in-model TIMG.*T0CONFIG | reviewed: ALARM_EN, clear when the alarm goes off (and the C5's EN)
+* sc-held in-model SPI.*SPI_CMD | reviewed: USR, clear when the bus has run the transaction, which this probe has not
+* sc-held fallback MCPWM.*CFG1 | reviewed: TIMERn_START, how the timer starts and stops: a field drivers write and never wait for
+* sc-held fallback SLCHOST.SLC_APBWIN_CONF | open: the host's window on the APB is not modelled; no driver of ESP-IDF or esp-hal uses it

@@ -10,9 +10,10 @@ the blocks and walks their DMA descriptors.
 
 - Registers no model handles answer from Espressif's register descriptions (the SVDs of esp-pacs
   with ESP-IDF's access types, `crates/soc/<soc>/src/regspec.txt`): their reset value until
-  written, read-only bits at reset, write-only and reserved bits 0; nothing behind them acts. A
-  byte or halfword access to a register is a word access, a store a read-modify-write of the word
-  (so a byte store to a FIFO register pops a byte); the PMS alignment interrupt is not modelled.
+  written, read-only bits at reset, write-only, self-clearing and reserved bits 0; nothing behind
+  them acts. A byte or halfword access to a register is a word access, a store a read-modify-write
+  of the word (so a byte store to a FIFO register pops a byte); the PMS alignment interrupt is not
+  modelled.
 - GPIO: a pin's level-triggered interrupt shows in GPIO_STATUS and PCPU_INT for as long as its level
   holds, and clearing it there has no effect meanwhile (a guess).
 - GPIO: a pad whose input buffer is off (FUN_IE) reads 0, from ESP-IDF's documentation, not seen on
