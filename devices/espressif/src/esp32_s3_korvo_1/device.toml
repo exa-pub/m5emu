@@ -45,9 +45,9 @@ bus = [
 ]
 part = [
   { id = "codec", chip = "es8311", bus = "i2c", address = 0x18, i2s = "i2s0", dout = 39 },
-  # the echo reference: AEC_ADC_MIC3P/N into the ES7210's MIC3 (SCH_ESP32-S3-Korvo-1_V6), as on
-  # the ESP32-Korvo v1.1
-  { id = "adc", chip = "es7210", bus = "i2c", address = 0x40, i2s = "i2s1", din = 11, echo_of = "codec", echo_inputs = [3] },
+  # the echo reference: AEC_ADC_MIC3P/N into the ES7210's MIC3 from DAC_AOUTLP/N through R345
+  # and R348 (0 ohm); the divider beside them is not connected (SCH_ESP32-S3-Korvo-1_V6, "AEC")
+  { id = "adc", chip = "es7210", bus = "i2c", address = 0x40, i2s = "i2s1", din = 11, echo_of = "codec", echo_inputs = [3], echo_series = 0 },
   # NS4150 CTRL: high = on
   { id = "amp", chip = "ns4150b", part = "ns4150", after = "codec", enable = "speaker" },
   { id = "sd", part = "microSD", bus = "sd" },

@@ -57,9 +57,9 @@ bus = [
 part = [
   { id = "io", chip = "tca9554", bus = "i2c", address = 0x20 },
   { id = "codec", chip = "es8311", bus = "i2c", address = 0x18, i2s = "i2s", dout = 6 },
-  # echo reference: the ES8311's DAC_AOUTLP/N into ADC_MIC3P/N (SCH_ESP32-S3-LCD-Ev-Board-MB_V1.5
-  # sheet "AEC")
-  { id = "adc", chip = "es7210", bus = "i2c", address = 0x41, i2s = "i2s", din = 15, echo_of = "codec", echo_inputs = [3] },
+  # echo reference: the ES8311's DAC_AOUTLP/N into ADC_MIC3P/N through R53/R57 (0 ohm,
+  # SCH_ESP32-S3-LCD-Ev-Board-MB_V1.5 sheet "AEC")
+  { id = "adc", chip = "es7210", bus = "i2c", address = 0x41, i2s = "i2s", din = 15, echo_of = "codec", echo_inputs = [3], echo_series = 0 },
   { id = "amp", chip = "ns4150b", part = "ns4150", after = "codec", enable = "speaker" },
 ]
 key = [{ id = "boot", pin = 0 }]

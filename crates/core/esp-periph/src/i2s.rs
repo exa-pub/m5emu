@@ -22,12 +22,29 @@
 //! master stops its clocks with TX_STOP_EN (35.8.1). Under SIG_LOOPBACK a side that is a slave runs
 //! only while the other one gives it its clocks.
 //!
-//! INT_RAW: TX_DONE (1) when the data ran out, RX_DONE (0) after each RX_EOF_NUM bytes received
-//! ("all data in I2S TX FIFO has been sent"; "the number of bytes received" against RX_EOF_NUM: C5
-//! TRM v1.1, 35.12). RX_DONE_MODE is not looked at, as the TRM's two descriptions of it disagree;
-//! the hung interrupts are not modelled.
+//! INT_RAW: TX_DONE (1) when the data ran out ("all data in I2S TX FIFO has been sent", C5 TRM v1.1,
+//! 35.12). RX_DONE (0) when the receive FIFO (64 x 32 bits, in every TRM's I2S feature list) is full,
+//! which it never is while the DMA takes the data: a one-shot read ends with it, a running stream
+//! never shows it. It comes at RX_EOF_NUM instead with RX_STOP_MODE 1, or on the chips that have
+//! RX_DONE_MODE (C5, S31) with that bit set. The sources:
+//! - Chips: with RX_STOP_MODE 2 and RX_EOF_NUM at 4094 (65534 on the C5 and S31) esp-hal ends a
+//!   blocking read of 512 bytes, which holds no EOF, on RX_DONE; the test passes on a real C3, C5, C6,
+//!   P4, S3 and S31 ([`pdm_rx_init_and_read`](https://github.com/esp-rs/esp-hal/blob/e985953ba69e9c3f10d237aa27df217d6da9bc7b/hil-test/src/bin/i2s.rs#L1758-L1785),
+//!   [run](https://github.com/esp-rs/esp-hal/actions/runs/45809831340)).
+//! - ESP-IDF on the ETM event of the same name: "If rx_stop_mode = 1, this event will trigger when
+//!   DMA in_suc_eof", "= 2 ... when RX FIFO is full" ([i2s_types.h](https://github.com/espressif/esp-idf/blob/bd705822bf0032c862422c999a8ef7d89bdff617/components/esp_hal_i2s/include/hal/i2s_types.h#L230-L236));
+//!   the TRMs of the C3, S3, C6 and P4 say only "when receiving data is completed".
+//! - RX_DONE_MODE: "1: ... when in_suc_eof is 1. 0: ... when RX FIFO is full" ([i2s_struct.h](https://github.com/espressif/esp-idf/blob/bd705822bf0032c862422c999a8ef7d89bdff617/components/soc/esp32c5/register/soc/i2s_struct.h#L177-L181),
+//!   and the register's description in the C5 TRM). Section 35.12 of that TRM has the two the other
+//!   way round, which the test on the C5 refutes.
 //!
-//! Known discrepancies: a frame the DMA has nothing for is sent as nothing, where without TX_STOP_EN
+//! RX_STOP_MODE suspends reception until RX_RESET or a new RX_START: 1 at RX_EOF_NUM, 2 at a full
+//! FIFO (C5 TRM 35.8.2). The hung interrupts are not modelled.
+//!
+//! Known discrepancies: RX_DONE at a full FIFO with RX_STOP_MODE 0 is a guess (i2s_types.h names the
+//! end of the DMA's list, the C5 TRM's ETM event none at all); what waits in a full FIFO is lost when
+//! the DMA starts again; the DMA's own FIFO adds nothing to the time until it is full;
+//! a frame the DMA has nothing for is sent as nothing, where without TX_STOP_EN
 //! the last one is repeated; a receiver looped back takes the slots by number, whatever the two
 //! sides' data widths; what a disabled slot sends of the 32-bit CONF_SINGLE_DATA is taken as
 //! its upper half (a guess; ESP-IDF leaves it 0); raw PDM transmit (without the filter) is
@@ -50,9 +67,13 @@ pub enum I2sLayout {
     S3,
     /// The C5's, P4's and S31's; `pcm2pdm` is the offset of TX_PCM2PDM_CONF (C5 and S31 0x44,
     /// P4 0x40; TX_PCM2PDM_CONF1 follows it), `pdm2pcm` that of RX_PDM2PCM_CONF (PDM2PCM_EN 19,
-    /// SINC_DSR_16_EN 20), on chips whose receiver has the filter (P4 0x48, S31 0x4C)
-    Moved { pcm2pdm: u32, pdm2pcm: Option<u32> },
+    /// SINC_DSR_16_EN 20), on chips whose receiver has the filter (P4 0x48, S31 0x4C);
+    /// `done_mode`: RX_CONF has RX_DONE_MODE (bit 14) and RX_EOF_NUM 16 bits, not 12 (C5 and S31)
+    Moved { pcm2pdm: u32, pdm2pcm: Option<u32>, done_mode: bool },
 }
+
+/// Bytes the receive FIFO holds (64 x 32 bits).
+const RX_FIFO: u32 = 256;
 
 #[derive(emu_snap::Snap)]
 pub struct I2s {
@@ -70,8 +91,12 @@ pub struct I2s {
     due: u32, short: u32, dry: bool,
     /// data has gone out since the last TX_DONE
     sending: bool,
-    /// bytes received since the receiver's reset or the last RX_DONE
+    /// bytes received since the receiver's reset or the last RX_EOF_NUM
     rx_bytes: u32,
+    /// bytes in the receive FIFO that the DMA did not take
+    rx_fifo: u32,
+    /// RX_STOP_MODE has suspended reception
+    rx_stopped: bool,
     /// what left the transmitter after the board's parts on its data line made of it, of each
     /// frame the slots that carry the DMA's channels (the first two of them, `pcm_channels`),
     /// until the host takes it (`take_host_audio`)
@@ -95,9 +120,9 @@ impl I2s {
     /// A block with the C5's / P4's / S31's layout, at its reset values: CONF with MONO_FST_VLD,
     /// PCM_BYPASS, MSB_SHIFT, LEFT_ALIGN and BCK_DIV_NUM 6 (TX also STOP_EN and BCK_NO_DLY, RX
     /// PCM_CONF 1), CONF1 with BITS_MOD, HALF_SAMPLE_BITS and TDM_CHAN_BITS 15.
-    pub fn moved(cpu_hz: u64, pcm2pdm: u32, pdm2pcm: Option<u32>) -> Self {
+    pub fn moved(cpu_hz: u64, pcm2pdm: u32, pdm2pcm: Option<u32>, done_mode: bool) -> Self {
         let mut i = Self::new(cpu_hz);
-        i.layout = I2sLayout::Moved { pcm2pdm, pdm2pcm };
+        i.layout = I2sLayout::Moved { pcm2pdm, pdm2pcm, done_mode };
         let conf = (1 << 9) | (1 << 12) | (1 << 13) | (1 << 15) | (6 << 21);
         let conf1 = (15 << 14) | (15 << 19) | (15 << 27);
         (i.tx_conf, i.rx_conf, i.tx_conf1, i.rx_conf1) = (conf | (1 << 4) | (1 << 14), conf | (1 << 10), conf1, conf1);
@@ -130,7 +155,7 @@ impl I2s {
             (((conf1 >> 7) & 0x3f) as u64 + 1, ((conf1 >> 13) & 0x1f) + 1, ((conf1 >> 18) & 0x3f) as u64 + 1, conf & (1 << 5) != 0)
         }
     }
-    fn blank(cpu_hz: u64) -> Self { I2s { cpu_hz, rx_conf: 0, tx_conf: 0, int_raw: 0, int_ena: 0, ram: RegRam::new(), tx_conf1: 0, tx_clkm_conf: 0, tx_clkm_div_conf: 0, tx_tdm_ctrl: 0xffff, sample_rate: 44100, bytes_per_frame: 1, acc: 0, due: 0, short: 0, dry: false, sending: false, rx_bytes: 0, pcm: Vec::new(), pcm_channels: 1, frames_out: 0, tx_started_log: false,
+    fn blank(cpu_hz: u64) -> Self { I2s { cpu_hz, rx_conf: 0, tx_conf: 0, int_raw: 0, int_ena: 0, ram: RegRam::new(), tx_conf1: 0, tx_clkm_conf: 0, tx_clkm_div_conf: 0, tx_tdm_ctrl: 0xffff, sample_rate: 44100, bytes_per_frame: 1, acc: 0, due: 0, short: 0, dry: false, sending: false, rx_bytes: 0, rx_fifo: 0, rx_stopped: false, pcm: Vec::new(), pcm_channels: 1, frames_out: 0, tx_started_log: false,
         // reset values: RX_CONF1 BCK_DIV 6, BITS_MOD and HALF_SAMPLE_BITS and TDM_CHAN_BITS 15, MSB_SHIFT; RX_CLKM_CONF DIV_NUM 2; RX_TDM_CTRL slot 0..15 enabled
         rx_conf1: 0x2f3c_6300, rx_clkm_conf: 2, rx_clkm_div_conf: 0x200, rx_tdm_ctrl: 0xffff, rx_acc: 0, frames_in: 0, layout: I2sLayout::S3, xtal_hz: 40_000_000, apll_hz: 0 } }
     /// SIG_LOOPBACK: the sides share one BCK and WS (TX_CONF bit 27, or 30 in the moved layout).
@@ -163,7 +188,11 @@ impl I2s {
     pub fn write(&mut self, off: u32, v: u32) {
         match off {
             0x14 => self.int_ena = v, 0x18 => self.int_raw &= !v,
-            0x20 => { if v & 3 != 0 { self.rx_acc = 0; self.rx_bytes = 0; } self.rx_conf = v; }
+            0x20 => {
+                if v & 3 != 0 { self.rx_acc = 0; self.rx_bytes = 0; self.rx_fifo = 0; }
+                if v & 1 != 0 || v & (1 << 2) == 0 { self.rx_stopped = false; }
+                self.rx_conf = v;
+            }
             0x24 => { self.tx_conf = v; self.update_rate(); }
             0x28 => self.rx_conf1 = v, 0x30 => self.rx_clkm_conf = v, 0x38 => self.rx_clkm_div_conf = v, 0x50 => self.rx_tdm_ctrl = v,
             0x2c => { self.tx_conf1 = v; self.ram.write(off, v); self.update_rate(); }
@@ -230,6 +259,11 @@ impl I2s {
 
     // ------------------------------------------------------------------ receive
     pub fn rx_running(&self) -> bool { self.rx_conf & (1 << 2) != 0 }
+    /// RX_STOP_MODE (RX_CONF [14:13], [5:4] in the moved layout)
+    fn rx_stop_mode(&self) -> u32 { (self.rx_conf >> if self.moved_layout() { 4 } else { 13 }) & 3 }
+    fn has_done_mode(&self) -> bool { matches!(self.layout, I2sLayout::Moved { done_mode: true, .. }) }
+    /// RX_DONE comes with the EOF, not with a full FIFO (see the module).
+    fn rx_done_at_eof(&self) -> bool { if self.has_done_mode() { self.rx_conf & (1 << 14) != 0 } else { self.rx_stop_mode() == 1 } }
     /// PDM receive with the PDM-to-PCM filter (RX_PDM_EN, RX_PDM2PCM_EN), and whether the
     /// filter's 16x sinc stage is on (RX_PDM_SINC_DSR_16_EN).
     fn rx_pdm(&self) -> bool { self.rx_pdm_filter().is_some() }
@@ -262,7 +296,7 @@ impl I2s {
     /// CPU cycles until the next received frame is due (`rx_frames_due`), while receiving.
     pub fn cycles_until_rx_frame(&self) -> Option<u64> {
         // asked at every deadline, of an idle side too: its rate only when it runs
-        if !self.rx_running() { return None; }
+        if !self.rx_running() || self.rx_stopped { return None; }
         if self.clocked_by_other(self.rx_conf, self.tx_conf) { return self.cycles_until_tx_frame(); }
         let rate = self.rx_rate() as u64;
         (rate != 0).then(|| self.cpu_hz.saturating_sub(self.rx_acc).div_ceil(rate))
@@ -274,7 +308,7 @@ impl I2s {
     }
     /// Frames due after `cycles` CPU cycles at the receive rate.
     pub fn rx_frames_due(&mut self, cycles: u64) -> u32 {
-        if !self.rx_running() { self.rx_acc = 0; return 0; }
+        if !self.rx_running() || self.rx_stopped { self.rx_acc = 0; return 0; }
         // on the transmitter's clocks it takes a frame when that one sends one
         if self.clocked_by_other(self.rx_conf, self.tx_conf) {
             let stop = self.tx_conf & (1 << if self.moved_layout() { 4 } else { 13 }) != 0;     // TX_STOP_EN
@@ -285,13 +319,18 @@ impl I2s {
         self.rx_acc %= self.cpu_hz;
         n
     }
-    /// DMA data for received frames: `wire` holds `rx_slots()` interleaved samples a frame. The
-    /// enabled slots (RX_TDM_CHANn_EN) go to memory in order, or only the first one in mono
-    /// (RX_MONO), each sample left-aligned in its little-endian word as the receiver puts it.
-    pub fn rx_pack(&mut self, wire: &[i16]) -> Vec<u8> {
+    /// The slots of a frame that go to memory: the enabled ones (RX_TDM_CHANn_EN), in mono only the first.
+    fn rx_enabled(&self) -> Vec<usize> {
         let slots = self.rx_slots() as usize;
         let mono = self.geometry(self.rx_conf, self.rx_conf1).3;
-        let enabled: Vec<usize> = (0..slots).filter(|&n| self.rx_pdm() || self.rx_tdm_ctrl & (1 << n) != 0).take(if mono { 1 } else { slots }).collect();
+        (0..slots).filter(|&n| self.rx_pdm() || self.rx_tdm_ctrl & (1 << n) != 0).take(if mono { 1 } else { slots }).collect()
+    }
+    /// DMA data for received frames: `wire` holds `rx_slots()` interleaved samples a frame. The
+    /// enabled slots go to memory in order, each sample left-aligned in its little-endian word as
+    /// the receiver puts it. Tell `rx_taken` how much of it the DMA took.
+    pub fn rx_pack(&mut self, wire: &[i16]) -> Vec<u8> {
+        let slots = self.rx_slots() as usize;
+        let enabled = self.rx_enabled();
         let bytes = self.rx_sample_bytes();
         let mut out = Vec::with_capacity(wire.len() / slots.max(1) * enabled.len() * bytes);
         for frame in wire.chunks_exact(slots.max(1)) {
@@ -301,14 +340,41 @@ impl I2s {
             }
             self.frames_in += 1;
         }
-        self.rx_bytes += out.len() as u32;
-        let eof = self.rx_eof_bytes();
-        if eof != 0 && self.rx_bytes >= eof { self.rx_bytes %= eof; self.int_raw |= 1; }
+        out.truncate(self.rx_count(out.len() as u32) as usize);
         out
     }
-    /// Bytes after which the receiver marks a DMA descriptor EOF (RXEOF_NUM, a byte count in
-    /// ESP-IDF's `i2s_ll_rx_set_eof_num`).
-    pub fn rx_eof_bytes(&self) -> u32 { self.ram.read(0x64) & 0xfff }
+    /// Count received bytes up to RX_EOF_NUM; how many of them the receiver took before it stopped.
+    fn rx_count(&mut self, bytes: u32) -> u32 {
+        let eof = self.rx_eof_bytes();
+        let before = self.rx_bytes;
+        self.rx_bytes += bytes;
+        if eof == 0 || self.rx_bytes < eof { return bytes; }
+        self.rx_bytes %= eof;
+        if self.rx_done_at_eof() { self.int_raw |= 1; }
+        if self.rx_stop_mode() != 1 { return bytes; }
+        self.rx_stopped = true;
+        eof - before
+    }
+    /// The DMA took `taken` of `received` bytes (`rx_pack`); the rest waits in the FIFO.
+    pub fn rx_taken(&mut self, received: usize, taken: usize) {
+        if taken >= received { if received != 0 { self.rx_fifo = 0; } return; }
+        let before = self.rx_fifo;
+        self.rx_fifo = before.saturating_add((received - taken) as u32).min(RX_FIFO);
+        if before == RX_FIFO || self.rx_fifo != RX_FIFO { return; }
+        if !self.rx_done_at_eof() { self.int_raw |= 1; }
+        if self.rx_stop_mode() == 2 { self.rx_stopped = true; }
+    }
+    /// `frames` came while no DMA channel takes the receiver's data. Whether INT_RAW changed.
+    pub fn rx_untaken(&mut self, frames: usize) -> bool {
+        let int_before = self.int_raw;
+        let bytes = frames * self.rx_enabled().len() * self.rx_sample_bytes();
+        let received = self.rx_count(bytes as u32) as usize;
+        self.rx_taken(received, 0);
+        self.int_raw != int_before
+    }
+    /// Bytes after which the receiver marks a DMA descriptor EOF (RX_EOF_NUM, a byte count in
+    /// ESP-IDF's `i2s_ll_rx_set_eof_num`; 12 bits, 16 on the C5 and S31).
+    pub fn rx_eof_bytes(&self) -> u32 { self.ram.read(0x64) & if self.has_done_mode() { 0xffff } else { 0xfff } }
 
     fn update_rate(&mut self) {
         if let Some(fs) = self.derive_rate() { self.sample_rate = fs; }
@@ -547,9 +613,8 @@ mod frame_tests {
         assert_eq!((i.read(0x6c), i.rx_frames_due(8 * frame)), (1, 8), "the clocks go on");
     }
 
-    /// esp-hal ends a one-shot read on RX_DONE (e985953b, src/i2s/master/low_level/v3.rs#L251).
     #[test]
-    fn the_done_interrupts_come_with_the_last_data() {
+    fn tx_done_comes_with_the_last_data() {
         let mut i = tx16((1 << 16) | 3, 1 << 2);
         i.frames_due(10 * 240_000_000 / 44_100);
         assert_ne!(i.short, 0);
@@ -560,14 +625,83 @@ mod frame_tests {
         i.write(0x18, 1 << 1);
         for _ in 0..2 { i.frames_due(10 * 240_000_000 / 44_100); }
         assert_eq!(i.read(0xc), 0, "nothing more was sent");
+    }
 
+    /// 16-bit stereo receive with `conf` in RX_CONF beside RX_START; `frames` of it, taken by the DMA or not.
+    fn receive(i: &mut super::I2s, frames: usize, taken: bool) -> usize {
+        let n = i.rx_pack(&vec![0; 2 * frames]).len();
+        i.rx_taken(n, if taken { n } else { 0 });
+        n
+    }
+
+    /// What esp-hal asks of an S3: RX_STOP_MODE 2 and RX_EOF_NUM `usize::MAX - 1`, 4094 of it in
+    /// the 12 bits (e985953b, src/i2s/master/low_level/v2.rs, `configure_rx` and `rx_start`). A
+    /// stream polls RX_DONE for a ring that ran full, a one-shot read ends on it.
+    #[test]
+    fn rx_done_is_a_full_fifo_not_an_eof() {
+        let mut i = I2s::new(240_000_000);
+        i.write(0x28, 15 << 13);
+        i.write(0x50, 1 << 16 | 3);
+        i.write(0x64, 0xffff_fffe);
+        let conf = 2 << 13 | 1 << 2;
+        i.write(0x20, conf);
+        assert_eq!(i.rx_eof_bytes(), 4094);
+        for _ in 0..100 { receive(&mut i, 256, true); }
+        assert_eq!(i.read(0xc), 0, "25 EOFs in a stream the DMA takes");
+        receive(&mut i, 63, false);
+        assert_eq!(i.read(0xc), 0, "252 bytes wait");
+        receive(&mut i, 1, true);
+        receive(&mut i, 63, false);
+        assert_eq!(i.read(0xc), 0, "the DMA emptied the FIFO in between");
+        receive(&mut i, 1, false);
+        assert_eq!(i.read(0xc), 1, "64 words");
+        assert_eq!((i.cycles_until_rx_frame(), i.rx_frames_due(240_000_000)), (None, 0), "suspended");
+        i.write(0x18, 1);
+        i.write(0x20, conf | 3);
+        assert!(i.rx_frames_due(240_000_000) > 0, "RX_RESET starts it again");
+        assert!(!i.rx_untaken(63));
+        assert!(i.rx_untaken(1), "without a DMA channel the FIFO fills too");
+    }
+
+    #[test]
+    fn rx_stop_mode_1_ends_at_the_eof() {
+        let mut i = I2s::new(240_000_000);
         i.write(0x28, 15 << 13);
         i.write(0x50, 1 << 16 | 3);
         i.write(0x64, 16);
-        i.rx_pack(&[0; 6]);
-        assert_eq!(i.read(0xc), 0);
-        i.rx_pack(&[0; 2]);
-        assert_eq!(i.read(0xc), 1);
+        i.write(0x20, 1 << 13 | 1 << 2);
+        assert_eq!((receive(&mut i, 3, true), i.read(0xc)), (12, 0));
+        assert_eq!((receive(&mut i, 3, true), i.read(0xc)), (4, 1));
+        assert_eq!(i.rx_frames_due(240_000_000), 0);
+        i.write(0x20, 0);
+        i.write(0x20, 1 << 13 | 1 << 2);
+        assert!(i.rx_frames_due(240_000_000) > 0);
+    }
+
+    /// The C5 and S31 choose with RX_DONE_MODE, and their RX_EOF_NUM has 16 bits.
+    #[test]
+    fn rx_done_mode_chooses_the_eof_or_the_full_fifo() {
+        for (mode, at_eof, full) in [(0, 0, 1), (1 << 14, 1, 1)] {
+            let mut i = super::I2s::moved(240_000_000, 0x44, None, true);
+            i.write(0x28, 15 << 14);
+            i.write(0x50, 1 << 16 | 3);
+            i.write(0x64, 0xfffe);
+            i.write(0x20, mode | 2 << 4 | 1 << 2);
+            receive(&mut i, 0xfffc / 4, true);
+            assert_eq!(i.read(0xc), 0, "12 bits would have been over 15 times");
+            receive(&mut i, 1, true);
+            assert_eq!(i.read(0xc), at_eof);
+            receive(&mut i, 64, false);
+            assert_eq!(i.read(0xc), full);
+        }
+        // the P4 has the layout without the bit: RX_STOP_MODE says
+        let mut i = super::I2s::moved(240_000_000, 0x40, Some(0x48), false);
+        i.write(0x28, 15 << 14);
+        i.write(0x50, 1 << 16 | 3);
+        i.write(0x64, 0xfffe);
+        i.write(0x20, 1 << 14 | 2 << 4 | 1 << 2);
+        receive(&mut i, 1024, true);
+        assert_eq!((i.rx_eof_bytes(), i.read(0xc)), (4094, 0));
     }
 
     /// An S3-layout transmitter with 16-bit samples and the slots of `tdm` (TX_TDM_CTRL).
@@ -631,7 +765,7 @@ mod frame_tests {
     /// 3.333 MHz (it keeps only the integer part, `i2s_ll_tx_set_raw_clk_div`): 26042 Hz.
     #[test]
     fn pdm_transmit_runs_at_the_pcm_rate() {
-        let mut i = super::I2s::moved(240_000_000, 0x44, None);
+        let mut i = super::I2s::moved(240_000_000, 0x44, None, true);
         i.write(0x34, (1 << 26) | (2 << 27) | 6);
         i.write(0x2c, (15 << 14) | (15 << 19));
         i.write(0x24, (7 << 21) | (1 << 20) | (1 << 6));
@@ -650,7 +784,7 @@ mod frame_tests {
     /// 160 MHz / 40 / 8 = 500 kHz BCK, 16-bit slots, two of them: 15625 frames a second.
     #[test]
     fn the_moved_layout_reads_its_own_fields() {
-        let mut i = super::I2s::moved(240_000_000, 0x40, Some(0x48));
+        let mut i = super::I2s::moved(240_000_000, 0x40, Some(0x48), false);
         assert_eq!((i.read(0x24) >> 21 & 0x3f, i.read(0x28) >> 14 & 0x1f), (6, 15), "reset values");
         i.write(0x34, (1 << 26) | (2 << 27) | 40);
         i.write(0x2c, (15 << 14) | (15 << 19));

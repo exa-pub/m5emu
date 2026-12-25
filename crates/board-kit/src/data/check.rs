@@ -139,6 +139,8 @@ fn part(spec: &WiringSpec, p: &PartSpec, r: &Role) -> Check {
         return Err(format!("part {}: {} is off until something drives its enable: `enable` a line, or \"high\" where the board holds it on", p.id, p.chip));
     }
     if p.echo_of.is_some() != !p.echo_inputs.is_empty() { return Err(format!("part {}: `echo_of` and `echo_inputs` go together", p.id)); }
+    if p.echo_series.is_some() && p.echo_of.is_none() { return Err(format!("part {}: `echo_series` without `echo_of`", p.id)); }
+    if p.echo_shunt.is_some_and(|r| r == 0 || p.echo_series.is_none()) { return Err(format!("part {}: `echo_shunt`: ohms, with `echo_series`", p.id)); }
     if p.turns.is_some_and(|t| t > 3 || !r.display) { return Err(format!("part {}: `turns`: a display's quarter turns, 0 to 3", p.id)); }
     Ok(())
 }

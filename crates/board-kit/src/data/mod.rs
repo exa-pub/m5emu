@@ -263,6 +263,11 @@ pub struct PartSpec {
     /// an echo reference: the inputs of this part (1-based) wired to the output of part `echo_of`
     #[serde(default, skip_serializing_if = "Option::is_none")] pub echo_of: Option<String>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")] pub echo_inputs: Vec<u8>,
+    /// the resistors between that output and each of these inputs, in ohms, both legs of a
+    /// differential pair together: in series, and across the input. Default: the divider most
+    /// boards copy from Espressif's (`chips::audio::Line::DIVIDER`); a direct wire is `echo_series = 0`
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub echo_series: Option<u32>,
+    #[serde(default, skip_serializing_if = "Option::is_none")] pub echo_shunt: Option<u32>,
     /// a display's panel spec by name (`chips::display::spec_named`); default: the first of the
     /// device's `panels`
     #[serde(default, skip_serializing_if = "Option::is_none")] pub panel: Option<String>,
@@ -606,12 +611,13 @@ pub fn from_disk(devices: Vec<crate::Device>) -> Vec<crate::Device> {
     }).collect()
 }
 
-/// What `m5emu --wiring` prints for a device: its id, title, SoC and panels, and its wiring as
-/// the data says it (after `common` was merged), or `null` for a device still built by code.
+/// What `m5emu --wiring` prints for a device: its id, title, SoC and panels, how far the panel is
+/// turned in the case (`look.screen_rotation`: a screenshot and a script's touches are in the panel's
+/// own axes), and its wiring as the data says it (after `common` was merged), or `null` for a device still built by code.
 pub fn wiring_json(info: &crate::DeviceInfo) -> serde_json::Value {
     serde_json::json!({
         "id": info.id, "title": info.title, "chip": info.chip, "panels": info.panels,
-        "touch": info.look.touch, "wiring": info.wiring,
+        "touch": info.look.touch, "screen_rotation": info.look.screen_rotation, "wiring": info.wiring,
     })
 }
 

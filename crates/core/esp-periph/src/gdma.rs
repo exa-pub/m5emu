@@ -59,8 +59,10 @@ link_control!(GdmaOutCh);
 link_control!(GdmaInCh, ran_out);
 impl GdmaInCh {
     pub fn irq(&self) -> bool { self.int_raw & self.int_ena != 0 }
-    /// The end of the list: `last` was its last descriptor.
-    pub fn list_ended(&mut self, last: u32) { self.running = false; self.desc = 0; self.tail = last; self.ran_out = true; }
+    /// The end of the list: `last` was its last descriptor. An EOF that closed it ends the reception,
+    /// and later data raises no IN_DSCR_EMPTY: seen on the C6 and S3 by esp-hal, whose waits for it
+    /// hung ([#6944](https://github.com/esp-rs/esp-hal/pull/6944)).
+    pub fn list_ended(&mut self, last: u32, eof: bool) { self.running = false; self.desc = 0; self.tail = last; self.ran_out = !eof; }
     /// Data without a descriptor: IN_DSCR_EMPTY ("receiving data is not completed, but there is no
     /// more inlink", S3 TRM GDMA_IN_INT_RAW_CHn), once per list. The channel waits for software.
     pub fn no_descriptor(&mut self) { self.running = false; self.ran_out = false; self.int_raw |= IN_DSCR_EMPTY; }
@@ -274,7 +276,7 @@ impl GdmaInCh {
             self.int_raw |= IN_DONE;
             if at_eof { self.int_raw |= IN_SUC_EOF; self.eof_desc = d.addr; self.rx_eof_pos = 0; }
             self.desc = d.next; self.buf_pos = 0;
-            if self.desc == 0 { self.list_ended(d.addr); }
+            if self.desc == 0 { self.list_ended(d.addr, at_eof); }
             if at_eof && pos == data.len() { break; }
         }
         pos
@@ -443,6 +445,12 @@ mod walk_tests {
         assert_eq!(g.in_channel_for(3), Some(0));
         g.write(0x20, 1 << 21);
         assert_eq!(g.in_channel_for(3), None);
+        // an EOF in the last descriptor ends the reception: no IN_DSCR_EMPTY comes after it
+        desc(&mut m, 0x100, true, false, 4, 0, 0x400, 0);
+        g.write(0x14, !0);
+        start(&mut g);
+        g.inp[0].push(&mut m, &[1, 2], 2, false);
+        assert_eq!((g.inp[0].running, g.inp[0].int_raw, g.in_channel_for(3)), (false, IN_DONE | IN_SUC_EOF, None));
     }
 
     /// esp-hal starts a transmit channel and waits until its FIFO holds something.

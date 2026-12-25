@@ -63,7 +63,7 @@ address = 0x18
 i2s = "i2s"
 dout = 45
 
-# the ES8311's OUTP through R34 (0 ohm) into ADC_MIC3P (rymcu-bigsmart-mainboard v4.0 schematic,
+# the ES8311's OUTP and OUTN through R34 and R35 (0 ohm) into ADC_MIC3P and N (rymcu-bigsmart-mainboard v4.0 schematic,
 # sheets 4 and 5)
 [[device.wiring.part]]
 id = "adc"
@@ -74,6 +74,7 @@ i2s = "i2s"
 din = 12
 echo_of = "codec"
 echo_inputs = [3]
+echo_series = 0
 
 [[device.wiring.part]]
 id = "touch"

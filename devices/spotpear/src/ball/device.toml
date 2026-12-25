@@ -97,7 +97,7 @@ part = [
   { id = "codec", chip = "es8311", bus = "i2c", address = 0x18, i2s = "i2s", dout = 8 },
   # echo reference: the ES8311's OUTP/OUTN into the ES7210's MIC3 through R36 / R74 (0 ohm,
   # schematic); the firmware sets AUDIO_INPUT_REFERENCE
-  { id = "adc", chip = "es7210", bus = "i2c", address = 0x40, i2s = "i2s", din = 10, echo_of = "codec", echo_inputs = [3] },
+  { id = "adc", chip = "es7210", bus = "i2c", address = 0x40, i2s = "i2s", din = 10, echo_of = "codec", echo_inputs = [3], echo_series = 0 },
   { id = "camera", chip = "ov5640", bus = "i2c", address = 0x3c, dvp = "dvp" },
   # CTRL has a pull-down (R34), a place for a pull-up (R75, "10K/NC") and two 0 ohm links: R35 to
   # GPIO 46, the camera's HREF, and R81 to GPIO 42, low while the panel is lit. Neither pin can

@@ -118,7 +118,9 @@ options:
   --list-devices        print the devices and exit
   --wiring ID|all       print a device's wiring as JSON and exit: its buses, parts with their
                         addresses, selects and lines, keys, and the named lines with their sources
-                        (`null` for a device still built by code); `all`: every device, an array
+                        (`null` for a device still built by code), and `screen_rotation`, the degrees
+                        clockwise that turn a screenshot the way the case holds the panel; `all`: every
+                        device, an array
   --version             print the version and exit
   --dump-regs           print the CPU registers of both cores at exit
   --disasm ADDR[,N]     disassemble N instructions at ADDR when the run ends (with --seconds 0: right after loading)

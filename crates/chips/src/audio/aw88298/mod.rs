@@ -53,6 +53,10 @@ impl AudioOut for Aw88298 {
         for s in samples.iter_mut() { *s = if g == 0.0 { 0 } else { scaled(*s, g) }; }
         self.samples += samples.len() as u64;
     }
+    /// "In speaker mode it's 16V" for an input of 1 ([datasheet](https://m5stack.oss-cn-shenzhen.aliyuncs.com/resource/docs/datasheet/core/K128%20CoreS3/AW88298.PDF),
+    /// "Amplifier transfer function", p. 23-24): a sine of 11.3 V rms. The clipping at the supply
+    /// before that is not modelled, nor the receiver mode's 5 V.
+    fn line_out_dbv(&self) -> f32 { 21.1 }
     fn set_powered(&mut self, on: bool) {
         if !on { self.reset(); }
         self.powered = on;

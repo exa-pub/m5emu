@@ -254,6 +254,45 @@ impl crate::board::BoardModel for CameraBoard {
     }
 }
 
+/// What the first RGB frame puts on the data lines, of the bytes 11 22 33 44, with `order` in LCD_USER.
+fn rgb_lines(order: u32) -> Vec<u8> {
+    #[derive(Clone, Default, emu_snap::Snap)]
+    struct Lines(Arc<std::sync::Mutex<Vec<u8>>>);
+    impl crate::board::BoardModel for Lines {
+        fn name(&self) -> &'static str { "lines-test" }
+        fn lcd_frame(&mut self, _width: u32, _height: u32, frame: &[u8]) { *self.0.lock().unwrap() = frame.to_vec(); }
+    }
+    let mut bus = SocBus::new(8192, 1024, [0; 6]);
+    let seen = Lines::default();
+    bus.board = Box::new(seen.clone());
+    for (i, b) in [0x11, 0x22, 0x33, 0x44].into_iter().enumerate() { bus.write8(FIRST_DESC + i as u32, b).unwrap(); }
+    m2m_desc(&mut bus, DESC, (1 << 31) | (4 << 12) | 4, FIRST_DESC, DESC);
+    let ch = &mut bus.periph.gdma.out[0];
+    ch.running = true; ch.peri_sel = 5; ch.desc = DESC;
+    let cam = &mut bus.periph.lcd_cam;
+    cam.write(0x1c, (1 << 31) | (1 << 21));                     // RGB mode, one active line of two
+    cam.write(0x20, ((if order & (1 << 23) != 0 { 1 } else { 3 }) << 8) | (7 << 20));
+    cam.write(0x14, (1 << 27) | order);
+    let (_, _, _, frame_cycles) = bus.periph.lcd_cam.lcd_geometry();
+    bus.dma_lcd_step(frame_cycles);
+    let got = seen.0.lock().unwrap().clone();
+    got
+}
+
+/// The byte and bit order of LCD_USER acts on whatever the LCD sends (TRM v1.8, table 29.3-2),
+/// an RGB panel's pixels included.
+#[test]
+fn an_rgb_frame_goes_out_in_the_byte_and_bit_order_of_lcd_user() {
+    const WIDE: u32 = 1 << 23;
+    assert_eq!(rgb_lines(WIDE), [0x11, 0x22, 0x33, 0x44]);
+    assert_eq!(rgb_lines(WIDE | 1 << 22), [0x22, 0x11, 0x44, 0x33], "LCD_BYTE_ORDER");
+    assert_eq!(rgb_lines(WIDE | 1 << 21), [0x44, 0x88, 0x22, 0xcc], "LCD_BIT_ORDER: D15..D0 to D0..D15");
+    assert_eq!(rgb_lines(0), [0x11, 0x22, 0x33, 0x44], "an 8-bit bus");
+    assert_eq!(rgb_lines(1 << 22), [0x11, 0x22, 0x33, 0x44], "LCD_BYTE_ORDER is for 16 bits");
+    assert_eq!(rgb_lines(1 << 19), [0x22, 0x11, 0x44, 0x33], "LCD_8BITS_ORDER");
+    assert_eq!(rgb_lines(1 << 21), [0x88, 0x44, 0xcc, 0x22]);
+}
+
 #[derive(emu_snap::Snap)]
 struct GlassBoard(Vec<Vec<u8>>);
 impl crate::board::BoardModel for GlassBoard {
@@ -734,10 +773,10 @@ fn data_after_the_end_of_a_receive_list_raises_dscr_empty() {
     let mut bus = SocBus::new(1024, 1024, [0; 6]);
     arm_aes_input(&mut bus, 8, 0);
     bus.periph.gdma.inp[0].peri_sel = 3;
-    assert!(bus.scatter_dma_in(0, &[7; 8], Some(8), false).is_ok());
+    assert!(bus.scatter_dma_in(0, &[7; 8], Some(12), false).is_ok());
     let r = bus.periph.gdma.inp[0];
-    assert_eq!((r.running, r.int_raw), (false, 0b11), "IN_DONE and IN_SUC_EOF");
+    assert_eq!((r.running, r.int_raw), (false, 0b1), "IN_DONE");
     let ch = bus.periph.gdma.in_channel_for(3).expect("still the I2S's channel");
-    assert!(bus.scatter_dma_in(ch, &[7; 8], Some(8), false).is_err());
-    assert_eq!(bus.periph.gdma.inp[0].int_raw, 0b1_0011, "IN_DSCR_EMPTY");
+    assert!(bus.scatter_dma_in(ch, &[7; 8], Some(12), false).is_err());
+    assert_eq!(bus.periph.gdma.inp[0].int_raw, 0b1_0001, "IN_DSCR_EMPTY");
 }

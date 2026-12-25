@@ -316,7 +316,7 @@ impl Device for S31Gpio {
 /// RX_PDM2PCM_CONF at 0x4C).
 #[derive(emu_snap::Snap)]
 pub struct S31I2s { pub i2s: esp_periph::I2s, recomb: RegRam }
-impl S31I2s { pub fn new() -> Self { S31I2s { i2s: esp_periph::I2s::moved(CPU_HZ, 0x44, Some(0x4c)), recomb: RegRam::new() } } }
+impl S31I2s { pub fn new() -> Self { S31I2s { i2s: esp_periph::I2s::moved(CPU_HZ, 0x44, Some(0x4c), true), recomb: RegRam::new() } } }
 impl Default for S31I2s { fn default() -> Self { Self::new() } }
 impl Device for S31I2s {
     fn read(&mut self, off: u32) -> u32 { if (0x30..=0x40).contains(&off) { self.recomb.fallback_read(off) } else { Device::read(&mut self.i2s, off) } }
@@ -460,7 +460,7 @@ impl S31LcdCam {
     /// What the panel takes at a time: a few µs of pixels
     pub const CHUNK: u64 = 512;
     pub fn new() -> Self { S31LcdCam { ram: RegRam::new(), int_raw: 0, int_ena: 0, cycles: 0, taken: 0, fifo: Default::default(), line: Vec::new(), frames: 0 } }
-    fn user(&self) -> u32 { self.ram.read(0x14) }
+    pub(crate) fn user(&self) -> u32 { self.ram.read(0x14) }
     /// LCD_START with LCD_RGB_MODE_EN.
     pub fn rgb_running(&self) -> bool { self.user() & (1 << 27) != 0 && self.ram.read(0x18) & (1 << 3) != 0 }
     /// (active width, active height, bytes per pixel, CPU cycles per frame) at pixel clock `lcd_hz`

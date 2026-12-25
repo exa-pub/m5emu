@@ -76,8 +76,8 @@ address = 0x18
 i2s = "i2s"
 dout = 14
 
-# echo reference: the ES8311's OUTP into ADC_MIC3_P through the AEC divider (2.2k, 470 nF,
-# 10k/20k, 220 nF), ESP32-S3-CAM-OVxxxx Rev1.1 schematic, block "AEC"
+# echo reference: the ES8311's OUTP and OUTN into ADC_MIC3_P and _N through R52 and R57 (0 ohm),
+# ESP32-S3-CAM-OVxxxx Rev1.1 schematic, block "AEC"
 [[common.wiring.part]]
 id = "adc"
 chip = "es7210"
@@ -87,6 +87,7 @@ i2s = "i2s"
 din = 13
 echo_of = "codec"
 echo_inputs = [3]
+echo_series = 0
 
 # PWDN is the expander's P3 (asserted while it drives it high)
 [[common.wiring.part]]

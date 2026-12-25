@@ -124,6 +124,8 @@ impl AudioChip for Es8389 {
     }
 
     /// Full-scale input 2.2 * AVDD / 3.3 V rms ([datasheet](https://files.waveshare.com/wiki/common/ES8389_DS.pdf), p. 12).
+    /// 1.85 * AVDD / 3.3 V rms, differential (datasheet, p. 13).
+    fn line_out_dbv(&self) -> f32 { 5.3 }
     fn microphone(&self) -> Mic { Mic::on_adc(6.8) }
     fn set_reset(&mut self, asserted: bool) { if asserted { self.regs.reset(); } }
 }

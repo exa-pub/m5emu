@@ -55,7 +55,8 @@ const LCD_STREAM_MAX_BYTES: usize = 1 << 21;
 /// The words on the LCD's data signals from the bytes GDMA hands it (IDF v5.5.2
 /// soc/esp32s3/register/soc/lcd_cam_struct.h, LCD_USER): two bytes a cycle with LCD_2BYTE_EN, the
 /// first on D7..D0 unless LCD_BYTE_ORDER; LCD_8BITS_ORDER swaps each pair of bytes, LCD_BIT_ORDER
-/// mirrors the lines.
+/// mirrors the lines. It acts on whatever the LCD sends, in i80 and RGB mode alike (TRM v1.8,
+/// 29.3.5.1).
 fn lcd_words(user: u32, mut bytes: Vec<u8>) -> Vec<u16> {
     let wide = user & (1 << 23) != 0;
     if user & (1 << 19) != 0 { for pair in bytes.chunks_exact_mut(2) { pair.swap(0, 1); } }
@@ -64,6 +65,13 @@ fn lcd_words(user: u32, mut bytes: Vec<u8>) -> Vec<u16> {
     } else { bytes.iter().map(|&b| b as u16).collect() };
     if user & (1 << 21) != 0 { for w in &mut words { *w = if wide { w.reverse_bits() } else { (*w as u8).reverse_bits() as u16 }; } }
     words
+}
+
+/// `lcd_words` of a frame in RGB mode, as bytes again: D7..D0 first.
+fn lcd_lines(user: u32, frame: Vec<u8>) -> Vec<u8> {
+    if user & (1 << 19 | 1 << 21 | 1 << 22) == 0 { return frame; }
+    let wide = user & (1 << 23) != 0;
+    lcd_words(user, frame).iter().flat_map(|w| w.to_le_bytes().into_iter().take(1 + wide as usize)).collect()
 }
 
 /// Bound work even when guest descriptors make no progress. Streaming rings are valid: the
@@ -373,7 +381,7 @@ impl SocBus {
         let frames = i2s.rx_frames_due(cycles) as usize;
         if frames == 0 { return; }
         let (rate, slots, eof) = (i2s.rx_rate(), i2s.rx_slots(), i2s.rx_eof_bytes());
-        let Some(ch) = self.periph.gdma.in_channel_for(if which == 0 { 3 } else { 4 }) else { return };
+        let Some(ch) = self.periph.gdma.in_channel_for(if which == 0 { 3 } else { 4 }) else { self.irq_dirty |= i2s.rx_untaken(frames); return };
         let sel = self.periph.gpio.func_in_sel[if which == 0 { 25 } else { 30 }];
         let pin = (sel & 0x80 != 0).then_some((sel & 0x3f) as u8).filter(|&p| p < 49);
         if pin.is_some() { self.i2s_pins(which, false); }
@@ -385,11 +393,11 @@ impl SocBus {
         } else { pin.and_then(|pin| self.board.i2s_input(pin, rate, slots, frames)).unwrap_or_else(|| vec![0; frames * slots as usize]) };
         let i2s = if which == 0 { &mut self.periph.i2s0 } else { &mut self.periph.i2s1 };
         let data = i2s.rx_pack(&wire);
-        if self.scatter_dma_in(ch, &data, (eof != 0).then_some(eof), false).is_err() {
-            let r = &mut self.periph.gdma.inp[ch];
-            if r.desc != 0 { r.int_raw |= 1 << 3; }
-            r.running = false;
-        }
+        let mut r = self.periph.gdma.inp[ch];
+        let taken = r.push(&mut SdmmcMemory(self), &data, eof, false);
+        self.periph.gdma.inp[ch] = r;
+        let i2s = if which == 0 { &mut self.periph.i2s0 } else { &mut self.periph.i2s1 };
+        i2s.rx_taken(data.len(), taken);
         self.irq_dirty = true;
     }
 
@@ -597,7 +605,7 @@ impl SocBus {
         if eof { r.int_raw |= 1 << 1; r.eof_desc = r.desc; r.rx_eof_pos = 0; }                  // IN_SUC_EOF
         let closed = std::mem::replace(&mut r.desc, next);
         r.buf_pos = 0;
-        if next == 0 { r.list_ended(closed); }
+        if next == 0 { r.list_ended(closed, eof); }
         true
     }
 
@@ -884,7 +892,8 @@ impl SocBus {
         for _ in 0..n { let b = self.periph.lcd_cam.lcd_fifo.pop_front().unwrap(); self.periph.lcd_cam.lcd_line.push(b); }
         if self.periph.lcd_cam.lcd_line.len() >= frame_bytes {
             let frame = std::mem::take(&mut self.periph.lcd_cam.lcd_line);
-            self.board.lcd_frame(ha, va, &frame[..frame_bytes]);
+            let user = self.periph.lcd_cam.lcd_user;
+            self.board.lcd_frame(ha, va, &lcd_lines(user, frame));
             self.periph.lcd_cam.lcd_blank = blank_cycles;
             self.periph.lcd_cam.lcd_frames += 1;
             self.periph.lcd_cam.int_raw |= 1 << 0;                                    // LCD_VSYNC_INT
