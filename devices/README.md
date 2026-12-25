@@ -37,8 +37,8 @@ yet; its summary lines (`- Display:`, `- Audio:`, `- Camera:`) go into the catal
 
 - `name`, `kind` (`factory`, `demo`, `uiflow1`, `uiflow2`, `micropython`, `xiaozhi`, ...),
   `format` (`merged-bin`, `app-bin`, `elf`, or `zip` for an archive with one such image),
-  `devices` (ids; all of the family when absent), `url`, `file` (the name to save it as),
-  `sha256`, `offset`, `notes`.
+  `devices` (ids; all of the family when absent), `url` (on GitHub at a commit or
+  release), `file` (the name to save it as), `sha256`, `offset`, `notes`.
 - `parts`: the other images of a split image, `{ offset, url, file, sha256 }` each; `members`:
   the images in a zip archive, `{ offset, file }` each, laid into one merged image.
 - Optional: `size`, `version` (where the name does not tell it), `chip` (the SoC it runs on, for

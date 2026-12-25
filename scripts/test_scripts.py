@@ -78,6 +78,40 @@ class FetchFirmware(unittest.TestCase):
             self.assertNotEqual(self.fetch(tree).returncode, 0)
 
 
+class FirmwareUrls(unittest.TestCase):
+    """catalog.py refuses a firmware address whose file can change under its sha256."""
+    SHA = "9346dd13d6519eed7a6429a9151ffd791c404a13"
+
+    def errors(self, url, part=None):
+        fw = {"name": "x", "kind": "factory", "format": "merged-bin", "url": url}
+        if part:
+            fw["parts"] = [{"offset": 0, "url": part}]
+        catalog.errors.clear()
+        catalog.check_firmware("f.toml", [fw], [])
+        found = list(catalog.errors)
+        catalog.errors.clear()
+        return found
+
+    def test_a_branch_is_refused(self):
+        pinned = f"https://github.com/o/r/raw/{self.SHA}/fw/a.bin"
+        for ref in ["main", "master", "chore/adopt-repo-template", "refs/heads/main", "v1.0", self.SHA[:12]]:
+            for url in [f"https://github.com/o/r/raw/{ref}/fw/a.bin", f"https://raw.githubusercontent.com/o/r/{ref}/fw/a.bin"]:
+                self.assertIn("names no commit", "".join(self.errors(url)), url)
+                self.assertIn("names no commit", "".join(self.errors(pinned, part=url)), url)
+        self.assertEqual(len(self.errors("https://github.com/o/r/releases/latest/download/a.bin")), 1)
+        # a directory named like a commit does not pin the branch before it
+        self.assertEqual(len(self.errors(f"https://raw.githubusercontent.com/o/r/main/{self.SHA}/a.bin")), 1)
+
+    def test_a_commit_a_release_and_another_host_are_accepted(self):
+        for url in [f"https://github.com/o/r/raw/{self.SHA}/fw/a.bin", f"https://raw.githubusercontent.com/o/r/{self.SHA}/a%20b.bin",
+                    "https://github.com/o/r/releases/download/v1.0/a.bin", "https://example.com/firmware/master/a.bin"]:
+            self.assertEqual(self.errors(url, part=url), [], url)
+
+    def test_what_curl_would_not_take_is_refused(self):
+        for name in ["a b.bin", "[a].bin", "\u7248.bin"]:
+            self.assertIn("percent-encoded", "".join(self.errors(f"https://example.com/{name}")), name)
+
+
 class Pictures(unittest.TestCase):
     def test_png_round_trip_and_thumbnail(self):
         with tempfile.TemporaryDirectory() as tmp:
