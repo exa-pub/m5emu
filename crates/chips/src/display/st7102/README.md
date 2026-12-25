@@ -8,6 +8,13 @@ Sitronix display controller, MIPI-DSI.
   `esp_lcd_st7102` component it includes was not checked.
 - m5emu: modelled in [mod.rs](mod.rs) as a DCS panel on MIPI-DSI; its RDDID answer is a guess.
 
+## Known discrepancies
+
+- 36h = 03h is taken to turn the picture by half, as on the ST7123 (**guess**): xiaozhi and M5GFX
+  both send it on the CoreP4X and turn their picture back. A glass mounted upside down whose
+  controller ignores 03h would look the same.
+- The RDDID answer is a guess.
+
 ## Correctness
 
 [Evidence](../../../../../CONTRIBUTING.md#evidence-levels) counted by `scripts/catalog.py` (other bullets are kept):
@@ -16,7 +23,7 @@ Sitronix display controller, MIPI-DSI.
 - E3: no unit tests.
 - E3 (robustness): `tests/fuzz.rs` sends it any command and data stream without a panic.
 - E2: the facts under *For the model* cite pinned drivers or datasheets.
-- E1: 2 guesses marked in the code; none listed under Known discrepancies yet.
+- E1: 2 entries under [Known discrepancies](#known-discrepancies).
 
 ## Datasheets
 

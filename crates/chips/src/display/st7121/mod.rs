@@ -6,5 +6,5 @@
 //! tells them apart by the firmware version register (1 here, 3 on the ST7123).
 use super::{Interface, PanelSpec};
 
-pub const ST7121_720X1280: PanelSpec = PanelSpec { interface: Interface::Dsi, ..PanelSpec::dcs("ST7121", 720, 1280, [0, 0, 0]) };
+pub const ST7121_720X1280: PanelSpec = PanelSpec { interface: Interface::Dsi, madctl_mask: 0x0b, ..PanelSpec::dcs("ST7121", 720, 1280, [0, 0, 0]) };
 pub const SPECS: &[PanelSpec] = &[ST7121_720X1280];

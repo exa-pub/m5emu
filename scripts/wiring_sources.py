@@ -24,6 +24,10 @@ A touch panel's axes are the fact `touch.map`: the size and the swap and mirror 
 gives esp_lcd_touch. The page's corners go through our `size` and `mount` and back through it,
 and must come out where they were. Where a source's picture lies turned on the glass, its map
 entry says by how many quarter turns clockwise (`turned`).
+
+A codec's supply is the fact `rail`: the switchable regulator of an AXP2101 that the net list of a
+schematic leads its supply pin to, both by pin number (the text of a page is no evidence: a net's
+label lies between the rows of two pins). It must be the part's `analog_supply` or `supply`.
 """
 import argparse
 import ast
@@ -439,8 +443,12 @@ def yaml_docs(files):
 
 
 def read_board_manager(files, defines=(), names=()):
-    """Facts of the YAML of Espressif's esp_board_manager (board_peripherals, board_devices)."""
+    """Facts of the YAML of Espressif's esp_board_manager (board_peripherals, board_devices), and
+    of the flags a board's own C (setup_device.c) sets over the YAML's for its touch panel."""
     facts = []
+    code = "".join(f.read_text(errors="replace") for f in files if f.suffix == ".c")
+    files = [f for f in files if f.suffix != ".c"]
+    set_in_c = {k: v in ("1", "true") for k, v in re.findall(r"\.flags\.(swap_xy|mirror_x|mirror_y)\s*=\s*(\w+)\s*;", code)}
 
     def pins(node, make, path=""):
         if isinstance(node, dict):
@@ -504,7 +512,7 @@ def read_board_manager(files, defines=(), names=()):
                             facts.append(Fact("addr", v >> 1 if kind == "audio_codec" else v, str(chip)))
             t = cfg.get("touch_config") or {}
             if chip and what == "touch" and t.get("x_max"):
-                flags = t.get("flags") or {}
+                flags = {**(t.get("flags") or {}), **set_in_c}
                 facts.append(Fact("touch.map", " ".join(str(int(v)) for v in (t["x_max"], t["y_max"], *(flags.get(k) or 0 for k in ("swap_xy", "mirror_x", "mirror_y")))), str(chip)))
             if chip and chip not in ("internal", "none", "generic", "gpio") and kind in ("audio_codec", "display_lcd", "lcd_touch", "gpio_expander", "custom", "power_ctrl"):
                 facts.append(Fact("chip", str(chip), name))
@@ -718,6 +726,42 @@ def orcad_netlist(doc):
     return {n: sorted(p) for n, p in nets.items()}, {c: sorted(p) for c, p in comps.items()}, names
 
 
+# pins by their number: what a schematic's symbol calls them may be another's
+PMIC_RAILS = {12: "bldo1", 14: "bldo2", 15: "aldo4", 16: "aldo3", 18: "aldo1", 19: "aldo2"}    # AXP2101, X-Powers TG28
+SUPPLY_PINS = {"es8311": ({"ASDOUT", "DSDIN", "DACVREF"}, {3: "pvdd", 4: "dvdd", 11: "avdd"}),
+               "es7210": ({"VDDM", "VDDA", "MICBIAS12", "VDDP"}, {6: "vddp", 7: "vddd", 22: "vdda", 23: "vddm"})}
+
+
+def rails(nets, comps, labels):
+    """What an AXP2101's switchable regulators feed of the audio chips, as Facts `rail`:
+    "es8311.avdd aldo1", the way from pin to pin through up to three resistors or beads. A chip
+    is known by the names of its pins, the pins by their numbers."""
+    net_of = {p: n for n, ps in nets.items() for p in ps}
+    says = {c: {labels.get(p, "").upper() for p in ps} for c, ps in comps.items()}
+    pin = lambda p: int(p.rsplit("-", 1)[1]) if p.rsplit("-", 1)[1].isdigit() else 0
+    pmics = {c for c, ps in comps.items() if len(ps) in (40, 41) and sum(bool(re.search(r"[AB]LDO\d", t)) for t in says[c]) >= 3}
+    facts = []
+    for c in sorted(comps):
+        for chip, (own, pins) in SUPPLY_PINS.items():
+            for p in comps[c] if len(own & says[c]) >= 2 else []:
+                todo, seen = [(net_of.get(p), [])] if pin(p) in pins else [], set()
+                while todo:
+                    net, way = todo.pop(0)
+                    if net is None or net in seen:
+                        continue
+                    seen.add(net)
+                    source = next((q for q in nets[net] if q.rsplit("-", 1)[0] in pmics), None)
+                    if source:
+                        if pin(source) in PMIC_RAILS:
+                            facts.append(Fact("rail", f"{chip}.{pins[pin(p)]} {PMIC_RAILS[pin(source)]}", " - ".join([p, *way, f"{source} ({net})"])))
+                        break
+                    for q in nets[net] if len(way) < 3 and len(nets[net]) <= 25 else []:   # not through a large net: ground
+                        part = q.rsplit("-", 1)[0]
+                        if re.match(r"(?:R|FB|L)\d", part) and len(comps.get(part, [])) == 2:
+                            todo += [(net_of.get(o), way + [part]) for o in comps[part] if o != q]
+    return facts
+
+
 def read_altium(files, defines=(), names=()):
     """Facts of a schematic: what each GPIO's net, or the pins of the parts on it, are called.
     `names` says which chip or module the SoC is (`esp32c6`) and may name its designator."""
@@ -727,6 +771,7 @@ def read_altium(files, defines=(), names=()):
         if len(nets) < 10:                          # printed without its nets
             continue
         net_of = {p: n for n, ps in nets.items() for p in ps}
+        facts += rails(nets, comps, labels)
         gpio = lambda p: re.search(r"(?:GPIO|IO)_?(\d{1,2})(?!\d)", labels.get(p, ""))
         soc = next((n for n in names if n in comps), None) or max(
             comps, key=lambda c: (sum(bool(gpio(p)) for p in comps[c]) if len(comps[c]) >= 25 and not re.match(r"(?:J|P|H|CN)\d", c) else 0))
@@ -838,6 +883,9 @@ def ours(dev):
             put(f"modem.{l['name'].lower()}", l["pin"], p["id"])
         for a in p.get("addresses", []) + ([p["address"]] if "address" in p else []):
             out["addr"].setdefault(a, []).append(p.get("chip") or p.get("part") or p["id"])
+        if p.get("chip") in SUPPLY_PINS:
+            out["rail"][p["chip"]] = {n: str(p.get("analog_supply" if n == "avdd" and "analog_supply" in p else "supply", "none")).split(".")[-1]
+                                      for n in SUPPLY_PINS[p["chip"]][1].values()}
         if p.get("chip") or p.get("part"):
             out["chip"].setdefault(p.get("chip") or p.get("part"), p["id"])
     for name, line in lines.items():
@@ -905,6 +953,10 @@ def judge(fact, mine):
             return "not wired", ""
         part, look = panel
         return "agrees" if touch_agrees(v, part, look) else "differs", f"size {part.get('size', look['touch'])}, mount {part.get('mount', {})}"
+    if r == "rail":
+        (chip, pin), rail = v.split()[0].split("."), v.split()[1]
+        at = mine["rail"].get(chip)
+        return ("agrees" if at[pin] == rail else "differs", f"{chip}.{pin} {at[pin]}") if at else ("not wired", "")
     if r == "addr":
         chips = [c for cs in mine["addr"].values() for c in cs]
         named = [c for c in chips if same_chip(re.sub(r"_?(?:I2C_)?_?ADDR(?:ESS)?", "", name), c)]
@@ -925,7 +977,7 @@ def judge(fact, mine):
         return "not wired", ""
     if mine.get(r) and r not in ("key", "led", "adc", "line"):    # a board has several of those
         return "differs", f"{r} on {', '.join(str(p) for p in mine[r])}"
-    others = [f"{q} ({w[v]})" for q, w in mine.items() if q not in ("addr", "chip", "header", "spi.cs", "reset") and v in w]
+    others = [f"{q} ({w[v]})" for q, w in mine.items() if q not in ("addr", "chip", "rail", "header", "spi.cs", "reset") and v in w]
     if others and not all(o.startswith(("line", "input", "reset")) for o in others):
         return "differs", "GPIO is " + ", ".join(others)
     return "not wired", ""

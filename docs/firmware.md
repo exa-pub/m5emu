@@ -22,7 +22,7 @@ What an image does in the emulator, on a device:
 
 ## Summary
 
-513 images for 252 devices in 182 families and for 1 boards documented but not emulated yet: 483 proven, 0 partial, 29 firmware bug, 1 not run, 0 not emulated.
+514 images for 252 devices in 182 families and for 1 boards documented but not emulated yet: 484 proven, 0 partial, 29 firmware bug, 1 not run, 0 not emulated.
 
 | SoC | Images | Proven | Partial | Firmware bug | Not run | Not emulated |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -30,7 +30,7 @@ What an image does in the emulator, on a device:
 | esp32c3 | 15 | 13 |  | 2 |  |  |
 | esp32c5 | 16 | 16 |  |  |  |  |
 | esp32c6 | 41 | 41 |  |  |  |  |
-| esp32p4 | 54 | 38 |  | 16 |  |  |
+| esp32p4 | 55 | 39 |  | 16 |  |  |
 | esp32s3 | 322 | 311 |  | 10 | 1 |  |
 | esp32s31 | 8 | 8 |  |  |  |  |
 
@@ -41,7 +41,7 @@ What an image does in the emulator, on a device:
 | [demo](#demo) | 59 | 58 |  |  | 1 |  |
 | [esp-claw](#esp-claw) | 12 | 12 |  |  |  |  |
 | [esphome](#esphome) | 24 | 23 |  | 1 |  |  |
-| [factory](#factory) | 117 | 117 |  |  |  |  |
+| [factory](#factory) | 118 | 118 |  |  |  |  |
 | [microstation](#microstation) | 3 | 3 |  |  |  |  |
 | [sscma](#sscma) | 1 | 1 |  |  |  |  |
 | [tactility](#tactility) | 3 | 3 |  |  |  |  |
@@ -237,6 +237,7 @@ Every image of a kind, by SoC; the family links to the image's details below.
 | esp32p4 | ESP32-P4-WIFI6-Touch-LCD-3.4C_FactoryOnly_20261106 | 20261106 | [waveshare/esp32_p4_wifi6_touch_lcd](#waveshareesp32_p4_wifi6_touch_lcd) | `esp32-p4-wifi6-touch-lcd-3.4c` | **proven** |
 | esp32p4 | ESP32-P4-WIFI6-Touch-LCD-4B_FactoryOnly_20261209 | 20261209 | [waveshare/esp32_p4_wifi6_touch_lcd](#waveshareesp32_p4_wifi6_touch_lcd) | `esp32-p4-wifi6-touch-lcd-4b` | **proven** |
 | esp32p4 | ESP32-P4-WIFI6-Touch-LCD-4C_FactoryOnly_20261106 | 20261106 | [waveshare/esp32_p4_wifi6_touch_lcd](#waveshareesp32_p4_wifi6_touch_lcd) | `esp32-p4-wifi6-touch-lcd-4c` | **proven** |
+| esp32p4 | ESP32-P4-WIFI6-Touch-LCD-7B_FactoryOnly_20261105 | 20261105 | [waveshare/esp32_p4_wifi6_touch_lcd](#waveshareesp32_p4_wifi6_touch_lcd) | `esp32-p4-wifi6-touch-lcd-7b` | **proven** |
 | esp32p4 | ESP32-P4-WIFI6-Touch-LCD-7_FactoryOnly_20261105 | 20261105 | [waveshare/esp32_p4_wifi6_touch_lcd](#waveshareesp32_p4_wifi6_touch_lcd) | `esp32-p4-wifi6-touch-lcd-7` | **proven** |
 | esp32p4 | ESP32-P4-WIFI6-Touch-LCD-8_FactoryOnly_20261105 | 20261105 | [waveshare/esp32_p4_wifi6_touch_lcd](#waveshareesp32_p4_wifi6_touch_lcd) | `esp32-p4-wifi6-touch-lcd-8` | **proven** |
 | esp32p4 | ESP32-P4-WIFI6-Touch-LCD-3.5_FactoryOnly_20261119 | 20261119 | [waveshare/esp32_p4_wifi6_touch_lcd_3_5](#waveshareesp32_p4_wifi6_touch_lcd_3_5) | `esp32-p4-wifi6-touch-lcd-3.5` | **proven** |
@@ -2795,8 +2796,9 @@ Waveshare ESP32-P4-WIFI6-Touch-LCD (3.4C/4B/4C/4.3/5/7/7B/8/10.1): [firmware.tom
 | Firmware | Kind | Version | Chip | Format | Size | SHA-256 | Source | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | [ESP32-C6 co-processor: ESP-Hosted 3.0.10 (eh_cp_wifi_sta)](https://github.com/waveshareteam/ESP32-P4-WIFI6-Touch-LCD-4B/raw/3baa421773102df589fb338c4ec1ab8d94eafe4b/examples/factory/spiffs/c6/esp_hosted-3.0.10.bin) | coprocessor | 3.0.10 | esp32c6 | app-bin | 1.3 MB | `79c319a4da84…` | [GitHub waveshareteam/ESP32-P4-WIFI6-Touch-LCD-4B](https://github.com/waveshareteam/ESP32-P4-WIFI6-Touch-LCD-4B) | **not run** |
-| ESP32-C6 co-processor: ESP-Hosted 1.4.7 slave (XC and X series) | coprocessor | 1.4.7 | esp32c6 | merged-bin |  |  | built by [scripts/esp-hosted/build.sh](../scripts/esp-hosted/build.sh) `1.4.7 esp32c6`: espressif/esp_hosted 1.4.7 from the ESP Component Registry (its slave/ directory), built with the Docker image espressif/idf:v5.5, with scripts/esp-hosted/1.4.7.patch | **not run** |
+| ESP32-C6 co-processor: ESP-Hosted 1.4.7 slave (XC and X series) | coprocessor | 1.4.7 | esp32c6 | merged-bin |  |  | built by [scripts/esp-hosted/build.sh](../scripts/esp-hosted/build.sh) `1.4.7 esp32c6`: espressif/esp_hosted 1.4.7 from the ESP Component Registry (its slave/ directory), built with the Docker image espressif/idf:v5.5, with scripts/esp-hosted/1.4.7.patch | **proven**: `home` (as co-processor of ESP32-P4-WIFI6-Touch-LCD-7B_FactoryOnly_20261105) screen, console, 12 s; `touch` (as co-processor of ESP32-P4-WIFI6-Touch-LCD-7B_FactoryOnly_20261105) screen, touch, 15 s |
 | ESP32-C6 co-processor: ESP-Hosted 2.13.1 slave (xiaozhi) | coprocessor | 2.13.1 | esp32c6 | merged-bin |  |  | built by [scripts/esp-hosted/build.sh](../scripts/esp-hosted/build.sh) `2.13.1 esp32c6`: espressif/esp_hosted 2.13.1 from the ESP Component Registry (its slave/ directory), built with the Docker image espressif/idf:v5.5 | **not run** |
+| [ESP32-P4-WIFI6-Touch-LCD-7B_FactoryOnly_20261105](https://github.com/waveshareteam/ESP32-P4-WIFI6-Touch-LCD-7B/raw/19ba7040c53f7b5f57a41e18d1364548384a5da1/firmware/ESP32-P4-WIFI6-Touch-LCD-7B_FactoryOnly_20261105.bin) | factory | 20261105 | esp32p4 | merged-bin | 16.0 MB | `8eb423480642…` | [GitHub waveshareteam/ESP32-P4-WIFI6-Touch-LCD-7B](https://github.com/waveshareteam/ESP32-P4-WIFI6-Touch-LCD-7B) | **proven**: `home` screen, coprocessor, console, 12 s; `touch` screen, touch, coprocessor, 15 s |
 | [xiaozhi v2.6.0 p4-wifi6-touch-lcd-7b](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_waveshare-esp32-p4-wifi6-touch-lcd-7b.zip) | xiaozhi | 2.6.0 | esp32p4 | zip | 3.2 MB | `b316a97a39fd…` | [GitHub 78/xiaozhi-esp32 release v2.6.0](https://github.com/78/xiaozhi-esp32/releases/tag/v2.6.0) | **firmware bug**: run on the board with v1.x silicon (`--chip-rev 1`): stops in ESP-Hosted's start (sdio_mempool_create: "mempool create failed: no mem") as the 4B's v1 build does: ESP-Hosted 2.13.1 creates its DMA pools before the L2MEM heaps are enabled, which on v1 silicon leaves too little internal DMA-capable RAM, as on the board ([note](../crates/soc/esp32p4/README.md#known-discrepancies)) |
 | [xiaozhi v2.6.0 p4x-wifi6-touch-lcd-7b](https://github.com/78/xiaozhi-esp32/releases/download/v2.6.0/v2.6.0_waveshare-esp32-p4x-wifi6-touch-lcd-7b.zip) | xiaozhi | 2.6.0 | esp32p4 | zip | 3.2 MB | `0c38d51a4efc…` | [GitHub 78/xiaozhi-esp32 release v2.6.0](https://github.com/78/xiaozhi-esp32/releases/tag/v2.6.0) | **proven**: `xiaozhi` console, 0.585 s |
 

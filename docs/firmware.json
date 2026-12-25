@@ -2,12 +2,12 @@
  "schema": 1,
  "generated_by": "python3 scripts/catalog.py",
  "summary": {
-  "images": 513,
+  "images": 514,
   "devices": 252,
   "families": 182,
   "boards_documented": 1,
   "status": {
-   "proven": 483,
+   "proven": 484,
    "partial": 0,
    "firmware-bug": 29,
    "not-run": 1,
@@ -47,8 +47,8 @@
     "not-emulated": 0
    },
    "esp32p4": {
-    "images": 54,
-    "proven": 38,
+    "images": 55,
+    "proven": 39,
     "partial": 0,
     "firmware-bug": 16,
     "not-run": 0,
@@ -113,8 +113,8 @@
     "not-emulated": 0
    },
    "factory": {
-    "images": 117,
-    "proven": 117,
+    "images": 118,
+    "proven": 118,
     "partial": 0,
     "firmware-bug": 0,
     "not-run": 0,
@@ -27139,8 +27139,11 @@
     },
     {
      "id": "esp32-p4-wifi6-touch-lcd-7b",
-     "status": "not-run",
-     "proofs": []
+     "status": "proven",
+     "proofs": [
+      "home",
+      "touch"
+     ]
     }
    ],
    "proofs": [
@@ -27269,6 +27272,44 @@
      "absent": [],
      "golden": "tests/golden/esp32-p4-wifi6-touch-lcd-10.1/home.png",
      "notes": "The Brookesia home screen (in landscape, turned onto the portrait panel by the PPA), with the board's C6 running an ESP-Hosted 1.4.7 slave (built: Waveshare publishes none for this series)."
+    },
+    {
+     "device": "esp32-p4-wifi6-touch-lcd-7b",
+     "name": "home",
+     "role": "coprocessor",
+     "firmware": "ESP32-P4-WIFI6-Touch-LCD-7B_FactoryOnly_20261105",
+     "seconds": 12,
+     "checks": [
+      "screen",
+      "console"
+     ],
+     "console": [
+      "GT911: TouchPad_ID:0x39,0x31,0x31",
+      "transport: Base transport is set-up",
+      "main_task: Returned from app_main()"
+     ],
+     "log": [],
+     "absent": [],
+     "golden": "tests/golden/esp32-p4-wifi6-touch-lcd-7b/home.png",
+     "notes": "The Brookesia home screen, turned by half in software and upright on the glass, with the board's C6 running an ESP-Hosted 1.4.7 slave (built: Waveshare publishes none for this series)."
+    },
+    {
+     "device": "esp32-p4-wifi6-touch-lcd-7b",
+     "name": "touch",
+     "role": "coprocessor",
+     "firmware": "ESP32-P4-WIFI6-Touch-LCD-7B_FactoryOnly_20261105",
+     "seconds": 15,
+     "checks": [
+      "screen",
+      "touch"
+     ],
+     "console": [
+      "GT911: TouchPad_ID:0x39,0x31,0x31"
+     ],
+     "log": [],
+     "absent": [],
+     "golden": "tests/golden/esp32-p4-wifi6-touch-lcd-7b/touch.png",
+     "notes": "A tap on Settings, in the lower right corner, opens it: the touch panel's axes against the picture's."
     }
    ]
   },
@@ -28309,6 +28350,83 @@
      "absent": [],
      "golden": "tests/golden/esp32-p4-wifi6-touch-lcd-7/xiaozhi-p4x.png",
      "notes": "Wi-Fi setup screen, with the C6 running ESP-Hosted 2.13.1 (built)."
+    }
+   ]
+  },
+  {
+   "id": "waveshare/esp32_p4_wifi6_touch_lcd/ESP32-P4-WIFI6-Touch-LCD-7B_FactoryOnly_20261105.bin",
+   "vendor": "waveshare",
+   "family": "esp32_p4_wifi6_touch_lcd",
+   "name": "ESP32-P4-WIFI6-Touch-LCD-7B_FactoryOnly_20261105",
+   "kind": "factory",
+   "version": "20261105",
+   "chips": [
+    "esp32p4"
+   ],
+   "format": "merged-bin",
+   "offset": 0,
+   "file": "ESP32-P4-WIFI6-Touch-LCD-7B_FactoryOnly_20261105.bin",
+   "url": "https://github.com/waveshareteam/ESP32-P4-WIFI6-Touch-LCD-7B/raw/19ba7040c53f7b5f57a41e18d1364548384a5da1/firmware/ESP32-P4-WIFI6-Touch-LCD-7B_FactoryOnly_20261105.bin",
+   "build": null,
+   "source": null,
+   "origin": "GitHub waveshareteam/ESP32-P4-WIFI6-Touch-LCD-7B",
+   "page": "https://github.com/waveshareteam/ESP32-P4-WIFI6-Touch-LCD-7B",
+   "sha256": "8eb423480642feef658d80ac9e796e66f212cbd94f0e9e38b8a3ac2862af3e7e",
+   "size": 16777216,
+   "parts": [],
+   "members": [],
+   "notes": "flash 32 MB (image header); needs v3 silicon",
+   "status": "proven",
+   "status_notes": null,
+   "status_link": null,
+   "devices": [
+    {
+     "id": "esp32-p4-wifi6-touch-lcd-7b",
+     "status": "proven",
+     "proofs": [
+      "home",
+      "touch"
+     ]
+    }
+   ],
+   "proofs": [
+    {
+     "device": "esp32-p4-wifi6-touch-lcd-7b",
+     "name": "home",
+     "role": "main",
+     "seconds": 12,
+     "checks": [
+      "screen",
+      "coprocessor",
+      "console"
+     ],
+     "console": [
+      "GT911: TouchPad_ID:0x39,0x31,0x31",
+      "transport: Base transport is set-up",
+      "main_task: Returned from app_main()"
+     ],
+     "log": [],
+     "absent": [],
+     "golden": "tests/golden/esp32-p4-wifi6-touch-lcd-7b/home.png",
+     "notes": "The Brookesia home screen, turned by half in software and upright on the glass, with the board's C6 running an ESP-Hosted 1.4.7 slave (built: Waveshare publishes none for this series)."
+    },
+    {
+     "device": "esp32-p4-wifi6-touch-lcd-7b",
+     "name": "touch",
+     "role": "main",
+     "seconds": 15,
+     "checks": [
+      "screen",
+      "touch",
+      "coprocessor"
+     ],
+     "console": [
+      "GT911: TouchPad_ID:0x39,0x31,0x31"
+     ],
+     "log": [],
+     "absent": [],
+     "golden": "tests/golden/esp32-p4-wifi6-touch-lcd-7b/touch.png",
+     "notes": "A tap on Settings, in the lower right corner, opens it: the touch panel's axes against the picture's."
     }
    ]
   },

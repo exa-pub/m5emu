@@ -148,6 +148,20 @@ impl Pages {
     }
 }
 
+/// The registers that turn a video stream on the glass, besides MADCTL's bits 1 and 0
+/// (`PanelSpec::madctl_mask`).
+#[derive(Clone, Copy, PartialEq, Eq, Debug, emu_snap::Snap)]
+pub enum StreamScan {
+    None,
+    /// ST7701S: SDIR.SS (bank 0 C7h bit 2) the sources, MADCTL.ML the gates
+    /// (esp_lcd_st7701_rgb.c panel_st7701_mirror L322-345)
+    St7701,
+    /// GC9503: DISPLAY_CTL (B1h) bit 0 (SS) the sources, bit 1 (GS) the gates (datasheet V1.2 p. 156)
+    Gc9503,
+    /// ST7703: MADCTL.MY the rows (datasheet p. 98; esp_lcd_st7703.c panel_st7703_mirror)
+    MadctlMy,
+}
+
 /// What distinguishes one controller-and-glass combination from another.
 #[derive(Clone, Copy, PartialEq, Eq, Debug, emu_snap::Snap)]
 pub struct PanelSpec {
@@ -187,6 +201,8 @@ pub struct PanelSpec {
     /// The MADCTL bits the controller has: FCh (MY, MX, MV, ML, BGR, MH) on most, fewer on some;
     /// where it has bits 1 and 0 they flip the picture on the glass, columns and rows.
     pub madctl_mask: u8,
+    /// Where a controller that takes a video stream has other scan directions.
+    pub stream_scan: StreamScan,
     /// Clocks before the first pixel of a RAMRD: 8 on the Ilitek parts, more on others
     /// (LovyanGFX's `dummy_read_pixel` of each panel class, found on real modules).
     pub ramrd_dummy: u8,
@@ -222,7 +238,7 @@ impl PanelSpec {
     /// A DCS controller on a 4-line serial bus whose glass covers all of its RAM.
     pub const fn dcs(name: &'static str, width: usize, height: usize, id: [u8; 3]) -> PanelSpec {
         PanelSpec { name, controller: Controller::Dcs, interface: Interface::Spi4, mem_width: width, mem_height: height, x_offset: 0, y_offset: 0, width, height,
-                    id, id4: None, bgr_glass: false, ips: false, ext_readback: false, upside_down: false, rows_reversed: false, cols_reversed: false, swap_xy: false, dfc_scan: false, madctl_mask: 0xfc, ramrd_dummy: 8, ramrd_16: false, emissive: false,
+                    id, id4: None, bgr_glass: false, ips: false, ext_readback: false, upside_down: false, rows_reversed: false, cols_reversed: false, swap_xy: false, dfc_scan: false, madctl_mask: 0xfc, stream_scan: StreamScan::None, ramrd_dummy: 8, ramrd_16: false, emissive: false,
                     brightness_reset: 0, ramctrl_endian: false, colmod_nv: false, colmod_01_16: false, pages: Pages::None, on_at_reset: false, awake_at_reset: false }
     }
     /// The picture's size on the glass, columns × rows: the window's, turned when `swap_xy`.

@@ -53,14 +53,17 @@ input = [{ to = "gpio1", from = { from = "pmic.pwron", active = "low" } }]
 
 [device.wiring.lines]
 powered = "pmic.on"
-speaker = { from = "gpio39", guess = "the amplifier is taken as an NS4150B-like enable" }
+# the CTRL (pin 1) of U9, an NS4150B, through R23 (0R); its option on ALDO1 (UP1-18, net
+# AudioCTR_VCC, through R74) is not fitted, so ALDO1 feeds nothing
+speaker = "gpio39"
 
 [[device.wiring.part]]
 id = "pmic"
 chip = "axp2101"
 bus = "i2c"
 address = 0x34
-guess = "the TG28 is modelled as the AXP2101 its driver takes it for"
+otp = [[0x90, 0x04], [0x94, 0x1c]]
+guess = "the TG28 is modelled as the AXP2101 its driver takes it for; its start-up programming has ALDO3 on at 3.3 V: Waveshare's plain e-paper examples draw without any code for it (or R21, marked NC/47K, is fitted and holds the panel's switch closed)"
 
 [[device.wiring.part]]
 id = "codec"
@@ -70,9 +73,10 @@ address = 0x18
 i2s = "i2s"
 dout = 48
 din = 21
-# AVDD on ALDO1, PVDD and DVDD on the 3.3 V rail:
+# AVDD (U8-11) through R44 (0R) on ALDO2 (UP1-19, net Audio_VCC), which also feeds the microphone
+# (MIC2-1); PVDD and DVDD (U8-3, U8-4) through R43 on the 3.3 V rail:
 # https://files.waveshare.com/wiki/ESP32-S3-ePaper-3.97/ESP32-S3_e-Paper-3.97-schematic.pdf
-analog_supply = "pmic.aldo1"
+analog_supply = "pmic.aldo2"
 
 [[device.wiring.part]]
 id = "rtc"
@@ -111,7 +115,10 @@ enable = "speaker"
 # `epaper_port.c` (ESP32-S3-ePaper-3.97 examples/esp-idf/08, the factory application, and the
 # Arduino `EPD_3in97.cpp` L146-176) and xiaozhi's `custom_lcd_display.cc` L278-313 send the same
 # sequence; with the rows taken in the controller's order the factory picture came out mirrored
-# and xiaozhi's upside down. An e-paper has no backlight.
+# and xiaozhi's upside down. An e-paper has no backlight. Its supply (EPD_VCC) is the 3.3 V rail
+# behind Q2, which Q3 closes while ALDO3 (UP1-16, net EPD_VCC_AXP, through R29) is on:
+# https://files.waveshare.com/wiki/ESP32-S3-ePaper-3.97/ESP32-S3_e-Paper-3.97-schematic.pdf,
+# https://github.com/waveshareteam/ESP32-S3-ePaper-3.97/blob/b7275c245e490c8534782af95d8943ebc240c7c2/examples/esp-idf/08_ESP32-S3_e-Paper-3.97/components/epaper_port/epaper_port.c#L184
 [[device.wiring.part]]
 id = "epd"
 chip = "ssd1677"
@@ -121,6 +128,7 @@ dc = 9
 busy = 3
 reset = { from = "gpio46", active = "low" }
 backlight = "low"
+supply = "pmic.aldo3"
 glass = { base = "SSD1677", name = "SSD1677", width = 800, height = 480, rows_reversed = true }
 
 [device.look]

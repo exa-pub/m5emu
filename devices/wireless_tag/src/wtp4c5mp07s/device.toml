@@ -52,9 +52,12 @@ bus = [
 ]
 part = [
   { id = "lcd", chip = "ek79007", bus = "dsi", panel = "EK79007", reset = "panel_reset", backlight = 20 },
-  # the touch panel reports both axes reversed against the glass: the vendor image mirrors both
-  # (it also sends MADCTL 03h, which the EK79007 in video mode ignores), and only then do taps
-  # land on what they point at
+  # the touch panel reports both axes reversed against the picture: the vendor image mirrors both,
+  # and only then do taps land on what they point at. The picture is upright by the board's straps
+  # of the glass's scan pins, UPDN high (R173 10K) and SHLR low (R180 10K), both against the
+  # EK79007's defaults; GPIO 26 and 27 can switch them (Q10, Q11), which no firmware seen does and
+  # is not modelled. The image's 36h = 03h changes nothing (chips::display::ek79007).
+  # https://github.com/wireless-tag-com/WT99P4C5-S1/blob/540c4301becf6553b5b4514f794fe633f8faa29e/docs/WT99P4C5-S1-1V1.pdf (sheet 4)
   { id = "touch", chip = "gt911", bus = "i2c", addresses = [0x5d, 0x14], int = 21, reset = "panel_reset", mount = { mirror_x = true, mirror_y = true } },
   { id = "codec", chip = "es8311", bus = "i2c", address = 0x18 },
 ]

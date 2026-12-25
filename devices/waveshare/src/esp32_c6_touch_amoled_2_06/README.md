@@ -98,7 +98,7 @@ Pins with more than one use, by the class of `scripts/pinshare.py` that explains
 | adc | es7210 | i2c | 0x40 | supply pmic.aldo1; echo reference: inputs 3 hear codec |
 | touch | ft3168 | i2c | 0x38 | reset gpio10, active low |
 | amp | ns4150b |  | after codec | enable `speaker` |
-| lcd | co5300 | qspi | CS GPIO5 | reset gpio11, active low |
+| lcd | co5300 | qspi | CS GPIO5 | reset gpio11, active low; supply pmic.aldo2 |
 
 Lines (asserted when the source is high, or a rail is on, unless marked):
 

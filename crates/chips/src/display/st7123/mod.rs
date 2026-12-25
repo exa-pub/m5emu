@@ -7,5 +7,5 @@
 //! 16-bit register addresses) is `chips::touch::st7123`, in `touch.rs` here.
 use super::{Interface, PanelSpec};
 
-pub const ST7123_720X1280: PanelSpec = PanelSpec { interface: Interface::Dsi, ..PanelSpec::dcs("ST7123", 720, 1280, [0, 0, 0]) };
+pub const ST7123_720X1280: PanelSpec = PanelSpec { interface: Interface::Dsi, madctl_mask: 0x0b, ..PanelSpec::dcs("ST7123", 720, 1280, [0, 0, 0]) };
 pub const SPECS: &[PanelSpec] = &[ST7123_720X1280];

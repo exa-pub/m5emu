@@ -9,5 +9,5 @@
 //! `chips::touch::hi8561`, in `touch.rs` here.
 use super::{Interface, PanelSpec};
 
-pub const HI8561_540X1168: PanelSpec = PanelSpec { interface: Interface::Dsi, ..PanelSpec::dcs("HI8561", 540, 1168, [0x85, 0x61, 0]) };
+pub const HI8561_540X1168: PanelSpec = PanelSpec { interface: Interface::Dsi, madctl_mask: 0xff, ..PanelSpec::dcs("HI8561", 540, 1168, [0x85, 0x61, 0]) };
 pub const SPECS: &[PanelSpec] = &[HI8561_540X1168];

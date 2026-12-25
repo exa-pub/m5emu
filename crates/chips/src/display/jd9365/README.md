@@ -10,6 +10,8 @@ Jadard display controller, MIPI-DSI.
   driven as DPI (video-mode) panels.
 - m5emu: modelled in [mod.rs](mod.rs) as a DCS panel taking the video stream; the RDDID bytes are a
   guess.
+- In video mode MADCTL (36h) still turns the picture: D1 the sources (left and right), D0 the gates
+  (top and bottom) (datasheet p. 156).
 
 ## Correctness
 
@@ -23,7 +25,7 @@ Jadard display controller, MIPI-DSI.
 
 ## Datasheets
 
-- No datasheet from the maker is linked.
+- [JD9365DA-H3 datasheet V0.01 (Espressif copy)](https://dl.espressif.com/AE/esp-iot-solution/JD9365DA-H3_DS_V0.01_20200819.pdf)
 
 ## Reference drivers
 
