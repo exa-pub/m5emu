@@ -683,7 +683,11 @@ device_set! { Peripherals; inline always; clock: (clock) CPU_HZ, [(ClockDomain::
     0x801 "RTC_WDT" alias (lp) delta 0x10_1000 => [];
     0x813 "LP_I2C_ANA_MST" (ana_mst) => [];
     0x818 "TSENS" (tsens) => [];
-    0x814 "TRNG" (rng) => [];
+    // SW_CRC_RANDOM_DATA and its synchronized copy, which ESP-IDF reads (`WDEV_RND_REG`), and the
+    // conditioned output SW_RANDOM_DATA; the block's other registers read back. SW_DATA_VALID
+    // stays 0: its health tests and the request for a conditioned word are not modelled.
+    0x814 "TRNG" (rng) @ 0x44..=0x4b => [];
+    0x814 "TRNG_SW" alias (rng) @ 0x3c..=0x3f => [];
     0x815 "ADC" (adc) => [];
     0x715 "EFUSE" (efuse) => [];
 }
@@ -696,7 +700,8 @@ impl DeviceSet for Peripherals {
     fn misc_mut(&mut self) -> &mut Misc { &mut self.misc }
     fn pre_access(&mut self, block: u32, off: u32, write: bool) {
         if block == 0x583 && !write && matches!(off, 0x64 | 0x68) { self.show_signals(); }                   // GPIO_IN, IN1
- if block == 0x814 { self.rng.now = self.clock.cycles() as u32; } }
+        if block == 0x814 { self.rng.now = self.clock.cycles() as u32; }
+    }
 }
 
 /// The PCNTs' inputs: `PCNT0_SIG_CH0_IN0_IDX` and on, by channel and then by unit.
@@ -1013,11 +1018,6 @@ mod tests {
             assert_eq!((g.read(status), g.g.irq()), (0, false));
         }
     }
-    #[test]
-    fn the_rmt_reaches_its_dma_channel() {
-        assert_eq!(S31AhbDma::peri_in(10), S31AhbDma::RMT);
-        assert!((0..2).all(|n| S31AhbDma::i2s_peri(n) != S31AhbDma::RMT));
-    }
     /// INT_ENA's bits 13 to 16 pick GPIO_INT_0 to 3, a source each; esp-hal gives core 1 the second.
     #[test]
     fn a_pins_enable_bit_picks_the_interrupt() {
@@ -1028,6 +1028,11 @@ mod tests {
             assert_eq!(g.irq_sources(), 1 << n);
             for m in 0..4 { assert_eq!((g.read(0xa4 + 4 * m), g.read(0xb4 + 4 * m)), (0, if m == n { 1 << 8 } else { 0 })); }
         }
+    }
+    #[test]
+    fn the_rmt_reaches_its_dma_channel() {
+        assert_eq!(S31AhbDma::peri_in(10), S31AhbDma::RMT);
+        assert!((0..2).all(|n| S31AhbDma::i2s_peri(n) != S31AhbDma::RMT));
     }
     #[test]
     fn the_mac_registers_of_the_s31_library_reach_the_c5_model() {

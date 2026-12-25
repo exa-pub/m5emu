@@ -1216,56 +1216,12 @@
 20813000 reserved-written in-model LP_I2C_ANA_MST.I2C0_CTRL bits=fc000000 got=fdffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 20813004 reset in-model LP_I2C_ANA_MST.I2C0_CONF bits=07000000 got=00000000  # not read by any proof (census.json of scripts/census.py)
 20813004 ro-written in-model LP_I2C_ANA_MST.I2C0_CONF bits=fd000000 got=fdffffff  # not read by any proof (census.json of scripts/census.py)
-20814000 reset in-model TRNG.CONF bits=a124b63a got=e124b63a
-20814000 rw-lost in-model TRNG.CONF bits=64e5bbfc got=8b1a4403
-20814004 reset in-model TRNG.DEBUG_CONF bits=4124be3a got=e124b63a
-20814004 reserved in-model TRNG.DEBUG_CONF bits=80000000 got=e124b63a  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
-20814004 ro-written in-model TRNG.DEBUG_CONF bits=0dfe0000 got=8b9a74ab
-20814004 rw-lost in-model TRNG.DEBUG_CONF bits=4001bbfc got=8b1a4403
-20814004 wo-echo in-model TRNG.DEBUG_CONF bits=00000001 got=8b9a74ab  # class: a write-only (write-trigger) bit reads back what was written; ESP-IDF's HAL never reads *_CLR, *_W1TS/W1TC or trigger registers back
-20814008 reset in-model TRNG.CONDITION_KEY0 bits=e124b63a got=e124b63a  # not read by any proof (census.json of scripts/census.py)
-20814008 rw-lost in-model TRNG.CONDITION_KEY0 bits=74e5bbfc got=8b1a4403  # not read by any proof (census.json of scripts/census.py)
-2081400c reset in-model TRNG.CONDITION_KEY1 bits=e124b63a got=e124b63a  # not read by any proof (census.json of scripts/census.py)
-2081400c rw-lost in-model TRNG.CONDITION_KEY1 bits=74e5bbfc got=8b1a4403  # not read by any proof (census.json of scripts/census.py)
-20814010 reset in-model TRNG.CONDITION_KEY2 bits=e124b63a got=e124b63a  # not read by any proof (census.json of scripts/census.py)
-20814010 rw-lost in-model TRNG.CONDITION_KEY2 bits=74e5bbfc got=8b1a4403  # not read by any proof (census.json of scripts/census.py)
-20814014 reset in-model TRNG.CONDITION_KEY3 bits=e124b63a got=e124b63a  # not read by any proof (census.json of scripts/census.py)
-20814014 rw-lost in-model TRNG.CONDITION_KEY3 bits=74e5bbfc got=8b1a4403  # not read by any proof (census.json of scripts/census.py)
-20814018 reset in-model TRNG.CONDITION_KEY4 bits=e124b63a got=e124b63a  # not read by any proof (census.json of scripts/census.py)
-20814018 rw-lost in-model TRNG.CONDITION_KEY4 bits=74e5bbfc got=8b1a4403  # not read by any proof (census.json of scripts/census.py)
-2081401c reset in-model TRNG.CONDITION_KEY5 bits=e124b63a got=e124b63a  # not read by any proof (census.json of scripts/census.py)
-2081401c rw-lost in-model TRNG.CONDITION_KEY5 bits=74e5bbfc got=8b1a4403  # not read by any proof (census.json of scripts/census.py)
-20814020 reset in-model TRNG.CONDITION_KEY6 bits=e124b63a got=e124b63a  # not read by any proof (census.json of scripts/census.py)
-20814020 rw-lost in-model TRNG.CONDITION_KEY6 bits=74e5bbfc got=8b1a4403  # not read by any proof (census.json of scripts/census.py)
-20814024 reset in-model TRNG.CONDITION_KEY7 bits=e124b63a got=e124b63a  # not read by any proof (census.json of scripts/census.py)
-20814024 rw-lost in-model TRNG.CONDITION_KEY7 bits=74e5bbfc got=8b1a4403  # not read by any proof (census.json of scripts/census.py)
-20814028 reserved in-model TRNG.INT_ENA bits=e124b63a got=e124b63a  # not read by any proof (census.json of scripts/census.py)
-20814028 reserved-written in-model TRNG.INT_ENA bits=0edb4184 got=8b9a74ab  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
-2081402c reserved in-model TRNG.INT_RAW bits=e124b63a got=e124b63a  # not read by any proof (census.json of scripts/census.py)
-2081402c reserved-written in-model TRNG.INT_RAW bits=0edb4184 got=8b9a74ab  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
-20814030 reserved in-model TRNG.INT_CLR bits=e124b63a got=e124b63a  # not read by any proof (census.json of scripts/census.py)
-20814030 reserved-written in-model TRNG.INT_CLR bits=0edb4184 got=8b9a74ab  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
-20814030 wo-echo in-model TRNG.INT_CLR bits=00000001 got=8b9a74ab  # class: a write-only (write-trigger) bit reads back what was written; ESP-IDF's HAL never reads *_CLR, *_W1TS/W1TC or trigger registers back
-20814034 reserved in-model TRNG.INT_ST bits=e124b63a got=e124b63a  # not read by any proof (census.json of scripts/census.py)
-20814034 reserved-written in-model TRNG.INT_ST bits=0edb4184 got=8b9a74ab  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
-20814034 ro-written in-model TRNG.INT_ST bits=00000001 got=8b9a74ab  # not read by any proof (census.json of scripts/census.py)
-20814038 reset in-model TRNG.ARBIT_CFG bits=0000b63a got=e124b63a  # not read by any proof (census.json of scripts/census.py)
-20814038 reserved in-model TRNG.ARBIT_CFG bits=e1240000 got=e124b63a  # not read by any proof (census.json of scripts/census.py)
-20814038 reserved-written in-model TRNG.ARBIT_CFG bits=0eda0000 got=8b9a74ab  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
-20814038 rw-lost in-model TRNG.ARBIT_CFG bits=0001bbfc got=8b1a4403  # not read by any proof (census.json of scripts/census.py)
 2081403c reset in-model TRNG.SW_READ bits=e124b63a got=e124b63a  # not read by any proof (census.json of scripts/census.py)
 2081403c ro-written in-model TRNG.SW_READ bits=efffc797 got=8b9a74ab  # not read by any proof (census.json of scripts/census.py)
-20814040 reserved in-model TRNG.SW_READ_ST bits=e124b638 got=e124b63a  # not read by any proof (census.json of scripts/census.py)
-20814040 reserved-written in-model TRNG.SW_READ_ST bits=0edb4184 got=8b9a74ab  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
-20814040 ro-written in-model TRNG.SW_READ_ST bits=00000001 got=8b9a74ab  # not read by any proof (census.json of scripts/census.py)
-20814040 wo-echo in-model TRNG.SW_READ_ST bits=00000002 got=8b9a74ab  # class: a write-only (write-trigger) bit reads back what was written; ESP-IDF's HAL never reads *_CLR, *_W1TS/W1TC or trigger registers back
 20814044 reset in-model TRNG.CRC_DATA bits=e124b63a got=e124b63a
 20814044 ro-written in-model TRNG.CRC_DATA bits=efffc797 got=8b9a74ab
 20814048 reset in-model TRNG.CRC_SYNC_DATA bits=e124b63a got=e124b63a
 20814048 ro-written in-model TRNG.CRC_SYNC_DATA bits=efffc797 got=8b9a74ab
-208140fc reset in-model TRNG.DATE bits=0101b10a got=e124b63a
-208140fc reserved in-model TRNG.DATE bits=e0000000 got=e124b63a  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
-208140fc rw-lost in-model TRNG.DATE bits=14e5bbfc got=8b1a4403
 20815000 reset in-model ADC.CTRL0 bits=0003c000 got=00000000
 20815000 reserved-written in-model ADC.CTRL0 bits=f03c3ff0 got=fffffffd  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 20815000 wo-echo in-model ADC.CTRL0 bits=00400001 got=fffffffd  # class: a write-only (write-trigger) bit reads back what was written; ESP-IDF's HAL never reads *_CLR, *_W1TS/W1TC or trigger registers back

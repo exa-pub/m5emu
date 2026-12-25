@@ -542,6 +542,10 @@ device_set! { Peripherals; inline always; clock: (clock) CPU_HZ, [(ClockDomain::
     0xe6 "HP_SYS_CLKRST" (clkrst) => [];
     // LP_SYSTEM_REG_RNG_DATA_REG, the hardware random number (`WDEV_RND_REG`, `soc/wdev_reg.h`)
     0x110 "LP_SYS_RNG" (rng) @ 0x1a4..=0x1a7 => [];
+    // RNG_DATA of v3 silicon's generator block, which ESP-IDF reads there (`WDEV_RND_REG`,
+    // https://github.com/espressif/esp-idf/blob/bd705822bf0032c862422c999a8ef7d89bdff617/components/soc/esp32p4/register/hw_ver3/soc/trng_reg.h);
+    // v1's headers know no such block. Its CFG, RSTN and DATE registers read back.
+    0x126 "LP_TRNG" alias (rng) @ 0x4..=0x7 => [];
     0x110 "LP_SYS" (lp) => [src::LP_TIMER0];
     0x82 "REGDMA" (pau) => [112];
     0x115 "PMU" (pmu) => [src::PMU0];
@@ -569,7 +573,7 @@ impl DeviceSet for Peripherals {
     fn misc_mut(&mut self) -> &mut Misc { &mut self.misc }
     fn pre_access(&mut self, block: u32, off: u32, write: bool) {
         if block == 0xe0 && !write && matches!(off, 0x3c | 0x40) { self.show_signals(); }                   // GPIO_IN, IN1
-        if block == 0x110 && off == 0x1a4 { self.rng.now = self.clock.cycles() as u32; }
+        if matches!((block, off), (0x110, 0x1a4) | (0x126, 4)) { self.rng.now = self.clock.cycles() as u32; }
         if block == 0x127 { self.show_signals(); self.lp_adc.analog.pads = { let (high, half, _) = self.gpio.analog_levels(); (high, half) }; }
     }
 }
@@ -969,10 +973,6 @@ mod tests {
         assert_eq!(p.rmt.0.done.pop(), Some((0, vec![true, false])), "a long high is a one, a short high a zero");
     }
 
-    #[test]
-    fn the_chip_revision_is_in_mac_sys_2() {
-        let mut e = efuse([0; 6], 3, 1);
-        assert_eq!(Device::read(&mut e, 0x4c) & 0x3f, 0x31);
     /// Each of INT_ENA's bits 13 to 16 has a source and status words of its own; esp-hal gives core 1
     /// the second.
     #[test]
@@ -990,6 +990,20 @@ mod tests {
             }
         }
     }
+    /// `rng_ll_enable` and `esp_random` for v3 silicon.
+    #[test]
+    fn the_v3_random_numbers_come_from_the_trng_block() {
+        let mut p = Peripherals::new([0; 6], (3, 0));
+        let trng = PERIPH_BASE + 0x126000;
+        p.write32(trng, 0x3ff);
+        assert_eq!(p.read32(trng), 0x3ff, "CFG");
+        let words: std::collections::HashSet<u32> = (0..8).map(|_| p.read32(trng + 4)).collect();
+        assert_eq!(words.len(), 8);
+    }
 
+    #[test]
+    fn the_chip_revision_is_in_mac_sys_2() {
+        let mut e = efuse([0; 6], 3, 1);
+        assert_eq!(Device::read(&mut e, 0x4c) & 0x3f, 0x31);
     }
 }
