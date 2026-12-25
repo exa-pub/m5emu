@@ -75,7 +75,7 @@ Other parts: XM25QH128DHIQT (16 MB SPI flash)
 - The factory image sets the brightness (a polling SPI transaction) while the LVGL task may start
   a flush on the same SPI device, without a lock; IDF refuses that, so whether a frame is drawn
   depends on timing. On the board, as in the model, they miss each other.
-- The AXP2101's start-up programming (ALDO1 on) is a guess.
+- The AXP2101's start-up programming (ALDO1 and ALDO2 on) is a guess.
 - The V3 board (PCB V1.2: reworked AXP2101 and button circuit, the SD on the QSPI's GPIO0-2,
   other pins) is not modelled; xiaozhi has no separate V3 config.
 

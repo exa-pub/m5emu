@@ -55,7 +55,8 @@ Other parts: TF-07F (microSD (TF) slot)
 
 ## Known discrepancies
 
-- The TG28 is modelled as an AXP2101.
+- The TG28 is modelled as an AXP2101. That ALDO3, the panel's supply, is on from the start is a
+  guess: Waveshare's plain e-paper examples draw without switching it.
 - Not modelled: the microSD card (SDMMC) and the LEDs.
 
 ## Wiring

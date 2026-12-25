@@ -62,14 +62,15 @@ input = [{ to = "io.p3", from = { from = "pmic.pwron", active = "low" } }]
 powered = "pmic.on"
 speaker = "io.p7"
 
-# ALDO1 on at 3.3 V from power-on, as on the S3 sibling (the factory image has no AXP2101 code)
+# ALDO1 (audio) and ALDO2 (the panel's DSI_PWR_EN, through R13, 10K) on at 3.3 V from power-on:
+# the factory image shows its screen and has no AXP2101 code
 [[common.wiring.part]]
 id = "pmic"
 chip = "axp2101"
 bus = "i2c"
 address = 0x34
-otp = [[0x90, 0x01], [0x92, 0x1c]]
-guess = "the AXP2101's start-up programming (ALDO1 on, as on the S3 sibling)"
+otp = [[0x90, 0x03], [0x92, 0x1c], [0x93, 0x1c]]
+guess = "the AXP2101's start-up programming (ALDO1 and ALDO2 on at 3.3 V)"
 
 [[common.wiring.part]]
 id = "io"
@@ -137,6 +138,7 @@ chip = "co5300"
 bus = "qspi"
 cs = 5
 reset = { from = "io.p4", active = "low" }
+supply = "pmic.aldo2"
 
 [[device]]
 id = "esp32-c6-touch-amoled-1.8"
@@ -160,3 +162,4 @@ chip = "sh8601"
 bus = "qspi"
 cs = 5
 reset = { from = "io.p4", active = "low" }
+supply = "pmic.aldo2"

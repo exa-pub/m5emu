@@ -114,6 +114,9 @@ chip = "co5300"
 bus = "qspi"
 cs = 5
 reset = { from = "gpio11", active = "low" }
+# DSI_PWR_EN, the module's power enable, from ALDO2 (pin 19) through R10 (10K):
+# https://github.com/waveshareteam/ESP32-C6-Touch-AMOLED-2.06/blob/main/Schematic/ESP32-C6-Touch-AMOLED-2.06-Schematic-V1.0.pdf
+supply = "pmic.aldo2"
 
 [device.look]
 width = 42.0
