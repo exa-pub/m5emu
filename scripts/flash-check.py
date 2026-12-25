@@ -47,7 +47,6 @@ CASES = [
     ("esp32-s31-function-coreboard-1", "xiaozhi", "usb", "default-reset"),
 ]
 BAUD = "921600"
-LIVE = 1800           # the longest the flashed board runs, in seconds
 BOOTED = re.compile(r"SPI_FAST_FLASH_BOOT")
 
 
@@ -128,7 +127,7 @@ def flash_case(args, p, port_id, before):
     flash, log = out / "flash.bin", out / "esptool.log"
     console, errors = out / "live.out", out / "live.err"
     with open(console, "wb") as o, open(errors, "wb") as e:
-        emu = subprocess.Popen([str(args.bin), "--device", p["device"], "--no-web", "--no-internet", "--seconds", str(LIVE), "--flash", str(flash),
+        emu = subprocess.Popen([str(args.bin), "--device", p["device"], "--no-web", "--no-internet", "--seconds", str(int(2 * args.timeout) + 300), "--flash", str(flash),
                                 "--serial-port", f"{port_id}=0"] + options, stdout=o, stderr=e, stdin=subprocess.DEVNULL)
     try:
         def served():
