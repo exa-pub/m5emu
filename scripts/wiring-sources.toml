@@ -1241,6 +1241,8 @@ defines = ["CONFIG_SPIRAM_MALLOC_ALWAYSINTERNAL=0", "CONFIG_BOARD_TYPE_WAVESHARE
 source = "xiaozhi"
 devices = ["esp32-p4-wifi6-touch-lcd-7b"]
 files = ["main/boards/waveshare/esp32-p4-wifi6-touch-lcd/*.h", "main/boards/waveshare/esp32-p4-wifi6-touch-lcd/*.cc"]
+# LVGL turns the picture (CUSTOM_DISPLAY_ROTATION 180) and the touch with it
+turned = 2
 label = "esp32-p4-wifi6-touch-lcd"
 defines = ["CONFIG_SPIRAM_MALLOC_ALWAYSINTERNAL=0", "CONFIG_BOARD_TYPE_WAVESHARE_ESP32_P4_WIFI6_TOUCH_LCD_7B=1", "CONFIG_CAMERA_OV5647=1", "CONFIG_CAMERA_OV5647_AUTO_DETECT_MIPI_INTERFACE_SENSOR=1", "CONFIG_CAMERA_OV5647_MIPI_RAW8_800X800_50FPS=1"]
 
@@ -1248,6 +1250,8 @@ defines = ["CONFIG_SPIRAM_MALLOC_ALWAYSINTERNAL=0", "CONFIG_BOARD_TYPE_WAVESHARE
 source = "xiaozhi"
 devices = ["esp32-p4-wifi6-touch-lcd-7b"]
 files = ["main/boards/waveshare/esp32-p4-wifi6-touch-lcd/*.h", "main/boards/waveshare/esp32-p4-wifi6-touch-lcd/*.cc"]
+# LVGL turns the picture (CUSTOM_DISPLAY_ROTATION 180) and the touch with it
+turned = 2
 label = "esp32-p4-wifi6-touch-lcd"
 defines = ["CONFIG_SPIRAM_MALLOC_ALWAYSINTERNAL=0", "CONFIG_BOARD_TYPE_WAVESHARE_ESP32_P4_WIFI6_TOUCH_LCD_7B=1", "CONFIG_CAMERA_OV5647=1", "CONFIG_CAMERA_OV5647_AUTO_DETECT_MIPI_INTERFACE_SENSOR=1", "CONFIG_CAMERA_OV5647_MIPI_RAW8_800X800_50FPS=1", "CONFIG_XIAOZHI_ENABLE_CAMERA_ENDIANNESS_SWAP=1", "CONFIG_ESP32P4_SELECTS_REV_LESS_V3=1", "CONFIG_ESP32P4_REV_MIN_100=1"]
 
@@ -1411,6 +1415,8 @@ label = "esp32-s3-touch-amoled-2.06"
 source = "xiaozhi"
 devices = ["esp32-s3-touch-amoled-2.16"]
 files = ["main/boards/waveshare/esp32-s3-touch-amoled-2.16/*.h", "main/boards/waveshare/esp32-s3-touch-amoled-2.16/*.cc"]
+# its init table sends MADCTL A0h, but the esp_lcd_panel_mirror(false, false) after it puts 00h
+# back (the run ends so): picture and touch both in the CO5300's own axes, no flags
 turned = 1
 label = "esp32-s3-touch-amoled-2.16"
 defines = ["CONFIG_BOARD_TYPE_WAVESHARE_ESP32_S3_TOUCH_AMOLED_2_16=1"]
@@ -2157,7 +2163,7 @@ files = ["application/edge_agent/boards/waveshare/waveshare_ESP32_S3_RLCD_4_2/bo
 [[map]]
 source = "esp-claw"
 devices = ["esp32-s3-touch-amoled-2.16"]
-files = ["application/edge_agent/boards/waveshare/waveshare_ESP32_S3_Touch_AMOLED_2_16/board_*.yaml"]
+files = ["application/edge_agent/boards/waveshare/waveshare_ESP32_S3_Touch_AMOLED_2_16/board_*.yaml", "application/edge_agent/boards/waveshare/waveshare_ESP32_S3_Touch_AMOLED_2_16/setup_device.c"]
 
 [[map]]
 source = "esp-brookesia"
@@ -2364,7 +2370,6 @@ files = ["bsp/esp32_p4_wifi6_touch_lcd_5/include/bsp/*.h", "bsp/esp32_p4_wifi6_t
 source = "waveshare-bsp"
 devices = ["esp32-p4-wifi6-touch-lcd-7b"]
 files = ["bsp/esp32_p4_wifi6_touch_lcd_7b/include/bsp/*.h", "bsp/esp32_p4_wifi6_touch_lcd_7b/*.c", "bsp/esp32_p4_wifi6_touch_lcd_7b/src/*.c"]
-turned = 2
 
 [[map]]
 source = "waveshare-bsp"
@@ -3826,7 +3831,7 @@ names = ["esp32s3"]
 [[map]]
 source = "schematic"
 devices = ["onju-voice"]
-url = "https://github.com/justLV/onju-voice/blob/master/images/Schematic.pdf"
+url = "https://github.com/justLV/onju-voice/raw/master/images/Schematic.pdf"
 files = ["Schematic.pdf"]
 sha256 = "a4914327078e299736e89e4abd975ac527bb4a7db3884a5e96f4e703eb35aa7a"
 names = ["esp32s3"]
@@ -3842,7 +3847,7 @@ names = ["esp32s3"]
 [[map]]
 source = "schematic"
 devices = ["esp32-s3-box-3"]
-url = "https://github.com/espressif/esp-box/blob/master/hardware/SCH_ESP32-S3-BOX-3_V1.0/SCH_ESP32-S3-BOX-3-MB_V1.1_20230808.pdf"
+url = "https://github.com/espressif/esp-box/raw/master/hardware/SCH_ESP32-S3-BOX-3_V1.0/SCH_ESP32-S3-BOX-3-MB_V1.1_20230808.pdf"
 files = ["SCH_ESP32-S3-BOX-3-MB_V1.1_20230808.pdf"]
 sha256 = "e7ba3f920b8396c97cab95a502182237b6389d337e058ba0f75fba39b2a3ec0d"
 names = ["esp32s3"]
@@ -4613,11 +4618,18 @@ values = ["320 480 1 1 0"]
 why = "exchanges the axes on a portrait picture, so Y up to 479 becomes X on 320 columns; Waveshare's BSP takes them as they come"
 
 [[accept]]
-sources = ["esp-claw"]
-devices = ["esp32-s3-touch-amoled-2.16"]
+sources = ["waveshare-bsp"]
+devices = ["esp32-p4-wifi6-touch-lcd-7b"]
 role = "touch.map"
-values = ["480 480 0 0 0"]
-why = "no touch flags with a picture it exchanges the axes of; Waveshare's BSP and Brookesia exchange both, and Waveshare's factory image finds its buttons so"
+values = ["1024 600 0 1 1"]
+why = "a disagreement between Waveshare's own sources, not settled: the BSP mirrors the touch of a picture its adapter turns by half, the factory application clears the mirroring for the same picture and says why; the model follows the image that ships"
+
+[[accept]]
+sources = ["xiaozhi"]
+devices = ["esp32-p4-wifi6-touch-lcd-7b"]
+role = "touch.map"
+values = ["1024 600 0 0 0 2"]
+why = "as the BSP: LVGL turns the touch with the picture, which the factory application does not"
 
 [[accept]]
 sources = ["esp-bsp"]

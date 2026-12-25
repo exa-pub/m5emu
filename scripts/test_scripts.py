@@ -672,6 +672,29 @@ class Board {
         facts = wiring_firmware.routed(run, "esp32s3", json.loads(wiring_firmware.SIGNALS.read_text()))
         self.assertEqual({(f.role, f.value) for f in facts}, {("i2s.dout", 5), ("i2s.din", 6), ("driven", 10)})
 
+    def test_a_codec_s_supply_is_the_regulator_its_pin_leads_to(self):
+        """The ESP32-S3-ePaper-3.97's net list: AVDD through R44 on ALDO2, whose label stands beside
+        ALDO1's pin on the page; the amplifier's option on ALDO1 is no supply of the codec."""
+        nets = {"AUDIO_VCC": ["UP1-19", "R44-1"], "NetR44_2": ["R44-2", "U8-11"], "AUDIOCTR_VCC": ["UP1-18", "R74-1"], "NetR74_2": ["R74-2", "U9-1"],
+                "VCC3V3": ["UP1-21", "U8-3", "U8-4"]}
+        comps = {"UP1": [f"UP1-{i}" for i in range(1, 42)], "U8": [f"U8-{i}" for i in range(1, 22)], "U9": ["U9-1"], "R44": ["R44-1", "R44-2"], "R74": ["R74-1", "R74-2"]}
+        labels = {"UP1-18": "Audio_VCC", "UP1-19": "ALDO2", "UP1-16": "ALDO3", "UP1-15": "ALDO4", "UP1-14": "BLDO2", "U8-7": "ASDOUT", "U8-9": "DSDIN", "U8-11": "AVDD"}
+        facts = wiring_sources.rails(nets, comps, labels)
+        self.assertEqual(facts, [("rail", "es8311.avdd aldo2", "U8-11 - R44 - UP1-19 (AUDIO_VCC)")])
+        ours = lambda **kw: wiring_sources.ours({"wiring": {"part": [{"id": "codec", "chip": "es8311", **kw}]}})
+        self.assertEqual(wiring_sources.judge(facts[0], ours(analog_supply="pmic.aldo2")), ("agrees", "es8311.avdd aldo2"))
+        self.assertEqual(wiring_sources.judge(facts[0], ours(analog_supply="pmic.aldo1")), ("differs", "es8311.avdd aldo1"))
+        self.assertEqual(wiring_sources.judge(facts[0], ours())[0], "differs")
+
+    def test_a_board_manager_s_touch_flags_set_in_c_count(self):
+        with tempfile.TemporaryDirectory() as d:
+            y, c = pathlib.Path(d, "board_devices.yaml"), pathlib.Path(d, "setup_device.c")
+            y.write_text("devices:\n  - name: lcd_touch\n    chip: cst9217\n    type: lcd_touch\n    config:\n      touch_config: {x_max: 480, y_max: 480}\n")
+            c.write_text("    touch_cfg.flags.swap_xy = 1;\n    touch_cfg.flags.mirror_y = 1;\n")
+            maps = lambda *f: [v for r, v, _ in wiring_sources.read_board_manager(f) if r == "touch.map"]
+            self.assertEqual((maps(y), maps(y, c)), (["480 480 0 0 0"], ["480 480 1 0 1"]))
+
+
 
 if __name__ == "__main__":
     unittest.main()
