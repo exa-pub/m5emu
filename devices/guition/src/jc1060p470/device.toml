@@ -16,6 +16,7 @@ parts = ["touch", "speaker", "mic", "wifi", "sd"]
 panels = ["JD9165"]
 components = ["jd9165", "gt911", "es8311", "ns4150b", "rx8025t", "ip5306", "sdcard"]
 passive = ["MSM381A3729H9CP microphone", "WS2812"]
+usb = [{ port = "usb", kind = "bridge", chip = "CH340C", assumed = true }]
 
 [device.chip]
 soc = "esp32p4"

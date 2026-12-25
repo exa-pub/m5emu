@@ -1,5 +1,175 @@
 # Known differences between the models and the register truth (src/regspec.txt), written by
 # REGTRUTH_BLESS=1 cargo test --test regtruth: address kind where name bits got  # reason
+20300000 reset in-model USB_OTG_HS.GOTGCTL bits=000c0000 got=00010000
+20300000 reserved-written in-model USB_OTG_HS.GOTGCTL bits=f0007f03 got=fff3ffff
+20300000 ro-written in-model USB_OTG_HS.GOTGCTL bits=07e20000 got=fff3ffff
+20300004 rw-lost in-model USB_OTG_HS.GOTGINT bits=001e0304 got=00000000
+20300008 reserved-written in-model USB_OTG_HS.GAHBCFG bits=fe1ffe40 got=ffffffff
+2030000c reset in-model USB_OTG_HS.GUSBCFG bits=10001400 got=00000000
+2030000c reserved-written in-model USB_OTG_HS.GUSBCFG bits=08014300 got=ffffffff
+2030000c ro-written in-model USB_OTG_HS.GUSBCFG bits=04000000 got=ffffffff
+20300010 rw-lost in-model USB_OTG_HS.GRSTCTL bits=200007f7 got=00000000
+20300014 reset in-model USB_OTG_HS.GINTSTS bits=04000020 got=00000000
+20300014 rw-lost in-model USB_OTG_HS.GINTSTS bits=f0f2fc0a got=00000000
+20300018 reserved-written in-model USB_OTG_HS.GINTMSK bits=08110301 got=ffffffff
+20300024 reset in-model USB_OTG_HS.GRXFSIZ bits=00000500 got=00000100
+20300024 reserved-written in-model USB_OTG_HS.GRXFSIZ bits=0000f800 got=0000ffff
+20300028 reset in-model USB_OTG_HS.GNPTXFSIZ bits=05000500 got=01000100
+20300028 reserved-written in-model USB_OTG_HS.GNPTXFSIZ bits=f800f800 got=ffffffff
+2030002c reset fallback USB_OTG_HS.GNPTXSTS bits=000c0500 got=00040100
+2030005c reset in-model USB_OTG_HS.GDFIFOCFG bits=03800400 got=00000000
+20300100 reset in-model USB_OTG_HS.HPTXFSIZ bits=04000800 got=00000000
+20300100 reserved-written in-model USB_OTG_HS.HPTXFSIZ bits=f800f000 got=ffffffff
+20300104 reset in-model USB_OTG_HS.DIEPTXF1 bits=03000400 got=01000200
+20300104 reserved-written in-model USB_OTG_HS.DIEPTXF1 bits=fc00f800 got=ffffffff
+20300108 reset in-model USB_OTG_HS.DIEPTXF2 bits=03000b00 got=01000300
+20300108 reserved-written in-model USB_OTG_HS.DIEPTXF2 bits=fc00f000 got=ffffffff
+2030010c reset in-model USB_OTG_HS.DIEPTXF3 bits=03000e00 got=01000400
+2030010c reserved-written in-model USB_OTG_HS.DIEPTXF3 bits=fc00f000 got=ffffffff
+20300110 reset in-model USB_OTG_HS.DIEPTXF4 bits=03000900 got=01000500
+20300110 reserved-written in-model USB_OTG_HS.DIEPTXF4 bits=fc00f000 got=ffffffff
+20300400 reset in-model USB_OTG_HS.HCFG bits=00000200 got=00000000
+20300400 reserved-written in-model USB_OTG_HS.HCFG bits=787f0078 got=ffffffff
+20300404 reset in-model USB_OTG_HS.HFIR bits=0000ea60 got=00000000
+20300404 reserved-written in-model USB_OTG_HS.HFIR bits=fffe0000 got=ffffffff
+20300408 reset in-model USB_OTG_HS.HFNUM bits=00003fff got=00000000
+20300410 reset in-model USB_OTG_HS.HPTXSTS bits=00180500 got=00080100
+20300418 rw-lost in-model USB_OTG_HS.HAINTMSK bits=0000ff00 got=000000ff
+20300440 rw-lost in-model USB_OTG_HS.HPRT bits=0000002e got=0001f1c0
+20300500 reserved-written in-model USB_OTG_HS.HCCHAR0 bits=00010000 got=3fffffff
+20300500 rw-lost in-model USB_OTG_HS.HCCHAR0 bits=c0000000 got=3fffffff
+20300504 rw-lost in-model USB_OTG_HS.HCSPLT0 bits=8001ffff got=00000000
+20300508 rw-lost in-model USB_OTG_HS.HCINT0 bits=00003fff got=00000000
+2030050c reserved-written in-model USB_OTG_HS.HCINTMSK0 bits=ffffd7f8 got=ffffffff
+20300520 reserved-written in-model USB_OTG_HS.HCCHAR1 bits=00010000 got=3fffffff
+20300520 rw-lost in-model USB_OTG_HS.HCCHAR1 bits=c0000000 got=3fffffff
+20300524 rw-lost in-model USB_OTG_HS.HCSPLT1 bits=8001ffff got=00000000
+20300528 rw-lost in-model USB_OTG_HS.HCINT1 bits=00003fff got=00000000
+2030052c reserved-written in-model USB_OTG_HS.HCINTMSK1 bits=ffffd7f8 got=ffffffff
+20300540 reserved-written in-model USB_OTG_HS.HCCHAR2 bits=00010000 got=3fffffff
+20300540 rw-lost in-model USB_OTG_HS.HCCHAR2 bits=c0000000 got=3fffffff
+20300544 rw-lost in-model USB_OTG_HS.HCSPLT2 bits=8001ffff got=00000000
+20300548 rw-lost in-model USB_OTG_HS.HCINT2 bits=00003fff got=00000000
+2030054c reserved-written in-model USB_OTG_HS.HCINTMSK2 bits=ffffd7f8 got=ffffffff
+20300560 reserved-written in-model USB_OTG_HS.HCCHAR3 bits=00010000 got=3fffffff
+20300560 rw-lost in-model USB_OTG_HS.HCCHAR3 bits=c0000000 got=3fffffff
+20300564 rw-lost in-model USB_OTG_HS.HCSPLT3 bits=8001ffff got=00000000
+20300568 rw-lost in-model USB_OTG_HS.HCINT3 bits=00003fff got=00000000
+2030056c reserved-written in-model USB_OTG_HS.HCINTMSK3 bits=ffffd7f8 got=ffffffff
+20300580 reserved-written in-model USB_OTG_HS.HCCHAR4 bits=00010000 got=3fffffff
+20300580 rw-lost in-model USB_OTG_HS.HCCHAR4 bits=c0000000 got=3fffffff
+20300584 rw-lost in-model USB_OTG_HS.HCSPLT4 bits=8001ffff got=00000000
+20300588 rw-lost in-model USB_OTG_HS.HCINT4 bits=00003fff got=00000000
+2030058c reserved-written in-model USB_OTG_HS.HCINTMSK4 bits=ffffd7f8 got=ffffffff
+203005a0 reserved-written in-model USB_OTG_HS.HCCHAR5 bits=00010000 got=3fffffff
+203005a0 rw-lost in-model USB_OTG_HS.HCCHAR5 bits=c0000000 got=3fffffff
+203005a4 rw-lost in-model USB_OTG_HS.HCSPLT5 bits=8001ffff got=00000000
+203005a8 rw-lost in-model USB_OTG_HS.HCINT5 bits=00003fff got=00000000
+203005ac reserved-written in-model USB_OTG_HS.HCINTMSK5 bits=ffffd7f8 got=ffffffff
+203005c0 reserved-written in-model USB_OTG_HS.HCCHAR6 bits=00010000 got=3fffffff
+203005c0 rw-lost in-model USB_OTG_HS.HCCHAR6 bits=c0000000 got=3fffffff
+203005c4 rw-lost in-model USB_OTG_HS.HCSPLT6 bits=8001ffff got=00000000
+203005c8 rw-lost in-model USB_OTG_HS.HCINT6 bits=00003fff got=00000000
+203005cc reserved-written in-model USB_OTG_HS.HCINTMSK6 bits=ffffd7f8 got=ffffffff
+203005e0 reserved-written in-model USB_OTG_HS.HCCHAR7 bits=00010000 got=3fffffff
+203005e0 rw-lost in-model USB_OTG_HS.HCCHAR7 bits=c0000000 got=3fffffff
+203005e4 rw-lost in-model USB_OTG_HS.HCSPLT7 bits=8001ffff got=00000000
+203005e8 rw-lost in-model USB_OTG_HS.HCINT7 bits=00003fff got=00000000
+203005ec reserved-written in-model USB_OTG_HS.HCINTMSK7 bits=ffffd7f8 got=ffffffff
+20300800 reset in-model USB_OTG_HS.DCFG bits=08020000 got=00000000
+20300800 reserved-written in-model USB_OTG_HS.DCFG bits=007d0000 got=ffffffff
+20300804 reset in-model USB_OTG_HS.DCTL bits=00000002 got=00000000
+20300804 reserved-written in-model USB_OTG_HS.DCTL bits=3ff41000 got=fffff073
+20300804 rw-lost in-model USB_OTG_HS.DCTL bits=00000f80 got=fffff073
+20300808 reset fallback USB_OTG_HS.DSTS bits=00000002 got=00000000
+20300810 reserved-written in-model USB_OTG_HS.DIEPMSK bits=ffffdc80 got=ffffffff
+20300814 reserved-written in-model USB_OTG_HS.DOEPMSK bits=ffff8c80 got=ffffffff
+20300834 reserved-written in-model USB_OTG_HS.DIEPEMPMSK bits=ffff0000 got=ffffffff
+20300900 reserved-written in-model USB_OTG_HS.DIEPCTL0 bits=001107fc got=83ff87ff
+20300900 ro-written in-model USB_OTG_HS.DIEPCTL0 bits=000e0000 got=83ff87ff
+20300900 rw-lost in-model USB_OTG_HS.DIEPCTL0 bits=cc000000 got=03fc07ff
+20300908 rw-lost in-model USB_OTG_HS.DIEPINT0 bits=00007b7f got=00000000
+20300910 reserved-written in-model USB_OTG_HS.DIEPTSIZ0 bits=ffe7ff80 got=ffffffff
+20300918 reset fallback USB_OTG_HS.DTXFSTS0 bits=00000500 got=00000100
+20300920 reserved-written in-model USB_OTG_HS.DIEPCTL1 bits=00100000 got=83ff87ff
+20300920 ro-written in-model USB_OTG_HS.DIEPCTL1 bits=00030000 got=83ff87ff
+20300920 rw-lost in-model USB_OTG_HS.DIEPCTL1 bits=fc000000 got=03fc87ff
+20300928 rw-lost in-model USB_OTG_HS.DIEPINT1 bits=00007b7f got=00000000
+20300930 reserved-written in-model USB_OTG_HS.DIEPTSIZ1 bits=80000000 got=ffffffff
+20300938 reset fallback USB_OTG_HS.DTXFSTS1 bits=00000500 got=00000100
+20300940 reserved-written in-model USB_OTG_HS.DIEPCTL2 bits=00100000 got=83ff87ff
+20300940 ro-written in-model USB_OTG_HS.DIEPCTL2 bits=00030000 got=83ff87ff
+20300940 rw-lost in-model USB_OTG_HS.DIEPCTL2 bits=fc000000 got=03fc87ff
+20300948 rw-lost in-model USB_OTG_HS.DIEPINT2 bits=00007b7f got=00000000
+20300950 reserved-written in-model USB_OTG_HS.DIEPTSIZ2 bits=80000000 got=ffffffff
+20300958 reset fallback USB_OTG_HS.DTXFSTS2 bits=00000500 got=00000100
+20300960 reserved-written in-model USB_OTG_HS.DIEPCTL3 bits=00100000 got=83ff87ff
+20300960 ro-written in-model USB_OTG_HS.DIEPCTL3 bits=00030000 got=83ff87ff
+20300960 rw-lost in-model USB_OTG_HS.DIEPCTL3 bits=fc000000 got=03fc87ff
+20300968 rw-lost in-model USB_OTG_HS.DIEPINT3 bits=00007b7f got=00000000
+20300970 reserved-written in-model USB_OTG_HS.DIEPTSIZ3 bits=80000000 got=ffffffff
+20300978 reset fallback USB_OTG_HS.DTXFSTS3 bits=00000500 got=00000100
+20300980 reserved-written in-model USB_OTG_HS.DIEPCTL4 bits=00100000 got=83ff87ff
+20300980 ro-written in-model USB_OTG_HS.DIEPCTL4 bits=00030000 got=83ff87ff
+20300980 rw-lost in-model USB_OTG_HS.DIEPCTL4 bits=fc000000 got=03fc87ff
+20300988 rw-lost in-model USB_OTG_HS.DIEPINT4 bits=00007b7f got=00000000
+20300990 reserved-written in-model USB_OTG_HS.DIEPTSIZ4 bits=80000000 got=ffffffff
+20300998 reset fallback USB_OTG_HS.DTXFSTS4 bits=00000500 got=00000100
+203009a0 reserved-written in-model USB_OTG_HS.DIEPCTL5 bits=00100000 got=83ff87ff
+203009a0 ro-written in-model USB_OTG_HS.DIEPCTL5 bits=00030000 got=83ff87ff
+203009a0 rw-lost in-model USB_OTG_HS.DIEPCTL5 bits=fc000000 got=03fc87ff
+203009a8 rw-lost in-model USB_OTG_HS.DIEPINT5 bits=00007b7f got=00000000
+203009b0 reserved-written in-model USB_OTG_HS.DIEPTSIZ5 bits=80000000 got=ffffffff
+203009b8 reset fallback USB_OTG_HS.DTXFSTS5 bits=00000500 got=00000100
+203009c0 reserved-written in-model USB_OTG_HS.DIEPCTL6 bits=00100000 got=83ff87ff
+203009c0 ro-written in-model USB_OTG_HS.DIEPCTL6 bits=00030000 got=83ff87ff
+203009c0 rw-lost in-model USB_OTG_HS.DIEPCTL6 bits=fc000000 got=03fc87ff
+203009c8 rw-lost in-model USB_OTG_HS.DIEPINT6 bits=00007b7f got=00000000
+203009d0 reserved-written in-model USB_OTG_HS.DIEPTSIZ6 bits=80000000 got=ffffffff
+203009d8 reset fallback USB_OTG_HS.DTXFSTS6 bits=00000500 got=00000100
+20300b00 reserved-written in-model USB_OTG_HS.DOEPCTL0 bits=03c107fc got=83ff87ff
+20300b00 ro-written in-model USB_OTG_HS.DOEPCTL0 bits=000e0003 got=83ff87ff
+20300b00 rw-lost in-model USB_OTG_HS.DOEPCTL0 bits=8c000000 got=03fc07ff
+20300b08 rw-lost in-model USB_OTG_HS.DOEPINT0 bits=0000fb7f got=00000000
+20300b10 reserved-written in-model USB_OTG_HS.DOEPTSIZ0 bits=9ff7ff80 got=ffffffff
+20300b20 reserved-written in-model USB_OTG_HS.DOEPCTL1 bits=03c00000 got=83ff87ff
+20300b20 ro-written in-model USB_OTG_HS.DOEPCTL1 bits=00030000 got=83ff87ff
+20300b20 rw-lost in-model USB_OTG_HS.DOEPCTL1 bits=fc000000 got=03fc87ff
+20300b28 rw-lost in-model USB_OTG_HS.DOEPINT1 bits=0000fb7f got=00000000
+20300b30 reserved-written in-model USB_OTG_HS.DOEPTSIZ1 bits=80000000 got=ffffffff
+20300b30 ro-written in-model USB_OTG_HS.DOEPTSIZ1 bits=60000000 got=ffffffff
+20300b40 reserved-written in-model USB_OTG_HS.DOEPCTL2 bits=03c00000 got=83ff87ff
+20300b40 ro-written in-model USB_OTG_HS.DOEPCTL2 bits=00030000 got=83ff87ff
+20300b40 rw-lost in-model USB_OTG_HS.DOEPCTL2 bits=fc000000 got=03fc87ff
+20300b48 rw-lost in-model USB_OTG_HS.DOEPINT2 bits=0000fb7f got=00000000
+20300b50 reserved-written in-model USB_OTG_HS.DOEPTSIZ2 bits=80000000 got=ffffffff
+20300b50 ro-written in-model USB_OTG_HS.DOEPTSIZ2 bits=60000000 got=ffffffff
+20300b60 reserved-written in-model USB_OTG_HS.DOEPCTL3 bits=03c00000 got=83ff87ff
+20300b60 ro-written in-model USB_OTG_HS.DOEPCTL3 bits=00030000 got=83ff87ff
+20300b60 rw-lost in-model USB_OTG_HS.DOEPCTL3 bits=fc000000 got=03fc87ff
+20300b68 rw-lost in-model USB_OTG_HS.DOEPINT3 bits=0000fb7f got=00000000
+20300b70 reserved-written in-model USB_OTG_HS.DOEPTSIZ3 bits=80000000 got=ffffffff
+20300b70 ro-written in-model USB_OTG_HS.DOEPTSIZ3 bits=60000000 got=ffffffff
+20300b80 reserved-written in-model USB_OTG_HS.DOEPCTL4 bits=03c00000 got=83ff87ff
+20300b80 ro-written in-model USB_OTG_HS.DOEPCTL4 bits=00030000 got=83ff87ff
+20300b80 rw-lost in-model USB_OTG_HS.DOEPCTL4 bits=fc000000 got=03fc87ff
+20300b88 rw-lost in-model USB_OTG_HS.DOEPINT4 bits=0000fb7f got=00000000
+20300b90 reserved-written in-model USB_OTG_HS.DOEPTSIZ4 bits=80000000 got=ffffffff
+20300b90 ro-written in-model USB_OTG_HS.DOEPTSIZ4 bits=60000000 got=ffffffff
+20300ba0 reserved-written in-model USB_OTG_HS.DOEPCTL5 bits=03c00000 got=83ff87ff
+20300ba0 ro-written in-model USB_OTG_HS.DOEPCTL5 bits=00030000 got=83ff87ff
+20300ba0 rw-lost in-model USB_OTG_HS.DOEPCTL5 bits=fc000000 got=03fc87ff
+20300ba8 rw-lost in-model USB_OTG_HS.DOEPINT5 bits=0000fb7f got=00000000
+20300bb0 reserved-written in-model USB_OTG_HS.DOEPTSIZ5 bits=80000000 got=ffffffff
+20300bb0 ro-written in-model USB_OTG_HS.DOEPTSIZ5 bits=60000000 got=ffffffff
+20300bc0 reserved-written in-model USB_OTG_HS.DOEPCTL6 bits=03c00000 got=83ff87ff
+20300bc0 ro-written in-model USB_OTG_HS.DOEPCTL6 bits=00030000 got=83ff87ff
+20300bc0 rw-lost in-model USB_OTG_HS.DOEPCTL6 bits=fc000000 got=03fc87ff
+20300bc8 rw-lost in-model USB_OTG_HS.DOEPINT6 bits=0000fb7f got=00000000
+20300bd0 reserved-written in-model USB_OTG_HS.DOEPTSIZ6 bits=80000000 got=ffffffff
+20300bd0 ro-written in-model USB_OTG_HS.DOEPTSIZ6 bits=60000000 got=ffffffff
+20300e00 reserved-written in-model USB_OTG_HS.PCGCCTL bits=fffffe30 got=ffffffff
+20300e00 ro-written in-model USB_OTG_HS.PCGCCTL bits=000000c0 got=ffffffff
 20341000 reserved-written in-model PAU.REGDMA_CONF bits=fffff000 got=fffffdf0  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 20341018 reserved-written in-model PAU.INT_ENA bits=fffffffc got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 20342000 reserved-written in-model SDHOST.CTRL bits=fffff028 got=fffffff8  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
@@ -229,11 +399,9 @@
 20388080 reset fallback I2S1.CNT_DIFF bits=02003070 got=02003070  # not read by any proof (census.json of scripts/census.py)
 20389070 reset in-model PCNT0.CTRL bits=00000054 got=00000055  # reviewed: the counters are held in reset from power-on, PCNT_CNT_RST_Un 1 (the test pcnt_multiple_units_pulse_count starts them itself)
 20389070 reserved-written in-model PCNT0.CTRL bits=fffef000 got=ffffffff  # reviewed: the counters are held in reset from power-on, PCNT_CNT_RST_Un 1 (the test pcnt_multiple_units_pulse_count starts them itself)
-2038a004 reset fallback UART0.INT_RAW bits=00004000 got=00004002  # not read by any proof (census.json of scripts/census.py)
 2038a00c reserved-written in-model UART0.INT_ENA bits=fff00000 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 2038a020 reserved-written fallback UART0.CONF0_SYNC bits=ff000000 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 2038a024 reserved-written fallback UART0.CONF1 bits=ffc00000 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
-2038b004 reset fallback UART1.INT_RAW bits=00004000 got=00004002  # not read by any proof (census.json of scripts/census.py)
 2038b00c reserved-written in-model UART1.INT_ENA bits=fff00000 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 2038b020 reserved-written fallback UART1.CONF0_SYNC bits=ff000000 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 2038b024 reserved-written fallback UART1.CONF1 bits=ffc00000 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it

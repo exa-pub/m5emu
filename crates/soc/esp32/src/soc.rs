@@ -100,6 +100,13 @@ impl Soc for Esp32 {
     }
 }
 
+/// ESP32 TRM v5.9, GPIO_STRAP_REG: bits 5 to 0 are MTDI, GPIO0, GPIO2, GPIO4, MTDO, GPIO5; pulls: the
+/// datasheet's table of strapping pins.
+pub const STRAPS: esp_soc::straps::Straps = {
+    use esp_soc::straps::{strap, Straps};
+    Straps { pins: &[strap(0, 5, true), strap(1, 15, true), strap(2, 4, false), strap(3, 2, false), strap(4, 0, true), strap(5, 12, false)], boot: 4, forced: None }
+};
+
 impl esp_soc::SocBus for SocBus {
     // the commands go to the world's central, which connects to the chip's own controller on the air
     fn ble_enabled(&self) -> bool { true }
@@ -222,7 +229,6 @@ impl esp_soc::SocBus for SocBus {
             for off in [0xc0, 0xc4, 0xcc, 0xd0] { p.dport.ram.write(off, old.dport.ram.read(off)); }
         } else {
             p.gpio.g.restore_external(&old.gpio.g);
-            p.gpio.g.strap = old.gpio.g.strap;
         }
         p.misc.log_unknown = old.misc.log_unknown;
         for i in 0..2 { p.spi[i].jedec = old.spi[i].jedec; p.spi[i].status = old.spi[i].status; }
@@ -266,6 +272,13 @@ impl esp_soc::SocBus for SocBus {
         u.host_input(data);
         self.irq_dirty |= before != u.irq();
     }
+    fn uart_line_input(&mut self, n: usize, data: &[u8]) {
+        let Some(u) = self.periph.uart.get_mut(n) else { return };
+        if n < 2 && !data.is_empty() { self.periph.rtc.sleep.uart_input |= 1 << n; }
+        let before = u.irq();
+        u.u.host_input(data);
+        self.irq_dirty |= before != u.irq();
+    }
     fn adc_set_raw(&mut self, pin: u8, raw: u16) -> bool {
         if pin >= 40 || raw > 4095 { return false; }
         self.periph.rtc.adc_raw[pin as usize] = Some(raw);
@@ -282,7 +295,11 @@ impl esp_soc::SocBus for SocBus {
     }
     fn set_flash_size(&mut self, bytes: usize) { self.flash = vec![0xff; bytes]; self.set_flash_jedec(); self.rebuild_page_table(); }
     fn set_psram_size(&mut self, bytes: usize) -> Result<(), String> { self.psram = vec![0; bytes]; self.rebuild_page_table(); Ok(()) }
-    fn set_strap(&mut self, v: u32) { self.periph.gpio.g.strap = v; }
+    fn set_strap(&mut self, v: u32) { self.periph.gpio.g.latch_straps(v); }
+    fn stop_boot_watchdog(&mut self) { self.periph.rtc.wdt.booted(); }
+    fn straps(&self) -> &'static esp_soc::straps::Straps { &STRAPS }
+    fn pads(&mut self) -> Option<&mut esp_periph::Gpio> { Some(&mut self.periph.gpio.g) }
+    fn uart(&mut self, n: usize) -> Option<&mut esp_periph::Uart> { self.periph.uart.get_mut(n).map(|u| &mut u.u) }
     fn set_reset_cause(&mut self, c: u32) { self.periph.rtc.set_reset_state(c); }
     fn report(&self) -> String {
         let p = &self.periph;

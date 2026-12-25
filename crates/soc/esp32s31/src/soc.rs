@@ -65,6 +65,19 @@ impl Soc for S31 {
     }
 }
 
+/// GPIO61 low and GPIO60 high start the download mode (esptool's documentation for the ESP32-S31,
+/// https://docs.espressif.com/projects/esptool/en/latest/esp32s31/advanced-topics/boot-mode-selection.html);
+/// their bits are what the mask ROM tests. The other straps are not modelled. What forcing the
+/// download mode writes is a guess after the C5 (the ROM says DOWNLOAD to it); FORCE_DOWNLOAD_BOOT
+/// is bit 2 of LP_SYSTEM_REG_SYS_CTRL
+/// (https://github.com/espressif/esp-idf/blob/be3962c13405c525d8c5c5875ab1c0ef4b37b984/components/soc/esp32s31/register/soc/lp_system_reg.h#L62-L68).
+pub const STRAPS: esp_soc::straps::Straps = {
+    use esp_soc::straps::{strap, Straps};
+    Straps { pins: &[strap(3, 60, true), strap(4, 61, true)], boot: 4, forced: Some((0x18, 0x8)) }
+};
+/// The reset cause of the host's RTS on USB-Serial-JTAG (`USB (UART) reset`, soc/reset_reasons.h there).
+const RST_USB_UART: u32 = 0x17;
+
 impl esp_soc::SocBus for SocBus {
     fn flush_ticks(&mut self) { self.flush_devices(); }
     fn touch_devices(&mut self) { self.dtime.touch(); }
@@ -141,7 +154,7 @@ impl esp_soc::SocBus for SocBus {
             p.pmu = old.pmu;
             p.ana_mst = old.ana_mst;
         }
-        p.usb.connected = old.usb.connected;
+        p.usb.keep_host(&old.usb, cause == esp_periph::RST_POWERON);
         p.pmu.digital_reset();
         p.rng.continue_from(&old.rng);
         p.wifi_mac.mac.air = old.wifi_mac.mac.air.surviving_reboot(); p.wifi_mac.mac.log = old.wifi_mac.mac.log;
@@ -151,7 +164,6 @@ impl esp_soc::SocBus for SocBus {
         p.flash0.0.jedec = old.flash0.0.jedec;
         p.flash1.0.jedec = old.flash1.0.jedec;
         p.gpio_s31.g.restore_external(&old.gpio_s31.g);
-        p.gpio_s31.g.strap = old.gpio_s31.g.strap;
         self.flash_mmu.fill(0);
         self.psram_mmu.fill(0);
         self.flash_mmu_ctrl = crate::bus::FLASH_MMU_CTRL_RESET;
@@ -197,7 +209,17 @@ impl esp_soc::SocBus for SocBus {
         self.memory_resized();
         Ok(())
     }
-    fn set_strap(&mut self, v: u32) { self.host_edit(); self.periph.gpio_s31.g.strap = v; }
+    fn set_strap(&mut self, v: u32) { self.host_edit(); self.periph.gpio_s31.g.latch_straps(v); }
+    fn stop_boot_watchdog(&mut self) { self.host_edit(); self.periph.lp.wdt.booted(); }
+    fn straps(&self) -> &'static esp_soc::straps::Straps { &STRAPS }
+    fn pads(&mut self) -> Option<&mut esp_periph::Gpio> { self.host_edit(); Some(&mut self.periph.gpio_s31.g) }
+    fn uart(&mut self, n: usize) -> Option<&mut esp_periph::Uart> { self.host_edit(); self.periph.uart.get_mut(n) }
+    fn download_forced(&mut self) -> bool { self.host_edit(); self.periph.usb.download || self.periph.lp.rams[0].read(0x8) >> 2 & 1 != 0 }
+    fn usb_lines(&mut self, dtr: bool, rts: bool) { self.host_edit();
+        let before = self.periph.usb.irq();
+        if self.periph.usb.host_lines(dtr, rts) { esp_soc::SocBus::request_reset(self, RST_USB_UART); }
+        self.irq_dirty |= before != self.periph.usb.irq();
+    }
     fn set_reset_cause(&mut self, c: u32) { self.host_edit(); self.periph.lp.reset_cause = c; }
     fn set_debug(&mut self, f: &esp_soc::DebugFlags) {
         self.debug = f.clone();

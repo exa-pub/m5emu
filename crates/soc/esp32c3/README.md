@@ -22,6 +22,7 @@ being [riscv-rv32](../../core/riscv-rv32); the devices are in the
 - Not modelled: the ADC's DMA mode, dedicated GPIO, GP-SPI slaves, HMAC and DS, memory protection,
   TWAI. An SPI transfer takes no time. A software reset of the CPU restarts the peripherals too,
   where silicon keeps them.
+- The strapping pads that float (GPIO2 and GPIO8) are taken to read high.
 - BLE: the controller is the S3's, with [its
   discrepancies](../esp32s3/README.md#known-discrepancies).
 

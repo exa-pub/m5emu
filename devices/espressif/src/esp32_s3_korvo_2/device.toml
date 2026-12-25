@@ -11,6 +11,7 @@ parts = ["touch", "speaker", "mic", "wifi"]
 panels = ["ILI9342C"]
 # the header beside the module (ADF guide: UART and I2C) and the camera connector's pins
 expansion = [[43, "U0TXD"], [44, "U0RXD"], [17, "I2C SDA"], [18, "I2C SCL"]]
+usb = [{ port = "uart", kind = "bridge", chip = "CP2102N" }]
 
 [common.chip]
 soc = "esp32s3"

@@ -9,6 +9,7 @@ docs = ["https://docs.waveshare.com/ESP32-P4-WIFI6-Touch-LCD-3.5"]
 [common]
 parts = ["wifi", "touch", "speaker", "mic", "sd"]
 expansion = []
+usb = [{ port = "usb", kind = "otg" }, { port = "uart", kind = "bridge", chip = "CH343P" }]
 
 [common.chip]
 soc = "esp32p4"

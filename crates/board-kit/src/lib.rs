@@ -32,7 +32,7 @@ use chips::audio::{Air, AudioIn, AudioOut, Mic};
 use chips::motion::Magnetometer;
 use chips::{CameraSensor, Environment, EnvironmentSensor, Light, LightSensor, Motion, MotionSensor, RealTimeClock, TouchPanel};
 use esp_periph::i2c::I2cDevice;
-use esp_soc::board::{BoardEdge, BoardModel, SpiTransfer, VirtualCycle};
+use esp_soc::board::{BoardEdge, BoardModel, SerialLink, SerialPort, SpiTransfer, VirtualCycle};
 use esp_soc::json::Json;
 use std::sync::{Arc, Mutex};
 
@@ -307,6 +307,9 @@ pub struct Board {
     /// how many I2C controllers the SoC has: every chip answers each of them (set by the
     /// emulator from the SoC before the board is attached)
     pub i2c_controllers: u8,
+    /// the pad of the BOOT strap while a USB bridge's auto-reset circuit pulls it low
+    #[snap(skip)]
+    boot_low: Option<u8>,
     wiring: Box<dyn Wiring>,
     pub lines: Lines,
     pub rails: Rails,
@@ -433,7 +436,7 @@ impl Board {
     /// `new` with the wiring boxed.
     pub fn with_wiring(info: &'static DeviceInfo, wiring: Box<dyn Wiring>) -> Self {
         Board { info, i2c: Vec::new(), spi: Vec::new(), pmic: None, rtc: None, imu: None, env: None, light: None, mag: None, touch: None, display_chip: None, keys: Vec::new(), ladder_keys: Vec::new(), ladders: Vec::new(), battery_pads: Vec::new(), touch_keys: Vec::new(), strips: Vec::new(), led_chips: Vec::new(), encoders: Vec::new(), pulls: Vec::new(), wires: Vec::new(), speaker_pin: None, audio_in: Vec::new(), audio_out: Vec::new(), references: Vec::new(), chip_sides: Vec::new(), air: Air::default(), i2s_pins: None, camera: None, expander_lines: Vec::new(), i2c_controllers: 2,
-                wiring, lines: Lines::default(), rails: Rails::default(), edges: Vec::new(), released: Vec::new(), extra_inputs: Vec::new(), analog: Vec::new(),
+                wiring, boot_low: None, lines: Lines::default(), rails: Rails::default(), edges: Vec::new(), released: Vec::new(), extra_inputs: Vec::new(), analog: Vec::new(),
                 cycle: 0, cycles_per_second: UNTOLD_CYCLES_PER_SECOND, state_version: 0, gpio_events: 0, spi_transfers: 0, watched: u64::MAX, advanced_ns: 0, next_step: 0, ext_levels: Vec::new(), display_turns: 0, coprocessor: None,
                 sd_host: Vec::new(), card_power: Arc::new(std::sync::atomic::AtomicBool::new(true)), uarts: Vec::new(), uart_powered: true, usb: None, hub75: None, cold: Vec::new(), part_types: Vec::new() }
     }
@@ -787,9 +790,12 @@ impl Board {
     /// A contact on `pin` closes to ground, or opens and drives nothing: the pin's pull-up, or
     /// what the SoC puts out, then makes its level.
     fn contact(&mut self, pin: u8, closed: bool) {
+        let closed = closed || self.boot_low == Some(pin) || self.keys.iter().any(|k| k.expander.is_none() && k.down && k.pin == pin);
         if closed { self.edge(pin, false); } else if pin < EXT_PIN && !self.released.contains(&pin) { self.released.push(pin); }
     }
 
+    /// The USB connectors that are serial ports to a computer.
+    fn serial_connectors(&self) -> impl Iterator<Item = UsbPort> { self.info.usb_ports().into_iter().filter(|p| p.kind != UsbKind::Otg) }
     /// Ask the wiring what the parts get now and apply what changed.
     fn refresh(&mut self) {
         let mut rails = self.wiring.rails(&self.lines);
@@ -1251,6 +1257,7 @@ impl BoardModel for Board {
     fn input_levels(&self) -> Vec<(u8, bool)> {
         // an open contact drives nothing (`contact`)
         let mut v: Vec<(u8, bool)> = self.keys.iter().filter(|k| k.expander.is_none() && k.down).map(|k| (k.pin, false)).collect();
+        v.extend(self.boot_low.map(|pin| (pin, false)));
         for e in &self.encoders { v.extend([(e.clk, e.levels.0), (e.dt, e.levels.1)].into_iter().filter(|l| !l.1)); }
         if let Some(TouchPort { int_pin: Some(pin), int_level, .. }) = &self.touch { v.push((*pin, *int_level)); }
         for bus in &self.spi { bus.input_levels(&mut v); }
@@ -1556,6 +1563,19 @@ impl BoardModel for Board {
         // LED strings take their colours from the RMT's bit stream: the strip's controller model
         for s in &self.strips { if s.strip.frames > 0 { v.push((std::any::type_name::<Strip>().to_string(), s.strip.frames)); } }
         v
+    }
+    fn serial_ports(&self) -> Vec<SerialPort> {
+        self.serial_connectors().map(|p| SerialPort { id: p.port, link: match p.kind { UsbKind::Bridge => SerialLink::Uart(p.uart), _ => SerialLink::Usb } }).collect()
+    }
+    fn serial_lines(&mut self, port: usize, dtr: bool, rts: bool, boot: Option<u8>) -> bool {
+        if !self.serial_connectors().nth(port).is_some_and(|p| p.auto_reset) { return false; }
+        // each transistor's emitter is on the other line: with both asserted, or neither, none conducts
+        let (en_low, boot_low) = (rts && !dtr, dtr && !rts);
+        if let Some(pin) = boot {
+            self.boot_low = boot_low.then_some(pin);
+            self.contact(pin, boot_low);
+        }
+        en_low
     }
     fn uses_uart_pins(&self) -> bool { !self.uarts.is_empty() }
     fn uart_tx(&mut self, cycle: VirtualCycle, route: esp_soc::uart::UartRoute, byte: u8) {

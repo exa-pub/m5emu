@@ -12,6 +12,7 @@ parts = ["speaker", "mic", "leds", "wifi", "camera"]
 panels = ["ST7789-135x240"]
 expansion = [[38, "header"], [39, "header"], [40, "header"], [43, "TX"], [44, "RX"]]
 passive = ["WS2812B", "CH343"]
+usb = [{ port = "usb", kind = "serial-jtag" }, { port = "uart", kind = "bridge", chip = "CH343" }]
 
 [common.chip]
 soc = "esp32s3"

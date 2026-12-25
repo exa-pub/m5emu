@@ -9,6 +9,7 @@ docs = ["https://docs.espressif.com/projects/esp-dev-kits/en/latest/esp32p4/esp3
 [common]
 parts = ["wifi", "sd", "touch", "speaker", "mic", "camera"]
 expansion = [[7, "I2C SDA"], [8, "I2C SCL"]]
+usb = [{ port = "usb", kind = "bridge" }]
 
 [common.chip]
 soc = "esp32p4"

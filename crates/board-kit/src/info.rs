@@ -217,6 +217,65 @@ pub struct Look {
     pub label_at: [f32; 2],
 }
 
+/// What a USB connector of the board is wired to, for the computer on its cable.
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Deserialize, Serialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum UsbKind {
+    /// a USB bridge chip on a UART of the SoC
+    Bridge,
+    /// the SoC's USB-Serial-JTAG (on the S3 the OTG core shares its pins)
+    SerialJtag,
+    /// the SoC's OTG core alone: no serial port but what the firmware makes
+    Otg,
+}
+#[derive(Clone, Debug, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct UsbPort {
+    /// the connector: its id among `look.ports` where the page draws it
+    pub port: String,
+    pub kind: UsbKind,
+    /// the bridge chip's part number (`CH9102F`)
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub chip: Option<String>,
+    /// the UART the bridge is on
+    #[serde(default)]
+    pub uart: usize,
+    /// whether the bridge's DTR and RTS reach EN and the BOOT strap through the two transistors
+    /// Espressif's boards have there: taken for granted where a board's documents do not deny it
+    #[serde(default = "yes")]
+    pub auto_reset: bool,
+    /// the ids the computer sees, where they are not the chip's own (`UsbPort::ids`)
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub vid: Option<u16>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pid: Option<u16>,
+    /// no source says it: a guess
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub assumed: bool,
+}
+fn yes() -> bool { true }
+
+/// USB vendor and product id of the bridge chips as they leave the factory:
+/// CP210x https://github.com/torvalds/linux/blob/v6.12/drivers/usb/serial/cp210x.c (`0x10C4, 0xEA60`),
+/// CH340 https://github.com/torvalds/linux/blob/v6.12/drivers/usb/serial/ch341.c (`0x1a86, 0x7523`),
+/// CH343 and CH9102 https://github.com/WCHSoftGroup/ch343ser_linux/blob/7621f0ebe2bff5366595496d86b7ce377bf2ab9a/driver/ch343.c (`ch343_ids`).
+const BRIDGES: &[(&str, u16, u16)] = &[("CP21", 0x10c4, 0xea60), ("CH340", 0x1a86, 0x7523), ("CH343", 0x1a86, 0x55d3), ("CH9102", 0x1a86, 0x55d4)];
+/// USB-Serial-JTAG's (https://github.com/espressif/esptool/blob/v5.0.2/esptool/loader.py, `USB_JTAG_SERIAL_PID`).
+const USB_SERIAL_JTAG: (u16, u16) = (0x303a, 0x1001);
+
+impl UsbPort {
+    /// The vendor and product id the computer sees; `None` for a chip not known here, and for the OTG
+    /// core, whose ids the firmware picks.
+    pub fn ids(&self) -> Option<(u16, u16)> {
+        if let (Some(v), Some(p)) = (self.vid, self.pid) { return Some((v, p)); }
+        match self.kind {
+            UsbKind::SerialJtag => Some(USB_SERIAL_JTAG),
+            UsbKind::Otg => None,
+            UsbKind::Bridge => { let chip = self.chip.as_ref()?.to_ascii_uppercase(); BRIDGES.iter().find(|b| chip.starts_with(b.0)).map(|b| (b.1, b.2)) }
+        }
+    }
+}
+
 #[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct DeviceInfo {
@@ -240,6 +299,10 @@ pub struct DeviceInfo {
     /// pins brought out to the expansion connectors and free for what is plugged in: (GPIO, what it is called there)
     #[serde(default)]
     pub expansion: Vec<(u8, String)>,
+    /// the USB connectors: what each plug reaches (`UsbPort`); absent, a guess by the SoC
+    /// (`DeviceInfo::usb_ports`)
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub usb: Vec<UsbPort>,
     /// the chips on the board by their directory name in `crates/chips` (`axp192`, `ili9342c`),
     /// or by part number when there is no model of them: what `docs/catalog.md` lists
     #[serde(default)]
@@ -255,7 +318,23 @@ pub struct DeviceInfo {
 }
 
 impl DeviceInfo {
-    pub fn to_json(&self) -> String { serde_json::to_string(self).expect("a device description serialises") }
+    /// The description as the page gets it: `usb` with the guess where the device has none, and
+    /// with every port's ids.
+    pub fn to_json(&self) -> String {
+        let mut d = self.clone();
+        d.usb = self.usb_ports();
+        for p in &mut d.usb { if let Some((vid, pid)) = p.ids() { (p.vid, p.pid) = (Some(vid), Some(pid)); } }
+        serde_json::to_string(&d).expect("a device description serialises")
+    }
+    /// The board's USB connectors. Where the description does not say, a guess: the SoC's own
+    /// USB-Serial-JTAG on the first connector called USB, and on an ESP32, which has none, a
+    /// bridge on UART0 with the auto-reset circuit.
+    pub fn usb_ports(&self) -> Vec<UsbPort> {
+        if !self.usb.is_empty() { return self.usb.clone(); }
+        let port = self.look.ports.iter().find(|p| matches!(p.kind.as_str(), "usb-c" | "micro-usb" | "usb-micro")).map_or("usb", |p| &p.id).to_string();
+        let kind = if self.chip.soc == "esp32" { UsbKind::Bridge } else { UsbKind::SerialJtag };
+        vec![UsbPort { port, kind, chip: None, uart: 0, auto_reset: true, vid: None, pid: None, assumed: true }]
+    }
     pub fn has_part(&self, part: &str) -> bool { self.parts.iter().any(|p| p == part) }
 }
 

@@ -40,7 +40,7 @@ pub const CLINT_END: u32 = 0x1002_0000;
 /// `include/soc/interrupts.h`). Only the first 128 can be raised by a model (the shared
 /// peripheral set carries 128 status bits).
 pub mod src {
-    pub const USB_DEVICE: usize = 2; pub const SDIO_HOST: usize = 3; pub const SPI2: usize = 4; pub const SPI3: usize = 5;
+    pub const USB_DEVICE: usize = 2; pub const USB_OTGHS: usize = 99; pub const SDIO_HOST: usize = 3; pub const SPI2: usize = 4; pub const SPI3: usize = 5;
     pub const I2S0: usize = 6; pub const UART0: usize = 9; pub const UART1: usize = 10;
     pub const I2C0: usize = 23; pub const I2C1: usize = 24;
     pub const TG0_T0: usize = 25; pub const TG1_T0: usize = 28;
@@ -257,7 +257,7 @@ pub struct S31Gpio { pub g: Gpio, ram: RegRam }
 impl S31Gpio {
     /// GPIO 0-61 (`SOC_GPIO_PIN_COUNT`)
     pub const PINS: u8 = 62;
-    pub fn new() -> Self { let mut g = Gpio::with_pins(Self::PINS); g.strap = 0x10; g.input_select = 0x200; g.constant_one = 0x80; S31Gpio { g, ram: RegRam::new() } }
+    pub fn new() -> Self { let mut g = Gpio::with_pins(Self::PINS); g.latch_straps(0x10); g.input_select = 0x200; g.constant_one = 0x80; S31Gpio { g, ram: RegRam::new() } }
     /// The shared model's offset of an S31 register.
     fn map(off: u32) -> Option<u32> {
         Some(match off {
@@ -566,6 +566,9 @@ pub struct Peripherals {
     pub pcnt: [Pcnt; 2],
     pub uart: [Uart; 2],
     pub usb: UsbSerialJtag,
+    /// USB OTG HS (`DR_REG_USB_OTGHS_BASE` 0x2030_0000) with no cable: the shared DWC2 model, so that
+    /// the ROM's download mode, which starts it beside the other ports, finds its FIFOs flushed
+    pub otg: esp_periph::Dwc2,
     pub systimer: Systimer,
     pub timg: [TimerGroup; 2],
     pub gpio_s31: S31Gpio,
@@ -663,6 +666,11 @@ device_set! { Peripherals; inline always; clock: (clock) CPU_HZ, [(ClockDomain::
     0x342 "SDMMC" (sdmmc) => [src::SDIO_HOST];
     0x392 "LEDC0" (ledc[0]) => [src::LEDC0];
     0x39c "LEDC1" (ledc[1]) => [src::LEDC0 + 1];
+    0x300 "USB_OTGHS" (otg) => [src::USB_OTGHS];
+    0x301 "USB_OTGHS" alias (otg) delta 0x1000 => [];
+    0x302 "USB_OTGHS" alias (otg) delta 0x2000 => [];
+    0x303 "USB_OTGHS" alias (otg) delta 0x3000 => [];
+    0x304 "USB_OTGHS" alias (otg) delta 0x4000 => [];
     0x391 "USB_SERIAL_JTAG" (usb) => [src::USB_DEVICE];
     0x399 "SYSTIMER" (systimer) => [src::SYSTIMER_T0, src::SYSTIMER_T1, src::SYSTIMER_T2];
     0x500 "FLASH_SPI0" (flash0) => [];
@@ -720,7 +728,9 @@ impl Peripherals {
         Peripherals {
             core0_reset: false,
             fabric: Fabric::new(CPU_HZ, (251, 5)), i2s_clocks: Clocks::new(12, CPU_HZ), pcnt: [Pcnt::new(4, 4).with_conf3(), Pcnt::new(4, 4).with_conf3()],
-            uart: [Uart::new(UartLayout::C6), Uart::new(UartLayout::C6)], usb: UsbSerialJtag::new(CPU_HZ), systimer: Systimer::new(),
+            uart: [Uart::new(UartLayout::C6), Uart::new(UartLayout::C6)], usb: UsbSerialJtag::new(CPU_HZ).with_line_registers(),
+            // usb_otghs_reg.h's reset values
+            otg: esp_periph::Dwc2::with_ids([0x4f54_430a, 0, 0x239f_fed2, 0x0380_46e8, 0xde11_aa30]), systimer: Systimer::new(),
             timg: [timer_group(), timer_group()], gpio_s31: S31Gpio::new(), io_mux: RegRam::new(),
             i2c: esp_periph::i2c::I2c::new().with_bus_time(40_000_000), i2c1: esp_periph::i2c::I2c::new().with_bus_time(40_000_000),
             i2s: [S31I2s::new(), S31I2s::new()], ahb_dma: S31AhbDma::new(), modem: esp32c5::modem::Modem::new(), wifi_time: MacTimeBlock::new(&esp_periph::mac_time::S31, CPU_HZ), wifi_mac: S31WifiMac::default(), tsens: Default::default(), i2c_ana_mst: Default::default(), efuse: efuse(mac),

@@ -25,6 +25,7 @@ the world's air; the CPU is [riscv-rv32](../../core/riscv-rv32). The devices are
 
 ## Known discrepancies
 
+- The strapping pads that float are taken to read low, GPIO8 high.
 - BLE on the chip's own controller (the C5's too) runs on a reverse-engineered baseband model
   (`src/ble_bb.rs`), with these **guesses**: ST1 bit 3 as "item ended" and the raw status
   registers; that an item runs late rather than being skipped when its start has passed (ST0

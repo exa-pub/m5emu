@@ -17,6 +17,7 @@ summary = "ESP32-S31-WROOM-3-N16R16V, 4.3\" ST7262 800 x 480 RGB LCD, GT1151 tou
 parts = ["touch", "speaker", "mic", "leds", "sd", "wifi"]
 panels = ["ST7262"]
 components = ["st7262", "gt1151", "es8389", "ns4150b", "lma3729t381_oy3s", "sdcard"]
+usb = [{ port = "usb", kind = "bridge", chip = "CP2102N", assumed = true }]
 
 [device.chip]
 soc = "esp32s31"

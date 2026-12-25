@@ -6,8 +6,8 @@
 # of several images lists them as `members`, which are laid at their offsets into one merged
 # image there (the gaps erased flash, 0xFF).
 #   scripts/fetch-firmware.sh [-n] [WHAT ...]
-# WHAT selects by vendor, family, device id or firmware kind (m5stack, core2, fire, uiflow2);
-# without it everything is fetched. An entry with `build` instead of `url` (an image no vendor
+# WHAT selects by vendor, family, device id, firmware kind or file name (m5stack, core2, fire,
+# uiflow2, core2-v13-0.5.0-full.bin); without it everything is fetched. An entry with `build` instead of `url` (an image no vendor
 # publishes) is built by that script of this repository, which gets the output path as its last
 # argument (scripts/esp-hosted/build.sh needs docker); what it leaves beside the image (the ELF a
 # proof names) comes along, and an image whose ELF is missing is built again. -n lists what would be fetched. M5EMU_FIRMWARE_DIR puts
@@ -38,11 +38,11 @@ for path in sorted(pathlib.Path("devices").glob("*/src/*/firmware.toml")):
     device = tomllib.loads(device_toml.read_text()) if device_toml.exists() else {}
     ids = [d["id"] for d in device.get("device", [])]
     for fw in tomllib.loads(path.read_text()).get("firmware", []):
-        keys = {vendor, family, fw.get("kind", "")} | set(fw.get("devices", ids))
-        if want and not any(w in keys for w in want):
-            continue
         url = fw.get("url") or "build:" + fw["build"]
         name = fw.get("file") or url.rsplit("/", 1)[-1]
+        keys = {vendor, family, fw.get("kind", ""), name.lower()} | set(fw.get("devices", ids))
+        if want and not any(w in keys for w in want):
+            continue
         members = ",".join(f"{m['offset']}={m['file']}" for m in fw.get("members", [])) or "-"
         elfs = " ".join(sorted({p["elf"] for p in fw.get("proof", []) if "elf" in p})) or "-"
         print(f"{dest}/{vendor}/{family}\t{name}\t{fw.get('sha256') or '-'}\t{fw['format']}\t{url}\t{members}\t{elfs}")

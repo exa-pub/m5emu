@@ -19,6 +19,7 @@ src/<family>/
   the parts ([docs/wiring.md](../docs/wiring.md)); the rest is the JSON of `/api/device`, from
   which the page draws the device (schema in `crates/board-kit/src/info.rs`). `[common]` is
   merged into every `[[device]]`. No protocol or interface code.
+  `usb` lists the USB ports.
 - **mod.rs** of a family not yet moved to data builds its boards in Rust: chips on buses
   (`I2cBus`, `SpiBus`), a hand-written `Wiring`, `devices()` and tests.
   [docs/wiring-recipe.md](../docs/wiring-recipe.md) moves it to data.
