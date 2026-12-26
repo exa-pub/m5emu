@@ -5,6 +5,7 @@ names the chips a proof reached.
 
     python3 -m unittest discover -s scripts -p 'test_*.py'
 """
+import hashlib
 import importlib
 import json
 import pathlib
@@ -76,6 +77,59 @@ class FetchFirmware(unittest.TestCase):
             (built / "x.elf").unlink()
             build.write_text('echo image > "$1"\n')
             self.assertNotEqual(self.fetch(tree).returncode, 0)
+
+    def test_a_replaced_file_is_named_and_not_kept_and_the_rest_is_fetched(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tree = pathlib.Path(tmp)
+            family, got = tree / "devices/v/src/f", tree / "firmware/v/f"
+            family.mkdir(parents=True), (tree / "scripts").mkdir()
+            shutil.copy(regress.ROOT / "scripts/fetch-firmware.sh", tree / "scripts")
+            entries = []
+            for name, recorded in [("a.bin", b"the old build"), ("b.bin", b"b.bin")]:
+                (tree / name).write_bytes(name.encode())
+                entries.append(f'[[firmware]]\nname = "{name}"\nformat = "merged-bin"\nurl = "{(tree / name).as_uri()}"\n'
+                               f'sha256 = "{hashlib.sha256(recorded).hexdigest()}"\n')
+            (family / "firmware.toml").write_text("".join(entries))
+            run = self.fetch(tree)
+            self.assertNotEqual(run.returncode, 0)
+            self.assertIn("a.bin: not the recorded image", run.stderr)
+            self.assertIn("the vendor published a new build", run.stderr)
+            self.assertNotIn("b.bin", run.stderr)
+            self.assertEqual([f.name for f in got.iterdir()], ["b.bin"])
+
+
+class FirmwareUrls(unittest.TestCase):
+    """catalog.py refuses a firmware address whose file can change under its sha256."""
+    SHA = "9346dd13d6519eed7a6429a9151ffd791c404a13"
+
+    def errors(self, url, part=None):
+        fw = {"name": "x", "kind": "factory", "format": "merged-bin", "url": url}
+        if part:
+            fw["parts"] = [{"offset": 0, "url": part}]
+        catalog.errors.clear()
+        catalog.check_firmware("f.toml", [fw], [])
+        found = list(catalog.errors)
+        catalog.errors.clear()
+        return found
+
+    def test_a_branch_is_refused(self):
+        pinned = f"https://github.com/o/r/raw/{self.SHA}/fw/a.bin"
+        for ref in ["main", "master", "chore/adopt-repo-template", "refs/heads/main", "v1.0", self.SHA[:12]]:
+            for url in [f"https://github.com/o/r/raw/{ref}/fw/a.bin", f"https://raw.githubusercontent.com/o/r/{ref}/fw/a.bin"]:
+                self.assertIn("names no commit", "".join(self.errors(url)), url)
+                self.assertIn("names no commit", "".join(self.errors(pinned, part=url)), url)
+        self.assertEqual(len(self.errors("https://github.com/o/r/releases/latest/download/a.bin")), 1)
+        # a directory named like a commit does not pin the branch before it
+        self.assertEqual(len(self.errors(f"https://raw.githubusercontent.com/o/r/main/{self.SHA}/a.bin")), 1)
+
+    def test_a_commit_a_release_and_another_host_are_accepted(self):
+        for url in [f"https://github.com/o/r/raw/{self.SHA}/fw/a.bin", f"https://raw.githubusercontent.com/o/r/{self.SHA}/a%20b.bin",
+                    "https://github.com/o/r/releases/download/v1.0/a.bin", "https://example.com/firmware/master/a.bin"]:
+            self.assertEqual(self.errors(url, part=url), [], url)
+
+    def test_what_curl_would_not_take_is_refused(self):
+        for name in ["a b.bin", "[a].bin", "\u7248.bin"]:
+            self.assertIn("percent-encoded", "".join(self.errors(f"https://example.com/{name}")), name)
 
 
 class Pictures(unittest.TestCase):

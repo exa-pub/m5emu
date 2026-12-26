@@ -3,7 +3,9 @@
 use std::collections::VecDeque;
 use std::io::{Read, Write};
 use std::net::{TcpListener, TcpStream};
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
+use std::time::{Duration, Instant};
 
 /// One connected browser: frames are queued and written by a dedicated thread so a slow or
 /// frozen tab can never block the emulator. When the queue is full, new frames are dropped.
@@ -55,7 +57,16 @@ pub type Reply = std::sync::mpsc::SyncSender<Result<(), String>>;
 
 /// How long `POST /api/command` waits for the machine to apply a message before it answers that
 /// the message is queued (wall time: a machine busy elsewhere polls its input later).
-const REPLY_WAIT: std::time::Duration = std::time::Duration::from_secs(5);
+const REPLY_WAIT: Duration = Duration::from_secs(5);
+
+/// How long a client may keep the thread that serves its HTTP request without getting on: to send
+/// the request's head, to send more of its body, to take more of the answer. A WebSocket has no
+/// such limit: it is silent for as long as nothing happens.
+const PATIENCE: Duration = Duration::from_secs(30);
+
+/// The most connections served at a time; one more is answered 503. Each has one thread, a
+/// WebSocket two. (A page has one WebSocket, and a browser opens about six connections besides.)
+const MAX_CONNECTIONS: usize = 64;
 
 /// The HTTP API: method and path of every endpoint (`api/openapi.yaml` describes each; a test
 /// holds the two together). `/api/openapi.yaml` is served from the embedded assets.
@@ -124,12 +135,7 @@ impl WebServer {
         let shared = Arc::new(Mutex::new(Shared { queue: false, outbox: VecDeque::new(), clients: Vec::new(), incoming: VecDeque::new(), incoming_bin: VecDeque::new(), web_dir, hello: Vec::new(),
                                                   assets, allow_remote, allowed_hosts: Vec::new(), state: String::new(), info: String::new(), frame: Vec::new(), speaker: None }));
         let s2 = shared.clone();
-        std::thread::spawn(move || {
-            for stream in listener.incoming().flatten() {
-                let s3 = s2.clone();
-                std::thread::spawn(move || handle_client(stream, s3));
-            }
-        });
+        std::thread::spawn(move || serve(listener, s2, PATIENCE, MAX_CONNECTIONS));
         Ok(WebServer { shared, port })
     }
     /// A server with no sockets: everything sent is queued for whoever drains `take_outbox`
@@ -324,13 +330,45 @@ fn queue_upload(stream: &mut TcpStream, shared: &Mutex<Shared>, message: Vec<u8>
 
 fn http_response(stream: &mut TcpStream, status: &str, ctype: &str, body: &[u8]) -> std::io::Result<()> {
     write!(stream, "HTTP/1.1 {status}\r\nContent-Type: {ctype}\r\nContent-Length: {}\r\nX-Content-Type-Options: nosniff\r\nConnection: close\r\n\r\n", body.len())?;
-    stream.write_all(body)
+    // in pieces, so that a write timeout means that not even one of them went: how much of a
+    // longer write was sent before its timeout is not reported on every system
+    body.chunks(64 << 10).try_for_each(|piece| stream.write_all(piece))
 }
 
-fn handle_client(mut stream: TcpStream, shared: Arc<Mutex<Shared>>) {
+/// A connection's place among the most there may be, held by each thread that serves it.
+struct Slot(Arc<AtomicUsize>);
+impl Drop for Slot {
+    fn drop(&mut self) { self.0.fetch_sub(1, Ordering::Relaxed); }
+}
+
+/// Serve each connection in a thread of its own, `most` at a time.
+fn serve(listener: TcpListener, shared: Arc<Mutex<Shared>>, patience: Duration, most: usize) {
+    let open = Arc::new(AtomicUsize::new(0));
+    for mut stream in listener.incoming().flatten() {
+        // only this thread adds, so no more than `most` can get in
+        if open.load(Ordering::Relaxed) >= most {
+            // an empty send buffer takes this without waiting for the client. Nobody waits for the
+            // request either: one that arrives after the close resets the connection, and its
+            // client may see that instead of the answer.
+            let _ = http_response(&mut stream, "503 Service Unavailable", "text/plain", b"too many connections");
+            continue;
+        }
+        open.fetch_add(1, Ordering::Relaxed);
+        let (shared, slot) = (shared.clone(), Arc::new(Slot(open.clone())));
+        std::thread::spawn(move || handle_client(stream, shared, patience, slot));
+    }
+}
+
+fn handle_client(mut stream: TcpStream, shared: Arc<Mutex<Shared>>, patience: Duration, slot: Arc<Slot>) {
+    if stream.set_write_timeout(Some(patience)).is_err() { return; }
+    let deadline = Instant::now() + patience;
     let mut req = Vec::new();
     let mut buf = [0u8; 4096];
     while !req.windows(4).any(|w| w == b"\r\n\r\n") {
+        // the head as a whole has the time, not each read: it is short, and one sent byte by byte
+        // is a client that holds the thread
+        let left = deadline.saturating_duration_since(Instant::now());
+        if left.is_zero() || stream.set_read_timeout(Some(left)).is_err() { return; }
         match stream.read(&mut buf) { Ok(0) | Err(_) => return, Ok(n) => req.extend_from_slice(&buf[..n]) }
         if req.len() > 65536 { return; }
     }
@@ -351,6 +389,7 @@ fn handle_client(mut stream: TcpStream, shared: Arc<Mutex<Shared>>) {
             let length = header(&text, "Content-Length").and_then(|v| v.parse::<usize>().ok()).unwrap_or(0);
             if length > 64 << 20 { let _ = http_response(&mut stream, "413 Content Too Large", "text/plain", b"too large"); return; }
             let mut body = req[head_end..].to_vec();
+            if stream.set_read_timeout(Some(patience)).is_err() { return; }
             while body.len() < length {
                 match stream.read(&mut buf) { Ok(0) | Err(_) => return, Ok(n) => body.extend_from_slice(&buf[..n]) }
             }
@@ -437,6 +476,8 @@ fn handle_client(mut stream: TcpStream, shared: Arc<Mutex<Shared>>) {
         let _ = http_response(&mut stream, "403 Forbidden", "text/plain", b"foreign Origin denied");
         return;
     }
+    // from here on silence is no fault, and a client that reads slowly has a queue that drops
+    if stream.set_read_timeout(None).is_err() || stream.set_write_timeout(None).is_err() { return; }
     let Ok(mut out) = stream.try_clone() else { return; };
     let accept = b64(&sha1(format!("{}258EAFA5-E914-47DA-95CA-C5AB0DC85B11", key).as_bytes()));
     if write!(stream, "HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: {accept}\r\n\r\n").is_err() { return; }
@@ -450,7 +491,9 @@ fn handle_client(mut stream: TcpStream, shared: Arc<Mutex<Shared>>) {
     };
     // Register and snapshot atomically, then write without the emulator's mutex.
     // Live frames can queue immediately but always follow the complete snapshot.
+    let writer_slot = slot.clone();
     std::thread::spawn(move || {
+        let _slot = writer_slot;
         for f in hello.into_iter().chain(rx) { if out.write_all(&f).is_err() { break; } }
     });
     // read loop

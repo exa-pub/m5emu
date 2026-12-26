@@ -6,13 +6,13 @@ name = "LVGL demo app (3.5\")"
 kind = "demo"
 format = "app-bin"
 offset = 0x10000
-url = "https://raw.githubusercontent.com/Freenove/Freenove_Media_Kit_for_ESP32-S3/main/Upload_Bin/Upload_LVGL_Bin/3.5inch/bin/lvgl.bin"
+url = "https://raw.githubusercontent.com/Freenove/Freenove_Media_Kit_for_ESP32-S3/53ac77e80eec72606a070cce23c415590bacc3ef/Upload_Bin/Upload_LVGL_Bin/3.5inch/bin/lvgl.bin"
 sha256 = "655e5e29578ad33d704ca32d0db48d4d634b68701c8c64b1b0a77e3b92cea838"
 size = 1950816
 parts = [
-    { offset = 0x0, url = "https://raw.githubusercontent.com/Freenove/Freenove_Media_Kit_for_ESP32-S3/main/Upload_Bin/Upload_LVGL_Bin/3.5inch/bin/bootloader.bin", file = "lvgl-bootloader.bin", sha256 = "041d05958230c6dc526da17663235c7084858e3efae018306214c98340719f70" },
-    { offset = 0x8000, url = "https://raw.githubusercontent.com/Freenove/Freenove_Media_Kit_for_ESP32-S3/main/Upload_Bin/Upload_LVGL_Bin/3.5inch/bin/partitions.bin", file = "lvgl-partitions.bin", sha256 = "ace02503447d0f470692e65fa76002f2d77a92dc81cd3813d8aa66718d716da9" },
-    { offset = 0xe000, url = "https://raw.githubusercontent.com/Freenove/Freenove_Media_Kit_for_ESP32-S3/main/Upload_Bin/Upload_LVGL_Bin/3.5inch/bin/boot_app0.bin", file = "lvgl-boot_app0.bin", sha256 = "f94c5d786a7a8fab06ac5d10e33bf37711a6697636dc037559ea19cc410a17f0" },
+    { offset = 0x0, url = "https://raw.githubusercontent.com/Freenove/Freenove_Media_Kit_for_ESP32-S3/53ac77e80eec72606a070cce23c415590bacc3ef/Upload_Bin/Upload_LVGL_Bin/3.5inch/bin/bootloader.bin", file = "lvgl-bootloader.bin", sha256 = "041d05958230c6dc526da17663235c7084858e3efae018306214c98340719f70" },
+    { offset = 0x8000, url = "https://raw.githubusercontent.com/Freenove/Freenove_Media_Kit_for_ESP32-S3/53ac77e80eec72606a070cce23c415590bacc3ef/Upload_Bin/Upload_LVGL_Bin/3.5inch/bin/partitions.bin", file = "lvgl-partitions.bin", sha256 = "ace02503447d0f470692e65fa76002f2d77a92dc81cd3813d8aa66718d716da9" },
+    { offset = 0xe000, url = "https://raw.githubusercontent.com/Freenove/Freenove_Media_Kit_for_ESP32-S3/53ac77e80eec72606a070cce23c415590bacc3ef/Upload_Bin/Upload_LVGL_Bin/3.5inch/bin/boot_app0.bin", file = "lvgl-boot_app0.bin", sha256 = "f94c5d786a7a8fab06ac5d10e33bf37711a6697636dc037559ea19cc410a17f0" },
 ]
 notes = "split image: bootloader.bin 0x0, partitions.bin 0x8000, boot_app0.bin 0xe000, lvgl.bin 0x10000 (folder Upload_Bin/Upload_LVGL_Bin/3.5inch/bin)"
 
@@ -31,13 +31,13 @@ name = "OpenAI realtime app (3.5\")"
 kind = "demo"
 format = "app-bin"
 offset = 0x10000
-url = "https://raw.githubusercontent.com/Freenove/Freenove_Media_Kit_for_ESP32-S3/main/Upload_Bin/Upload_OpenAi_Bin/3.5inch/bin/openai.bin"
+url = "https://raw.githubusercontent.com/Freenove/Freenove_Media_Kit_for_ESP32-S3/53ac77e80eec72606a070cce23c415590bacc3ef/Upload_Bin/Upload_OpenAi_Bin/3.5inch/bin/openai.bin"
 sha256 = "69e30cfef431f03a5d0f702089d7e6752a64ef3dd417366370f24e705742788c"
 size = 1483136
 notes = "split image: bootloader.bin 0x0, partition-table.bin 0x8000, openai.bin 0x10000"
 parts = [
-    { offset = 0x0, url = "https://raw.githubusercontent.com/Freenove/Freenove_Media_Kit_for_ESP32-S3/main/Upload_Bin/Upload_OpenAi_Bin/3.5inch/bin/bootloader.bin", file = "openai-bootloader.bin", sha256 = "4eb8dc19e91b8c71a139ae5747beb4e723b0dcc8f00f30c25c04f587bfa35cb1" },
-    { offset = 0x8000, url = "https://raw.githubusercontent.com/Freenove/Freenove_Media_Kit_for_ESP32-S3/main/Upload_Bin/Upload_OpenAi_Bin/3.5inch/bin/partition-table.bin", file = "openai-partition-table.bin", sha256 = "655cd209ba03a1c8b6108ac5762de3ca6e2610f23a4fbf2e99792d3894a610cf" },
+    { offset = 0x0, url = "https://raw.githubusercontent.com/Freenove/Freenove_Media_Kit_for_ESP32-S3/53ac77e80eec72606a070cce23c415590bacc3ef/Upload_Bin/Upload_OpenAi_Bin/3.5inch/bin/bootloader.bin", file = "openai-bootloader.bin", sha256 = "4eb8dc19e91b8c71a139ae5747beb4e723b0dcc8f00f30c25c04f587bfa35cb1" },
+    { offset = 0x8000, url = "https://raw.githubusercontent.com/Freenove/Freenove_Media_Kit_for_ESP32-S3/53ac77e80eec72606a070cce23c415590bacc3ef/Upload_Bin/Upload_OpenAi_Bin/3.5inch/bin/partition-table.bin", file = "openai-partition-table.bin", sha256 = "655cd209ba03a1c8b6108ac5762de3ca6e2610f23a4fbf2e99792d3894a610cf" },
 ]
 
 [[firmware.proof]]

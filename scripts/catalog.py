@@ -39,6 +39,9 @@ FIELDS = {"name", "devices", "kind", "format", "offset", "url", "build", "file",
 FORMATS = {"merged-bin", "app-bin", "elf", "zip"}
 # what `status` may say of the devices of an image that no proof covers
 STATES = {"partial", "firmware-bug", "not-run"}
+# addresses on GitHub whose file stays: a commit's, and a release's assets
+PINNED = re.compile(r"https://(raw\.githubusercontent\.com/[^/]+/[^/]+/[0-9a-f]{40}/"
+                    r"|github\.com/[^/]+/[^/]+/(raw/[0-9a-f]{40}/|releases/download/))")
 errors = []
 
 
@@ -99,8 +102,23 @@ def soc_dirs():
             if (d / "Cargo.toml").exists() or (d / "README.md").exists()}
 
 
+def url_mistake(url):
+    """What is wrong with the address of a firmware image, or None. A branch of a repository moves,
+    and with it the file: an address on GitHub names a commit or a release. (A tag in place of the
+    commit is refused too: nothing in the address tells it from a branch.) Characters no URL may
+    have (RFC 3986: spaces, brackets in a path) make curl refuse the address."""
+    if not re.fullmatch(r"https?://[A-Za-z0-9._~:/?#@!$&'()*+,;=%-]+", url):
+        return "has characters that must be percent-encoded"
+    if re.match(r"https?://([\w-]+\.)*(github|githubusercontent)\.com/", url, re.I) and not PINNED.match(url):
+        return "names no commit: pin it to the full hash of one whose file has the sha256 (or to a release)"
+    return None
+
+
 def check_firmware(fw_path, firmware, ids):
     for fw in firmware:
+        for at in [fw, *fw.get("parts", [])]:
+            if "url" in at and (why := url_mistake(at["url"])):
+                errors.append(f"{fw_path}: {fw.get('name', '?')}: url {at['url']} {why}")
         for key in ("name", "kind", "format"):
             if key not in fw:
                 errors.append(f"{fw_path}: {fw.get('name', '?')} has no {key}")
