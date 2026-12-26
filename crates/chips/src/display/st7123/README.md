@@ -16,6 +16,8 @@ Sitronix TDDI controller (display and touch), MIPI-DSI.
 - Guesses: the firmware revision bytes (0.0.0.1), a fresh table every 10 ms while touched and one at
   the lift, a touch's area and intensity (8, 64), ready as soon as reset ends; the panel's RDDID
   (04h) reads zero.
+- In video mode MADCTL (36h) still turns the picture: D1 the sources (left and right), D0 the gates
+  (top and bottom) (datasheet p. 164).
 
 ## Correctness
 

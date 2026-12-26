@@ -7,8 +7,9 @@
 //! no command table that could be read.
 use super::{Interface, PanelSpec};
 
-/// The CoreP4X's module: xiaozhi's init sequence ends with MADCTL 03h (both scan directions
-/// reversed), so the glass is taken to be mounted turned by 180 degrees, which that setting
-/// rights (a **guess** from the firmware: the module sheet does not say).
-pub const ST7102_480X480: PanelSpec = PanelSpec { interface: Interface::Dsi, upside_down: true, ..PanelSpec::dcs("ST7102", 480, 480, [0x71, 0x02, 0x00]) };
+/// The CoreP4X's module. xiaozhi and M5GFX both send MADCTL 03h and turn their picture by half
+/// (`LV_DISPLAY_ROTATION_180`, `rotation_offset` 2), so with 03h the glass shows the stream upside
+/// down. That 03h does it, as on the ST7123 (its D1 and D0), and not a glass mounted turned, is a
+/// **guess**: the module sheet has no command table.
+pub const ST7102_480X480: PanelSpec = PanelSpec { interface: Interface::Dsi, madctl_mask: 0x0b, ..PanelSpec::dcs("ST7102", 480, 480, [0x71, 0x02, 0x00]) };
 pub const SPECS: &[PanelSpec] = &[ST7102_480X480];

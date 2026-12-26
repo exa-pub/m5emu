@@ -58,7 +58,8 @@ Other parts: IP101GRI (Ethernet PHY); XM25UH128DHIQT (16 MB flash (Stamp-P4X)); 
 
 ## Known discrepancies
 
-- The ST7102's glass is taken as mounted turned by 180 degrees, as the firmware's MADCTL rights it.
+- MADCTL 03h is taken to turn the ST7102's picture by half, which the firmware turns back in
+  software (chips::display::st7102).
 - The panel's power, reset and backlight that the M5IOE1 switches are taken as on.
 - The CST3530 fails the driver's configuration read.
 

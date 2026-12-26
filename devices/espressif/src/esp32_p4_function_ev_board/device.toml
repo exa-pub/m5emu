@@ -43,8 +43,11 @@ part = [
   # https://github.com/espressif/esp-bsp/blob/850ee485e9b03c32bc2a2bbc433dbfe98c132a6d/bsp/esp32_p4_function_ev_board/esp32_p4_function_ev_board.c#L474-L496,
   # https://github.com/78/xiaozhi-esp32/blob/2aadcead61dca64a8b8d18e8831cb45d7593c2f6/main/boards/espressif/esp32-p4-function-ev-board/config.h#L30-L31
   { id = "lcd", chip = "ek79007", bus = "dsi", panel = "EK79007", reset = { from = "gpio27", active = "low" }, backlight = 26 },
-  # half a turn from the picture: the glass is upside down for both controllers, and firmware
-  # mirrors both axes of the touch panel and (by the EK79007's scan bits) of the picture
+  # half a turn from the picture, which the LCD sub-board turns upright by its straps, both against
+  # the EK79007's defaults: UPDN high (R1 10K, R5 NC), SHLR low (R6 10K, R2 NC). Firmware mirrors
+  # the touch only; the 03h that esp-bsp writes to 36h without software rotation, and leaves out
+  # with it, changes nothing (chips::display::ek79007).
+  # https://dl.espressif.com/dl/schematics/esp32-p4-function-ev-board-lcd-subboard-schematics.pdf,
   # https://github.com/espressif/esp-bsp/blob/850ee485e9b03c32bc2a2bbc433dbfe98c132a6d/bsp/esp32_p4_function_ev_board/esp32_p4_function_ev_board.c#L842-L853
   { id = "touch", chip = "gt911", bus = "i2c", addresses = [0x5d, 0x14], mount = { mirror_x = true, mirror_y = true } },
   { id = "codec", chip = "es8311", bus = "i2c", address = 0x18, i2s = "i2s", din = 11, dout = 9 },

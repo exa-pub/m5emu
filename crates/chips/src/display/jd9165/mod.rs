@@ -8,7 +8,7 @@
 //! DISPON. RDDID's value is not checked by the driver; the bytes here (zero) are a guess.
 use super::{Interface, Pages, PanelSpec};
 
-pub const JD9165: PanelSpec = PanelSpec { interface: Interface::Dsi, pages: Pages::Jd9165, ..PanelSpec::dcs("JD9165", 1024, 600, [0x00, 0x00, 0x00]) };
+pub const JD9165: PanelSpec = PanelSpec { interface: Interface::Dsi, madctl_mask: 0x0b, pages: Pages::Jd9165, ..PanelSpec::dcs("JD9165", 1024, 600, [0x00, 0x00, 0x00]) };
 pub const SPECS: &[PanelSpec] = &[JD9165];
 
 #[cfg(test)]

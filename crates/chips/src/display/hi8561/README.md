@@ -19,6 +19,8 @@ Himax TDDI controller (display and touch), MIPI-DSI.
   section 9.8).
 - m5emu: the display half is a DCS panel on MIPI-DSI ([mod.rs](mod.rs)); the touch half is
   [touch.rs](touch.rs) (`chips::touch::hi8561`).
+- In video mode MADCTL (36h) still turns the picture: D1 the sources (left and right), D0 the gates
+  (top and bottom) (datasheet p. 149).
 
 ## Known discrepancies
 

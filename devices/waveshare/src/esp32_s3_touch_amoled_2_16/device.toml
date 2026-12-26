@@ -101,8 +101,15 @@ bus = "i2c"
 address = 0x5a
 int = 11
 reset = { from = "gpio40", active = "low" }
-# in the CO5300's axes, a quarter turn from the picture:
-# https://github.com/waveshareteam/Waveshare-ESP32-components/blob/f4968653c836e58f2487278ef16748ab205c9ba7/bsp/esp32_s3_touch_amoled_2_16/esp32_s3_touch_amoled_2_16.c#L564-L569
+# in the CO5300's own axes, a quarter turn from the picture. Firmware whose picture stays at MADCTL
+# A0h exchanges the axes and mirrors Y: Waveshare's BSP and Arduino example (SensorLib), esp-claw,
+# and the factory image, whose icons open where they are tapped (proof `touch`). xiaozhi sets no
+# flags, but its esp_lcd_panel_mirror() after the init table puts MADCTL back to 00h: its picture is
+# in the same axes as its touch.
+# https://github.com/waveshareteam/Waveshare-ESP32-components/blob/f4968653c836e58f2487278ef16748ab205c9ba7/bsp/esp32_s3_touch_amoled_2_16/esp32_s3_touch_amoled_2_16.c#L564-L569,
+# https://github.com/waveshareteam/ESP32-S3-Touch-AMOLED-2.16/blob/73a358142681e2aca20a8d7f566864ae3ea98ef2/examples/arduino/examples/05_LVGL_Widgets/05_LVGL_Widgets.ino#L134-L154,
+# https://github.com/espressif/esp-claw/blob/dcf171e7072ac32c9ea8e4635369a461735ee721/application/edge_agent/boards/waveshare/waveshare_ESP32_S3_Touch_AMOLED_2_16/setup_device.c#L70-L71,
+# https://github.com/78/xiaozhi-esp32/blob/caf76ef1b4d2f449da0a525ee3cacde3b103c429/main/boards/waveshare/esp32-s3-touch-amoled-2.16/esp32-s3-touch-amoled-2.16.cc#L274-L300
 mount = { swap_xy = true, mirror_y = true }
 
 [[device.wiring.part]]

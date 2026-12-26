@@ -6,11 +6,11 @@
 //! power, gamma, the GIP tables) leaves no state the picture depends on; SLPOUT, DISPON, INVON
 //! and COLMOD are the DCS ones.
 //!
-//! Not modelled: the driver's mirroring by command (its MADCTL is vendor register `B1h`,
-//! esp_lcd_gc9503.c L20-L21; boards mirror in the RGB stream instead), reading back.
-use super::{Interface, PanelSpec};
+//! The scan directions are GS and SS of vendor register `B1h` (datasheet V1.2 p. 156), which the
+//! driver writes as its MADCTL (esp_lcd_gc9503.c L20-L23). Not modelled: reading back.
+use super::{Interface, PanelSpec, StreamScan};
 
-pub const GC9503: PanelSpec = PanelSpec { interface: Interface::Rgb, ..PanelSpec::dcs("GC9503", 480, 480, [0, 0, 0]) };
+pub const GC9503: PanelSpec = PanelSpec { interface: Interface::Rgb, stream_scan: StreamScan::Gc9503, ..PanelSpec::dcs("GC9503", 480, 480, [0, 0, 0]) };
 
 pub const SPECS: &[PanelSpec] = &[GC9503];
 
