@@ -6,9 +6,9 @@ license.workspace = true
 publish = false
 description = "The chip models behind a C interface, for reference drivers compiled natively"
 
+# `cargo test --workspace` builds this too: the drivers themselves run every night only
 [lib]
 crate-type = ["cdylib"]
-test = false
 doctest = false
 
 [dependencies]
