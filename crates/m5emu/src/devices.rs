@@ -218,7 +218,7 @@ mod tests {
                 let (Ok(toml), Ok(readme)) = (std::fs::read_to_string(dir.path().join("device.toml")), std::fs::read_to_string(dir.path().join("README.md"))) else { continue };
                 let ids = toml.lines().filter_map(|l| l.strip_prefix("id = \"").and_then(|r| r.split('"').next()));
                 let wired = ids.filter_map(|i| find(i).ok()).any(|d| (d.build)().audio_references().iter().any(|r| r.2 != 0));
-                let says = readme.contains("wired in the model");
+                let says = readme.split_whitespace().collect::<Vec<_>>().join(" ").contains("wired in the model");
                 assert_eq!(wired, says, "{}: the README {} a wired echo reference", dir.path().display(), if says { "claims" } else { "does not mention" });
                 families += wired as usize;
             }

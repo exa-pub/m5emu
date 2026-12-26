@@ -68,7 +68,7 @@ height = 90.0
 corner = 6.0
 color = "#3a2a1e"
 screen = [12.0, 12.0, 48.96, 36.72]
-screen_rotation = 90
+screen_rotation = 270
 pixels = [240, 320]
 keys = [
   { id = "volume", label = "Volume", kind = "encoder", at = [96.0, 18.0, 22.0, 22.0] },
