@@ -2,7 +2,7 @@
 //! world around it (what the host sets and reads) by name. The reference drivers of `cpp/` are
 //! compiled natively and talk to the models through it (README.md). A name the chip does not
 //! have aborts the run, so that a check never passes on a typo.
-use chips::audio::{Air, AudioChip, AudioIn};
+use chips::audio::{Air, AudioChip, AudioIn, Line};
 use chips::display::Display;
 use chips::io_expander::IoExpander;
 use chips::motion::Magnetometer;
@@ -233,7 +233,8 @@ impl Chip {
                 let (n, of) = key.strip_prefix("slot").and_then(|k| k.split_once("of")).unwrap_or_else(|| die(key));
                 let (n, of): (usize, u8) = (n.parse().unwrap(), of.parse().unwrap());
                 let mut c = c.lock().unwrap();
-                c.set_reference_inputs(0b1111);
+                // 30 dB below the ES7210's full scale of 6 dBV, by a direct wire
+                c.set_reference_inputs(0b1111, Line { dbv: 6.0 - 30.0, series: 0.0, shunt: f32::INFINITY });
                 c.capture_with_reference(&mut Air::default(), 16_000, of, 1, &[1000]).map_or(-1.0, |s| s[n] as f64)
             }
             _ => die(key),
