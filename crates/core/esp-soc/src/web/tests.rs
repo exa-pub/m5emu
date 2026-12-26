@@ -556,3 +556,55 @@ fn a_websocket_counts_until_its_writer_is_gone() {
     drop(s);
     assert!(is_served_soon(addr));
 }
+
+/// Open the socket of a serial port; what the server answers.
+fn open_serial(web: &WebServer, target: &str) -> (Connection, String) { open_serial_with(web, target, PATIENCE) }
+
+fn open_serial_with(web: &WebServer, target: &str, patience: Duration) -> (Connection, String) {
+    let mut c = Connection::with_patience(web, patience);
+    write!(c.socket, "GET {target} HTTP/1.1\r\nHost: localhost\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\nSec-WebSocket-Version: 13\r\n\r\n").unwrap();
+    let head = c.head();
+    (c, head)
+}
+
+#[test]
+fn a_serial_port_s_socket_carries_bytes_and_lines_for_one_program_at_a_time() {
+    let web = socket_web();
+    let (first, uart) = (HostPort::default(), HostPort::default());
+    web.set_ports(vec![("usb".into(), first.clone()), ("uart".into(), uart.clone())]);
+    assert!(open_serial(&web, "/api/serial?port=none").1.starts_with("HTTP/1.1 404"));
+    let every: Vec<u8> = (0..=255).collect();
+    {
+        let (mut c, head) = open_serial(&web, "/api/serial?port=uart");
+        assert!(head.starts_with("HTTP/1.1 101"), "{head}");
+        c.socket.write_all(&masked_frame(1, br#"{"baud":921600,"dtr":true,"rts":true}"#)).unwrap();
+        c.socket.write_all(&masked_frame(1, br#"{"rts":false}"#)).unwrap();
+        c.socket.write_all(&masked_frame(2, &every[..100])).unwrap();
+        c.socket.write_all(&masked_frame(9, b"")).unwrap();
+        c.expect_frame(10, b"");
+        uart.send(every.clone());
+        // 256 bytes: the frame's length takes two bytes more
+        c.expect_frame(2, &every);
+        let (mut second, _) = open_serial(&web, "/api/serial?port=uart");
+        second.expect_frame(8, &[&1013u16.to_be_bytes()[..], b"the port is open elsewhere"].concat());
+    }
+    let done = [PortEvent::Open, PortEvent::Baud(921600), PortEvent::Lines { dtr: true, rts: true }, PortEvent::Lines { dtr: true, rts: false }, PortEvent::Data(every[..100].to_vec()), PortEvent::Close];
+    assert_eq!(uart.take(), done);
+    // without a name the first one
+    drop(open_serial(&web, "/api/serial"));
+    assert_eq!(first.take(), [PortEvent::Open, PortEvent::Close]);
+}
+
+/// An open port is silent for as long as neither end has something to say.
+#[test]
+fn a_silent_serial_port_outlives_the_limits_of_a_request() {
+    let web = socket_web();
+    let uart = HostPort::default();
+    web.set_ports(vec![("uart".into(), uart.clone())]);
+    let patience = Duration::from_millis(50);
+    let (mut c, head) = open_serial_with(&web, "/api/serial", patience);
+    assert!(head.starts_with("HTTP/1.1 101"), "{head}");
+    std::thread::sleep(patience * 4);
+    uart.send(b"still here".to_vec());
+    c.expect_frame(2, b"still here");
+}

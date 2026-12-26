@@ -20,6 +20,7 @@ parts = ["camera", "sd", "speaker", "mic", "leds", "wifi"]
 panels = ["ST7796-FNK0102B"]
 components = ["st7796", "pcm5102a", "i2s_mic", "ov2640", "sk6812"]
 expansion = []
+usb = [{ port = "usb", kind = "serial-jtag" }, { port = "uart", kind = "bridge", chip = "CH343" }]
 
 [device.chip]
 soc = "esp32s3"

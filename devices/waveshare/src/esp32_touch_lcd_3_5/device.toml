@@ -18,6 +18,7 @@ parts = ["power", "battery", "rtc", "touch", "sd", "speaker", "mic", "wifi"]
 panels = ["ST7796-ESP32-3.5"]
 components = ["st7796", "ft6336u", "axp2101", "tca9554", "es8311", "ns4150b", "pcf85063a", "sdcard"]
 expansion = [[21, "I2C SDA"], [22, "I2C SCL"]]
+usb = [{ port = "usb", kind = "bridge", chip = "CH343P" }]
 
 [device.chip]
 soc = "esp32"

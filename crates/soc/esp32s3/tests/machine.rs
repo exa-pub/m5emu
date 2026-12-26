@@ -297,7 +297,7 @@ fn browser_offchip_finish_honors_halt_and_drains_console() {
 fn reboot_keeps_what_silicon_keeps() {
     let mut m = machine();
     m.bus.periph.efuse.ram.write(0x44, 0xdead_beef);
-    m.bus.periph.gpio.strap = 0x7;
+    m.bus.periph.gpio.latch_straps(0x7);
     m.bus.periph.rtc.ram.write(0x120, 0x1234);
     m.bus.periph.rtc.slow_ticks = 999;
     m.bus.periph.i2s0.pcm = vec![1, 2, 3]; m.bus.periph.i2s0.frames_out = 3;
@@ -643,4 +643,14 @@ fn busy_runs_honor_cycle_ceiling_with_virtual_and_batched_rounds() {
             }
         }
     }
+}
+
+/// A word read of the data bus's reserved addresses gives 0, as esptool-js needs of the mask ROM's
+/// READ_REG; a write there and an address outside every bus still fault.
+#[test]
+fn reserved_data_addresses_read_as_zero() {
+    let mut m = machine();
+    assert_eq!(m.bus.read32(0x3ff5_a00c), Ok(0));
+    assert!(m.bus.write32(0x3ff5_a00c, 1).is_err());
+    assert!(m.bus.read32(0x2000_0000).is_err());
 }

@@ -41,7 +41,8 @@ flowchart LR
 
 - Core 1 runs the ROM from reset and waits for its boot address, where silicon holds it until
   HP_SYS_CLKRST releases it.
-- The strapping register reads 0x08 (SPI boot) and the eFuse `PSRAM_CAP` codes are guesses.
+- Guesses: levels of floating strapping pads, the bits a forced download writes, the eFuse
+  `PSRAM_CAP` codes.
 - The cache controller completes everything at once and keeps no contents.
 - LEDC: a gamma fade loads its start duty at the first timer overflow after DUTY_START and steps
   from there; when the hardware loads it is not documented.

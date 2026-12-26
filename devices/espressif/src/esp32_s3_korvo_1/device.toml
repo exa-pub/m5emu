@@ -17,6 +17,7 @@ summary = "ESP32-S3-WROOM-1 (ESP32-S3R8, 16 MB flash), ES8311 + NS4150, ES7210 w
 parts = ["speaker", "mic", "leds", "wifi"]
 components = ["es8311", "es7210", "ns4150b", "ap5056", "CP2102N", "SLG4R44067"]
 passive = ["MSM381A3729H9BPC microphone x3", "WS2812C x12"]
+usb = [{ port = "usb", kind = "bridge", chip = "CP2102N" }]
 
 [device.chip]
 soc = "esp32s3"

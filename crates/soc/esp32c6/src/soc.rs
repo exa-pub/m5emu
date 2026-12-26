@@ -37,6 +37,15 @@ impl Soc for C6 {
     fn irqs(bus: &SocBus, out: &mut [Option<u32>]) { out[0] = bus.presented()[0]; }
 }
 
+/// ESP32-C6 TRM v1.2, GPIO_STRAP_REG and chapter 9 (pulls: table 9.2-1; forced: 9.2.2, bits 3:2 become
+/// 01). The pads that float: GPIO8 reads high (the download mode needs it), the others low, a guess.
+pub const STRAPS: esp_soc::straps::Straps = {
+    use esp_soc::straps::{strap, Straps};
+    Straps { pins: &[strap(2, 8, true), strap(3, 9, true), strap(4, 15, false), strap(5, 4, false), strap(6, 5, false)], boot: 3, forced: Some((0xc, 0x4)) }
+};
+/// The reset cause of the host's RTS on USB-Serial-JTAG (`USB (UART) reset` in the TRM).
+const RST_USB_UART: u32 = 0x15;
+
 impl esp_soc::SocBus for SocBus {
     fn flush_ticks(&mut self) { self.flush_devices(); }
     fn touch_devices(&mut self) { self.dtime.touch(); }
@@ -56,7 +65,7 @@ impl esp_soc::SocBus for SocBus {
         self.flush_ticks();
         let now_us = esp_soc::SocBus::cycles(self) / (crate::periph::CPU_HZ / 1_000_000);
         let r = self.periph.wifi_mac.air.command(cmd, now_us);
-        
+
         r
     }
     fn set_world(&mut self, clock: &world::Clock) { self.host_edit();
@@ -142,7 +151,7 @@ impl esp_soc::SocBus for SocBus {
         p.sdio.link.lock().unwrap().reset_card();
         p.adc.analog = old.adc.analog;
         p.misc.log_unknown = old.misc.log_unknown;
-        p.usb.connected = old.usb.connected;
+        p.usb.keep_host(&old.usb, cause == esp_periph::RST_POWERON);
         // The LP domain is not reset by a CPU or system reset: the STORE registers, the RTC
         // timer and the watchdog keep running, and the ROM reads the cause from LP_CLKRST. A
         // power-on reset (the chip's enable pulled low: a co-processor its host restarts) resets
@@ -157,7 +166,6 @@ impl esp_soc::SocBus for SocBus {
         p.spi0.0.jedec = old.spi0.0.jedec;
         p.spi1.0.jedec = old.spi1.0.jedec;
         p.gpio.restore_external(&old.gpio);
-        p.gpio.strap = old.gpio.strap;      // strapping pins are board wiring, not chip state
         // The access point and the network behind it are the world outside the chip.
         p.wifi_mac.air = old.wifi_mac.air.surviving_reboot();
         p.rng.continue_from(&old.rng); p.wifi_mac.log = old.wifi_mac.log;
@@ -205,7 +213,17 @@ impl esp_soc::SocBus for SocBus {
         self.memory_resized();
         let cap = bytes.trailing_zeros() as u8; self.periph.spi1.0.jedec[2] = cap; self.periph.spi0.0.jedec[2] = cap;
     }
-    fn set_strap(&mut self, v: u32) { self.host_edit(); self.periph.gpio.strap = v; }
+    fn set_strap(&mut self, v: u32) { self.host_edit(); self.periph.gpio.latch_straps(v); }
+    fn stop_boot_watchdog(&mut self) { self.host_edit(); self.periph.lpsys.wdt.booted(); }
+    fn straps(&self) -> &'static esp_soc::straps::Straps { &STRAPS }
+    fn pads(&mut self) -> Option<&mut esp_periph::Gpio> { self.host_edit(); Some(&mut self.periph.gpio) }
+    fn uart(&mut self, n: usize) -> Option<&mut esp_periph::Uart> { self.host_edit(); self.periph.uart.get_mut(n) }
+    fn download_forced(&mut self) -> bool { self.host_edit(); self.periph.usb.download || self.periph.lpsys.ram.read(0x434) >> 30 & 1 != 0 }
+    fn usb_lines(&mut self, dtr: bool, rts: bool) { self.host_edit();
+        let before = self.periph.usb.irq();
+        if self.periph.usb.host_lines(dtr, rts) { esp_soc::SocBus::request_reset(self, RST_USB_UART); }
+        self.irq_dirty |= before != self.periph.usb.irq();
+    }
     fn set_reset_cause(&mut self, c: u32) { self.host_edit(); self.periph.lpsys.reset_cause = c; }
     fn set_debug(&mut self, f: &esp_soc::DebugFlags) {
         self.debug = f.clone();

@@ -592,6 +592,12 @@ impl SocBus {
     /// with `CONFIG_ESP_CONSOLE_NONE` does on core 1 (guess from that firmware running on the board).
     fn is_reserved_periph(addr: u32) -> bool { (PERIPH_END..RTC_FAST_LOW).contains(&addr) || (RTC_FAST_HIGH..0x6100_0000).contains(&addr) }
 
+    /// Reserved addresses of the data bus above the mask ROM (S3 TRM v1.8, table 4.3-1): a word read
+    /// gives 0 and no exception, a guess from esptool-js 0.7.1, which has the mask ROM read the
+    /// ESP32's eFuse registers (0x3FF5_A00C) on every S3 it starts its stub on, and goes on
+    /// (https://github.com/espressif/esptool-js/blob/aecaafdae3778599b59a6bf8697ed616df9cf75a/src/esploader.ts#L1486).
+    fn is_reserved_data(addr: u32) -> bool { (DROM_MASK_HIGH..0x4000_0000).contains(&addr) }
+
     fn periph_read(&mut self, addr: u32) -> u32 {
         if (MMU_TABLE..MMU_TABLE + (MMU_ENTRIES as u32) * 4).contains(&addr) {
             return self.mmu[((addr - MMU_TABLE) >> 2) as usize];
@@ -846,7 +852,7 @@ impl SocBus {
         match self.lookup(addr) {
             Some(e) if e.hi - addr >= 4 => { if CPU { self.price_cached_data(e, addr, 4, false); } let o = e.off as usize + (addr - e.lo) as usize; Ok(u32::from_le_bytes(self.buf(e.src as u8)[o..o + 4].try_into().unwrap())) }
             Some(_) => Ok(u32::from_le_bytes([self.read8_access::<CPU>(addr)?, self.read8_access::<CPU>(addr + 1)?, self.read8_access::<CPU>(addr + 2)?, self.read8_access::<CPU>(addr + 3)?])),
-            None if Self::is_reserved_periph(addr) && addr & 3 == 0 => Ok(0),
+            None if (Self::is_reserved_periph(addr) || Self::is_reserved_data(addr)) && addr & 3 == 0 => Ok(0),
             None => { self.last_fault = Some((addr, false)); Err(Fault::Unmapped) }
         }
     }

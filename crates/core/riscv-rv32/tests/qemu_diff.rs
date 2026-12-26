@@ -267,7 +267,11 @@ fn qemu_state(q: &mut Qemu, cfg: Cfg, full: bool) -> io::Result<State> {
     let mut s: State = vec![("pc".into(), w(32))];
     for i in 1..32 { s.push((format!("x{i}"), w(i))); }
     if full {
-        for &(n, name) in CSRS { s.push((name.into(), q.rsp.read_reg(csr_reg(n))?.unwrap_or(0xdead_beef))); }
+        for &(n, name) in CSRS {
+            let v = q.rsp.read_reg(csr_reg(n))?.unwrap_or(0xdead_beef);
+            // the P4's mtvec.mode is wired to 3 (state.rs `write_csr`); QEMU keeps the mode written
+            s.push((name.into(), if n == 0x305 && matches!(cfg, Cfg::P4) { v | 3 } else { v }));
+        }
         if cfg.has_f() {
             s.push(("fcsr".into(), q.rsp.read_reg(csr_reg(3))?.unwrap_or(0xdead_beef)));
             for i in 0..32 { s.push((format!("f{i}"), q.rsp.read_reg(F0 + i)?.unwrap_or(0xdead_beef))); }

@@ -361,6 +361,13 @@ pub fn device(d: &crate::DeviceInfo) -> Check {
     if !(l.width > 0.0 && l.height > 0.0) { return Err("look: `width` and `height` are above 0".into()); }
     if l.pixels.iter().any(|&p| p > 8192) || l.touch.is_some_and(|t| t.contains(&0)) { return Err("look: `pixels` or `touch` out of range".into()); }
     unique("look key", l.keys.iter().map(|k| k.id.as_str()))?;
+    for p in &d.usb {
+        // a connector the page does not draw goes by one of these names
+        if !["usb", "uart"].contains(&p.port.as_str()) && !l.ports.iter().any(|x| x.id == p.port) { return Err(format!("usb.port {:?}: usb, uart or one of look.ports", p.port)); }
+        if let Some(c) = p.chip.as_ref().filter(|_| p.ids().is_none()) { return Err(format!("usb.chip {c:?}: a bridge chip without known ids: add it to `BRIDGES` (info.rs) or give `vid` and `pid`")); }
+        if p.uart > 4 { return Err(format!("usb.uart {}: 0 to 4", p.uart)); }
+    }
+    unique("usb port", d.usb.iter().map(|p| p.port.as_str()))?;
     let Some(w) = &d.wiring else { return Ok(()) };
     if let Some(o) = w.outputs.iter().find(|o| !w.lines.contains_key(*o)) { return Err(format!("output {o:?} is no line of [wiring.lines]")); }
     for lamp in &l.lamps {

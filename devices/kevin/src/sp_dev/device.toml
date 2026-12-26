@@ -15,6 +15,7 @@ parts = ["speaker", "mic", "leds", "camera", "wifi"]
 panels = ["ST7789-240x280"]
 components = ["st7789", "es8311", "ns4150b", "ov2640", "cst816"]
 passive = ["WS2812"]
+usb = [{ port = "usb", kind = "serial-jtag" }, { port = "uart", kind = "bridge", chip = "CH340" }]
 
 [device.chip]
 soc = "esp32s3"

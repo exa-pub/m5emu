@@ -253,6 +253,24 @@ pub trait SocBus: Bus {
     fn set_psram_size(&mut self, _bytes: usize) -> Result<(), String> { Err("this chip has no PSRAM".into()) }
     /// Which line mode the PSRAM die answers in, on chips that probe it (`esp_periph::PsramMode`).
     fn set_psram_mode(&mut self, _mode: esp_periph::PsramMode) {}
+    /// The chip's strapping pins.
+    fn straps(&self) -> &'static crate::straps::Straps { &crate::straps::Straps::NONE }
+    /// The GPIO matrix, for what it says of its pads.
+    fn pads(&mut self) -> Option<&mut esp_periph::Gpio> { None }
+    /// Whether the last reset is to start the download mode whatever the pins said: software set
+    /// FORCE_DOWNLOAD_BOOT, or the host on USB-Serial-JTAG the download flag.
+    fn download_forced(&mut self) -> bool { false }
+    /// The chip starts in the download mode: the watchdog that guards the boot from flash does not
+    /// run ("During flash booting, the MWDT in timer group 0, as well as the RWDT, are automatically
+    /// enabled", ESP32 TRM v5.9, 11.3.4, and the later chips' alike).
+    fn stop_boot_watchdog(&mut self) {}
+    /// UART `n`, for a host at the other end of its line.
+    fn uart(&mut self, _n: usize) -> Option<&mut esp_periph::Uart> { None }
+    /// Bytes that came over UART `n`'s line, each at its time: `uart_input` where that does not hold
+    /// typed text back until the firmware reads.
+    fn uart_line_input(&mut self, n: usize, data: &[u8]) { self.uart_input(n, data); }
+    /// DTR and RTS as the host sets them on the chip's own USB serial port.
+    fn usb_lines(&mut self, _dtr: bool, _rts: bool) {}
     /// Strapping pins as the ROM reads them.
     fn set_strap(&mut self, v: u32);
     /// The reset cause the ROM will report (to reproduce a real board's boot).

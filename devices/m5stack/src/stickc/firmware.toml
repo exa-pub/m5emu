@@ -79,10 +79,10 @@ name = "ble"
 seconds = 30
 args = ["--debug", "ble"]
 script = """
-6.8 press 37 1500
-10.8 press 37 1500
-14.8 press 37 1500
-18.8 press 37 1500
+6.8 press 37 2500
+10.8 press 37 2500
+14.8 press 37 2500
+18.8 press 37 2500
 22.8 press 37 4000
 """
 log = ["[ble-config] SCAN_RSP name=\"M5-135\"", "channel=37 type=ADV_IND AdvA=24:0a:c4:4d:35:03 flags=0x06", "channel=39 type=ADV_IND", "advertising PDUs sent"]

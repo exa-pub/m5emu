@@ -16,7 +16,8 @@
 //!   {"t":"touch","x":X,"y":Y,"down":0|1}        first finger, panel coordinates
 //!   {"t":"key","src":"uart0","data":TEXT}        bytes into a UART (uart0..2) or the USB port (usb), as typed
 //!   {"t":"serial","line":TEXT}                   a line plus newline into UART0 (or `src`)
-//!   {"t":"reset"}                                the board's reset button
+//!   {"t":"reset"}                                the board's reset button, pressed and let go
+//!   {"t":"reset","down":0|1}                     the same button held (the chip stays in reset) or let go
 //!   {"t":"coprocessor","action":"reset"}         the board's second chip restarts, the main one is not told
 //!   {"t":"board","cmd":{...}}                    anything the board model takes (power, sensors, card)
 //!   {"t":"gpio","pin":N,"level":0|1} / {"t":"gpio","pin":N,"release":1}
@@ -162,6 +163,7 @@ impl<S: Soc> Machine<S> {
     /// and state is published, time stands still.
     pub fn host_idle(&mut self) {
         self.web_poll_input();
+        self.port_step();
         self.web_push();
     }
 
@@ -260,6 +262,10 @@ impl<S: Soc> Machine<S> {
                     Some("uart2") => self.bus.uart_input(2, data.as_bytes()),
                     _ => self.bus.uart_input(0, data.as_bytes()),
                 }
+            }
+            "reset" if message.get("down").is_some() => {
+                self.reset_button(flag(&message, "down").unwrap_or(false));
+                if self.host.paused { self.host.requests.push(HostRequest::Resume); }
             }
             "reset" => {
                 self.button_reset = true;

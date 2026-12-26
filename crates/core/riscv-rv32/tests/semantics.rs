@@ -176,6 +176,18 @@ fn clic_non_vectored_entry_and_mcause_fields() {
     assert_eq!(cpu.read_csr(csr::MCAUSE), 0x8000_0011 | 0x20 << 16 | 1 << 27);
 }
 
+/// With a CLIC `mtvec.mode` is wired to 3, whatever is written: esptool's stub writes a bare address
+/// and its exceptions and interrupts still go the CLIC's way. Without one the mode is kept.
+#[test]
+fn clic_mtvec_mode_is_hardwired() {
+    let (mut cpu, _) = machine(&asm("0505"), "addi a0,a0,1");
+    cpu.write_csr(csr::MTVEC, BASE + 0x40);
+    assert_eq!(cpu.read_csr(csr::MTVEC), BASE + 0x40);
+    cpu.clic = true;
+    cpu.write_csr(csr::MTVEC, BASE + 0x40);
+    assert_eq!(cpu.read_csr(csr::MTVEC), (BASE + 0x40) | 3);
+}
+
 /// `rdcycle` and `rdinstret` read the machine counters (Zicntr), as `esp_random` needs on the C5.
 #[test]
 fn unprivileged_counters_shadow_the_machine_ones() {

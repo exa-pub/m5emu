@@ -10,6 +10,7 @@ docs = ["https://docs.waveshare.com/ESP32-S3-Touch-LCD-4B"]
 parts = ["power", "battery", "imu", "rtc", "touch", "speaker", "mic", "wifi"]
 panels = ["ST7701S-IPS"]
 expansion = [[43, "TXD"], [44, "RXD"], [19, "IO19"], [20, "IO20"], [47, "SDA"], [48, "SCL"]]
+usb = [{ port = "usb", kind = "serial-jtag" }, { port = "uart", kind = "bridge", chip = "CH343P" }]
 
 [common.chip]
 soc = "esp32s3"

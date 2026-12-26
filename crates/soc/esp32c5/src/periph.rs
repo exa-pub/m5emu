@@ -340,7 +340,7 @@ impl GpioC5 {
     /// The strapping pins latch 0x18 on a board that boots from flash: bit 4 (GPIO28, BOOT) high
     /// selects SPI boot in the ROM's `main` (bits 4:3 = 01 is download mode); GPIO27 is pulled
     /// up too on the boards here (a guess from their schematics).
-    pub fn new() -> Self { let mut g = Gpio::new(); g.func_out_sel.fill(256); g.func_in_sel.fill(0x60); g.input_select = 0x100; g.constant_one = 0x40; g.strap = 0x18; GpioC5(g) }
+    pub fn new() -> Self { let mut g = Gpio::new(); g.func_out_sel.fill(256); g.func_in_sel.fill(0x60); g.input_select = 0x100; g.constant_one = 0x40; g.latch_straps(0x18); GpioC5(g) }
     fn map(off: u32) -> Option<u32> {
         Some(match off {
             0x00 => 0x38,                                           // STRAP
@@ -702,7 +702,7 @@ impl Peripherals {
         Peripherals {
             fabric: Fabric::new(CPU_HZ, (97, 4)), i2s_clocks: Clocks::new(5, CPU_HZ), pcnt: Pcnt::new(4, 3).with_conf3(),
             adc: esp_periph::sar_adc::SarAdc::new_c5(CPU_HZ), rmt: esp32c6::periph::RmtC6::new(CPU_HZ),
-            uart: [Uart::new(UartLayout::C6), Uart::new(UartLayout::C6)], usb: UsbSerialJtag::new(CPU_HZ), systimer: Systimer::new(),
+            uart: [Uart::new(UartLayout::C6), Uart::new(UartLayout::C6)], usb: UsbSerialJtag::new(CPU_HZ).with_line_registers(), systimer: Systimer::new(),
             timg: [timer_group(), timer_group()], gpio: GpioC5::new(), io_mux: IoMuxC5(RegRam::new()), i2c: esp_periph::i2c::I2c::new().with_bus_time(40_000_000),
             efuse: EfuseC5::new(mac, psram_cap),
             spi0: SpiMemC5(SpiMem::new(false)),

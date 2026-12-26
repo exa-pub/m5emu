@@ -69,6 +69,15 @@ impl Soc for S3 {
     }
 }
 
+/// ESP32-S3 TRM v1.8, GPIO_STRAP_REG and chapter 8 (pulls: table 8.1-1; forced: 8.2, bits 3:2 become
+/// 00). GPIO3 floats: read low, a guess.
+pub const STRAPS: esp_soc::straps::Straps = {
+    use esp_soc::straps::{strap, Straps};
+    Straps { pins: &[strap(2, 46, false), strap(3, 0, true), strap(4, 45, false), strap(5, 3, false)], boot: 3, forced: Some((0xc, 0x0)) }
+};
+/// The reset cause of the host's RTS on USB-Serial-JTAG (`USB (UART) reset` in the TRM).
+const RST_USB_UART: u32 = 0x15;
+
 impl esp_soc::SocBus for SocBus {
     fn enable_ble(&mut self, elf: &esp_soc::elf::Elf) -> Result<(), String> { self.ble.enable(&elf.by_name, elf.symbol_sizes.get("esp_bt_controller_init").copied().unwrap_or(0), &<Self as esp_soc::ble::vhci::VhciBus>::abi()) }
     // without `--ble` the commands go to the world's central, which connects to the chip's own
@@ -191,6 +200,7 @@ impl esp_soc::SocBus for SocBus {
         p.wdev.continue_from(&old.wdev);
         // so does the computer on the USB cable: it sees the device go and come back
         p.usb_otg.host = old.usb_otg.host;
+        p.usb.keep_host(&old.usb, cause == esp_periph::RST_POWERON);
         // Host camera cadence and logging survive; guest capture state resets.
         p.lcd_cam.frame_cycles = old.lcd_cam.frame_cycles;
         p.efuse = old.efuse;
@@ -206,7 +216,6 @@ impl esp_soc::SocBus for SocBus {
             p.mcpwm = old.mcpwm;
         } else {
             p.gpio.restore_external(&old.gpio);
-            p.gpio.strap = old.gpio.strap;
         }
         p.misc.log_unknown = old.misc.log_unknown;
         p.spi0.jedec = old.spi0.jedec; p.spi1.jedec = old.spi1.jedec;   // the flash chip is not reset: its ID keeps the --flash-mb capacity
@@ -287,7 +296,18 @@ impl esp_soc::SocBus for SocBus {
         Ok(())
     }
     fn set_psram_mode(&mut self, mode: esp_periph::PsramMode) { self.periph.spi1.psram_mode = mode; }
-    fn set_strap(&mut self, v: u32) { self.periph.gpio.strap = v; }
+    fn set_strap(&mut self, v: u32) { self.periph.gpio.latch_straps(v); }
+    fn stop_boot_watchdog(&mut self) { self.periph.rtc.wdt.booted(); }
+    fn straps(&self) -> &'static esp_soc::straps::Straps { &STRAPS }
+    fn pads(&mut self) -> Option<&mut esp_periph::Gpio> { Some(&mut self.periph.gpio) }
+    fn uart(&mut self, n: usize) -> Option<&mut esp_periph::Uart> { self.periph.uart.get_mut(n) }
+    fn download_forced(&mut self) -> bool { self.periph.usb.download || self.periph.rtc.ram.read(0x12c) & 1 != 0 }
+    fn usb_lines(&mut self, dtr: bool, rts: bool) {
+        if self.periph.usb_otg.on_phy { return; }
+        let before = self.periph.usb.irq();
+        if self.periph.usb.host_lines(dtr, rts) { esp_soc::SocBus::request_reset(self, RST_USB_UART); }
+        self.irq_dirty |= before != self.periph.usb.irq();
+    }
     fn set_reset_cause(&mut self, c: u32) { self.periph.rtc.ram.write(0x38, c | (c << 6)); }
     fn report(&self) -> String {
         let p = &self.periph;

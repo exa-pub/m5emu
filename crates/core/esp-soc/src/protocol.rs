@@ -34,6 +34,7 @@ pub const MESSAGES: &[(&str, &[(&str, Kind)])] = &[
 pub fn optional(t: &str) -> &'static [(&'static str, Kind)] {
     match t {
         "serial" | "key" => &[("src", Kind::Str)],
+        "reset" => &[("down", Kind::Flag)],
         "gpio" => &[("level", Kind::Flag), ("release", Kind::Flag)],
         "wifi" => &[("psk", Kind::Str), ("channel", Kind::Int), ("internet", Kind::Flag), ("profile", Kind::Str)],
         _ => &[],

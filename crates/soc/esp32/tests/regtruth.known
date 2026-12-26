@@ -35,7 +35,7 @@
 3ff02804 reserved-written in-model RSA.MODEXP_MODE bits=fffffff8 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 3ff02814 rw-lost in-model RSA.INTERRUPT bits=00000001 got=00000000  # not read by any proof (census.json of scripts/census.py)
 3ff02818 reset fallback RSA.CLEAN bits=00000001 got=00000001  # not read by any proof (census.json of scripts/census.py)
-3ff40004 reset fallback UART0.INT_RAW bits=00004002 got=00004002  # not read by any proof (census.json of scripts/census.py)
+3ff40004 reset fallback UART0.INT_RAW bits=00000002 got=00000002  # not read by any proof (census.json of scripts/census.py)
 3ff4000c reserved-written in-model UART0.INT_ENA bits=fff80000 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 3ff4001c reset fallback UART0.STATUS bits=e000c000 got=e000c000
 3ff40020 reserved-written fallback UART0.CONF0 bits=f0000000 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
@@ -836,7 +836,7 @@
 3ff4f0bc reset fallback I2S0.STATE bits=00000006 got=00000001  # not read by any proof (census.json of scripts/census.py)
 3ff4f0fc reset fallback I2S0.DATE bits=00307241 got=01503040  # not read by any proof (census.json of scripts/census.py)
 3ff4f0fc rw-lost fallback I2S0.DATE bits=ffffffff got=00000000  # not read by any proof (census.json of scripts/census.py)
-3ff50004 reset fallback UART1.INT_RAW bits=00004002 got=00004002  # not read by any proof (census.json of scripts/census.py)
+3ff50004 reset fallback UART1.INT_RAW bits=00000002 got=00000002  # not read by any proof (census.json of scripts/census.py)
 3ff5000c reserved-written in-model UART1.INT_ENA bits=fff80000 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 3ff5001c reset fallback UART1.STATUS bits=e000c000 got=e000c000  # not read by any proof (census.json of scripts/census.py)
 3ff50020 reserved-written fallback UART1.CONF0 bits=f0000000 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
@@ -911,6 +911,10 @@
 3ff560fc reset fallback RMT.DATE bits=00122600 got=16100000  # not read by any proof (census.json of scripts/census.py)
 3ff560fc rw-lost fallback RMT.DATE bits=ffffffff got=00000000  # not read by any proof (census.json of scripts/census.py)
 3ff570b0 reserved-written in-model PCNT.CTRL bits=fffe0000 got=ffffffff  # reviewed: the counters are held in reset from power-on, PCNT_CNT_RST_Un 1 (the test pcnt_multiple_units_pulse_count starts them itself)
+3ff5803c ro-written in-model SLC._0RX_LINK bits=80000000 got=f00fffff  # reviewed: writing ones sets STOP, and a stopped link is parked at once
+3ff58040 ro-written in-model SLC._0TX_LINK bits=80000000 got=f00fffff  # reviewed: writing ones sets STOP, and a stopped link is parked at once
+3ff58044 ro-written in-model SLC._1RX_LINK bits=80000000 got=f01fffff  # reviewed: writing ones sets STOP, and a stopped link is parked at once
+3ff58048 ro-written in-model SLC._1TX_LINK bits=80000000 got=f00fffff  # reviewed: writing ones sets STOP, and a stopped link is parked at once
 3ff59000 reserved-written fallback LEDC.HSCH0_CONF0 bits=7fffffe0 got=ffffffef  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 3ff59010 rw-lost in-model LEDC.HSCH0_DUTY_R bits=ffffffff got=00000000  # open: LEDC/RMT configuration words differ from the SVD in reset or self-clearing update bits (PARA_UP, CONF_UPDATE); the outputs the proofs check are modelled
 3ff59014 reserved-written fallback LEDC.HSCH1_CONF0 bits=ffffffe0 got=ffffffef  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
@@ -971,6 +975,7 @@
 3ff5a008 rw-lost in-model EFUSE.BLK0_RDATA2 bits=ff000000 got=00000000  # reviewed: the eFuse read registers hold the model's fuse contents and ignore writes, as on silicon (the SVD calls some R/W)
 3ff5a00c reset in-model EFUSE.BLK0_RDATA3 bits=0000a000 got=0000a000  # reviewed: the model's eFuse contents (MAC, revision, calibration), not the SVD's blank chip
 3ff5a00c rw-lost in-model EFUSE.BLK0_RDATA3 bits=fffffe00 got=00000000  # reviewed: the eFuse read registers hold the model's fuse contents and ignore writes, as on silicon (the SVD calls some R/W)
+3ff5a010 reset in-model EFUSE.BLK0_RDATA4 bits=00000055 got=00000055  # reviewed: the model's eFuse contents (MAC, revision, calibration), not the SVD's blank chip
 3ff5a010 rw-lost in-model EFUSE.BLK0_RDATA4 bits=fffe3f00 got=00000000  # reviewed: the eFuse read registers hold the model's fuse contents and ignore writes, as on silicon (the SVD calls some R/W)
 3ff5a014 reset in-model EFUSE.BLK0_RDATA5 bits=00100000 got=00100000  # reviewed: the model's eFuse contents (MAC, revision, calibration), not the SVD's blank chip
 3ff5a014 rw-lost in-model EFUSE.BLK0_RDATA5 bits=0c200000 got=00000000  # reviewed: the eFuse read registers hold the model's fuse contents and ignore writes, as on silicon (the SVD calls some R/W)
@@ -1042,8 +1047,9 @@
 3ff5f02c ro-written in-model TIMG0.T1HI bits=ffffffff got=ffffffff  # not read by any proof (census.json of scripts/census.py)
 3ff5f048 reserved-written in-model TIMG0.WDTCONFIG0 bits=00003fff got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 3ff5f04c reserved-written in-model TIMG0.WDTCONFIG1 bits=0000ffff got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
-3ff5f068 reset in-model TIMG0.RTCCALICFG bits=0001b000 got=00008000
+3ff5f068 reset in-model TIMG0.RTCCALICFG bits=00008000 got=0001b000
 3ff5f068 reserved-written in-model TIMG0.RTCCALICFG bits=00000fff got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
+3ff5f06c reset fallback TIMG0.RTCCALICFG1 bits=00025a00 got=00025a00  # reviewed: START_CYCLING is set out of reset, so a first measurement has run
 3ff5f070 reset in-model TIMG0.LACTCONFIG bits=00000300 got=60002000
 3ff5f070 reserved-written in-model TIMG0.LACTCONFIG bits=0000007f got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 3ff5f078 ro-written in-model TIMG0.LACTLO bits=ffffffff got=ffffffff
@@ -1058,8 +1064,9 @@
 3ff6002c ro-written in-model TIMG1.T1HI bits=ffffffff got=ffffffff  # not read by any proof (census.json of scripts/census.py)
 3ff60048 reserved-written in-model TIMG1.WDTCONFIG0 bits=00003fff got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 3ff6004c reserved-written in-model TIMG1.WDTCONFIG1 bits=0000ffff got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
-3ff60068 reset in-model TIMG1.RTCCALICFG bits=0001b000 got=00008000  # not read by any proof (census.json of scripts/census.py)
+3ff60068 reset in-model TIMG1.RTCCALICFG bits=00008000 got=0001b000  # not read by any proof (census.json of scripts/census.py)
 3ff60068 reserved-written in-model TIMG1.RTCCALICFG bits=00000fff got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
+3ff6006c reset fallback TIMG1.RTCCALICFG1 bits=00025a00 got=00025a00  # reviewed: START_CYCLING is set out of reset, so a first measurement has run
 3ff60070 reset in-model TIMG1.LACTCONFIG bits=00000300 got=60002000  # not read by any proof (census.json of scripts/census.py)
 3ff60070 reserved-written in-model TIMG1.LACTCONFIG bits=0000007f got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 3ff60078 ro-written in-model TIMG1.LACTLO bits=ffffffff got=ffffffff  # not read by any proof (census.json of scripts/census.py)
@@ -1212,7 +1219,7 @@
 3ff6d0bc reset fallback I2S1.STATE bits=00000006 got=00000001  # not read by any proof (census.json of scripts/census.py)
 3ff6d0fc reset fallback I2S1.DATE bits=00307241 got=01503040  # not read by any proof (census.json of scripts/census.py)
 3ff6d0fc rw-lost fallback I2S1.DATE bits=ffffffff got=00000000  # not read by any proof (census.json of scripts/census.py)
-3ff6e004 reset fallback UART2.INT_RAW bits=00004002 got=00004002  # not read by any proof (census.json of scripts/census.py)
+3ff6e004 reset fallback UART2.INT_RAW bits=00000002 got=00000002  # not read by any proof (census.json of scripts/census.py)
 3ff6e00c reserved-written in-model UART2.INT_ENA bits=fff80000 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
 3ff6e01c reset fallback UART2.STATUS bits=e000c000 got=e000c000  # not read by any proof (census.json of scripts/census.py)
 3ff6e020 reserved-written fallback UART2.CONF0 bits=f0000000 got=ffffffff  # class: a reserved bit keeps a written 1; firmware writes 0 to reserved bits (ESP-IDF's HAL writes whole words from zeroed structs or read-modify-writes what reads 0), so no program sees it
