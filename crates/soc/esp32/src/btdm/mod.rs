@@ -13,8 +13,10 @@
 //!   (0x4003c74b..c798): done at once here;
 //! - the native clock (`r_ea_time_get_halfslot_rounded` 0x40015894, `_slot_rounded` 0x400158d4):
 //!   writing bit 31 of SLOTCLK (+0x1c) samples it, the ROM waits for the bit to clear and takes
-//!   CLKN (bits 27..0, 312.5 µs half slots) and FINETIMECNT (+0x20, the half microseconds left in
-//!   the half slot, 624 down to 0). The BLE half has the same pair at +0x21c / +0x220
+//!   CLKN (bits 27..0, 312.5 µs half slots) and FINETIMECNT (+0x20, the microseconds left in the
+//!   625 µs slot, 624 down to 0: below 312 the event arbiter takes half a slot as gone, below 106
+//!   the next slot as now, [ea.c](https://github.com/cornrn/bk7231u_freertos_sdk/blob/9aa619e0875a350b7e7dd57ea982c829c4dcde9c/beken378/driver/ble/rw_ble/ip/ea/src/ea.c#L56-L64)
+//!   of the same IP). The BLE half has the same pair at +0x21c / +0x220
 //!   (`r_rwble_reset` 0x40054cf5, `r_rwip_check_wakeup_boundary` 0x400558ff);
 //! - the interrupt controller of each half: INTCNTL (+0x0c / +0x20c) masks, INTSTAT (+0x10 /
 //!   +0x210) shows the masked bits, INTRAWSTAT (+0x14 / +0x214) the raw ones, INTACK (+0x18 /
@@ -71,7 +73,7 @@ impl<T: world::ble::BleAir + world::bt::BtAir> Air for T {}
 
 /// Exchange memory: where the core's event table, control structures and buffers live.
 pub const EM_BASE: u32 = 0x3FFB_0000;
-/// Device cycles (240 MHz) per half microsecond, the unit of the fine counters.
+/// Device cycles (240 MHz) per half microsecond, which a half slot has a whole number of.
 pub const HUS_CYCLES: u64 = crate::periph::CPU_HZ / 2_000_000;
 /// One half slot (312.5 µs) in half microseconds.
 const HALF_SLOT_HUS: u64 = 625;
@@ -261,7 +263,8 @@ impl BtCore {
     fn hus(&self) -> u64 { self.state.as_ref().map_or(0, |s| s.cycles / HUS_CYCLES) }
     /// CLKN: the native clock in half slots.
     pub fn clkn(&self) -> u64 { (self.hus() / HALF_SLOT_HUS) & CLKN_MASK }
-    fn fine(&self) -> u32 { (HALF_SLOT_HUS - 1 - self.hus() % HALF_SLOT_HUS) as u32 }
+    /// The microseconds left in the slot, 624 down to 0.
+    fn fine(&self) -> u32 { (HALF_SLOT_HUS - 1 - self.hus() / 2 % HALF_SLOT_HUS) as u32 }
     /// The cycle the slot counter (CLKN / 2) next reaches `slot` (27 bits, wrapping).
     fn slot_due(&self, slot: u64) -> u64 {
         let s = self.state.as_ref().unwrap();
@@ -987,12 +990,12 @@ mod tests {
     }
 
     #[test]
-    fn the_sampled_clock_counts_half_slots_and_half_microseconds_left() {
+    fn the_sampled_clock_counts_half_slots_and_the_microseconds_left_in_the_slot() {
         let mut c = core();
         c.tick(HUS_CYCLES * (3 * 625 + 100));
         c.write(BT_SLOTCLK, 1 << 31);
         assert_eq!(c.read(BT_SLOTCLK), 3);
-        assert_eq!(c.read(BT_FINETIMECNT), 524);
+        assert_eq!(c.read(BT_FINETIMECNT), 624 - (625 + 100) / 2);
     }
 
     #[test]
