@@ -64,10 +64,10 @@ part = [
   { id = "io", chip = "ch32v003", bus = "i2c", address = 0x24 },
   { id = "codec", chip = "es8389", bus = "i2c", address = 0x10, i2s = "i2s", dout = 15 },
   { id = "gauge", chip = "bq27220", bus = "i2c", address = 0x55, cell_mah = 2000 },
-  # the echo reference: the ES8389's OUTP_L and OUTP_R summed through R110/R112 (10k each) into
-  # OUTP, then the AEC divider into ADC_MIC3_P (ESP32-S3-Touch-LCD-7C schematic, blocks "ADC" and
-  # "AEC"); the model takes the left channel for the sum
-  { id = "adc", chip = "es7210", bus = "i2c", address = 0x40, i2s = "i2s", din = 43, echo_of = "codec", echo_inputs = [3] },
+  # the echo reference: the ES8389's OUTP_L and OUTP_R summed through R110/R112 (10k each: 5k
+  # a leg) into OUTP, and R53 (0 ohm) into ADC_MIC3_P (ESP32-S3-Touch-LCD-7C schematic, blocks
+  # "Codec" and "AEC"); the model takes the left channel for the sum
+  { id = "adc", chip = "es7210", bus = "i2c", address = 0x40, i2s = "i2s", din = 43, echo_of = "codec", echo_inputs = [3], echo_series = 10_000 },
   { id = "rtc", chip = "pcf85063a", bus = "i2c", address = 0x51 },
   { id = "touch", chip = "gt911", bus = "i2c", addresses = [0x5d, 0x14], int = 4, reset = { from = "io.p1", active = "low" } },
   { id = "lcd", chip = "st7262", bus = "rgb", panel = "ST7262", backlight = { from = "io.pwm", gate = "io.p2" }, guess = "the ST7262's strapping: no mirroring" },

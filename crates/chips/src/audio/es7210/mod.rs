@@ -25,19 +25,21 @@
 //!   ESP32-Korvo's AEC_ADC_MIC3) hear that signal instead of the air (`set_reference_inputs`,
 //!   bit n = MICn+1; [`MIC3`] on every board wired so far).
 //!
-//! Guesses, not from the datasheet: the level of a reference input (`WIRED_REFERENCE_DB`, then that
-//! ADC's gain like a microphone's: the boards' dividers are not modelled); the reset values (in reset, powered down, ADC12 and ADC34
+//! Guesses, not from the datasheet: that the input resistance it gives is between P and N (it
+//! loads the resistors of a wired reference); the reset values (in reset, powered down, ADC12 and ADC34
 //! off: the part is silent until a driver starts it; the ID registers read zero), and
 //! that the clock dividers (0x02..0x05, 0x07), the word length and format of 0x11, the
 //! high-pass filters and the digital volume do not change the samples: the part follows the
 //! clocks the SoC gives it.
-use super::{db, Air, AudioIn, Mic, WIRED_REFERENCE_DB};
+use super::{db, Air, AudioIn, Line, Mic};
 use crate::RegPtr;
 use esp_periph::i2c::I2cDevice;
 
 /// The full-scale input at 0 dB: 2 * AVDD / 3.3 V rms, differential
 /// ([datasheet](https://files.waveshare.com/wiki/common/ES7210_DS.pdf), p. 9), in dBV.
 const FULL_SCALE_DBV: f32 = 6.0;
+/// The input resistance, ohms: at a PGA gain of 15 dB and up, and at 12 dB and below (same page).
+const INPUT_OHMS: [f32; 2] = [6_000.0, 24_000.0];
 const GAIN_DB: [f64; 16] = [0.0, 3.0, 6.0, 9.0, 12.0, 15.0, 18.0, 21.0, 24.0, 27.0, 30.0, 33.0, 34.5, 36.0, 37.5, 37.5];
 
 /// The reference-input mask of MIC3, where the boards with an echo reference wire it.
@@ -52,10 +54,12 @@ pub struct Es7210 {
     pub frames: u64,
     /// ADCs (bit n = ADC n + 1) whose input the board wires to its speaker's signal
     reference_inputs: u8,
+    /// how that signal gets there
+    line: Line,
 }
 impl Default for Es7210 { fn default() -> Self { Self::new() } }
 impl Es7210 {
-    pub fn new() -> Self { let mut c = Es7210 { regs: [0; 0x50], powered: true, p: RegPtr::default(), frames: 0, reference_inputs: 0 }; c.reset(); c }
+    pub fn new() -> Self { let mut c = Es7210 { regs: [0; 0x50], powered: true, p: RegPtr::default(), frames: 0, reference_inputs: 0, line: Line { dbv: 0.0, series: 0.0, shunt: f32::INFINITY } }; c.reset(); c }
 
     fn reset(&mut self) {
         self.regs = [0; 0x50];
@@ -79,7 +83,9 @@ impl Es7210 {
     fn convert(&mut self, air: &mut Air, rate: u32, slots: u8, frames: usize, reference: &[i16]) -> Option<Vec<i16>> {
         if !self.running() { return None; }
         let sound = air.take(rate, frames);
-        let (ear, divider) = (Mic::on_adc(FULL_SCALE_DBV).ear(), db(WIRED_REFERENCE_DB as f64) as f32);
+        let ear = Mic::on_adc(FULL_SCALE_DBV).ear();
+        let wire = |n: usize| self.line.factor(FULL_SCALE_DBV, INPUT_OHMS[(self.regs[0x43 + n] & 0x0f < 5) as usize]);
+        let wires = [wire(0), wire(1), wire(2), wire(3)];
         let gains: Vec<Option<f64>> = (0..4).map(|n| self.adc_gain(n)).collect();
         // the ADC each slot carries
         const TDM_ORDER: [usize; 4] = [0, 2, 1, 3];
@@ -89,7 +95,7 @@ impl Es7210 {
         for (i, s) in sound.into_iter().enumerate() {
             for slot in 0..slots {
                 out.push(adc(slot).and_then(|n| {
-                    let input = if self.reference_inputs & (1 << n) != 0 { reference.get(i).copied().unwrap_or(0) as f32 * divider } else { air.hear(s, &ear) };
+                    let input = if self.reference_inputs & (1 << n) != 0 { reference.get(i).copied().unwrap_or(0) as f32 * wires[n] } else { air.hear(s, &ear) };
                     gains[n].map(|g| (input as f64 * g).round().clamp(i16::MIN as f64, i16::MAX as f64) as i16)
                 }).unwrap_or(0));
             }
@@ -105,7 +111,7 @@ impl AudioIn for Es7210 {
         self.convert(air, rate, slots, frames, reference)
     }
     fn tdm_slot_bits(&self) -> Option<u8> { (self.running() && self.tdm()).then(|| self.word_bits()) }
-    fn set_reference_inputs(&mut self, mask: u8) { self.reference_inputs = mask & 0x0f; }
+    fn set_reference_inputs(&mut self, mask: u8, line: Line) { (self.reference_inputs, self.line) = (mask & 0x0f, line); }
     fn reference_inputs(&self) -> u8 { self.reference_inputs }
     fn set_powered(&mut self, on: bool) {
         if on && !self.powered { self.reset(); }
@@ -208,18 +214,27 @@ mod tests {
     #[test]
     fn tdm_slot_order_and_a_wired_reference() {
         let mut c = Es7210::new();
-        c.set_reference_inputs(MIC3);   // MIC3 hears the speaker
+        // MIC3 hears an ES8311 through the usual divider: -0.9 - 28.5 - 6 = -35.4 dB, then the gain
+        c.set_reference_inputs(MIC3, Line { dbv: -0.9, series: Line::DIVIDER.0, shunt: Line::DIVIDER.1 });
         write(&mut c, 0x00, 0xff);
         for (r, v) in [(0x12, 0x02), (0x11, 0x60), (0x43, 0x1a), (0x44, 0x1a), (0x45, 0x1a), (0x46, 0x1a),
                        (0x47, 0x08), (0x48, 0x08), (0x49, 0x08), (0x4a, 0x08), (0x4b, 0x0f), (0x4c, 0x0f), (0x00, 0x41)] { write(&mut c, r, v); }
         assert_eq!(c.tdm_slot_bits(), Some(16));
         let mut air = Air::default();
         air.feed(16_000, &[10_000]);
-        // 30 dB everywhere: the voice in MIC1, MIC2, MIC4, 14 dB down; the speaker's -500 in MIC3, slot 1
-        let s = c.capture_with_reference(&mut air, 16_000, 4, 1, &[-500]).unwrap();
-        near(&s, &[1995, -500, 1995, 1995]);
-        assert_eq!(s[1], -500, "a wire has no noise");
+        // 30 dB everywhere: the voice in MIC1, MIC2, MIC4, 14 dB down; the speaker in MIC3, slot 1
+        let s = c.capture_with_reference(&mut air, 16_000, 4, 1, &[-10_000]).unwrap();
+        near(&s, &[1995, -5350, 1995, 1995]);
+        assert_eq!(s[1], -5350, "a wire has no noise");
         assert_eq!(c.capture_with_reference(&mut air, 16_000, 4, 1, &[0]).unwrap()[1], 0);
+        // at 0 dB the input takes less current: -0.9 - 25.4 - 6 dB
+        write(&mut c, 0x45, 0x10);
+        assert_eq!(c.capture_with_reference(&mut air, 16_000, 4, 1, &[-10_000]).unwrap()[1], -242);
+        // a direct wire, as on the ESP32-S3-BOX: 6.9 dB down, and 30 dB of gain overload the ADC
+        c.set_reference_inputs(MIC3, Line { dbv: -0.9, series: 0.0, shunt: f32::INFINITY });
+        assert_eq!(c.capture_with_reference(&mut air, 16_000, 4, 1, &[-10_000]).unwrap()[1], -4519);
+        write(&mut c, 0x45, 0x1a);
+        assert_eq!(c.capture_with_reference(&mut air, 16_000, 4, 1, &[-10_000]).unwrap()[1], i16::MIN);
         write(&mut c, 0x12, 0x00);
         assert_eq!(c.tdm_slot_bits(), None, "standard I2S");
     }

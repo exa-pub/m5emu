@@ -50,22 +50,24 @@ impl SocBus {
         let frames = self.periph.i2s.rx_frames_due(cycles) as usize;
         if frames == 0 { return; }
         let (rate, slots, eof) = (self.periph.i2s.rx_rate(), self.periph.i2s.rx_slots(), self.periph.i2s.rx_eof_bytes());
-        let Some(ch) = self.periph.gdma.gdma.in_channel_for(GDMA_I2S0) else { return };
+        let Some(ch) = self.periph.gdma.gdma.in_channel_for(GDMA_I2S0) else { self.irq_dirty |= self.periph.i2s.rx_untaken(frames); return };
         let pin = self.periph.gpio.input_route(SIG_I2S_SD).map(|(pin, _)| pin).filter(|&p| p < self.periph.gpio.pins());
         if pin.is_some() { self.i2s_pins(false); }
         let looped = self.periph.gpio.loops(SIG_I2S_SD, SIG_I2S_SD);
         let wire = if looped { self.i2s_loop.receive(0, frames * slots as usize) } else { pin.and_then(|pin| self.board.i2s_input(pin, rate, slots, frames)).unwrap_or_else(|| vec![0; frames * slots as usize]) };
         let data = self.periph.i2s.rx_pack(&wire);
-        self.scatter_in(ch, &data, eof);
+        let taken = self.scatter_in(ch, &data, eof);
+        self.periph.i2s.rx_taken(data.len(), taken);
         self.irq_dirty = true;
     }
 
     /// Received bytes into the IN chain (`GdmaInCh::push`): each descriptor filled to its size,
-    /// or closed with SUC_EOF after `eof` bytes (RXEOF_NUM).
-    pub(crate) fn scatter_in(&mut self, ch: usize, data: &[u8], eof: u32) {
+    /// or closed with SUC_EOF after `eof` bytes (RXEOF_NUM). The bytes the chain took.
+    pub(crate) fn scatter_in(&mut self, ch: usize, data: &[u8], eof: u32) -> usize {
         let mut r = self.periph.gdma.gdma.inp[ch];
-        r.push(self, data, eof, false);
+        let taken = r.push(self, data, eof, false);
         self.periph.gdma.gdma.inp[ch] = r;
+        taken
     }
 }
 

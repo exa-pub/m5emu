@@ -64,7 +64,9 @@ address = 0x18
 i2s = "i2s"
 dout = 45
 
-# xiaozhi sets AUDIO_INPUT_REFERENCE: BoxAudioCodec takes the reference from TDM slot 1, MIC3
+# xiaozhi sets AUDIO_INPUT_REFERENCE: BoxAudioCodec takes the reference from TDM slot 1, MIC3,
+# at 0 dB (28 dB for the microphone)
+# https://github.com/78/xiaozhi-esp32/blob/275a70764fb24fb7c9bd0e2aee5112d51a313902/main/boards/lckfb/szpi-esp32s3/lichuang_dev_board.cc
 [[device.wiring.part]]
 id = "adc"
 chip = "es7210"
@@ -74,7 +76,8 @@ i2s = "i2s"
 din = 12
 echo_of = "codec"
 echo_inputs = [3]
-guess = "the echo reference: the schematic is on oshwhub only, not read"
+echo_series = 0
+guess = "the echo reference, with no resistors as xiaozhi reads it at 0 dB: the schematic is on oshwhub only, not read"
 
 [[device.wiring.part]]
 id = "touch"

@@ -192,7 +192,10 @@ look = { width = 170.0, height = 108.0, pixels = [1024, 600], touch = [1024, 600
 # https://github.com/waveshareteam/ESP32-P4-WIFI6-Touch-LCD-7B/blob/19ba7040c53f7b5f57a41e18d1364548384a5da1/examples/factory/components/board/src/board_display.c#L24-L136,
 # https://github.com/waveshareteam/Waveshare-ESP32-components/blob/f4968653c836e58f2487278ef16748ab205c9ba7/bsp/esp32_p4_wifi6_touch_lcd_7b/esp32_p4_wifi6_touch_lcd_7b.c#L603-L616,
 # https://github.com/78/xiaozhi-esp32/blob/caf76ef1b4d2f449da0a525ee3cacde3b103c429/main/boards/waveshare/esp32-p4-wifi6-touch-lcd/config.h#L46-L48
+# The touch panel is upright with the case: "the GT911 frame sits half a turn from the panel frame"
+# (the factory application, L131-L134), and two owners' boards need the raw points under a picture
+# turned by half (https://github.com/waveshareteam/ESP32-P4-WIFI6-Touch-LCD-7B/pull/20). The BSP and
+# xiaozhi turn the points as well, so a touch lands half a turn away, here as on the board.
 part = [
   { id = "lcd", chip = "ek79007", reset = { from = "gpio33", active = "low" }, backlight = { from = "gpio32", active = "low" }, glass = { base = "EK79007", name = "EK79007-7B", width = 1024, height = 600, upside_down = true } },
-  { id = "touch", guess = "the 7B's touch panel is upright with the case, as the factory application takes it; Waveshare's BSP and xiaozhi take it half a turn round" },
 ]

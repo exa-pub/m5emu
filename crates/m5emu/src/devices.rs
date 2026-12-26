@@ -200,6 +200,10 @@ mod tests {
         let parts = core2["wiring"]["part"].as_array().unwrap();
         assert!(parts.iter().any(|p| p["chip"] == "axp2101" && p["address"] == 0x34));
         assert_eq!(core2["wiring"]["lines"]["lcd_reset"]["from"], "pmic.aldo2");
+        assert_eq!(core2["screen_rotation"], 0);
+        // a screenshot shows the panel's own picture: this board's stands upside down in its case
+        let pyramid: serde_json::Value = serde_json::from_str(&wiring("atoms3r-echo-pyramid").unwrap()).unwrap();
+        assert_eq!(pyramid["screen_rotation"], 180);
     }
 
     /// A family whose README says its echo reference is "wired in the model" builds at least one

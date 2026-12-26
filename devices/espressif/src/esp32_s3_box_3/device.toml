@@ -41,7 +41,7 @@ part = [
   { id = "codec", chip = "es8311", bus = "i2c", address = 0x18, i2s = "i2s", dout = 15 },
   # the echo reference: the ES8311's DAC_AOUTLP into the ES7210's MIC3P through R52 (0 ohm,
   # fitted; PA_OUTL+ through R53 not fitted), sheet "AEC"
-  { id = "adc", chip = "es7210", bus = "i2c", address = 0x40, i2s = "i2s", din = 16, echo_of = "codec", echo_inputs = [3], supply = "mic_power" },
+  { id = "adc", chip = "es7210", bus = "i2c", address = 0x40, i2s = "i2s", din = 16, echo_of = "codec", echo_inputs = [3], echo_series = 0, supply = "mic_power" },
   { id = "mute", hook = "mute" },
   { id = "amp", chip = "ns4150b", part = "ns4150", after = "codec", enable = "speaker" },
   # the glass is mounted half a turn from the controller's scan: esp-bsp mirrors both axes

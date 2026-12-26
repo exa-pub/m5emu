@@ -66,9 +66,9 @@ part = [
   { id = "io", chip = "aw9523b", bus = "i2c", address = 0x58 },
   { id = "touch", chip = "ft6336u", bus = "i2c", address = 0x38, reset = { from = "io.p0", active = "low" } },
   { id = "rtc", chip = "bm8563", bus = "i2c", address = 0x51 },
-  # echo reference: the AW88298's SPK_VOP through C102 (1 µF) and R40 (150k) into AEC_P, the
-  # ES7210's MIC3P (Sch_M5_CoreS3_v1.0 sheet 5)
-  { id = "adc", chip = "es7210", bus = "i2c", address = 0x40, i2s = "i2s", din = 14, supply = "pmic.aldo2", echo_of = "amp", echo_inputs = [3] },
+  # echo reference: the AW88298's SPK_VOP through R40 (150k) and C102 (1 µF) into AEC_P, the
+  # ES7210's MIC3P, SPK_VON through R42 into MIC3N (Sch_M5_CoreS3_v1.0 sheet 5)
+  { id = "adc", chip = "es7210", bus = "i2c", address = 0x40, i2s = "i2s", din = 14, supply = "pmic.aldo2", echo_of = "amp", echo_inputs = [3], echo_series = 300_000 },
   # supplied by ALDO1 and held in reset by the expander's P0_2 unless it drives it high
   { id = "amp", chip = "aw88298", bus = "i2c", address = 0x36, i2s = "i2s", dout = 13, supply = "pmic.aldo1", reset = { from = "io.p2", active = "low", pull = "down" } },
   # the base's PY32 running M5Stack's M5IOE1 firmware, on the head's internal bus: its IO1 (p0)

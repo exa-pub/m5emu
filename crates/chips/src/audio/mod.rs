@@ -50,7 +50,7 @@ pub mod tlv320aic3104;
 pub mod tlv320aic3204;
 pub mod tpa6211a1;
 
-pub use air::{Air, Mic, WIRED_REFERENCE_DB};
+pub use air::{Air, Line, Mic};
 
 /// How a serial audio port frames its words.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, emu_snap::Snap)]
@@ -198,6 +198,8 @@ pub trait AudioChip: emu_snap::Snap {
     /// What stands before the capture side's inputs where a board wires a microphone: by default
     /// an analog one at an ADC that takes 1 V rms (AVDD / 3.3), as most of the codecs here do.
     fn microphone(&self) -> Mic { Mic::on_adc(0.0) }
+    /// The first output at digital full scale and 0 dB, dBV: by default AVDD / 3.3 V rms.
+    fn line_out_dbv(&self) -> f32 { 0.0 }
     /// The chip's reset (or power-down) pin: asserted, the chip returns to its reset state.
     fn set_reset(&mut self, _asserted: bool) {}
 }
@@ -289,8 +291,8 @@ pub trait AudioIn: Send + emu_snap::Snap {
     }
     /// The board wires the analog inputs in `mask` to the speaker path instead of microphones
     /// (bit n = the part's input n + 1 in its own numbering: MIC1..MIC4 of an ES7210, left and
-    /// right of a stereo codec).
-    fn set_reference_inputs(&mut self, _mask: u8) {}
+    /// right of a stereo codec), through `line`.
+    fn set_reference_inputs(&mut self, _mask: u8, _line: Line) {}
     /// The inputs `set_reference_inputs` wired.
     fn reference_inputs(&self) -> u8 { 0 }
     /// The width of the slots when the part sends a TDM frame (several slots one after another
@@ -314,6 +316,8 @@ pub trait AudioOut: Send + emu_snap::Snap {
         self.play(rate, channels, samples);
         tap.extend(samples.chunks(channels.max(1) as usize).map(|f| f[0]));
     }
+    /// What a full-scale sample of `tap` is on that output, dBV.
+    fn line_out_dbv(&self) -> f32 { 0.0 }
     /// The part's supply came or went (or its reset line was asserted); losing it resets the part.
     fn set_powered(&mut self, _on: bool) {}
 }
@@ -321,6 +325,11 @@ emu_snap::snap_dyn!(dyn AudioOut, dyn AudioOut + Send);
 
 /// Scale a sample by `gain`, clipping at full scale.
 pub fn scaled(sample: i16, gain: f64) -> i16 { (sample as f64 * gain).round().clamp(i16::MIN as f64, i16::MAX as f64) as i16 }
+/// The input of a codec a board wires a reference to, 0 dB: AVDD / 3.3 V rms into 20 kohm, the
+/// ES8388's (datasheet, 8.3), the only [`ChipIn`] with one so far.
+const LINE_IN_DBV: f32 = 0.0;
+const LINE_IN_OHMS: f32 = 20_000.0;
+
 /// The factor of a gain in decibels.
 pub fn db(gain: f64) -> f64 { 10f64.powf(gain / 20.0) }
 
@@ -332,19 +341,19 @@ pub fn db(gain: f64) -> f64 { 10f64.powf(gain / 20.0) }
 /// the board passes, which for a chip that also plays is its own DAC output; without one it is
 /// silent.
 #[derive(emu_snap::Snap)]
-pub struct ChipIn<T: AudioChip + Send>(pub std::sync::Arc<std::sync::Mutex<T>>, bool, u8);
+pub struct ChipIn<T: AudioChip + Send>(pub std::sync::Arc<std::sync::Mutex<T>>, bool, u8, Line);
 impl<T: AudioChip + Send> ChipIn<T> {
-    pub fn new(chip: std::sync::Arc<std::sync::Mutex<T>>) -> Self { ChipIn(chip, true, 0) }
+    pub fn new(chip: std::sync::Arc<std::sync::Mutex<T>>) -> Self { ChipIn(chip, true, 0, Line { dbv: 0.0, series: 0.0, shunt: f32::INFINITY }) }
     fn convert(&mut self, air: &mut Air, rate: u32, slots: u8, frames: usize, reference: &[i16]) -> Option<Vec<i16>> {
         if !self.1 { return None; }
         let (path, ear) = { let chip = self.0.lock().unwrap(); (chip.capture(), chip.microphone().ear()) };
         // a powered-down capture side does not drive its data line
         if !path.on { return None; }
         let r = |i: usize| reference.get(i).copied().unwrap_or(0);
-        let divider = db(WIRED_REFERENCE_DB as f64) as f32;
+        let wire = self.3.factor(LINE_IN_DBV, LINE_IN_OHMS);
         let mask = self.2;
         let sound = air.take(rate, frames);
-        let mut input = |ch: u8, i: usize, s: i16| if mask & (1 << ch) != 0 { r(i) as f32 * divider } else { air.hear(s, &ear) };
+        let mut input = |ch: u8, i: usize, s: i16| if mask & (1 << ch) != 0 { r(i) as f32 * wire } else { air.hear(s, &ear) };
         let input: Vec<(f32, f32)> = sound.into_iter().enumerate().map(|(i, s)| (input(0, i, s), input(1, i, s))).collect();
         let echo: Vec<(i16, i16)> = (0..reference.len()).map(|i| (r(i), r(i))).collect();
         Some(path.capture(&input, &echo, slots))
@@ -355,7 +364,7 @@ impl<T: AudioChip + Send> AudioIn for ChipIn<T> {
     fn capture_with_reference(&mut self, air: &mut Air, rate: u32, slots: u8, frames: usize, reference: &[i16]) -> Option<Vec<i16>> {
         self.convert(air, rate, slots, frames, reference)
     }
-    fn set_reference_inputs(&mut self, mask: u8) { self.2 = mask & 3; }
+    fn set_reference_inputs(&mut self, mask: u8, line: Line) { (self.2, self.3) = (mask & 3, line); }
     fn reference_inputs(&self) -> u8 { self.2 }
     /// Without supply the part is held in reset; it comes back in its reset state.
     fn set_powered(&mut self, on: bool) { self.1 = on; self.0.lock().unwrap().set_reset(!on); }
@@ -377,6 +386,7 @@ impl<T: AudioChip + Send> ChipOut<T> {
     pub fn then_shared(mut self, part: std::sync::Arc<std::sync::Mutex<dyn AudioChip + Send>>) -> Self { self.2.push(part); self }
 }
 impl<T: AudioChip + Send> AudioOut for ChipOut<T> {
+    fn line_out_dbv(&self) -> f32 { self.0.lock().unwrap().line_out_dbv() }
     fn play(&mut self, rate: u32, channels: u8, samples: &mut [i16]) { self.play_tapped(rate, channels, samples, &mut Vec::new()) }
     fn play_tapped(&mut self, _rate: u32, channels: u8, samples: &mut [i16], tap: &mut Vec<i16>) {
         if !self.1 { samples.fill(0); }
@@ -465,7 +475,7 @@ mod tests {
         let mut inp = ChipIn::new(Arc::new(Mutex::new(Fixed(Path::OFF, adc))));
         let mut air = Air::default();
         air.feed(16_000, &[10_000; 8]);
-        inp.set_reference_inputs(2);
+        inp.set_reference_inputs(2, Line { dbv: -30.0, series: 0.0, shunt: f32::INFINITY });
         assert_eq!(inp.reference_inputs(), 2);
         let (left, right) = slots(&inp.capture_with_reference(&mut air, 16_000, 2, 2, &[-300, -400]).unwrap());
         assert!(voice(&left), "{left:?}");

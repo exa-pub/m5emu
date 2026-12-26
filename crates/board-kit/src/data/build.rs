@@ -465,7 +465,8 @@ pub fn build(info: &'static DeviceInfo, hooks: &[HookDef]) -> Result<Board, Stri
         let din = p.din.ok_or_else(|| format!("{}: an echo reference needs din", p.id))?;
         let dout = spec.part.iter().find(|q| &q.id == of).and_then(|q| q.dout).ok_or_else(|| format!("{}: echo_of {of:?} plays no dout", p.id))?;
         let mask = p.echo_inputs.iter().try_fold(0u8, |m, &n| if (1..=8).contains(&n) { Ok(m | 1 << (n - 1)) } else { Err(format!("{}: echo input {n}", p.id)) })?;
-        board = board.with_audio_reference(din, dout, mask);
+        let resistors = p.echo_series.map_or(chips::audio::Line::DIVIDER, |s| (s as f32, p.echo_shunt.map_or(f32::INFINITY, |r| r as f32)));
+        board = board.with_audio_reference(din, dout, mask, resistors);
     }
     if let Some(n) = spec.part.iter().find(|p| p.turns.is_some()).and_then(|p| p.turns) { board = board.with_display_turns(n); }
     if let Some(pin) = spec.speaker { board = board.with_speaker(pin); }

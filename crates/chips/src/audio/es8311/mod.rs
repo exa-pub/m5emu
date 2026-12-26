@@ -115,6 +115,8 @@ impl AudioChip for Es8311 {
 
     /// Full-scale input AVDD / 3.3 V rms ([datasheet](https://files.waveshare.com/wiki/common/ES8311.DS.pdf), p. 11);
     /// with DMIC_ON the microphone is a digital one.
+    /// 0.9 * AVDD / 3.3 V rms between OUTP and OUTN (datasheet, p. 12).
+    fn line_out_dbv(&self) -> f32 { -0.9 }
     fn microphone(&self) -> Mic { if self.regs.bit(0x14, 6) { Mic::DIGITAL } else { Mic::on_adc(0.0) } }
     fn set_reset(&mut self, asserted: bool) { if asserted { self.regs.reset(); } }
 }

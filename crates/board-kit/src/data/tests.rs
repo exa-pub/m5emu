@@ -411,3 +411,31 @@ fn an_analog_output_drives_its_pad() {
     chip.stop();
     assert_eq!((board.analog_changes(), board.analog_changes()), (vec![(5, 0.825)], vec![]));
 }
+
+/// A codec that hears its own output on its right input, at the 0 dB xiaozhi's
+/// `Es8388AudioCodec` sets for a reference: the level is that of the board's resistors.
+#[test]
+fn a_wired_reference_is_as_loud_as_the_board_s_resistors_leave_it() {
+    let heard = |resistors: &str| {
+        let text = TOML.replace("  { id = \"rtc\"", &format!("  {{ id = \"codec\", chip = \"es8388\", variant = \"out1\", bus = \"i2c\", address = 0x10, din = 11, dout = 10, echo_of = \"codec\", echo_inputs = [2]{resistors} }},\n  {{ id = \"rtc\""));
+        let family: &'static Family = Box::leak(Box::new(Family::parse(&text).unwrap()));
+        let mut board = build(&family.devices[0], HOOKS).unwrap();
+        let mut codec = board.i2c_devices().into_iter().find(|d| d.1 == 0x10).unwrap().2;
+        // esp_codec_dev's es8388 open and enable, 16-bit I2S, volumes 0 dB; then MicAmp left 24 dB, right 0
+        for (r, v) in [(25, 0x00), (1, 0x50), (2, 0x00), (4, 0x3c), (0, 0x12), (23, 0x18), (24, 0x02), (38, 0x00), (39, 0x90), (42, 0x90), (43, 0x80), (27, 0), (26, 0),
+                       (46, 0x1e), (47, 0x1e), (10, 0x00), (11, 0x02), (12, 0x0c), (13, 0x02), (16, 0), (17, 0), (3, 0x00), (9, 0xb0)] {
+            assert!(codec.start(false));
+            codec.write(r);
+            codec.write(v);
+            codec.stop();
+        }
+        let mut s = [10_000i16, 10_000];
+        board.i2s_output(10, 16_000, 2, &mut s);
+        assert_eq!(s[0], 10_000);
+        board.i2s_input(11, 16_000, 2, 1).unwrap()[1]
+    };
+    assert_eq!(heard(", echo_series = 0"), 10_000, "a direct wire: 1 V rms out, 1 V rms full scale in");
+    assert_eq!(heard(", echo_series = 20_000"), 5_000, "the input's 20k takes half");
+    assert_eq!(heard(", echo_series = 10_000, echo_shunt = 20_000"), 5_000);
+    assert_eq!(heard(""), 521, "the usual divider");
+}
