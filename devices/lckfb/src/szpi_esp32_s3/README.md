@@ -15,8 +15,8 @@ Firmware: [firmware.toml](firmware.toml). The PCA9557's pin roles are from xiaoz
 - Display: 2.0" 320x240 IPS LCD (ST7789, SPI); touch FT6336 (FocalTech), I2C, driven with
   esp_lcd_touch_ft5x06
 - Audio: ES8311 + ES7210 + NS4150B; mics: 2 x ZTS6216; duplex full, echo reference board-loopback
-  (unverified: ES7210 MIC3 as xiaozhi's AUDIO_INPUT_REFERENCE and BoxAudioCodec read it, no
-  schematic read; wired in the model)
+  (ES7210 MIC3 straight from the codec's output, through 0 Ω, per the schematic; wired in the
+  model)
 - Camera: GC0308
 
 ## Parts
@@ -41,7 +41,8 @@ Other parts: CH334F (USB 2.0 hub); CH340K (USB-UART, 2 Mbps); SY8088; TF card sl
 
 - wiki: https://wiki.lckfb.com/zh-hans/szpi-esp32s3/
 - wiki: https://wiki.lckfb.com/zh-hans/szpi-esp32s3/beginner/camera.html
-- schematic: https://oshwhub.com/li-chuang-kai-fa-ban/li-chuang-shi-zhan-pai-esp32-s3-kai-fa-ban
+- schematic (pictures, with the text): https://wiki.lckfb.com/zh-hans/szpi-esp32s3/beginner/introduction.html
+- schematic (not read): https://oshwhub.com/li-chuang-kai-fa-ban/li-chuang-shi-zhan-pai-esp32-s3-kai-fa-ban
 - sources: [xiaozhi board lckfb/szpi-esp32s3](https://github.com/78/xiaozhi-esp32/tree/main/main/boards/lckfb/szpi-esp32s3),
   [LCKFB xiaozhi flashing guide](https://wiki.lckfb.com/zh-hans/szpi-esp32s3/xiaozhi-ai.html),
   [LCKFB ESP-IDF tutorial examples](https://wiki.lckfb.com/zh-hans/szpi-esp32s3/open-source-software/),
@@ -124,7 +125,6 @@ Lines (asserted when the source is high, or a rail is on, unless marked):
 Guesses marked in the data:
 
 - the address (SA0 low) is not in the board code
-- the echo reference, with no resistors as xiaozhi reads it at 0 dB: the schematic is on oshwhub only, not read
 
 ## Correctness
 
@@ -132,4 +132,4 @@ Guesses marked in the data:
 
 - E4: 1 proof on 1 of 1 device ([firmware.toml](firmware.toml)), 1 with console checks, 1 with a golden (recorded here); they reached 6 of 8 modelled parts, not ns4150b, qmi8658 ([coverage](../../../../docs/coverage.json)).
 - E3: no unit tests.
-- E1: 2 guesses marked in the code.
+- E1: 1 guess marked in the code.

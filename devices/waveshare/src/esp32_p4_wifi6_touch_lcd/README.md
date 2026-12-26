@@ -20,8 +20,8 @@ whose image Waveshare does not publish, a slave built by a script (see firmware.
 - Audio: ES8311 + ES7210 + NS4150B; mics: 2 x analog MEMS; duplex full, echo reference
   board-loopback (ES7210 MIC3 from the codec's output, per the schematic; wired in the model)
 
-Sizes other than the 4B: parts from the docs' feature lists and xiaozhi's drivers; their
-schematics were not read.
+Sizes other than the 4B: parts from the docs' feature lists and xiaozhi's drivers; of their
+schematics only the echo reference was read (the same divider on all).
 
 ## Parts
 
@@ -50,7 +50,12 @@ the 4B, RJ45 only with the 86 Panel bottom board); CH343P (USB-UART bridge)
 - wiki: https://docs.waveshare.com/ESP32-P4-WIFI6-Touch-LCD-4.3
 - wiki: https://docs.waveshare.com/ESP32-P4-WIFI6-Touch-LCD-5
 - wiki: https://docs.waveshare.com/ESP32-P4-WIFI6-Touch-LCD-7B
-- schematic: https://files.waveshare.com/wiki/ESP32-P4-WIFI6-Touch-LCD-4B/ESP32-P4-WIFI6-Touch-LCD-4B.pdf
+- schematics: [4B](https://files.waveshare.com/wiki/ESP32-P4-WIFI6-Touch-LCD-4B/ESP32-P4-WIFI6-Touch-LCD-4B.pdf),
+  [3.4C, 4C](https://files.waveshare.com/wiki/ESP32-P4-WIFI6-Touch-LCD-XC/ESP32-P4-WIFI6-Touch-LCD-XC-Schematic.pdf),
+  [4.3](https://files.waveshare.com/wiki/ESP32-P4-WIFI6-Touch-LCD-4.3/ESP32-P4-WIFI6-Touch-LCD-4.3-schematic.pdf),
+  [5](https://files.waveshare.com/wiki/ESP32-P4-WIFI6-Touch-LCD-5/ESP32-P4-WIFI6-Touch-LCD-5-Schematic.pdf),
+  [7B](https://files.waveshare.com/wiki/ESP32-P4-WIFI6-Touch-LCD-7B/ESP32-P4-WIFI6-Touch-LCD-7B.pdf),
+  [7, 8, 10.1](https://files.waveshare.com/wiki/ESP32-P4-WIFI6-Touch-LCD-X/ESP32-P4-WIFI6-Touch-LCD-X-Schematic.pdf)
 - firmware: [Waveshare ESP32-P4-WIFI6-Touch-LCD-4B demos](https://github.com/waveshareteam/ESP32-P4-WIFI6-Touch-LCD-4B)
 - firmware: [Waveshare ESP32-P4-WIFI6-Touch-LCD-X demos (7/8/10.1)](https://github.com/waveshareteam/ESP32-P4-WIFI6-Touch-LCD-X)
 - firmware: [Waveshare ESP32-P4-WIFI6-Touch-LCD-XC demos (3.4C/4C)](https://github.com/waveshareteam/ESP32-P4-WIFI6-Touch-LCD-XC)
