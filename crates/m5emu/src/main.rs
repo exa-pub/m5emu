@@ -115,7 +115,7 @@ options:
   --coverage FILE       write to FILE (JSON) which register blocks and board parts the run reached, the signals
                         it routed to pins, the outputs it drove and the I2C addresses it called
   --mutate KIND         break one kind of hardware on purpose, to see which proofs notice (repeatable):
-                        i2c-corrupt i2c-absent gpio-irq display-blank touch-dead keys-dead wifi-off
+                        i2c-corrupt i2c-absent gpio-irq display-blank touch-dead keys-dead wifi-off psram-late
   --web-dir DIR         serve the UI from DIR instead of the built-in copy
   --list-devices        print the devices and exit
   --wiring ID|all       print a device's wiring as JSON and exit: its buses, parts with their

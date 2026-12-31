@@ -6,7 +6,8 @@
 //! GDMA's FIFO prefetch is not modelled, so OUT_EOF for such a descriptor rises only when the next
 //! transaction reads its last byte, and OUT_DSCR_ERR for a first descriptor the CPU owns comes with
 //! the transaction, not with OUTLINK_START as on every chip with a GDMA (esp-hal's test
-//! test_dma_retries_after_tx_start_error).
+//! test_dma_retries_after_tx_start_error). PSRAM is always in time for a DMA, which on a
+//! real S3 it is not (`GpSpi::underflow`, `m5emu --mutate psram-late`).
 use crate::device::{Device, WriteEffect};
 use crate::regram::RegRam;
 
@@ -191,12 +192,29 @@ impl GpSpi {
     /// DMA_TX_ENA set after its first transmit and starts no out-link for a full-duplex read
     /// without a transmit buffer (esp_driver_spi spi_master.c `s_spi_dma_prepare_data`), and
     /// clients rely on such reads (Seeed's sscma_client `client_io_spi_available`). The TRM's
-    /// note on OUTFIFO_EMPTY_ERR says the master stops; that it completes instead, shifting out
-    /// zeros, and raises DMA_INT_RAW.OUTFIFO_EMPTY_ERR (bit 1) is a guess.
+    /// note on OUTFIFO_EMPTY_ERR says the master stops; an S3 whose DMA fell behind completed and
+    /// raised DMA_INT_RAW.OUTFIFO_EMPTY_ERR, bit 1 (`underflow`). That it does so here too, shifting
+    /// out zeros, is a guess.
     pub fn starve_dma_tx(&mut self) {
         let Some(bits) = self.dma_tx_pending else { return };
         self.complete_dma_tx(&vec![0; (bits as usize).div_ceil(8)]);
         self.int_raw |= 1 << 1;
+    }
+
+    /// What the S3 sends of `data` when its DMA delivers the first `fed` bytes in time and the rest
+    /// late: those bytes, three zeros, then one byte over and over to the end of the transfer, the
+    /// third of the last word that came. The late data never goes out. The transaction ends on time
+    /// with TRANS_DONE; only OUTFIFO_EMPTY_ERR tells.
+    ///
+    /// Measured on an ESP32-S3R8 (SPI2, one data line, 40 MHz) with SPI3 as a slave on the same pads:
+    /// https://github.com/exa-pub/microstation/issues/86. There were one to four zeros, mostly three.
+    pub fn underflow(data: &mut [u8], fed: usize) {
+        if fed < 4 || fed >= data.len() { return; }
+        let stuck = data[fed - 2];
+        let late = &mut data[fed..];
+        let zeros = late.len().min(3);
+        late[..zeros].fill(0);
+        late[zeros..].fill(stuck);
     }
 
     /// The bus delivered the DMA data phase.
@@ -358,6 +376,26 @@ mod busy_rewrite_tests {
         spi.write(0x98, 0x99);
         spi.write(0, spi.read(0));
         assert_eq!(spi.take_transfer().unwrap().tx, [0x42]);
+    }
+}
+
+#[cfg(test)]
+mod underflow_tests {
+    use super::*;
+    /// Two captures of an ESP32-S3R8 (microstation#86).
+    #[test]
+    fn a_late_dma_repeats_a_byte_of_the_last_word() {
+        for (mut data, sent) in [([0x10, 0x82, 0x10, 0x82, 0x10, 0x82, 0x10, 0x82, 0x10, 0x82, 0x10, 0x82, 0x10, 0x82], [0x10, 0x82, 0x10, 0x82, 0x10, 0x82, 0x10, 0x82, 0, 0, 0, 0x10, 0x10, 0x10]),
+                                 ([0xf7, 0xbe, 0xf7, 0xbe, 0xf7, 0xbe, 0x10, 0x82, 0x10, 0x82, 0x7b, 0xcf, 0x7b, 0xcf], [0xf7, 0xbe, 0xf7, 0xbe, 0xf7, 0xbe, 0x10, 0x82, 0, 0, 0, 0x10, 0x10, 0x10])] {
+            GpSpi::underflow(&mut data, 8);
+            assert_eq!(data, sent);
+        }
+    }
+    #[test]
+    fn data_that_came_in_time_stays() {
+        let mut data = [1, 2, 3, 4];
+        GpSpi::underflow(&mut data, 4);
+        assert_eq!(data, [1, 2, 3, 4]);
     }
 }
 

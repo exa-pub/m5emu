@@ -68,7 +68,7 @@ camera parts) and, per SoC, the register blocks reached through a model and thos
 back to register RAM. scripts/catalog.py writes the E4 lines of the Correctness sections from
 it, and its --check fails when a proof has no coverage. --mutate KIND runs the proofs with one
 kind of hardware broken on purpose (m5emu --mutate: i2c-corrupt, i2c-absent, gpio-irq,
-display-blank, touch-dead, keys-dead, wifi-off): the proofs that claim it should fail.
+display-blank, touch-dead, keys-dead, wifi-off, psram-late): the proofs that claim it should fail.
 
 Determinism. --twice runs every selected proof again and compares the runs byte for byte: the
 console, the emulator's log (with every core's registers at the end, `--dump-regs`), the

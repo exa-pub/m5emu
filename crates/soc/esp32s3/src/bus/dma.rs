@@ -39,6 +39,8 @@ pub(super) struct Spi2DmaCompletion {
     raised_interrupts: u32,
     descriptor_writebacks: Vec<(u32, u32)>,
     payload: Vec<u8>,
+    /// PSRAM was late: `payload` is what went out (`GpSpi::underflow`)
+    underflow: bool,
 }
 
 
@@ -149,7 +151,22 @@ impl SocBus {
         if let Some(descriptor) = completion.eof_desc { channel.eof_desc = descriptor; }
         channel.int_raw |= completion.raised_interrupts;
         self.periph.gpspi(host).complete_dma_tx(&completion.payload);
+        if completion.underflow { self.periph.gpspi(host).int_raw |= 1 << 1; }          // OUTFIFO_EMPTY_ERR
         self.irq_dirty = true;
+    }
+
+    /// `--mutate psram-late`: how many bytes of a transfer that starts at `address` reach the SPI in
+    /// time, if PSRAM is late for it. Measured on an ESP32-S3R8 with esp-hal's 16-byte bursts
+    /// (microstation#86): 8 bytes from an address 8 past a multiple of 16, up to the burst boundary, in
+    /// nearly every case; 64 from a multiple of 16, seldom, while the radio started. It hit 0.1 to 3 %
+    /// of the transfers of a repainting screen; every 16th here, so that a run of seconds shows it.
+    /// When PSRAM is late is not modelled.
+    fn late_psram(&mut self, address: u32) -> Option<usize> {
+        if !esp_periph::audit::mutated(esp_periph::audit::Mutation::PsramLate) { return None; }
+        if self.lookup(address)?.src as u8 != SRC_PSRAM { return None; }
+        self.spi_from_psram = self.spi_from_psram.wrapping_add(1);
+        if !self.spi_from_psram.is_multiple_of(16) { return None; }
+        Some(match address % 16 { 0 => 64, past => 16 - past as usize })
     }
 
     fn fail_spi_dma(&mut self, host: u8, channel: usize, fault: DmaDescriptorFault) {
@@ -260,6 +277,7 @@ impl SocBus {
         let Some(channel_index) = self.periph.gdma.out_channel_for(spi_host_index(host) as u32) else { return Ok(None) };
         let wanted = (bits as usize).div_ceil(8);
         let mut payload = Vec::with_capacity(wanted);
+        let mut start = None;
         let mut visited = HashSet::new();
         let mut channel = self.periph.gdma.out[channel_index];
         channel.int_raw = 0; // Accumulate only new completion events.
@@ -283,6 +301,7 @@ impl SocBus {
             if remaining != 0 {
                 let count = remaining.min(wanted - payload.len());
                 let address = buffer.wrapping_add(current.buf_pos);
+                start.get_or_insert(address);
                 self.append_mapped_bytes(address, count, &mut payload).map_err(|(address, fault)| DmaDescriptorFault::BufferRead {
                     descriptor: current.desc,
                     address,
@@ -329,11 +348,13 @@ impl SocBus {
         if payload.len() != wanted {
             return Err(DmaDescriptorFault::PayloadTooShort { expected: wanted, actual: payload.len() });
         }
+        let fed = start.and_then(|address| self.late_psram(address)).filter(|&fed| fed < payload.len());
+        if let Some(fed) = fed { esp_periph::GpSpi::underflow(&mut payload, fed); }
         Ok(Some(Spi2DmaCompletion {
             channel: channel_index, desc: channel.desc, buf_pos: channel.buf_pos,
             running: channel.running,
             eof_desc: (channel.int_raw & (1 << 1) != 0).then_some(channel.eof_desc),
-            raised_interrupts: channel.int_raw, descriptor_writebacks, payload,
+            raised_interrupts: channel.int_raw, descriptor_writebacks, payload, underflow: fed.is_some(),
         }))
     }
 
