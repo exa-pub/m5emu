@@ -92,12 +92,15 @@ pub enum Mutation {
     KeysDead = 32,
     /// no WiFi access point is on the air
     WifiOff = 64,
+    /// PSRAM is late for every 16th GP-SPI transfer that DMA reads from it (ESP32-S3)
+    PsramLate = 128,
 }
 
 impl Mutation {
-    pub const ALL: [(Mutation, &'static str); 7] = [(Mutation::I2cCorrupt, "i2c-corrupt"), (Mutation::I2cAbsent, "i2c-absent"),
+    pub const ALL: [(Mutation, &'static str); 8] = [(Mutation::I2cCorrupt, "i2c-corrupt"), (Mutation::I2cAbsent, "i2c-absent"),
         (Mutation::GpioIrq, "gpio-irq"), (Mutation::DisplayBlank, "display-blank"), (Mutation::TouchDead, "touch-dead"),
-        (Mutation::KeysDead, "keys-dead"), (Mutation::WifiOff, "wifi-off")];
+        (Mutation::KeysDead, "keys-dead"), (Mutation::WifiOff, "wifi-off"),
+        (Mutation::PsramLate, "psram-late")];
     pub fn parse(name: &str) -> Result<Mutation, String> {
         Mutation::ALL.iter().find(|(_, n)| *n == name).map(|(m, _)| *m)
             .ok_or_else(|| format!("unknown mutation {name} (one of {})", Mutation::ALL.map(|(_, n)| n).join(", ")))
